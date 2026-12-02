@@ -154,9 +154,11 @@ todos::start_mode() {
 }
 
 todos::source() {
-  local file label
+  local file label files=()
   todos::args "$@"
-  todos::files | while IFS= read -r file; do
+  mapfile -t files < <(todos::files)
+  todos::watch_start "${files[@]}"
+  for file in "${files[@]}"; do
     label="$(todos::label "$file")"
     todos::parse "$file" | awk -v file="$file" -v label="$label" '{ print file "\t" label "\t" $0 }'
   done | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" '
@@ -175,10 +177,77 @@ todos::source() {
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (done ? DIM : WHT) "[due " due "]" R)
       line = label ":" start " " (done ? "☑" : "☐") "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
       key = order == "file" ? sprintf("%s %09d", file, start) : sprintf("%d %d %d %s %s %09d", done, !over, prio, (due == "" ? "9999-99-99" : due), file, start)
-      # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title
-      printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (done ? DIM title R : title), tag, line, title
+      # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
+      # again last: with the title, what --id-nth follows across a reload (the line moves as items are added)
+      printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (done ? DIM title R : title), tag, line, title, file
     }' | sort -t $'\t' -k1,1 | cut -f2-
 }
+
+# todos::watch_start <files...>: in a session, the watcher that reloads the list when one of the files changes
+# (todos::watch), in a process group of its own recorded in state/bg_pgid, which leaving the screen ends
+# (fzx::bg_stop). One already following the same files is kept; another list (a mode switch) replaces it.
+# FZX_TODOS_WATCH=0: none, the list follows only ctrl-r and its own actions
+todos::watch_start() {
+  [[ "${FZX_TODOS_WATCH:-1}" == 1 && -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] || return 0
+  local list="$FZX_SESSION_DIR/state/todos_watch" want
+  want="$(printf '%s\n' "$@")"
+  fzx::require session
+  if fzx::bg_alive "$FZX_SESSION_DIR" && [[ -f "$list" && "$(< "$list")" == "$want" ]]; then
+    return 0
+  fi
+  fzx::bg_stop "$FZX_SESSION_DIR"
+  (($#)) || return 0
+  printf '%s\n' "$want" > "$list"
+  setsid "$FZX_BIN" _cb transform watch < /dev/null > /dev/null 2>&1 &
+  printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+}
+
+# todos::watch <fzf socket> <file list>: until the socket goes, reload the list (keeping the focused item, by
+# its title and file: --id-nth) when one of the listed files is written, replaced or removed. inotifywait on
+# their directories, since editors replace a file rather than write it (FZX_TODOS_WATCH_INOTIFY=0: skip it);
+# without it, their size, inode and modification time every FZX_TODOS_WATCH_POLL seconds
+todos::watch() {
+  local sock="$1" list="$2" act f path fd sig now dirs=() files=()
+  local -A watched=()
+  mapfile -t files < "$list" 2> /dev/null
+  ((${#files[@]})) || return 0
+  for f in "${files[@]}"; do
+    watched[$f]=1
+    dirs+=("${f%/*}")
+  done
+  mapfile -t dirs < <(printf '%s\n' "${dirs[@]}" | sort -u)
+  fzx::require opts
+  fzx::reload_action "$(fzx::cb source)" act
+  act="track-current+$act"
+  if [[ "${FZX_TODOS_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
+    exec {fd}< <(exec inotifywait -m -q -e close_write -e moved_to -e create -e delete --format '%w%f' -- "${dirs[@]}" 2> /dev/null)
+    while [[ -S "$sock" ]]; do
+      if read -r -t 10 -u "$fd" path; then
+        [[ -n "${watched[$path]:-}" ]] || continue
+        # one save is several events (a temporary file renamed over it): one reload for the burst
+        while read -r -t 0.3 -u "$fd" path; do :; done
+        todos::_post "$sock" "$act" || break
+      elif (($? <= 128)); then
+        break
+      fi
+    done
+  else
+    sig="$(todos::_stamps "${files[@]}")"
+    while [[ -S "$sock" ]]; do
+      sleep "${FZX_TODOS_WATCH_POLL:-2}"
+      now="$(todos::_stamps "${files[@]}")"
+      [[ "$now" == "$sig" ]] && continue
+      sig="$now"
+      todos::_post "$sock" "$act" || break
+    done
+  fi
+}
+
+# todos::_stamps <files...>: what tells a changed file apart when polling: size, inode and modification time
+todos::_stamps() { command stat -c '%n %s %i %Y' -- "$@" 2> /dev/null; }
+
+# todos::_post <socket> <action>: the action to the fzf listening there
+todos::_post() { command curl -s -m 2 --unix-socket "$1" -X POST http://localhost --data-binary "$2" > /dev/null 2>&1; }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"

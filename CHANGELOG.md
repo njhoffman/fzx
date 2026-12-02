@@ -7,6 +7,11 @@ All notable changes to fzx are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- The todos list follows its TODO.md files while it is open: when one changes (Claude Code ticking or adding
+  an item, a save in an editor) the list reloads within a moment and keeps the item under the cursor, even as
+  its line moves. It uses inotifywait when installed, else checks the files every 2 seconds
+  (`FZX_TODOS_WATCH_POLL`); `FZX_TODOS_WATCH=0` turns it off. This keeps the tmux claude layout's picker pane
+  current all session.
 - An fzx(1) man page: `man fzx` after `just install`, which now also links `man/fzx.1` into
   ~/.local/share/man/man1. It is generated from the same table as `fzx --help`, plus every module and mode with
   its description, the environment and the configuration files; `just man` regenerates it, and a test fails

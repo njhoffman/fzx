@@ -66,6 +66,18 @@ todos::action() {
   esac
 }
 
+# todos::transform <watch>
+#   watch  the list's file watcher (todos::watch_start runs it in a process group of its own)
+todos::transform() {
+  case "${1:-}" in
+    watch) todos::watch "$FZX_SESSION_DIR/fzf.sock" "$FZX_SESSION_DIR/state/todos_watch" ;;
+    *)
+      printf 'todos: unknown transform: %s\n' "${1:-}" >&2
+      return 2
+      ;;
+  esac
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

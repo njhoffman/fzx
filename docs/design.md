@@ -831,6 +831,14 @@ default, the first known `[category]`, extended by a `Categories:` line, `(due Y
 lines, fenced blocks skipped) and matches `todo-status -l` on open items. Its id is `file\x1fline\x1ftitle`:
 done (ctrl-d) checks the box only while that line still holds the open item with that title (todo-fzf
 keeps a file snapshot for the same purpose), rewriting through a temporary file with the mode kept.
+The list follows its files while it is open (`FZX_TODOS_WATCH`, on by default): the source starts a watcher
+(`todos::watch`, a process group of its own in `state/bg_pgid`, ended by `fzx::bg_stop` on leaving) with the
+files it read, kept while a reload reads the same files and replaced when they differ (a mode switch). It runs
+inotifywait on their directories, since editors rename a temporary file over the original, and collapses a
+save's burst of events into one `track-current+reload` through `fzf.sock`; without inotifywait it compares
+size, inode and mtime every `FZX_TODOS_WATCH_POLL` seconds. `--id-nth=4,5` (title and file, the last field)
+keeps the focused item across that reload as lines shift; one-off `track-current` rather than `--track`, so
+typing a query still moves the cursor to the best match.
 The here mode picks the nearest TODO.md in that format (a `## ` heading and a checkbox item) from the
 current directory up to the repository's top, or the current directory only outside a repository, as
 todo-status does; `--dir DIR` starts that search from DIR instead (the claude module's alt-t, a child session

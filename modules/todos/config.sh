@@ -25,6 +25,12 @@ FZX_TODOS_HOME_REPOS="${FZX_TODOS_HOME_REPOS:-1}"
 # the files change under you (Claude Code, other editors): read them on every open
 FZX_PERSIST=none
 
+# follow the files while the list is open: a change to one (Claude Code ticking an item, a save in an
+# editor) reloads the list, keeping the focused item. 0: only ctrl-r and the list's own actions reload it
+FZX_TODOS_WATCH="${FZX_TODOS_WATCH:-1}"
+# without inotifywait (inotify-tools), the files are checked every this many seconds instead
+FZX_TODOS_WATCH_POLL="${FZX_TODOS_WATCH_POLL:-2}"
+
 # the item's card under the list, as todo-fzf has it
 FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top")
 

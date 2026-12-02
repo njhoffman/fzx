@@ -237,3 +237,110 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   run "$TODOS/actions.sh" paste 'x; rm -rf /' line
   [ "$status" -eq 2 ]
 }
+
+@test "rows: the file is the last field, and an item is its title and file across reloads (--id-nth=4,5)" {
+  run bash -c "cd '$P' && FZX_MODE=here '$TODOS/source.sh' | cut -f4,5 | sort -u | head -1"
+  [ "$output" = "Late"$'\t'"$P/TODO.md" ]
+  stub_fzf
+  run "$FZX" -m todos -- --dir "$P"
+  [ "$status" -eq 0 ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --id-nth=4,5 "* ]]
+}
+
+# watch_setup: curl records what the watcher posts to fzf; a socket file stands in for fzf's
+watch_setup() {
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${@: -1}" >> "%s/posts"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/curl"
+  chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+  SOCK="$BATS_TEST_TMPDIR/s.sock"
+  /usr/bin/python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$SOCK"
+  printf '%s\n' "$P/TODO.md" > "$BATS_TEST_TMPDIR/list"
+}
+
+# watch_bg: the watcher in a process group of its own (WATCH_PID), over $SOCK and the list
+watch_bg() {
+  setsid bash -c 'source "$1/lib/core.sh"; fzx::require log; source "$2/source.sh"; todos::watch "$3" "$4"' _ \
+    "$FZX_REPO" "$TODOS" "$SOCK" "$BATS_TEST_TMPDIR/list" 3>&- &
+  WATCH_PID=$!
+}
+
+watch_stop() {
+  kill -- "-$WATCH_PID" 2> /dev/null || kill "$WATCH_PID" 2> /dev/null
+  wait "$WATCH_PID" 2> /dev/null || :
+}
+
+# posts_reach <n>: wait (at most 20s, for a loaded parallel suite) until the watcher has posted n times
+posts_reach() {
+  local i
+  for ((i = 0; i < 200; i++)); do
+    (($(cat "$BATS_TEST_TMPDIR/posts" 2> /dev/null | wc -l) >= $1)) && return 0
+    sleep 0.1
+  done
+  return 1
+}
+
+@test "watcher: a write or a replace of a listed file reloads once, keeping the focus; a file beside it does not" {
+  command -v inotifywait > /dev/null || skip "inotifywait not installed"
+  watch_setup
+  watch_bg
+  # inotifywait sets its watches after it starts
+  sleep 1
+  printf -- '- [ ] **Added.** (p2) [feature] by Claude\n' >> "$P/TODO.md"
+  posts_reach 1
+  [ "$(sort -u "$BATS_TEST_TMPDIR/posts")" = "track-current+reload($FZX _cb source)" ]
+  # an editor's save: a temporary file renamed over it, several events, one reload
+  cp "$P/TODO.md" "$P/.TODO.md.tmp" && printf 'x\n' >> "$P/.TODO.md.tmp" && mv "$P/.TODO.md.tmp" "$P/TODO.md"
+  posts_reach 2
+  printf 'notes\n' > "$P/NOTES.md"
+  sleep 1
+  watch_stop
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/posts")" -eq 2 ]
+}
+
+@test "watcher: without inotifywait it polls the files, and ends when fzf's socket goes" {
+  watch_setup
+  FZX_TODOS_WATCH_INOTIFY=0 FZX_TODOS_WATCH_POLL=0.2 watch_bg
+  sleep 0.5
+  [ ! -e "$BATS_TEST_TMPDIR/posts" ]
+  printf -- '- [ ] **Added.** (p2) [feature] by Claude\n' >> "$P/TODO.md"
+  posts_reach 1
+  [[ "$(cat "$BATS_TEST_TMPDIR/posts")" == "track-current+"*"reload($FZX _cb source)" ]]
+  rm -f "$SOCK"
+  local i
+  for ((i = 0; i < 50; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 "$WATCH_PID" 2> /dev/null
+  wait "$WATCH_PID" 2> /dev/null || :
+}
+
+@test "watcher in a session: the source starts it once, another file list replaces it, leaving ends it" {
+  stub_fzf
+  cd "$P"
+  run "$FZX" -m todos --keep
+  [ "$status" -eq 0 ]
+  local sid dir pgid
+  sid="$(basename "$(session_dirs)")" dir="$FZX_RUNTIME_DIR/sessions/$sid"
+  /usr/bin/python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$dir/fzf.sock"
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  pgid="$(cat "$dir/state/bg_pgid")"
+  kill -0 -- "-$pgid"
+  [ "$(cat "$dir/state/todos_watch")" = "$P/TODO.md" ]
+  # a reload over the same files keeps it
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ "$(cat "$dir/state/bg_pgid")" = "$pgid" ]
+  # another list (a mode switch) replaces it
+  printf 'other\n' > "$dir/state/todos_watch"
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ "$(cat "$dir/state/bg_pgid")" != "$pgid" ]
+  local i
+  for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 -- "-$pgid" 2> /dev/null
+  # leaving the screen ends it
+  pgid="$(cat "$dir/state/bg_pgid")"
+  FZX_SESSION="$sid" run "$FZX" _cb nav escape
+  for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 -- "-$pgid" 2> /dev/null
+  # FZX_TODOS_WATCH=0: none
+  rm -f "$dir/state/bg_pgid"
+  FZX_TODOS_WATCH=0 FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ ! -e "$dir/state/bg_pgid" ]
+}

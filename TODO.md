@@ -83,12 +83,14 @@ Reviewed: 2026-12-02
 
 ## 5. Module improvements
 
-- [ ] **todos: follow TODO.md as it changes** (p2) [feature]: the tmux claude layout (~/.config/tmux
+- [x] **todos: follow TODO.md as it changes** (p2) [feature]: the tmux claude layout (~/.config/tmux
       layouts/10-claude.sh, tmux 0.51.0) keeps `fzx --mode=todos --loop --to=left` open beside Claude, which
       ticks and adds items all session; the list only rescans on ctrl-r or after a paste, so it goes stale and
       enter can hit "no longer the open item". A watcher (inotifywait on the listed files, else a poll of
       their mtimes) started with the session that sends `reload` through fzf's --listen socket, keeping the
       focused item by its title; stops with the session. Opt-in per mode or on with --loop.
+      Done: on for every todos screen (FZX_TODOS_WATCH=1); inotifywait, else a poll; `--id-nth=4,5` (title,
+      file) with a one-off track-current keeps the focus. Checked live: an item inserted above kept it.
 - [x] **git: the dotfiles repository** (p2) [feature]: the git module over dotbare's bare repository (`~/.cfg`,
       work tree `~`) through `--git-dir`/`--work-tree` arguments, with a menu entry where `~/.cfg` exists;
       status limited to tracked files (dotbare's `status.showUntrackedFiles no`). dotbare is installed here
