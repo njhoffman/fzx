@@ -11,10 +11,12 @@ FZX_ICON="󰛖"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[unicode]="󰻐"
 FZX_ICON_MODES[emoji]="󰞅"
+FZX_ICON_MODES[gitmoji]="󰊢"
 # the icon's color in the menu
 FZX_COLORS[glyphs_icon]="38;5;180"
 FZX_COLORS[glyphs_icon_unicode]="38;5;152"
 FZX_COLORS[glyphs_icon_emoji]="38;5;223"
+FZX_COLORS[glyphs_icon_gitmoji]="38;5;209"
 
 FZX_KEYS[glyphs.into]=ctrl-o # blocks: open the block; unicode: open the character's block
 
@@ -22,6 +24,7 @@ FZX_KEYS[glyphs.into]=ctrl-o # blocks: open the block; unicode: open the charact
 FZX_GLYPHS_UNICODE_DIR="${FZX_GLYPHS_UNICODE_DIR:-/usr/share/unicode}"
 # what the update action downloads (into $FZX_CACHE_DIR/glyphs, used instead of the module's own copy)
 FZX_GLYPHS_NERD_URL="${FZX_GLYPHS_NERD_URL:-https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json}"
+FZX_GLYPHS_GITMOJI_URL="${FZX_GLYPHS_GITMOJI_URL:-https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json}"
 
 # the lists are built once into $FZX_CACHE_DIR/glyphs by the module itself
 FZX_PERSIST=session

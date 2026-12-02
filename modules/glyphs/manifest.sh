@@ -6,6 +6,7 @@ glyphs::manifest() {
   fzx::entry glyphs:unicode "Unicode characters by name"
   fzx::entry glyphs:blocks "Unicode blocks"
   fzx::entry glyphs:emoji "Emoji by name"
+  fzx::entry glyphs:gitmoji "Gitmoji for commit messages"
 }
 
 glyphs::applicable() {
@@ -26,6 +27,7 @@ glyphs::summary() {
     glyphs:unicode) mode=unicode word=character ;;
     glyphs:blocks) mode=blocks word=block ;;
     glyphs:emoji) mode=emoji word=emoji plural=emoji ;;
+    glyphs:gitmoji) mode=gitmoji word=gitmoji plural=gitmoji ;;
   esac
   printf '%s\n' "$(fzx::plural "$(FZX_MODE="$mode" glyphs::source 2> /dev/null | wc -l)" "$word" "$plural")"
 }

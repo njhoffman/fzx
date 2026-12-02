@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # the glyphs module: Nerd Font names (a fixture glyphnames.json through the update action), Unicode characters
-# and blocks and emoji (fixture Unicode data), preview, copy actions and the block drill-down
+# and blocks and emoji (fixture Unicode data), gitmoji (the module's table, a fixture one through update),
+# preview, copy actions and the block drill-down
 
 load test_helper
 
@@ -46,8 +47,13 @@ EOF
   # curl -o FILE URL: the fixture glyph table (STUB_CURL_BAD: something else)
   cat > "$BATS_TEST_TMPDIR/bin/curl" << 'EOF'
 #!/usr/bin/env bash
+url="${*: -1}"
 while (($#)); do [[ "$1" == -o ]] && out="$2"; shift; done
 if [[ -n "${STUB_CURL_BAD:-}" ]]; then echo '<html>' > "$out"; exit 0; fi
+if [[ "$url" == *gitmoji* ]]; then
+  printf '{"gitmojis": [%s]}\n' "$(for i in $(seq 1 12); do printf '{"emoji": "✨", "code": ":g%s:", "name": "g%s", "description": "d%s"},' "$i" "$i" "$i"; done | sed 's/,$//')" > "$out"
+  exit 0
+fi
 printf '{"METADATA":{"version":"9.9.9","date":"2030-01-01 00:00:00+00:00"},%s}\n' \
   "$(for i in $(seq 1 120); do printf '"cod-n%s":{"char":"x","code":"ea%02x"},' "$i" "$i"; done | sed 's/,$//')" > "$out"
 EOF
@@ -99,6 +105,34 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   [[ "${lines[0]}" == $'😀\t1F600\tgrinning face\tSmileys & Emotion / face-smiling\t😀  grinning face'* ]]
   [[ "${lines[1]}" == $'☺️\t263A FE0F\tsmiling face\t'* ]]
   [[ "${lines[2]}" == $'👨‍👩‍👧\t1F468 200D 1F469 200D 1F467\tfamily: man, woman, girl\tPeople & Body / family\t'* ]]
+}
+
+@test "gitmoji: the module's table in its order: the :code:, the emoji's code points, name and description" {
+  run src gitmoji
+  [ "${#lines[@]}" -eq "$(jq '.gitmojis | length' "$GLYPHS/data/gitmojis.json")" ]
+  [ "${lines[0]}" = $':art:\t1F3A8\tart\tImprove structure / format of the code.\t🎨  :art:                        Improve structure / format of the code.' ]
+  # an emoji with a variation selector keeps it
+  [[ "$output" == *$'\n:zap:\t26A1 FE0F\tzap\t'* ]]
+  run "$GLYPHS/preview.sh" ':zap:' '26A1 FE0F' zap 'Improve performance.'
+  [ "$status" -eq 0 ]
+  FZX_MODE=gitmoji run "$GLYPHS/preview.sh" ':zap:' '26A1 FE0F' zap 'Improve performance.'
+  [ "${lines[0]}" = ":zap:  Improve performance." ]
+  [ "${lines[1]}" = "   ⚡️" ]
+  [[ "$output" == *"group    gitmoji"* ]]
+  # alt-Y: the emoji itself
+  "$GLYPHS/actions.sh" emoji "26A1 FE0F" 1F3A8
+  [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'⚡️\n🎨' ]
+  # update in gitmoji mode: the latest table, used from then on; a bad download keeps it
+  FZX_MODE=gitmoji run "$GLYPHS/actions.sh" update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitmoji: 12 entries" ]]
+  run src gitmoji
+  [ "${#lines[@]}" -eq 12 ]
+  [[ "${lines[0]}" == $':g1:\t2728\tg1\td1\t'* ]]
+  FZX_MODE=gitmoji STUB_CURL_BAD=1 run "$GLYPHS/actions.sh" update
+  [ "$status" -eq 1 ]
+  run src gitmoji
+  [ "${#lines[@]}" -eq 12 ]
 }
 
 @test "preview: the glyph, its codes and escapes, and a grid of its neighbours with it marked" {
@@ -179,7 +213,7 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   source "$BATS_TEST_DIRNAME/../modules/glyphs/manifest.sh"
   load_libs log config
   local mode word n
-  for mode in unicode blocks emoji; do
+  for mode in unicode blocks emoji gitmoji; do
     case "$mode" in unicode) word=characters ;; *) word="$mode" ;; esac
     n="$(FZX_MODE="$mode" "$BATS_TEST_DIRNAME/../modules/glyphs/source.sh" | wc -l)"
     [ "$(glyphs::summary "glyphs:$mode")" = "$n $word" ]

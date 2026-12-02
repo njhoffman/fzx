@@ -5,8 +5,9 @@
 # blocks rows are "name<TAB>first..last<TAB>name<TAB>-<TAB>display".
 # Mode from $FZX_MODE: nerd (the module's data/glyphnames.json, or the one `update` downloaded), unicode
 # (FZX_GLYPHS_UNICODE_DIR's UnicodeData.txt; `--block NAME`: that block's only), blocks (Blocks.txt), emoji
-# (emoji/emoji-test.txt, fully-qualified ones). Each list is built once into $FZX_CACHE_DIR/glyphs and again
-# when its source is newer.
+# (emoji/emoji-test.txt, fully-qualified ones), gitmoji (the module's data/gitmojis.json, or the one `update`
+# downloaded: field 1 is the :code: commit messages take, the name gitmoji's, the group its description).
+# Each list is built once into $FZX_CACHE_DIR/glyphs and again when its source is newer.
 
 GLYPHS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -26,6 +27,13 @@ glyphs::args() {
 glyphs::nerd_json() {
   local f="$FZX_CACHE_DIR/glyphs/glyphnames.json"
   [[ -s "$f" ]] || f="$GLYPHS_DIR/data/glyphnames.json"
+  printf '%s\n' "$f"
+}
+
+# glyphs::gitmoji_json: the gitmoji table in use: the downloaded one when there is, else the module's own
+glyphs::gitmoji_json() {
+  local f="$FZX_CACHE_DIR/glyphs/gitmojis.json"
+  [[ -s "$f" ]] || f="$GLYPHS_DIR/data/gitmojis.json"
   printf '%s\n' "$f"
 }
 
@@ -97,6 +105,14 @@ glyphs::_build_emoji() {
       printf "%s\t%s\t%s\t%s / %s\n", e, cp, name, g, s }' "$1"
 }
 
+# glyphs::_build_gitmoji <json>: ":code:  code points  name  description" per gitmoji, in gitmoji's order
+glyphs::_build_gitmoji() {
+  command jq -r '
+    def hex: [recurse(if . >= 16 then (. / 16 | floor) else empty end) | . % 16] | reverse
+      | map("0123456789ABCDEF"[.:. + 1]) | join("") | if length < 4 then ("000" + .)[-4:] else . end;
+    .gitmojis[] | [.code, (.emoji | explode | map(hex) | join(" ")), .name, .description] | join("\t")' -- "$1"
+}
+
 # glyphs::nerd: the Nerd Font rows: the glyph, its name with the set dimmed, the code point
 glyphs::nerd() {
   local file n=$'\e[38;5;180m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
@@ -145,6 +161,16 @@ glyphs::emoji() {
     { print $1, $2, $3, $4, sprintf("%s  %s%-48s%s %s%s%s", $1, n, $3, r, d, $4, r) }' "$file"
 }
 
+# glyphs::gitmoji: the gitmoji, the emoji shown before its :code: and description
+glyphs::gitmoji() {
+  local file n=$'\e[38;5;223m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && n="" d="" r=""
+  file="$(glyphs::cached gitmoji.tsv "$(glyphs::gitmoji_json)" glyphs::_build_gitmoji "$(glyphs::gitmoji_json)")" || return
+  LC_ALL=C awk -F'\t' -v OFS='\t' -v n="$n" -v d="$d" -v r="$r" "$GLYPHS_AWK_UTF8"'
+    { g = ""; k = split($2, cp, " "); for (i = 1; i <= k; i++) g = g utf8(hex(cp[i]))
+      print $1, $2, $3, $4, sprintf("%s  %s%-28s%s %s%s%s", g, n, $1, r, d, $4, r) }' "$file"
+}
+
 glyphs::source() {
   glyphs::args "$@" || return
   case "${FZX_MODE:-nerd}" in
@@ -152,6 +178,7 @@ glyphs::source() {
     unicode) glyphs::unicode ;;
     blocks) glyphs::blocks ;;
     emoji) glyphs::emoji ;;
+    gitmoji) glyphs::gitmoji ;;
     *)
       printf 'glyphs: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

@@ -33,8 +33,31 @@ glyphs::update() {
   command jq -r '"Nerd Fonts \(.METADATA.version) (\(.METADATA.date[0:10])): \(length - 1) glyphs"' -- "$file"
 }
 
-# glyphs::action <code|name|escape|update> <values...> (code: the code point fields; name: the names; escape:
-# the code point fields)
+# glyphs::gitmoji_update: the latest gitmoji table (FZX_GLYPHS_GITMOJI_URL) into the cache, the same way
+glyphs::gitmoji_update() {
+  local file="$FZX_CACHE_DIR/glyphs/gitmojis.json" tmp
+  mkdir -p -- "${file%/*}" || return
+  tmp="$file.$BASHPID"
+  printf 'downloading %s\n' "$FZX_GLYPHS_GITMOJI_URL"
+  if ! command curl -fsSL -m 60 -o "$tmp" -- "$FZX_GLYPHS_GITMOJI_URL" ||
+    ! command jq -e '(.gitmojis | length > 10) and (.gitmojis[0] | .emoji and .code)' -- "$tmp" > /dev/null 2>&1; then
+    rm -f -- "$tmp"
+    printf 'glyphs: the download failed or is not a gitmoji table\n' >&2
+    return 1
+  fi
+  mv -f -- "$tmp" "$file"
+  command jq -r '"gitmoji: \(.gitmojis | length) entries"' -- "$file"
+}
+
+# glyphs::chars <code points>: the characters the code points make
+glyphs::chars() {
+  local cp out=""
+  for cp in $1; do printf -v cp '%b' "$(glyphs::escape "$cp")"; out+="$cp"; done
+  printf '%s\n' "$out"
+}
+
+# glyphs::action <code|name|escape|emoji|update> <values...> (code, escape, emoji: the code point fields; name:
+# the names)
 glyphs::action() {
   local action="${1:-}" v out=()
   shift
@@ -42,8 +65,9 @@ glyphs::action() {
     code) for v; do [[ -n "$v" ]] && out+=("U+${v// / U+}"); done ;;
     name) for v; do [[ -n "$v" ]] && out+=("$v"); done ;;
     escape) for v; do [[ -n "$v" ]] && out+=("$(glyphs::escape "$v")"); done ;;
+    emoji) for v; do [[ -n "$v" ]] && out+=("$(glyphs::chars "$v")"); done ;;
     update)
-      glyphs::update
+      if [[ "${FZX_MODE:-}" == gitmoji ]]; then glyphs::gitmoji_update; else glyphs::update; fi
       local rc=$?
       [[ -n "${FZX_SESSION_DIR:-}" ]] && { printf '\npress a key '; IFS= read -rsn1 < /dev/tty || :; }
       return "$rc"

@@ -30,12 +30,18 @@ glyphs::grid() {
         if (shown) printf "%s%05X%s %s\n", d, row, r, line } }' "$known"
 }
 
-# glyphs::preview <glyph> <code points> <name> <group>
+# glyphs::preview <glyph> <code points> <name> <group> (gitmoji: <:code:> <code points> <name> <description>)
 glyphs::preview() {
   local g="${1:-}" cps="${2:-}" name="${3:-}" group="${4:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   local c bytes esc="" u="" html="" cp first last
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   [[ -n "$g" ]] || return 0
+  if [[ "${FZX_MODE:-}" == gitmoji ]]; then
+    # the :code: and description over the emoji, made from its code points
+    printf '%s%s%s  %s\n' "$b" "$g" "$r" "$group"
+    group=gitmoji g=""
+    for cp in $cps; do printf -v c '%b' "$(printf '\\U%08X' $((16#$cp)))"; g+="$c"; done
+  fi
   if [[ "${FZX_MODE:-}" == blocks ]]; then
     first="${cps%%..*}" last="${cps##*..}"
     printf '%s%s%s  %sU+%s..U+%s%s\n\n' "$b" "$name" "$r" "$d" "$first" "$last" "$r"
