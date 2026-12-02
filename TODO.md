@@ -67,9 +67,10 @@ Reviewed: 2026-12-02
       page and compares, so the next fzf upgrade fails a test instead of needing a manual diff.
       Done: test/fzf_tables.bats reads `fzf --man` (the binary's page; ~/.local/share/man had 0.66's) and binds
       each key of the f1 grid; it found `alt-gutter` missing from colors:theme.
-- [ ] **An fzx(1) man page** (p3) [docs]: fzx has `--help` and a zsh completion but no man page. Generate
+- [x] **An fzx(1) man page** (p3) [docs]: fzx has `--help` and a zsh completion but no man page. Generate
       `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
       `just man` recipe and a test that it is current, so help, completion and man page share one source.
+      Done: `fzx _man` (lib/man.sh) from fzx::usage_table and the repository's modules; test/manpage.bats.
 - [ ] **Piping** (p3) [feature]: when stdin is not a tty and no module is given, match each manifest's `detect`
       against the first lines and pick the module (design.md, "Piping").
 - [ ] **Completion integration** (p3) [feature]: `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx

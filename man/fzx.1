@@ -1,0 +1,878 @@
+.TH FZX 1 "" "fzx" "fzx manual"
+.SH NAME
+fzx \- an fzf module manager
+.SH SYNOPSIS
+\fBfzx [\-m \fIMODULE\fB[:\fIMODE\fB]] [\fIOPTIONS\fB] [\-\-] [\fIARGS\fB...]\fR
+.SH DESCRIPTION
+Each module is a list (processes, git refs, files, GitHub issues, tmux panes, packages, ...) with its
+own modes, toggles, sort orders, previews and actions, and
+.B fzx
+runs them all with one interface: the same keys, help (f1), placements (inline, split, tmux popup or
+float) and navigation between lists, which keeps each screen\(aqs query and position when you go back.
+.PP
+Without arguments it opens the menu of modules. A module runs as
+.BI "fzx \-m " MODULE [: MODE ]\fR;
+arguments fzx does not recognise are passed to the module.
+.SH RUN
+.TP
+\fBfzx\fR
+open the menu of modules
+.TP
+\fBfzx \-m \fIMODULE\fB[:\fIMODE\fB] [\fIOPTIONS\fB] [\-\-] [\fIARGS\fB...]\fR
+run a module; ARGS fzx does not recognise are passed to it
+.TP
+\fBfzx \-\-resume[=\fISID\fB] [\-m :\fIMODE\fB] [\-\-dry\-run]\fR
+restart the interface for an existing session, reusing its cached data
+.SH COMMANDS
+.TP
+\fBfzx gc [\-\-all]\fR
+remove dead sessions, their orphaned children and stale cache entries; \-\-all: kept sessions too
+.TP
+\fBfzx stats [\-\-since 90s|5m|2h|7d] [\-\-module \fINAME\fB] [\-\-raw]\fR
+usage statistics
+.TP
+\fBfzx config [\-m \fIMODULE\fB]\fR
+the resolved config layers, keys, colors and settings
+.TP
+\fBfzx jump [\-\-pick] [\-\-] [\fIWORDS\fB...]\fR
+the directory g / gg cd into (shell/fzx.zsh)
+.TP
+\fBfzx keys [\fIKEY\fB...]\fR
+keys in use (KEYs as fzx's, your fzf binds, fzf's defaults) and free keys
+.TP
+\fBfzx builtin copy|copy\-line|view|confirm [\fIARGS\fB...]\fR
+run a built\-in action
+.TP
+\fBfzx preview \fIPATH\fB[:\fILINE\fB] [\fILINE\fB]\fR
+a file rendered by its type (plain fzf: ~/.shell/scripts/fzf\-preview)
+.TP
+\fBfzx debug ls\fR
+sessions, their module:mode, parent and owner
+.TP
+\fBfzx debug tail [\fISID\fB]\fR
+follow the log: callbacks, their durations and the fzf actions they return
+.TP
+\fBfzx debug attach [\fISID\fB]\fR
+inspect and drive the fzf on screen
+.TP
+\fBfzx debug state [\fISID\fB] [N]\fR
+a session's state
+.TP
+\fBfzx debug send \fIACTION\fB [\fISID\fB]\fR
+send an action to the fzf on screen
+.TP
+\fBfzx completion zsh\fR
+print the zsh completion: fzx completion zsh > "${fpath[1]}/_fzx"
+.SH OPTIONS
+.TP
+\fB\-m, \-\-mode \fIMODULE\fB[:\fIMODE\fB]\fR
+run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
+.TP
+\fB\-\-resume[=\fISID\fB]\fR
+restart a session (SID defaults to $FZX_SESSION)
+.TP
+\fB\-\-popup[=\fIOPTS\fB]\fR
+start in a tmux/Zellij popup (fzf \-\-popup syntax, default from FZX_POPUP_LAYOUTS)
+.TP
+\fB\-\-float[=\fIOPTS\fB]\fR
+start in a floating tmux pane (tmux new\-pane; \-\-popup syntax, default from FZX_POPUP_LAYOUTS)
+.TP
+\fB\-\-split[=\fIDIR\fB,\fISIZE\fB]\fR
+start in a tmux split pane (DIR up|down|left|right, default down,40%)
+.TP
+\fB\-\-query=\fIQUERY\fB\fR
+start with QUERY typed in
+.TP
+\fB\-\-print\fR
+a picker: enter prints the selection instead of running a default action (FZX_PRINT=1)
+.TP
+\fB\-\-to \fIPANE\fB|\fIDIR\fB\fR
+a picker: enter pastes the selection into a tmux pane (%N, a tmux target, or the one left|right|up|down of this pane; found at launch, followed when it moves)
+.TP
+\fB\-\-submit\fR
+with \-\-to: press Enter after the paste
+.TP
+\fB\-\-loop\fR
+a picker that stays open: enter prints (or with \-\-to pastes) the selection, then reloads; ctrl\-] does it and closes
+.TP
+\fB\-\-dry\-run\fR
+print the resolved fzf command instead of running it
+.TP
+\fB\-\-keep\fR
+keep the session directory after exit (until fzx gc \-\-all)
+.TP
+\fB\-h, \-\-help\fR
+show this help
+.TP
+\fB\-V, \-\-version\fR
+print the version
+.SH MODULES
+Each module, then its modes (\fBfzx \-m\fR \fImodule\fR\fB:\fR\fImode\fR).
+.TP
+\fBactions\fR
+the actions menu
+.TP
+\fBapplications\fR
+desktop entries
+.RS
+.TP
+\fB:apps\fR
+desktop entries by name
+.RE
+.TP
+\fBaudio\fR
+outputs, inputs, playing streams and media players
+.RS
+.TP
+\fB:sinks\fR
+outputs, the default marked
+.TP
+\fB:sources\fR
+inputs, the default marked (monitors with the toggle)
+.TP
+\fB:streams\fR
+what is playing, per application, and to which output
+.TP
+\fB:players\fR
+media players (MPRIS, through playerctl) and their tracks
+.RE
+.TP
+\fBaws\fR
+EC2 instances, log groups, ECS, EKS and ElastiCache clusters, RDS inst
+.RS
+.TP
+\fB:ec2\fR
+EC2 instances in the selected Region, running first
+.TP
+\fB:logs\fR
+CloudWatch log groups in the selected Region
+.TP
+\fB:ecs\fR
+ECS clusters in the selected Region
+.TP
+\fB:eks\fR
+EKS clusters in the selected Region
+.TP
+\fB:rds\fR
+RDS instances in the selected Region, available first
+.TP
+\fB:cache\fR
+ElastiCache clusters in the selected Region
+.TP
+\fB:profiles\fR
+the CLI's and aws\-vault's profiles: which one the lists use
+.RE
+.TP
+\fBbluetooth\fR
+paired devices
+.RS
+.TP
+\fB:paired\fR
+paired devices, connected first
+.TP
+\fB:all\fR
+every device bluez knows, the ones a scan found included
+.RE
+.TP
+\fBbrowser\fR
+history and bookmarks of every Chromium\-family
+.RS
+.TP
+\fB:history\fR
+history, newest first across profiles
+.TP
+\fB:bookmarks\fR
+bookmarks, by folder
+.TP
+\fB:tabs\fR
+open tabs, by window (enter opens the URL as a new tab)
+.RE
+.TP
+\fBcapture\fR
+URLs, paths, words, hashes, IPs or lines out of a tmux pane, the visib
+.RS
+.TP
+\fB:lines\fR
+nonempty lines
+.TP
+\fB:urls\fR
+URLs
+.TP
+\fB:paths\fR
+paths (may include line numbers)
+.TP
+\fB:words\fR
+words and identifiers
+.TP
+\fB:hashes\fR
+hexadecimal hashes
+.TP
+\fB:ips\fR
+IP addresses (IPv4 and IPv6)
+.RE
+.TP
+\fBclaude\fR
+Claude Code projects
+.RS
+.TP
+\fB:all\fR
+every project: yours with a CLAUDE.md, and where Claude has run
+.TP
+\fB:own\fR
+your projects with a CLAUDE.md
+.TP
+\fB:active\fR
+uncommitted, unpushed, or a session in FZX_CLAUDE_ACTIVE_DAYS days
+.RE
+.TP
+\fBcolors\fR
+the 256\-color palette, the terminal's 16 colors, X11 color names and f
+.RS
+.TP
+\fB:256\fR
+the 256\-color palette, with xterm names
+.TP
+\fB:16\fR
+the terminal's 16 colors (30\-37, 90\-97): normal, bold, faint, inverted
+.TP
+\fB:names\fR
+X11 color names in true color, nearest 256 color
+.TP
+\fB:fzx\fR
+fzx's own colors (FZX_COLORS), by module
+.TP
+\fB:theme\fR
+every color setting, fzf's and fzx's: change them, see them in a sample fzf, save them (theme.sh)
+.RE
+.TP
+\fBcron\fR
+crontab entries with their next run, anacron's jobs and the run\-parts 
+.RS
+.TP
+\fB:all\fR
+your crontab and the system's, next run first
+.TP
+\fB:user\fR
+your crontab (commented\-out entries as disabled)
+.TP
+\fB:system\fR
+/etc/crontab, /etc/cron.d and anacron's jobs
+.TP
+\fB:scripts\fR
+the run\-parts directories (cron.daily ...) and when their job runs next
+.RE
+.TP
+\fBdirs\fR
+every directory under ~
+.RS
+.TP
+\fB:all\fR
+every directory under ~ (fd)
+.TP
+\fB:bookmarks\fR
+named directories (alt\-m, FZX_DIRS_BOOKMARKS)
+.RE
+.TP
+\fBdisplays\fR
+xrandr's outputs and their modes, and displayd's profiles
+.RS
+.TP
+\fB:outputs\fR
+the outputs xrandr sees, on first (enter: the output's modes)
+.TP
+\fB:profiles\fR
+displayd's profiles: the ones that fit what is connected, the default here marked
+.RE
+.TP
+\fBdocker\fR
+containers, images, volumes, networks and compose projects
+.RS
+.TP
+\fB:containers\fR
+containers, running first
+.TP
+\fB:images\fR
+images (dangling ones dim)
+.TP
+\fB:volumes\fR
+volumes (unused ones dim)
+.TP
+\fB:networks\fR
+networks
+.TP
+\fB:compose\fR
+compose projects
+.RE
+.TP
+\fBfiles\fR
+find files and directories, or grep their contents
+.RS
+.TP
+\fB:files\fR
+files under the directory
+.TP
+\fB:dirs\fR
+directories under the directory
+.TP
+\fB:grep\fR
+search file contents as you type
+.TP
+\fB:locate\fR
+paths the locate database has under the directory, as you type
+.RE
+.TP
+\fBfirewall\fR
+ufw's rules and application profiles
+.RS
+.TP
+\fB:rules\fR
+ufw's rules, numbered (needs a cached sudo)
+.TP
+\fB:apps\fR
+application profiles, with the rule that names each (root)
+.RE
+.TP
+\fBfonts\fR
+fontconfig's font families with a sample drawn in each
+.RS
+.TP
+\fB:families\fR
+font families by name
+.RE
+.TP
+\fBgit\fR
+status, log, branches, tags, stash, reflog and work trees of a reposit
+.RS
+.TP
+\fB:status\fR
+changed files
+.TP
+\fB:log\fR
+commits
+.TP
+\fB:branches\fR
+local and remote branches
+.TP
+\fB:tags\fR
+tags, newest first
+.TP
+\fB:stash\fR
+stashes
+.TP
+\fB:reflog\fR
+where HEAD (or \-\-rev REF) has been
+.TP
+\fB:worktrees\fR
+linked work trees
+.TP
+\fB:grep\fR
+search tracked files as you type (git grep; \-\-rev REV: at a commit)
+.TP
+\fB:clean\fR
+what git clean would remove
+.RE
+.TP
+\fBgithub\fR
+search GitHub's repositories and code, list your repositories and star
+.RS
+.TP
+\fB:repos\fR
+search repositories (GitHub qualifiers in the query: language:go stars:>100)
+.TP
+\fB:code\fR
+search code (qualifiers: repo:o/r language:sh filename:x path:y)
+.TP
+\fB:mine\fR
+your repositories (\-\-owner NAME: someone else's), last pushed first
+.TP
+\fB:starred\fR
+the repositories you starred, last starred first
+.TP
+\fB:issues\fR
+issues of the repository here (\-\-repo OWNER/REPO), else involving you
+.TP
+\fB:prs\fR
+pull requests of the repository here (\-\-repo OWNER/REPO), else involving you
+.TP
+\fB:notifications\fR
+your notifications (unread; the latest 50)
+.RE
+.TP
+\fBglyphs\fR
+Nerd Font glyphs, Unicode characters and blocks, and emoji, by name
+.RS
+.TP
+\fB:nerd\fR
+Nerd Font glyphs by name (nf\-set\-name), with their code points
+.TP
+\fB:unicode\fR
+named Unicode characters with their block (\-\-block NAME: one block's)
+.TP
+\fB:blocks\fR
+the Unicode blocks: enter or ctrl\-o opens one
+.TP
+\fB:emoji\fR
+emoji by name, with their group and subgroup
+.RE
+.TP
+\fBgpg\fR
+the keys in your keyring
+.RS
+.TP
+\fB:keys\fR
+every public key in the keyring
+.TP
+\fB:secret\fR
+the keys whose secret key is here
+.RE
+.TP
+\fBhistory\fR
+zsh\-histdb's commands, one row per command, newest first
+.RS
+.TP
+\fB:global\fR
+every host in the database (each row names its host)
+.TP
+\fB:host\fR
+run on this machine
+.TP
+\fB:directory\fR
+run in this directory or below
+.TP
+\fB:session\fR
+this shell session (histdb session from the zsh widget)
+.RE
+.TP
+\fBi3\fR
+windows, workspaces and the scratchpad
+.RS
+.TP
+\fB:windows\fR
+every window of every workspace, the focused one marked
+.TP
+\fB:workspaces\fR
+the workspaces, their outputs and how many windows each holds
+.TP
+\fB:scratchpad\fR
+the windows on the scratchpad
+.RE
+.TP
+\fBkdeconnect\fR
+KDE Connect devices, their notifications and SMS conversations, and th
+.RS
+.TP
+\fB:devices\fR
+paired and nearby devices, connected first
+.TP
+\fB:notifications\fR
+the notifications on the connected devices
+.TP
+\fB:commands\fR
+the commands the connected devices offer to run
+.TP
+\fB:sms\fR
+SMS conversations on the connected devices
+.RE
+.TP
+\fBkeybindings\fR
+zsh bindings in every keymap
+.RS
+.TP
+\fB:zsh\fR
+zsh key bindings in every keymap, with the widgets' descriptions
+.TP
+\fB:tmux\fR
+tmux key bindings in every table (the tmux module's keys)
+.TP
+\fB:fzf\fR
+fzf bindings: yours (FZF_DEFAULT_OPTS) and fzf's defaults
+.RE
+.TP
+\fBlogs\fR
+log files, systemd unit journals and docker containers
+.RS
+.TP
+\fB:files\fR
+log files, newest first
+.TP
+\fB:units\fR
+journals of running and failed services
+.TP
+\fB:docker\fR
+docker container logs
+.RE
+.TP
+\fBman\fR
+man pages
+.RS
+.TP
+\fB:commands\fR
+man pages of commands (sections in FZX_MAN_SECTIONS)
+.TP
+\fB:all\fR
+every man page
+.TP
+\fB:tldr\fR
+tldr pages (tealdeer), common and this platform's
+.TP
+\fB:zsh\fR
+the zsh manual: options, builtins, parameters, widgets (enter: the page at the entry)
+.RE
+.TP
+\fBmenu\fR
+what
+.RS
+.TP
+\fB:list\fR
+every entry, in module order
+.TP
+\fB:groups\fR
+most used first, then by group
+.RE
+.TP
+\fBmusic\fR
+MPD's queue, artists, albums and playlists through mpc
+.RS
+.TP
+\fB:queue\fR
+the play queue, the current song marked
+.TP
+\fB:artists\fR
+album artists (the byartist toggle: by artist), with album and song counts
+.TP
+\fB:albums\fR
+every album, by artist then year
+.TP
+\fB:playlists\fR
+stored playlists
+.TP
+\fB:smart\fR
+musicman's smart playlists (saved search terms), with their song counts
+.RE
+.TP
+\fBnetwork\fR
+listening ports, connections, interfaces, routes, wifi networks and mD
+.RS
+.TP
+\fB:ports\fR
+listening sockets and their processes
+.TP
+\fB:connections\fR
+established connections and their processes
+.TP
+\fB:interfaces\fR
+network interfaces, their state and addresses
+.TP
+\fB:routes\fR
+the routing table (IPv4, then IPv6)
+.TP
+\fB:wifi\fR
+wifi networks in range (nmcli)
+.TP
+\fB:services\fR
+mDNS services on the network (avahi; cached)
+.RE
+.TP
+\fBpackages\fR
+installed packages of apt, snap, flatpak, uv, cargo, pnpm and gem, and
+.RS
+.TP
+\fB:apt\fR
+apt: installed packages (dependencies dim)
+.TP
+\fB:available\fR
+apt: every package the archives offer (installed ones marked)
+.TP
+\fB:upgradable\fR
+apt: installed packages with a newer version
+.TP
+\fB:snap\fR
+snaps
+.TP
+\fB:snap\-available\fR
+every snap in the store, by name (details fetched for the preview)
+.TP
+\fB:flatpak\fR
+flatpak applications (runtimes with the runtimes toggle)
+.TP
+\fB:flatpak\-available\fR
+the remotes' applications (their appstream data)
+.TP
+\fB:uv\fR
+uv tools
+.TP
+\fB:cargo\fR
+cargo install crates, with their source
+.TP
+\fB:pnpm\fR
+pnpm global packages
+.TP
+\fB:gem\fR
+gems you installed (user and system; the ones apt owns left out)
+.TP
+\fB:updates\fR
+every manager's outdated packages, from audit, colored by level (type a manager's name to filter)
+.TP
+\fB:search\fR
+search crates.io, npm and rubygems.org as you type (and PyPI by exact name)
+.RE
+.TP
+\fBps\fR
+process viewer
+.RS
+.TP
+\fB:user\fR
+your processes, busiest first
+.TP
+\fB:all\fR
+all processes, busiest first
+.TP
+\fB:top\fR
+all processes, refreshed every few seconds
+.TP
+\fB:tree\fR
+process tree (input order: sorting off)
+.RE
+.TP
+\fBrecent\fR
+frecent files and directories, best first
+.RS
+.TP
+\fB:nvim\fR
+files opened in nvim (telescope\-frecency)
+.TP
+\fB:fasd\fR
+frecent files (fasd)
+.TP
+\fB:zlua\fR
+frecent directories (z.lua)
+.TP
+\fB:dirs\fR
+frecent directories (zoxide)
+.TP
+\fB:fasd\-dirs\fR
+frecent directories (fasd)
+.TP
+\fB:visited\fR
+recently visited directories (fasd)
+.RE
+.TP
+\fBrepos\fR
+git repositories
+.RS
+.TP
+\fB:all\fR
+every repository
+.TP
+\fB:mine\fR
+repositories you own (FZX_REPOS_OWNERS)
+.TP
+\fB:changed\fR
+with uncommitted changes
+.TP
+\fB:unsynced\fR
+ahead of or behind the upstream
+.TP
+\fB:todos\fR
+with open TODO.md items
+.RE
+.TP
+\fBsessions\fR
+every other fzx session tree, to pick up from this terminal
+.TP
+\fBshell\fR
+commands on PATH and zsh's builtins, aliases, functions and parameters
+.RS
+.TP
+\fB:commands\fR
+commands on PATH, then zsh builtins and reserved words
+.TP
+\fB:aliases\fR
+aliases (regular, global, suffix) and their expansions
+.TP
+\fB:functions\fR
+functions and their files (completion functions with the toggle)
+.TP
+\fB:params\fR
+parameters and the environment, with their values
+.TP
+\fB:completions\fR
+zsh completions (zsh\-complete): provider, function and file of each command
+.RE
+.TP
+\fBsnippets\fR
+named snippets you keep, and the paste history
+.RS
+.TP
+\fB:saved\fR
+snippets you saved by name (alt\-n adds one)
+.TP
+\fB:history\fR
+what fzx pasted (capture, the tmux module's buffers), newest first
+.RE
+.TP
+\fBssh\fR
+hosts from ~/
+.RS
+.TP
+\fB:hosts\fR
+hosts from ~/.ssh/config, known_hosts (unhashed) and the ssh, scp, rsync, mosh and sftp commands in histdb
+.RE
+.TP
+\fBsystemd\fR
+services of the user and system managers
+.RS
+.TP
+\fB:user\fR
+user services
+.TP
+\fB:system\fR
+system services
+.TP
+\fB:failed\fR
+failed services of both managers
+.TP
+\fB:timers\fR
+timers of both managers: next and last run
+.TP
+\fB:sockets\fR
+sockets of both managers: what they listen on
+.RE
+.TP
+\fBtasks\fR
+project scripts
+.RS
+.TP
+\fB:selected\fR
+this repository's tasks and the ones you picked (ctrl\-t)
+.TP
+\fB:repos\fR
+every task of the projects you chose (the projects mode)
+.TP
+\fB:all\fR
+every task of every repository (ghq, FZX_TASKS_ROOTS; cached)
+.TP
+\fB:projects\fR
+the repositories with tasks; enter or ctrl\-t chooses one
+.RE
+.TP
+\fBtmux\fR
+object navigation, buffers and reference browsers
+.RS
+.TP
+\fB:sessions\fR
+tmux sessions
+.TP
+\fB:windows\fR
+windows across all sessions
+.TP
+\fB:panes\fR
+panes across all sessions
+.TP
+\fB:buffers\fR
+paste buffers
+.TP
+\fB:keys\fR
+key bindings in every table
+.TP
+\fB:commands\fR
+command signatures
+.TP
+\fB:options\fR
+server, session, window and pane options
+.TP
+\fB:variables\fR
+format variables and current values
+.TP
+\fB:styles\fR
+style options
+.TP
+\fB:formats\fR
+format templates with rendered samples
+.TP
+\fB:status\fR
+rendered status\-left and status\-right
+.TP
+\fB:hooks\fR
+hooks by scope
+.RE
+.TP
+\fBtodos\fR
+open items of TODO
+.RS
+.TP
+\fB:here\fR
+the nearest TODO.md, here or a parent up to ~
+.TP
+\fB:all\fR
+every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl\-r rescans)
+.RE
+.TP
+\fBworkspaces\fR
+tmux workspaces
+.RS
+.TP
+\fB:all\fR
+predefined sessions, the family's open sessions, recent directories
+.TP
+\fB:open\fR
+the family's open sessions
+.TP
+\fB:recent\fR
+recent directories without a session
+.TP
+\fB:predefined\fR
+predefined sessions (layouts/NAME.sh)
+.RE
+.TP
+\fByoutube\fR
+search YouTube with yt\-dlp; play, open or save the results as mp3
+.RS
+.TP
+\fB:search\fR
+search YouTube (enter runs the query)
+.RE
+.SH ENVIRONMENT
+.TP
+.B FZX_MODULE_PATH
+Directories searched for modules, colon-separated (default: \fI$FZX_CONFIG_DIR/modules\fR, then the
+repository's \fImodules\fR).
+.TP
+.BR FZX_CONFIG_DIR ", " FZX_STATE_DIR ", " FZX_CACHE_DIR ", " FZX_RUNTIME_DIR
+Where fzx reads its configuration and keeps state, caches and sessions (defaults under
+\fI$XDG_CONFIG_HOME\fR, \fI$XDG_STATE_HOME\fR, \fI$XDG_CACHE_HOME\fR and \fI$XDG_RUNTIME_DIR\fR, each in
+\fIfzx\fR).
+.TP
+.B FZX_LOG_LEVEL
+\fBdebug\fR logs every callback, its duration and the fzf actions it returns (\fBfzx debug tail\fR).
+.TP
+.B FZX_PREVIEW_DEBUG
+\fB1\fR: previews start with a line saying how the file was detected and rendered.
+.TP
+.B FZX_PRINT
+\fB1\fR: the same as \fB\-\-print\fR.
+.TP
+.B NO_COLOR
+Set: the help is printed without colors.
+.SH FILES
+Configuration layers, read in this order, each overriding the ones before:
+.TP
+.I <repository>/config/defaults.sh
+fzx's defaults.
+.TP
+.I <module>/config.sh
+A module's own defaults: its keys, colors and caching.
+.TP
+.I ~/.config/fzx/config.sh
+Your settings, for every module.
+.TP
+.I ~/.config/fzx/theme.sh
+The colors \fBcolors:theme\fR saves.
+.TP
+.I ~/.config/fzx/modules/<module>/config.sh
+Your settings for one module; modules of your own go in \fI~/.config/fzx/modules\fR too.
+.PP
+\fBfzx config \-m\fR \fImodule\fR prints the layers as they resolve.
+.SH SEE ALSO
+.BR fzf (1),
+.BR tmux (1)

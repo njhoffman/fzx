@@ -64,7 +64,12 @@ fzx::usage() {
     $1 == "#" { print title $2 rst; next }
     $1 == "@" { flush(); printf "\n%s%s%s\n", head, $2, rst; next }
     { n++; l[n] = $1; d[n] = $2; if (length($1) > width) width = length($1) }
-    END { flush() }' << 'EOF'
+    END { flush() }' < <(fzx::usage_table)
+}
+
+# fzx::usage_table: the help's rows, read by fzx::usage and the man page (lib/man.sh)
+fzx::usage_table() {
+  cat << 'EOF'
 #	usage: fzx [-m MODULE[:MODE]] [OPTIONS] [--] [ARGS...]
 @	Run
 fzx	open the menu of modules
@@ -176,6 +181,12 @@ main() {
       shift
       fzx::require complete
       fzx::complete "$@"
+      return
+      ;;
+    _man)
+      # the repository's modules only: a user's own (FZX_CONFIG_DIR/modules) stay out of the page
+      fzx::require complete man
+      fzx::man "$(fzx::usage_table)" "$(FZX_MODULE_PATH="$FZX_ROOT/modules" fzx::complete targets)"
       return
       ;;
     gc)

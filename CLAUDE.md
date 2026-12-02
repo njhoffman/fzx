@@ -14,7 +14,10 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 - `bin/fzx -m <module> --dry-run`: the resolved fzf command
 - `bin/fzx config -m <module>`: resolved config layers, keys, colors, settings
 - `bin/fzx preview <path>[:line]`: a file as previews draw it (`FZX_PREVIEW_DEBUG=1`: which detector and renderer)
-- `just install`: symlink `bin/fzx` into ~/.local/bin; `shell/fzx.zsh`: zsh widgets (source from zshrc)
+- `just install`: symlink `bin/fzx` into ~/.local/bin and `man/fzx.1` into ~/.local/share/man/man1;
+  `shell/fzx.zsh`: zsh widgets (source from zshrc)
+- `just man`: regenerate `man/fzx.1` from the help's table and the modules (after changing either; test/manpage.bats
+  checks it)
 - `bin/fzx completion zsh`: the zsh completion (lists come from `fzx _complete` at completion time)
 - `FZX_LOG_LEVEL=debug` then `bin/fzx debug tail`: callbacks, their durations and the fzf actions they return
 - `bin/fzx debug attach` (or `debug state` / `debug send ACTION`): inspect and drive the fzf on screen

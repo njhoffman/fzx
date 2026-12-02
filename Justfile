@@ -53,7 +53,12 @@ presets DIR:
 dry-run MODULE *ARGS:
     bin/fzx -m {{ MODULE }} --dry-run {{ ARGS }}
 
-# symlink bin/fzx into ~/.local/bin (or $XDG_BIN_HOME); refuses to replace anything that is not a symlink
+# write man/fzx.1 from the help's table and the modules (test/manpage.bats fails when it is out of date)
+man:
+    bin/fzx _man > man/fzx.1
+
+# symlink bin/fzx into ~/.local/bin (or $XDG_BIN_HOME) and man/fzx.1 into ~/.local/share/man/man1 (or
+# $XDG_DATA_HOME's); refuses to replace anything that is not a symlink
 install:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -66,4 +71,13 @@ install:
     fi
     ln -sfn "$src" "$dest"
     echo "$dest -> $src"
+    man_src="$(pwd -P)/man/fzx.1"
+    man_dest="${XDG_DATA_HOME:-$HOME/.local/share}/man/man1/fzx.1"
+    mkdir -p "${man_dest%/*}"
+    if [[ -e "$man_dest" && ! -L "$man_dest" ]]; then
+      echo "install: $man_dest exists and is not a symlink; remove it first" >&2
+      exit 1
+    fi
+    ln -sfn "$man_src" "$man_dest"
+    echo "$man_dest -> $man_src"
     echo "zsh widgets: add 'source $(pwd -P)/shell/fzx.zsh' to your zshrc"

@@ -257,7 +257,8 @@ What a module ships with, beyond the scripts above:
   (files, shell, development, system, terminal, other; test/menu.bats checks it).
 - **Tests**: `test/<module>.bats` through `setup_fzx`: the source per mode and toggle (with stubbed tools
   where the real ones are not on every machine), the preview, the actions, and the bindings under fzx.
-- **Docs**: a paragraph under Modules below, a CHANGELOG entry, and the module in TODO.md's status line.
+- **Docs**: a paragraph under Modules below, a CHANGELOG entry, the module in TODO.md's status line, and
+  `just man` (man/fzx.1 lists every module and mode; test/manpage.bats fails until it is regenerated).
 
 Every module has these parts (checked 2026-11-03); the actions menu keeps the global preview layouts, as it
 shows the parent screen's rows.

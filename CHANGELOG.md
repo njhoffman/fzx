@@ -7,6 +7,10 @@ All notable changes to fzx are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- An fzx(1) man page: `man fzx` after `just install`, which now also links `man/fzx.1` into
+  ~/.local/share/man/man1. It is generated from the same table as `fzx --help`, plus every module and mode with
+  its description, the environment and the configuration files; `just man` regenerates it, and a test fails
+  when the committed page is out of date.
 - Tests compare fzx's copies of fzf's tables with the installed fzf (`fzf --man`): the default binds `fzx keys`
   marks, the keys the f1 grid lists per modifier (each one bound in fzf), and the theme selector's --color keys
   with their fallbacks. The next fzf upgrade that changes one fails a test.
