@@ -1,0 +1,18 @@
+# tests components: kind  name  key  description  flags (see lib/components.sh)
+# Rows are "id<TAB>display<TAB>line<TAB>state": id the run's directory (a failure's: the directory, \x1f, its
+# test number), line what enter prints with --print and ctrl-y copies, state running, passed, failed or aborted.
+mode    runs       -       every run, active ones first, then newest first                       default
+mode    projects   -       each project's latest run                                              -
+mode    failures   -       the failing tests of each project's latest run                         -
+mode    timeline   -       runs by day, newest first                                              -
+toggle  active     alt-1   only runs still going                                                  -
+toggle  failed     alt-2   only failed or aborted runs                                            -
+toggle  here       alt-3   only this repository's runs                                            -
+action  show       -       an active run: its tmux pane; a finished one: replayed (test-progress watch -r bar --hold)  default,foreground
+action  go         ctrl-e  go there: a failing test's file at its line in $EDITOR, a run's project directory  become,builtin
+action  rerun      alt-R   run the project's tests again (test-progress -C ROOT) in a new tmux window  silent,notify
+action  log        alt-l   the run's output log in the pager                                      foreground
+action  stop       alt-x   stop an active run (SIGINT to test-progress; it ends as aborted)       confirm,silent,notify,reload
+action  dashboard  alt-D   every active run, live (test-progress dashboard)                       foreground
+action  follow     alt-F   follow the project's runs in a tmux split (test-progress watch --follow)  silent,notify
+action  copy       ctrl-y  copy the lines (PROJECT/ID, or a failure with its telling line)        silent,builtin

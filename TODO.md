@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.117.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, ps, recent, repos, sessions, shell, snippets, ssh, systemd, tasks, tmux,
+docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, ps, recent, repos, sessions, shell, snippets, ssh, systemd, tasks, tests, tmux,
 todos, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -192,7 +192,7 @@ Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, 
 completers, the fzf attempt's modules, fzf-scripts) and checked against what is installed here
 (2026-10-20; tools rechecked 2026-11-03). "has" lists tools found on PATH, "missing" what the old code used that is not installed.
 
-- [ ] **tests** (p2) [module]: test runs kept by `~/.shell/scripts/test-progress` (shell 0.146.0+; agreed
+- [x] **tests** (p2) [module]: test runs kept by `~/.shell/scripts/test-progress` (shell 0.146.0+; agreed
       2026-11-27 in a ~/.shell session): see which runners ran and when, and jump to any of them.
       - **Data**: each run is `$XDG_STATE_HOME/test-progress/<project>/<run id>/` (`~/.local/state`,
         `TEST_PROGRESS_DIR`) with `output.log` (raw runner output) and `events.jsonl` (normalized records:
@@ -218,6 +218,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       - **Tests**: `test/tests.bats` with a stub `test-progress` (or a fixture `TEST_PROGRESS_DIR` of
         recorded runs): rows per mode and toggle, the preview, enter for an active and a finished run, the
         actions' commands. **Docs**: a Modules paragraph, CHANGELOG, the status line.
+      - **Done** (0.137.0), with these departures from the plan: a finished run's replay and the dashboard run
+        in place (foreground, back to the list after) rather than in a popup, which a popup picker could not
+        open; rerun is detection mode (`test-progress -C ROOT`), since the recorded command carries the
+        formatter flags test-progress added; the reload while a run is going is a watcher the source starts
+        and stops, not fzf's `every(2)`, which would start a callback every 2s for as long as the list is open;
+        rerun is alt-R (alt-r is fzx's resume).
 - [x] **workspaces** (p2) [module]: tmux workspaces (`~/.config/tmux/scripts/workspace`, tmux 0.33.0+):
       the picker tmux's alt-w opens. `workspace pick` uses this module when `fzx -m workspaces --dry-run`
       exits 0, runs `fzx -m workspaces` and opens the KEY it prints; until then it falls back to plain fzf.

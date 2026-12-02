@@ -756,6 +756,23 @@ every task of every repository (ghq, FZX_TASKS_ROOTS; cached)
 the repositories with tasks; enter or ctrl\-t chooses one
 .RE
 .TP
+\fBtests\fR
+the test runs test\-progress keeps
+.RS
+.TP
+\fB:runs\fR
+every run, active ones first, then newest first
+.TP
+\fB:projects\fR
+each project's latest run
+.TP
+\fB:failures\fR
+the failing tests of each project's latest run
+.TP
+\fB:timeline\fR
+runs by day, newest first
+.RE
+.TP
 \fBtmux\fR
 object navigation, buffers and reference browsers
 .RS

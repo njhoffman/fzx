@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# tests source: the test runs test-progress keeps (`test-progress list --tsv`: path project id kind result passed
+# failed skipped planned elapsed started host command), as "id<TAB>display<TAB>line<TAB>state". id is the run's
+# directory, or for a failing test the directory, \x1f and the test's number; line is PROJECT/ID (a failure:
+# with its number, name and telling line); state running, passed, failed or aborted.
+# Modes: runs (active first, then newest), projects (each one's latest run), failures (the failing tests of each
+# project's latest run, from its events.jsonl), timeline (newest first, the day on its first run).
+# Toggles: active (running only), failed (failed or aborted only), here (runs whose root is this repository's).
+# While a run is going, a watcher reloads the list every FZX_TESTS_INTERVAL seconds (tests::watch_start).
+
+# tests::cmd: the test-progress command, or fails when it is not installed
+tests::cmd() {
+  local c="${FZX_TESTS_CMD:-test-progress}"
+  command -v "$c" > /dev/null || return 1
+  printf '%s' "$c"
+}
+
+# tests::start <run dir> <jq filter>: a field of the run's start record (the first line of events.jsonl)
+tests::start() {
+  command head -n1 -- "$1/events.jsonl" 2> /dev/null | command jq -r "$2 // empty" 2> /dev/null
+}
+
+# tests::roots <run dirs...>: "dir<TAB>root" per run, from the first line of each events.jsonl only
+tests::roots() {
+  local d files=()
+  for d; do [[ -f "$d/events.jsonl" ]] && files+=("$d/events.jsonl"); done
+  ((${#files[@]})) || return 0
+  command awk 'FNR == 1 { f = FILENAME; sub(/\/events\.jsonl$/, "", f); print f "\t" $0; nextfile }' "${files[@]}" |
+    command jq -rR 'index("\t") as $i | [.[:$i], ((.[$i + 1:] | fromjson? // {}) | .root // "")] | @tsv'
+}
+
+# tests::failures <run dir>: "n<TAB>name<TAB>telling line" per failing test of the run: the first message line
+# that is not bats' "(in test file ...)" location
+tests::failures() {
+  command jq -rs '
+    (map(select(.t == "message")) | group_by(.n) | map({key: (.[0].n | tostring), value: [.[].text]}) | from_entries) as $m
+    | .[] | select(.t == "result" and .status == "fail")
+    | ([($m[.n | tostring] // [])[] | select(test("^\\s*\\(in test file") | not) | select(test("\\S"))] | first // "") as $tell
+    | [(.n | tostring), .name, ($tell | sub("^\\s+"; ""))] | @tsv' -- "$1/events.jsonl" 2> /dev/null
+}
+
+tests::source() {
+  local cmd list here="" roots="" runs=() active=0 p failures=""
+  cmd="$(tests::cmd)" || { printf 'tests: test-progress is not installed (FZX_TESTS_CMD)\n' >&2; return 2; }
+  list="$("$cmd" list --tsv -n "${FZX_TESTS_RUNS:-400}" 2> /dev/null)"
+  [[ $'\n'"$list" == *$'\t'running$'\t'* ]] && active=1
+  tests::watch_start "$active"
+  if [[ " ${FZX_TOGGLES:-} " == *" here "* ]]; then
+    here="$(command git rev-parse --show-toplevel 2> /dev/null)" || here="$PWD"
+    mapfile -t runs < <(cut -f1 <<< "$list")
+    roots="$(tests::roots "${runs[@]}")"
+  fi
+  # failures: each project's latest run that has failures (here's projects only, with the toggle)
+  if [[ "${FZX_MODE:-runs}" == failures ]]; then
+    while IFS=$'\t' read -r p; do
+      [[ -n "$p" ]] || continue
+      failures+="$(tests::failures "$p" | command awk -v p="$p" '{ print p "\t" $0 }')"$'\n'
+    done < <(command awk -F'\t' -v here="$here" -v roots="$roots" '
+      BEGIN { n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] } }
+      ($2 in seen) { next }
+      { seen[$2] = 1 }
+      here != "" && root[$1] != here { next }
+      $7 > 0 { print $1 }' <<< "$list")
+  fi
+  local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
+  local cr=$'\e['"${FZX_COLORS[tests_running]:-38;5;221}m" cp=$'\e['"${FZX_COLORS[tests_passed]:-38;5;114}m"
+  local cf=$'\e['"${FZX_COLORS[tests_failed]:-38;5;203}m" ca=$'\e['"${FZX_COLORS[tests_aborted]:-38;5;244}m"
+  local cj=$'\e['"${FZX_COLORS[tests_project]:-38;5;110}m"
+  [[ -n "${NO_COLOR:+x}" ]] && r="" d="" cr="" cp="" cf="" ca="" cj=""
+  LC_ALL=C command awk -F'\t' -v mode="${FZX_MODE:-runs}" -v toggles=" ${FZX_TOGGLES:-} " -v here="$here" \
+    -v roots="$roots" -v failures="$failures" -v now="${TESTS_NOW:-$(date +%s)}" \
+    -v r="$r" -v d="$d" -v cr="$cr" -v cp="$cp" -v cf="$cf" -v ca="$ca" -v cj="$cj" '
+    function state(res) { return res == "running" ? "running" : res == "passed" ? "passed" : res == "aborted" ? "aborted" : "failed" }
+    function mark(s) { return s == "running" ? cr "●" r : s == "passed" ? cp "✓" r : s == "aborted" ? ca "⊘" r : cf "✗" r }
+    function dur(s,  h, m) { s = int(s); h = int(s / 3600); m = int(s % 3600 / 60); s = s % 60
+      return h ? sprintf("%d:%02d:%02d", h, m, s) : sprintf("%d:%02d", m, s) }
+    function ago(t,  s) { s = now - t; if (s < 60) return "now"; if (s < 3600) return int(s / 60) "m"
+      if (s < 86400) return int(s / 3600) "h"; return int(s / 86400) "d" }
+    # done/planned while running; passed/total after (for bun the plan is the count of the run before)
+    function counts(i,  done, c) { done = P[i] + F[i] + S[i]
+      c = (St[i] == "running" ? done "/" N[i] : P[i] "/" (done > N[i] ? done : N[i]))
+      if (F[i] > 0) c = c " " cf "✗" F[i] r
+      if (S[i] > 0) c = c " " d "⊘" S[i] r
+      return c }
+    function plain(s) { gsub(/\033\[[0-9;]*m/, "", s); return s }
+    BEGIN {
+      n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] }
+      nf = split(failures, fl, "\n")
+    }
+    NF < 11 { next }
+    {
+      s = state($5)
+      if (mode == "projects" || mode == "failures") { if ($2 in seen) next; seen[$2] = 1 }
+      if (here != "" && root[$1] != here) next
+      if (index(toggles, " active ") && s != "running") next
+      if (index(toggles, " failed ") && s != "failed" && s != "aborted") next
+      c = ++rows; D[c] = $1; J[c] = $2; I[c] = $3; K[c] = $4; St[c] = s; P[c] = $6; F[c] = $7; S[c] = $8; N[c] = $9
+      E[c] = $10; T[c] = $11; keep[$1] = c
+      if (length($2) > wj) wj = length($2)
+      if (length($4) > wk) wk = length($4)
+    }
+    END {
+      if (mode == "failures") {
+        for (i = 1; i <= nf; i++) {
+          if (split(fl[i], f, "\t") < 3 || !(f[1] in keep)) continue
+          c = keep[f[1]]
+          printf "%s\037%s\t%s %s%-*s%s  %s%s\t%s/%s #%s %s%s\t%s\n", f[1], f[2], cf "✗" r, cj, wj, J[c], r, f[3],
+            (f[4] == "" ? "" : "  " d f[4] r), J[c], I[c], f[2], f[3], (f[4] == "" ? "" : ": " f[4]), St[c]
+        }
+        exit
+      }
+      # runs: the active ones first, each part newest first as listed
+      for (pass = 1; pass <= 2; pass++) for (i = 1; i <= rows; i++) {
+        if (mode == "runs" && (pass == 1) != (St[i] == "running")) continue
+        if (mode != "runs" && pass == 2) continue
+        day = ""
+        if (mode == "timeline") {
+          cmd = "date -d @" int(T[i]) " +\"%a %m-%d\t%H:%M\""; cmd | getline when; close(cmd); split(when, w, "\t")
+          day = (w[1] == lastday ? sprintf("%-9s", "") : w[1]) "  " w[2] "  "; lastday = w[1]
+          when = ""
+        } else when = "  " d ago(T[i]) r
+        printf "%s\t%s%s %s%-*s%s  %s%-*s%s  %s  %s%s%s%s\t%s/%s\t%s\n", D[i], (day == "" ? "" : d day r), mark(St[i]),
+          cj, wj, J[i], r, d, wk, K[i], r, counts(i), d, dur(E[i]), r, when, J[i], I[i], St[i]
+      }
+    }' <<< "$list"
+}
+
+# tests::watch_start <active>: in a session, while a run is going (active 1), the watcher that reloads the list
+# (tests::watch) in a process group of its own recorded in state/bg_pgid, which leaving the screen ends
+# (fzx::bg_stop); with none going (0) any watcher is stopped, so an idle list costs nothing
+tests::watch_start() {
+  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] || return 0
+  fzx::require session
+  if [[ "$1" != 1 ]]; then
+    fzx::bg_stop "$FZX_SESSION_DIR"
+    return 0
+  fi
+  fzx::bg_alive "$FZX_SESSION_DIR" && return 0
+  setsid "$FZX_BIN" _cb transform watch < /dev/null > /dev/null 2>&1 &
+  printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+}
+
+# tests::watch <fzf socket>: until the socket goes, every FZX_TESTS_INTERVAL seconds a reload-sync (the old
+# rows stay until the new ones are in) that keeps the focused run (--id-nth=1). The load that finds nothing
+# running stops this watcher
+tests::watch() {
+  local sock="$1" act
+  fzx::require opts
+  act="track-current+reload-sync($(fzx::cb source))"
+  while [[ -S "$sock" ]]; do
+    sleep "${FZX_TESTS_INTERVAL:-2}"
+    command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$act" > /dev/null 2>&1 || break
+  done
+}
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" tests
+  tests::source "$@"
+}

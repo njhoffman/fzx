@@ -153,3 +153,27 @@ load_own() {
   run "$FZX" -m ps
   [ "$(fzf_bind f5)" = "f5:transform:$FZX _cb mode all" ]
 }
+
+@test "no module's component takes a key fzx binds on every screen (FZX_KEYS)" {
+  run bash -c '
+    source "$1/lib/core.sh"; source "$1/lib/keys.sh"; source "$1/config/defaults.sh"
+    declare -A global=()
+    for name in "${!FZX_KEYS[@]}"; do
+      IFS=, read -ra ks <<< "${FZX_KEYS[$name]}"
+      for k in "${ks[@]}"; do fzx::key_name "$k" k; global[$k]="$name"; done
+    done
+    bad=()
+    for t in "$1"/modules/*/components.tsv; do
+      if [[ -x "$t" ]]; then rows="$(FZX_MODULE_DIR="${t%/*}" bash "$t" 2> /dev/null)"; else rows="$(< "$t")"; fi
+      while read -r kind name key _; do
+        [[ "$kind" == \#* || -z "$key" || "$key" == - ]] && continue
+        IFS=, read -ra ks <<< "$key"
+        for k in "${ks[@]}"; do
+          fzx::key_name "$k" k
+          [[ -n "${global[$k]:-}" ]] && bad+=("${t#"$1"/modules/} $kind $name: $k is FZX_KEYS[${global[$k]}]")
+        done
+      done <<< "$rows"
+    done
+    ((${#bad[@]} == 0)) || { printf "%s\n" "${bad[@]}"; exit 1; }' _ "$FZX_REPO"
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+}

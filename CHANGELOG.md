@@ -6,7 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.137.0] - 2026-12-02
+
 ### Added
+- tests module (`fzx -m tests`): the test runs test-progress keeps, across projects. Modes: every run (active
+  ones first), each project's latest run, the failing tests of each project's latest run (with the line that
+  tells why), and runs by day; toggles for active runs (alt-1), failed or aborted ones (alt-2) and this
+  repository's (alt-3). Enter jumps to an active run's tmux pane, or replays a finished one; ctrl-e opens a
+  failing test at its line, alt-R reruns the project's tests in a new tmux window, alt-l pages the output log,
+  alt-x stops an active run, alt-D opens the dashboard, alt-F follows the project's runs in a split. While a
+  run is going the list updates every 2 seconds and keeps the cursor on its run.
 - The todos list follows its TODO.md files while it is open: when one changes (Claude Code ticking or adding
   an item, a save in an editor) the list reloads within a moment and keeps the item under the cursor, even as
   its line moves. It uses inotifywait when installed, else checks the files every 2 seconds

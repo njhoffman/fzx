@@ -102,6 +102,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | snippets | named snippets you keep, and the history of what fzx pasted |
 | systemd | user and system units, failed ones, timers and sockets |
 | tasks | project scripts: make, just, npm, Taskfile, cargo aliases, pdm/poe/hatch |
+| tests | test runs test-progress keeps, across projects: active ones, each project's latest, failing tests, by day |
 | tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
 | todos | open items of TODO.md files |
 | workspaces | tmux workspaces: predefined sessions, the family's open sessions and recent directories; enter opens one in the main terminal, alt-enter here |
