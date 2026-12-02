@@ -97,6 +97,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | ps | processes: user, all, top and tree |
 | recent | frecent files and directories |
 | repos | git repositories with their branch, changes, ahead/behind and open TODOs |
+| sandbox | try fzf's options and actions on a live fzf in a split beside it, and watch the events it fires |
 | sessions | fzx's own session trees: resume kept ones, open a copy of live ones |
 | shell | commands on PATH, zsh builtins, aliases, functions, parameters and completions (zsh-complete) |
 | ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch |

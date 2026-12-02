@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.139.0] - 2026-12-02
+
+### Added
+- sandbox module (`fzx -m sandbox`, in tmux): try fzf's options and actions on a live fzf. A target fzf runs in a
+  split beside the list of fzf's options (from its man page, by section). Enter sets one: fzf changes about 25
+  of them while it runs (prompt, header, preview window, nth, wrap...), and those apply at once; for the rest the
+  target restarts with every option set so far, keeping what you typed in it and where its cursor was. The
+  actions mode sends any of fzf's actions (asking for an argument where one is taken), and the events mode shows
+  what the target fired as you use it (focus, change, result, load...) with its query and position. The target
+  lists a sample made to show the options off (fields, colors, long lines, multi-line items), or files, processes
+  or a command of yours (alt-i); it uses your FZF_DEFAULT_OPTS unless alt-D starts it from fzf's own defaults.
+  alt-e copies the options as an fzf command line. The split closes with the sandbox.
+
 ## [0.138.0] - 2026-12-02
 
 ### Added

@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.117.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, tasks, tests, tmux,
+docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
 todos, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -75,11 +75,17 @@ Reviewed: 2026-12-02
       against the first lines and pick the module (design.md, "Piping").
 - [ ] **Completion integration** (p3) [feature]: `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
-- [ ] **fzf sandbox** (p3) [feature]: a mode for trying fzf options live: a target fzf started with `--listen`,
+- [x] **fzf sandbox** (p3) [feature]: a mode for trying fzf options live: a target fzf started with `--listen`,
       the sandbox picks options to change and actions to send (POST to the socket), and reads the target's
       event log (a bind on each event writing to a file) to show what fired. Options that cannot change at
       runtime need a wrapper that relaunches the target. A walkthrough mode that steps through fzf's
       CHANGELOG and runs its code examples.
+      Done (0.139.0): the sandbox module (`fzx -m sandbox`): options, actions, events; the target in a tmux
+      split, relaunched for options fzf cannot change while running. The walkthrough is its own item below.
+- [ ] **fzf sandbox: CHANGELOG walkthrough** (p3) [feature]: a sandbox mode stepping through fzf's CHANGELOG
+      (fetched once per fzf version into the cache): versions, then each one's entries and fenced examples; an
+      example is shown first and runs in the sandbox's target split only on enter (it is code from the
+      network). Starts from the installed version and goes back.
 
 ## 5. Module improvements
 

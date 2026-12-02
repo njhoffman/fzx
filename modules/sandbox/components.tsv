@@ -1,0 +1,16 @@
+# sandbox components: kind  name  key  description  flags (see lib/components.sh)
+# Rows are "id<TAB>display<TAB>name": an option's long name, an action's or an event log line's number.
+mode    options    -       fzf's options from its man page: enter sets one on the target (live when fzf can change it while running, else the target relaunches)  default
+mode    actions    -       fzf's actions: enter sends one to the target (asking for its argument)                     -
+mode    events     -       what the target fired, newest first: its events, and what the sandbox sent                 -
+toggle  set        -       options: only the ones set                                                                 -
+toggle  live       -       options: only the ones fzf can change while running                                        -
+action  apply      -       options: set (a flag: on or off; else asks the value); actions: send                        default,asks,reload
+action  unset      alt-x   options: back to fzf's default                                                             silent,notify,reload
+action  reset      alt-R   every option back to fzf's default; the target relaunches                                  confirm,silent,notify,reload
+action  relaunch   alt-l   start the target again (its split too, when it was closed)                                 silent,notify
+action  defaults   alt-D   the target with your FZF_DEFAULT_OPTS (the default) or with fzf's own defaults             silent,notify
+action  input      alt-i   what the target lists: the sample, files here, processes or a command you type             asks,reload
+action  export     alt-e   copy the options as an fzf command line                                                    silent,notify
+action  clear      alt-d   events: empty the log                                                                      silent,reload
+action  copy       ctrl-y  copy the names                                                                             silent,builtin

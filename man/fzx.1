@@ -415,7 +415,7 @@ the Unicode blocks: enter or ctrl\-o opens one
 emoji by name, with their group and subgroup
 .TP
 \fB:gitmoji\fR
-gitmoji for commit messages: enter prints the :code:, alt\-y copies the emoji
+gitmoji for commit messages: enter prints the :code:, alt\-Y copies the emoji
 .RE
 .TP
 \fBgpg\fR
@@ -686,6 +686,20 @@ ahead of or behind the upstream
 .TP
 \fB:todos\fR
 with open TODO.md items
+.RE
+.TP
+\fBsandbox\fR
+try fzf's options and actions on a live fzf
+.RS
+.TP
+\fB:options\fR
+fzf's options from its man page: enter sets one on the target (live when fzf can change it while running, else the target relaunches)
+.TP
+\fB:actions\fR
+fzf's actions: enter sends one to the target (asking for its argument)
+.TP
+\fB:events\fR
+what the target fired, newest first: its events, and what the sandbox sent
 .RE
 .TP
 \fBsessions\fR

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# sandbox: try fzf's options and actions on a live fzf (`fzx -m sandbox`, inside tmux). A target fzf runs in a
+# split beside this pane with --listen; enter on an option sets it there (live through its change-/toggle-
+# action when fzf has one, else the target relaunches with every option set so far, its query and cursor
+# kept), enter on an action sends it, and the events mode shows what the target fired. alt-e copies the
+# options as a command line, alt-i changes what the target lists.
+
+FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/core.sh
+source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
+# shellcheck source=./source.sh
+source "$FZX_MODULE_DIR/source.sh"
+
+sandbox::opts() {
+  FZX_OPTS+=(
+    --delimiter=$'\t'
+    --with-nth=2
+    --accept-nth=3
+    --tiebreak=index
+    --multi
+    --preview "$(fzx::cb preview '{1}')"
+  )
+}
+
+fzx::module_main "$@"
