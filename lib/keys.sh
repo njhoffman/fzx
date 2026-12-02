@@ -2,7 +2,7 @@
 # keys: which keys are taken (fzx, the user's fzf options, fzf's defaults) and which are free.
 # `fzx keys [KEY...]` prints the page; the help key (f1) runs it with the keys the screen binds.
 
-# fzf's default bindings (fzf 0.74 man page, AVAILABLE ACTIONS), "key<TAB>action"
+# fzf's default bindings (fzf 0.75 man page, AVAILABLE ACTIONS; unchanged since 0.74), "key<TAB>action"
 FZX_FZF_DEFAULT_BINDS='alt-b	backward-word
 alt-bs	backward-kill-word
 alt-d	kill-word
@@ -393,7 +393,7 @@ fzx::_keys_grid() {
   letters="$(printf '%s ' a b c d e f g j k l n o p q r s t u v w x y z)"
   printf '\n%s▌ keys%s  %sby modifier:%s %sthis screen%s %sfzx%s %syours%s %sfzf%s %sfree%s\n' "$c_mod" "$r" "$d" "$r" \
     "$c_mod" "$r" "$c_fzx" "$r" "$c_user" "$r" "$c_fzf" "$r" "$c_free" "$r"
-  # "prefix|group|group...": the keys fzf takes with that modifier (checked against fzf 0.74)
+  # "prefix|group|group...": the keys fzf takes with that modifier (checked against fzf 0.74 and 0.75)
   for row in \
     "|$(printf 'f%s ' {1..12})|$nav pgup pgdn|tab enter space bspace delete esc insert" \
     "ctrl-|$letters|$nav|space bspace delete \\ ] ^ /" \

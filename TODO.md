@@ -14,27 +14,9 @@ category: `[bug]` `[feature]` `[refactor]` `[docs]` `[test]` `[chore]` `[perf]`,
 
 Categories: module
 
-Reviewed: 2026-11-25
+Reviewed: 2026-12-02
 
 ## 1. Next up
-
-## 2. Menu and presentation
-
-- [x] **Theme selector** (p2) [feature]: building on `colors:fzx`, a screen listing every color setting
-      (fzf's `--color` keys and fzx's `FZX_COLORS`) with their current values; pick one, change it
-      interactively, and see it in a live sample fzf launched with the new colors; save to the user config.
-      Done (0.134.0): `colors:theme`, its picker `colors:pick`, the sample fzf in a tmux split, saved into
-      `~/.config/fzx/theme.sh` (a config layer after config.sh).
-- [x] **Theme presets** (p3) [feature]: presets generated from common color schemes (the 182 base16 schemes
-      in fzf-rsc/colors as a start), browsable and previewed in the theme selector.
-      Done in 0.136.0: colors:presets (alt-t), 24 fzf keys per scheme; other scheme collections can be
-      added as more presets.tsv rows.
-- [x] **Floats follow the window** (p3) [feature]: popups are reopened on a window resize (`fzx _resized`,
-      `nav relayout`); a float keeps its first size. `tmux resize-pane -x/-y` plus a move to the new
-      position (if new-pane floats can be moved) would do it without a relaunch.
-- [x] **Summary wording** (p3) [chore]: summaries print "1 buffers", "1 recent searches", and the newer
-      "1 entries" (cron, git reflog), "1 profiles" (firewall), "1 stars", "1 stashes", "1 scripts"; a small
-      plural helper for the manifests (about 20 printf lines under modules/*/manifest.sh).
 
 ## 3. Keys and help
 
@@ -47,7 +29,7 @@ Reviewed: 2026-11-25
       or plain backspace for it, and binding those would stop backspace deleting query characters.
 - [ ] **All keys list** (p3) [feature]: a mode of the keybindings module listing fzf's `--keys` names (every
       key fzf knows), marking the bound ones with their action.
-- [ ] **shift-enter and ctrl-enter** (p3) [feature]: fzf 0.74 rejects both as bind keys ("unsupported key";
+- [ ] **shift-enter and ctrl-enter** (p3) [feature]: fzf 0.74 and 0.75 reject both as bind keys ("unsupported key";
       alt-enter is the only modified enter it takes), although tmux tells them apart here (extended-keys
       csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
       while fzf has the pane is possible but fragile (popups report the pane underneath).
@@ -78,6 +60,14 @@ Reviewed: 2026-11-25
 - [x] **--to and --loop follow-ups** (p3) [feature]: zsh completion for `--to` (directions, the window's
       panes), `--loop` and `--submit`; a footer note when the screen's module binds enter itself, so the
       flags do nothing there, rather than only a log line (0.133.0).
+- [ ] **fzf tables checked against the installed fzf** (p3) [test]: `FZX_FZF_DEFAULT_BINDS` and the modifier
+      groups (lib/keys.sh) and the --color keys (modules/colors/theme.sh) are copies of fzf's man page,
+      relabelled by hand on each upgrade (0.75: a diff of man/man1/fzf.1 showed only new actions). A bats test,
+      skipped without `man fzf`, that parses AVAILABLE ACTIONS' defaults and COLOR NAMES from the installed
+      page and compares, so the next fzf upgrade fails a test instead of needing a manual diff.
+- [ ] **An fzx(1) man page** (p3) [docs]: fzx has `--help` and a zsh completion but no man page. Generate
+      `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
+      `just man` recipe and a test that it is current, so help, completion and man page share one source.
 - [ ] **Piping** (p3) [feature]: when stdin is not a tty and no module is given, match each manifest's `detect`
       against the first lines and pick the module (design.md, "Piping").
 - [ ] **Completion integration** (p3) [feature]: `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
@@ -90,6 +80,12 @@ Reviewed: 2026-11-25
 
 ## 5. Module improvements
 
+- [ ] **todos: follow TODO.md as it changes** (p2) [feature]: the tmux claude layout (~/.config/tmux
+      layouts/10-claude.sh, tmux 0.51.0) keeps `fzx --mode=todos --loop --to=left` open beside Claude, which
+      ticks and adds items all session; the list only rescans on ctrl-r or after a paste, so it goes stale and
+      enter can hit "no longer the open item". A watcher (inotifywait on the listed files, else a poll of
+      their mtimes) started with the session that sends `reload` through fzf's --listen socket, keeping the
+      focused item by its title; stops with the session. Opt-in per mode or on with --loop.
 - [x] **git: the dotfiles repository** (p2) [feature]: the git module over dotbare's bare repository (`~/.cfg`,
       work tree `~`) through `--git-dir`/`--work-tree` arguments, with a menu entry where `~/.cfg` exists;
       status limited to tracked files (dotbare's `status.showUntrackedFiles no`). dotbare is installed here
@@ -493,6 +489,24 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       each new directory.
 
 ## Completed
+
+### 2. Menu and presentation (completed 2026-12-02)
+
+- [x] **Theme selector** (p2) [feature]: building on `colors:fzx`, a screen listing every color setting
+      (fzf's `--color` keys and fzx's `FZX_COLORS`) with their current values; pick one, change it
+      interactively, and see it in a live sample fzf launched with the new colors; save to the user config.
+      Done (0.134.0): `colors:theme`, its picker `colors:pick`, the sample fzf in a tmux split, saved into
+      `~/.config/fzx/theme.sh` (a config layer after config.sh).
+- [x] **Theme presets** (p3) [feature]: presets generated from common color schemes (the 182 base16 schemes
+      in fzf-rsc/colors as a start), browsable and previewed in the theme selector.
+      Done in 0.136.0: colors:presets (alt-t), 24 fzf keys per scheme; other scheme collections can be
+      added as more presets.tsv rows.
+- [x] **Floats follow the window** (p3) [feature]: popups are reopened on a window resize (`fzx _resized`,
+      `nav relayout`); a float keeps its first size. `tmux resize-pane -x/-y` plus a move to the new
+      position (if new-pane floats can be moved) would do it without a relaunch.
+- [x] **Summary wording** (p3) [chore]: summaries print "1 buffers", "1 recent searches", and the newer
+      "1 entries" (cron, git reflog), "1 profiles" (firewall), "1 stars", "1 stashes", "1 scripts"; a small
+      plural helper for the manifests (about 20 printf lines under modules/*/manifest.sh).
 
 ### 8. Outside this repo (completed 2026-11-10)
 

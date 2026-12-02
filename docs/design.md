@@ -525,12 +525,12 @@ binding on its own. f1 runs `transform:fzx keys --toggle s:STYLE ...` with every
 `show-preview+preview:fzx keys ...` and lib/keys.sh draws the page, so help needs no callback and works
 standalone. Pressed again while the page shows (fzf's `FZF_ACTION` is still that `show-preview`), it
 answers the grid instead (`l:grid`, ending in `ignore` so a third press brings the list back): a row per
-modifier (none, ctrl, alt, alt-shift, shift, ctrl-alt, ctrl-shift) with the keys fzf 0.74 accepts with it
+modifier (none, ctrl, alt, alt-shift, shift, ctrl-alt, ctrl-shift) with the keys fzf 0.74 and 0.75 accept with it
 (letters, digits, function keys, movement, editing; fzf has no shift-f1), each colored by who binds it.
 Sections of the page, each under a colored title: the components (modes, toggles, sort orders, actions
 with their keys), this screen's keys (the module's bindings, including component keys and action rows),
 fzx's keys (every fzx screen), the global keys (the user's `--bind`s from `FZF_DEFAULT_OPTS_FILE` and
-`FZF_DEFAULT_OPTS`, then fzf's defaults from a static table of the fzf 0.74 man page; the first that binds
+`FZF_DEFAULT_OPTS`, then fzf's defaults from a static table of the fzf 0.75 man page (the same as 0.74's); the first that binds
 a key wins), then the free ctrl, alt, alt-shift and function keys. `FZX_KEY_STYLE` sets how keys are shown
 there and in the menu preview (`fzx::key_label`): `full` (fzf's names, the default), `short` (`^X`,
 `M-left`) or `glyph` (`⌃X`, `⌥←`). Keys are keycaps

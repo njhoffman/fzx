@@ -72,6 +72,7 @@ print "== targets"; complete_line 'fzx -m files:' 'files:grep'
 print "== options"; complete_line 'fzx stats --' '--since'
 print "== flags"; complete_line 'fzx --' '--submit'
 print "== panes"; complete_line 'fzx --to ' 'right'
+print "== resume"; complete_line 'fzx --resume -' '--mode'
 EOF
   FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 60 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local commands targets options
@@ -79,11 +80,29 @@ EOF
   targets="${output#*== targets}" targets="${targets%%== options*}"
   options="${output#*== options}" options="${options%%== flags*}"
   local flags panes
-  flags="${output#*== flags}" flags="${flags%%== panes*}" panes="${output#*== panes}"
+  flags="${output#*== flags}" flags="${flags%%== panes*}" panes="${output#*== panes}" panes="${panes%%== resume*}"
+  local resume="${output#*== resume}"
   [[ "$commands" == *"completion  -- print a shell completion script"* && "$commands" == *"stats "*"-- runs, callbacks"* ]]
   [[ "$targets" == *"files:grep"*"-- search file contents as you type"* && "$targets" == *"files:dirs"* ]]
   [[ "$options" == *"--since"*"-- only what ran since"* && "$options" == *"--module"* ]]
   # fzx's own flags; --to offers the directions (and, inside tmux, the window's panes)
   [[ "$flags" == *"--loop"*"-- keep the list open"* && "$flags" == *"--to"* && "$flags" == *"--submit"* ]]
   [[ "$panes" == *"left"*"-- the pane to the left"* && "$panes" == *"right"* ]]
+  # --resume -m :MODE: -m stays on offer after --resume
+  [[ "$resume" == *"--mode"* ]]
+}
+
+@test "completion zsh: every option and command the help lists is completed" {
+  local help comp opt cmd missing=()
+  help="$(COLUMNS=0 "$FZX" --help)"
+  comp="$("$FZX" completion zsh)"
+  # options: the long names in the help's Options section
+  while read -r opt; do
+    [[ "$comp" == *"$opt"* ]] || missing+=("$opt")
+  done < <(sed -n '/^Options/,$p' <<< "$help" | grep -oE -- '--[a-z][a-z-]*' | sort -u)
+  # commands: the word after "fzx " in the help's Commands section
+  while read -r cmd; do
+    [[ "$comp" == *"'$cmd:"* ]] || missing+=("$cmd")
+  done < <(sed -n '/^Commands/,/^Options/p' <<< "$help" | awk '$1 == "fzx" { print $2 }' | sort -u)
+  [ "${#missing[@]}" -eq 0 ] || { printf 'not completed: %s\n' "${missing[@]}"; return 1; }
 }

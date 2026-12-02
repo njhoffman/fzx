@@ -71,7 +71,7 @@ fzx	open the menu of modules
 fzx -m MODULE[:MODE] [OPTIONS] [--] [ARGS...]	run a module; ARGS fzx does not recognise are passed to it
 fzx --resume[=SID] [-m :MODE] [--dry-run]	restart the interface for an existing session, reusing its cached data
 @	Commands
-fzx gc [--all]	remove dead sessions; --all: kept ones too
+fzx gc [--all]	remove dead sessions, their orphaned children and stale cache entries; --all: kept sessions too
 fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]	usage statistics
 fzx config [-m MODULE]	the resolved config layers, keys, colors and settings
 fzx jump [--pick] [--] [WORDS...]	the directory g / gg cd into (shell/fzx.zsh)

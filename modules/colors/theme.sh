@@ -7,7 +7,7 @@
 # Ids are fzf:KEY and fzx:KEY. fzf values are fzf's syntax (`214:bold`, `#17a9b3`, `-1`, `red:italic`),
 # fzx values SGR parameters (`1;38;5;214`). A pending value "-" resets the key: it drops the saved override.
 
-# fzf's --color keys: name, the key it falls back to ("-": none), what it colors (fzf 0.74's COLOR NAMES)
+# fzf's --color keys: name, the key it falls back to ("-": none), what it colors (fzf 0.75's COLOR NAMES, as in 0.74)
 COLORS_FZF_KEYS='fg	-	text
 list-fg	fg	text in the list section
 selected-fg	list-fg	text of selected lines

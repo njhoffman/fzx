@@ -10,7 +10,7 @@ the list, `modules/ps/module.sh` opens it in plain fzf), so a module can be test
 
 ## Requirements
 
-- bash 5 and a recent fzf (developed against fzf 0.74; fzx uses `--popup`, `--footer` and `--listen`)
+- bash 5 and a recent fzf (developed against fzf 0.75; fzx uses `--popup`, `--footer` and `--listen`)
 - tmux for popups, floats and the tmux and capture modules
 - the tools a module wraps: fd and ripgrep (files), git, gh and jq (github), docker, mpc (music), yt-dlp
   (youtube), zsh-histdb (history), and so on. The menu lists a module's entries only where they apply (the

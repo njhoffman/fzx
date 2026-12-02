@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.136.1] - 2026-12-02
+
+### Fixed
+- zsh completion: `-m` is offered again after `--resume` (`fzx --resume -m :MODE`, as the help documents),
+  and `-mMODULE` written as one word is no longer completed, since fzx only takes `-m MODULE`.
+- `fzx --help`: `fzx gc` says it also removes orphaned child sessions and stale cache entries.
+
+### Changed
+- Checked against fzf 0.75: its default binds, the keys it takes with each modifier and its color names are
+  unchanged, so `fzx keys` and the theme selector stay as they were; the docs now name 0.75. shift-enter and
+  ctrl-enter are still not bindable in 0.75.
+- A test fails when an option or command in `fzx --help` is missing from the zsh completion.
+
 ## [0.136.0] - 2026-11-28
 
 ### Added
