@@ -26,6 +26,7 @@ bg+	-	background of the current line
 gutter	bg+	the gutter on the left
 hl+	-	highlighted substrings of the current line
 alt-bg	-	alternate background, for striped lines
+alt-gutter	-	alternate gutter, for striped lines
 query	-	the query
 ghost	query	ghost text (--ghost)
 disabled	query	the query when search is off (--disabled)

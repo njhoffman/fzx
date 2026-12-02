@@ -60,11 +60,13 @@ Reviewed: 2026-12-02
 - [x] **--to and --loop follow-ups** (p3) [feature]: zsh completion for `--to` (directions, the window's
       panes), `--loop` and `--submit`; a footer note when the screen's module binds enter itself, so the
       flags do nothing there, rather than only a log line (0.133.0).
-- [ ] **fzf tables checked against the installed fzf** (p3) [test]: `FZX_FZF_DEFAULT_BINDS` and the modifier
+- [x] **fzf tables checked against the installed fzf** (p3) [test]: `FZX_FZF_DEFAULT_BINDS` and the modifier
       groups (lib/keys.sh) and the --color keys (modules/colors/theme.sh) are copies of fzf's man page,
       relabelled by hand on each upgrade (0.75: a diff of man/man1/fzf.1 showed only new actions). A bats test,
       skipped without `man fzf`, that parses AVAILABLE ACTIONS' defaults and COLOR NAMES from the installed
       page and compares, so the next fzf upgrade fails a test instead of needing a manual diff.
+      Done: test/fzf_tables.bats reads `fzf --man` (the binary's page; ~/.local/share/man had 0.66's) and binds
+      each key of the f1 grid; it found `alt-gutter` missing from colors:theme.
 - [ ] **An fzx(1) man page** (p3) [docs]: fzx has `--help` and a zsh completion but no man page. Generate
       `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
       `just man` recipe and a test that it is current, so help, completion and man page share one source.

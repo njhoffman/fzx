@@ -382,26 +382,32 @@ fzx::keys_page() {
 }
 
 # fzx::_keys_grid: the keys page as a grid (keys_page's l:grid; reads its user, def, mine and all): a row
-# per modifier, the keys fzf knows with it in groups (letters, digits, function keys, movement, editing),
-# each in the color of who binds it (this screen, fzx, your options, fzf's defaults) or dim when free
-fzx::_keys_grid() {
-  local c_mod=$'\e['"${FZX_COLORS[help_module]:-1;38;5;45}m" c_fzx=$'\e['"${FZX_COLORS[help_fzx]:-1;38;5;213}m"
-  local c_user=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m" c_fzf=$'\e[38;5;252m' c_free=$'\e[38;5;238m'
-  local nav="up down left right home end" row prefix groups group key norm cell label head color line len
-  local letters lower upper
+# fzx::_keys_grid_rows: per modifier, "prefix|group|group...", the keys fzf takes with it (test/keys.bats binds
+# each one in the installed fzf)
+fzx::_keys_grid_rows() {
+  local nav="up down left right home end" letters lower upper
   lower="$(printf '%s ' {a..z})" upper="$(printf '%s ' {A..Z})"
   letters="$(printf '%s ' a b c d e f g j k l n o p q r s t u v w x y z)"
-  printf '\n%s▌ keys%s  %sby modifier:%s %sthis screen%s %sfzx%s %syours%s %sfzf%s %sfree%s\n' "$c_mod" "$r" "$d" "$r" \
-    "$c_mod" "$r" "$c_fzx" "$r" "$c_user" "$r" "$c_fzf" "$r" "$c_free" "$r"
-  # "prefix|group|group...": the keys fzf takes with that modifier (checked against fzf 0.74 and 0.75)
-  for row in \
+  printf '%s\n' \
     "|$(printf 'f%s ' {1..12})|$nav pgup pgdn|tab enter space bspace delete esc insert" \
     "ctrl-|$letters|$nav|space bspace delete \\ ] ^ /" \
     "alt-|$lower|$(printf '%s ' {0..9})|$nav|enter space bspace delete|- _ = . , / ; ' ]" \
     "alt-shift-|$upper|$nav|delete" \
     "shift-|$nav|tab delete" \
     "ctrl-alt-|$lower|$nav|bspace delete" \
-    "ctrl-shift-|$nav|delete"; do
+    "ctrl-shift-|$nav|delete"
+}
+
+# per modifier, the keys fzf knows with it in groups (letters, digits, function keys, movement, editing),
+# each in the color of who binds it (this screen, fzx, your options, fzf's defaults) or dim when free
+fzx::_keys_grid() {
+  local c_mod=$'\e['"${FZX_COLORS[help_module]:-1;38;5;45}m" c_fzx=$'\e['"${FZX_COLORS[help_fzx]:-1;38;5;213}m"
+  local c_user=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m" c_fzf=$'\e[38;5;252m' c_free=$'\e[38;5;238m'
+  local row prefix groups group key norm cell label head color line len rows
+  printf '\n%s▌ keys%s  %sby modifier:%s %sthis screen%s %sfzx%s %syours%s %sfzf%s %sfree%s\n' "$c_mod" "$r" "$d" "$r" \
+    "$c_mod" "$r" "$c_fzx" "$r" "$c_user" "$r" "$c_fzf" "$r" "$c_free" "$r"
+  mapfile -t rows < <(fzx::_keys_grid_rows)
+  for row in "${rows[@]}"; do
     IFS='|' read -ra groups <<< "$row"
     prefix="${groups[0]}"
     case "${FZX_KEY_STYLE:-full}:$prefix" in

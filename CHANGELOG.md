@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Tests compare fzx's copies of fzf's tables with the installed fzf (`fzf --man`): the default binds `fzx keys`
+  marks, the keys the f1 grid lists per modifier (each one bound in fzf), and the theme selector's --color keys
+  with their fallbacks. The next fzf upgrade that changes one fails a test.
+
+### Fixed
+- `colors:theme` lists fzf's `alt-gutter` color (the gutter of striped lines), which it had been missing.
+
 ## [0.136.1] - 2026-12-02
 
 ### Fixed
