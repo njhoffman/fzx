@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.138.0] - 2026-12-02
+
+### Added
+- pass module (`fzx -m pass`): the password-store's entries by name or most recently changed. Enter copies
+  the password (pass clears it after PASSWORD_STORE_CLIP_TIME); ctrl-o opens the entry's fields (user, url,
+  otp, any `key: value` line) with their values hidden, and enter there copies one, given back to what the
+  clipboard held after 45 seconds (`FZX_PASS_CLIP_TIME`) unless you copied something else meanwhile. alt-c
+  copies the one-time code (pass-otp), alt-t types the password or field into the window the focus returns to
+  once fzx closes (refused on X11 when the focus stays on fzx's own terminal), ctrl-e edits, alt-n generates
+  an entry named by the query, alt-m renames, alt-x removes, ctrl-y copies names. Nothing is decrypted to draw
+  the list or the preview, which shows when the entry changed and who it is encrypted for.
+- glyphs:gitmoji: gitmoji for commit messages, with their descriptions; enter prints the `:code:`, alt-Y copies
+  the emoji itself, alt-U downloads the latest table.
+
 ## [0.137.0] - 2026-12-02
 
 ### Added

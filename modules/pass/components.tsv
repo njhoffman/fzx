@@ -1,0 +1,15 @@
+# pass components: kind  name  key  description  flags (see lib/components.sh)
+# Rows are "id<TAB>display<TAB>entry": the id is the entry's name (fields: the name, \x1f and the line).
+# Nothing decrypts until an action asks: the list and its preview show names, dates and recipients only.
+mode    entries   -       the password-store's entries by name                                            default
+mode    fields    -       an entry's fields, decrypted once, values hidden (ctrl-o on an entry; --entry NAME)  hidden,nopersist
+sort    name      -       entries: by name                                                                default
+sort    recent    -       entries: the most recently changed first                                        -
+action  clip      -       copy the password (fields: the field's value; an otpauth line: the code), cleared after FZX_PASS_CLIP_TIME  default,silent,notify
+action  otp       alt-c   copy the entry's one-time code (pass otp), cleared the same way                 silent,notify
+action  type      alt-t   type the password (fields: the field) into the window the focus goes back to, once this closes (X11: refused if the focus stays here)  become
+action  edit      ctrl-e  pass edit on the terminal                                                       foreground,reload
+action  generate  alt-n   a new entry named by the query: pass generate, then copied (an existing name is refused)  confirm,reload
+action  rename    alt-m   pass mv: asks for the new name                                                  asks,reload
+action  remove    alt-x   pass rm the entries                                                             confirm,silent,notify,reload
+action  copy      ctrl-y  copy the entries' names (never a secret)                                        silent,builtin

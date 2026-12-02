@@ -81,7 +81,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | fonts | font families with a sample drawn in each |
 | git | status, log, branches, tags, stash, reflog and work trees |
 | github | repository and code search, your repositories and stars, issues, pull requests, runs, notifications |
-| glyphs | Nerd Font glyphs, Unicode characters and blocks, emoji |
+| glyphs | Nerd Font glyphs, Unicode characters and blocks, emoji, gitmoji |
 | gpg | the keys in your keyring: copy fingerprints, export, trust, edit, delete |
 | history | zsh-histdb commands |
 | i3 | windows, workspaces and the scratchpad: focus, switch, move, float, close |
@@ -92,6 +92,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | menu | every module's entries (what `fzx` opens) |
 | music | MPD's queue, artists, albums and playlists |
 | network | ports, connections, interfaces, routes, wifi and mDNS services |
+| pass | password-store entries: copy the password, a field or the one-time code, type it, edit, generate |
 | packages | apt, snap, flatpak, uv, cargo, pnpm and gem packages; every manager's updates (from audit); registry search |
 | ps | processes: user, all, top and tree |
 | recent | frecent files and directories |

@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# pass actions on the selected ids (an entry's name; a field's: the name, \x1f and its line)
+#   clip:     an entry's password through pass -c (pass clears it); a field's value through fzx's clipboard,
+#             given back to what was there after FZX_PASS_CLIP_TIME unless something else was copied since;
+#             an otpauth line's current code (pass otp -c)
+#   otp:      pass otp -c on the entry
+#   type:     the password (a field: its value) typed with xdotool (X11; wtype on Wayland) once this closes and
+#             the focus goes back; on X11 nothing is typed when the focus is still on this window
+#   edit, generate, rename, remove: pass edit, generate --clip (named by the query), mv, rm -f
+# A secret only ever passes through pipes and variables: never an argument, a file, the log or the screen.
+
+# shellcheck source=./source.sh
+source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
+
+# pass::_paste: the clipboard's text (the tool fzx::clip writes with)
+pass::_paste() {
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-paste > /dev/null; then
+    wl-paste -n 2> /dev/null
+  elif [[ -n "${DISPLAY:-}" ]] && command -v xclip > /dev/null; then
+    xclip -o -selection clipboard 2> /dev/null
+  elif [[ -n "${DISPLAY:-}" ]] && command -v xsel > /dev/null; then
+    xsel --clipboard --output 2> /dev/null
+  elif command -v pbpaste > /dev/null; then
+    pbpaste
+  elif [[ -n "${TMUX:-}" ]]; then
+    tmux show-buffer 2> /dev/null
+  fi
+}
+
+# pass::clip_secret <what>: stdin to the clipboard; after FZX_PASS_CLIP_TIME seconds, while the clipboard still
+# holds it, what it held before goes back (as pass -c does). Only a checksum of the secret outlives this call
+pass::clip_secret() {
+  local v sum prev t="${FZX_PASS_CLIP_TIME:-45}"
+  IFS= read -r -d '' v || :
+  [[ -n "$v" ]] || { printf 'pass: %s is empty\n' "$1" >&2; return 1; }
+  fzx::require builtin
+  prev="$(pass::_paste | base64 -w0)"
+  printf '%s' "$v" | fzx::clip || return
+  sum="$(printf '%s' "$v" | sha256sum)"
+  v=""
+  (
+    exec < /dev/null > /dev/null 2>&1
+    sleep "$t"
+    [[ "$(pass::_paste | sha256sum)" == "$sum" ]] && printf '%s' "$prev" | base64 -d | fzx::clip
+  ) &
+  disown
+  printf 'copied %s; the clipboard is given back in %ss\n' "$1" "$t"
+}
+
+# pass::type_secret: stdin typed into the window that has the focus after FZX_PASS_TYPE_DELAY seconds, in the
+# background (this returns at once, so the popup can close); on X11 only when the focus left this window
+pass::type_secret() {
+  local v win="" delay="${FZX_PASS_TYPE_DELAY:-0.4}"
+  IFS= read -r -d '' v || :
+  [[ -n "$v" ]] || { printf 'pass: nothing to type\n' >&2; return 1; }
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wtype > /dev/null; then
+    # shellcheck disable=SC2016  # expanded by the inner bash
+    printf '%s' "$v" | setsid bash -c 'sleep "$1"; exec wtype -' _ "$delay" > /dev/null 2>&1 &
+  elif [[ -n "${DISPLAY:-}" ]] && command -v xdotool > /dev/null; then
+    win="$(command xdotool getactivewindow 2> /dev/null)"
+    # shellcheck disable=SC2016  # expanded by the inner bash
+    printf '%s' "$v" | setsid bash -c '
+      sleep "$1"
+      [[ -n "$2" && "$(xdotool getactivewindow 2> /dev/null)" == "$2" ]] && exit 1
+      exec xdotool type --clearmodifiers --delay 12 --file -' _ "$delay" "$win" > /dev/null 2>&1 &
+  else
+    printf 'pass: type needs xdotool (X11) or wtype (Wayland)\n' >&2
+    return 1
+  fi
+  v=""
+  return 0
+}
+
+# pass::_exists <entry>
+pass::_exists() { [[ -f "$(pass::dir)/$1.gpg" ]]; }
+
+# pass::_name_ok <name>: a name an entry can have (no leading slash or dash, no ..)
+pass::_name_ok() {
+  [[ -n "$1" && "$1" != /* && "$1" != -* && "/$1/" != */../* && "$1" != */ ]] || {
+    printf 'pass: not an entry name: %s\n' "$1" >&2
+    return 1
+  }
+}
+
+# pass::action <name> <ids...> (generate: the query)
+pass::action() {
+  local action="${1:-}" cmd id entry line key rc=0 new
+  shift
+  [[ "${1:-}" == -- ]] && shift
+  cmd="$(pass::cmd)" || return
+  case "$action" in
+    clip)
+      [[ -n "${1:-}" ]] || return 0
+      entry="${1%%$'\x1f'*}"
+      if [[ "$1" != *$'\x1f'* ]]; then
+        "$cmd" show --clip -- "$entry"
+        return
+      fi
+      line="${1#*$'\x1f'}"
+      key="$(pass::field_key "$entry" "$line")" || { printf 'pass: %s did not decrypt\n' "$entry" >&2; return 1; }
+      if [[ "$key" == otp ]]; then
+        "$cmd" otp code --clip -- "$entry"
+        return
+      fi
+      pass::value "$entry" "$line" | pass::clip_secret "the $key of $entry" || return
+      ;;
+    otp)
+      [[ -n "${1:-}" ]] || return 0
+      "$cmd" otp code --clip -- "${1%%$'\x1f'*}"
+      ;;
+    type)
+      [[ -n "${1:-}" ]] || return 0
+      entry="${1%%$'\x1f'*}" line=1
+      [[ "$1" == *$'\x1f'* ]] && line="${1#*$'\x1f'}"
+      pass::value "$entry" "$line" | pass::type_secret || return
+      ;;
+    edit)
+      [[ -n "${1:-}" ]] || return 0
+      "$cmd" edit -- "${1%%$'\x1f'*}"
+      ;;
+    generate)
+      new="${1:-}"
+      new="${new#"${new%%[![:space:]]*}"}" new="${new%"${new##*[![:space:]]}"}"
+      [[ -n "$new" ]] || { printf 'pass: type the new entry'\''s name first (the query)\n' >&2; return 1; }
+      pass::_name_ok "$new" || return
+      pass::_exists "$new" && { printf 'pass: %s exists (ctrl-e edits it)\n' "$new" >&2; return 1; }
+      # --clip: the password goes to the clipboard, never to the terminal
+      "$cmd" generate --clip -- "$new" "${FZX_PASS_LENGTH:-25}"
+      ;;
+    rename)
+      [[ -n "${1:-}" ]] || return 0
+      entry="${1%%$'\x1f'*}"
+      fzx::tty_read -r -e -i "$entry" -p $'\e[1m'"rename $entry to:"$'\e[0m ' new < /dev/tty || return 0
+      [[ -n "$new" && "$new" != "$entry" ]] || return 0
+      pass::_name_ok "$new" || return
+      "$cmd" mv -- "$entry" "$new"
+      ;;
+    remove)
+      for id; do
+        entry="${id%%$'\x1f'*}"
+        "$cmd" rm --force -- "$entry" > /dev/null || rc=1
+      done
+      ;;
+    *)
+      printf 'pass: unknown action: %s\n' "$action" >&2
+      return 2
+      ;;
+  esac
+  return "$rc"
+}
+
+# pass::transform <fields> <id>: ctrl-o opens the entry's fields as a child screen
+pass::transform() {
+  case "${1:-}" in
+    fields)
+      [[ -n "${2:-}" ]] || return 0
+      fzx::require nav
+      fzx::nav goto pass:fields --entry "${2%%$'\x1f'*}"
+      ;;
+    *)
+      printf 'pass: unknown transform: %s\n' "${1:-}" >&2
+      return 2
+      ;;
+  esac
+}
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" pass
+  pass::action "$@"
+}

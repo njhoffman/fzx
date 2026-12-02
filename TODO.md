@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.117.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, ps, recent, repos, sessions, shell, snippets, ssh, systemd, tasks, tests, tmux,
+docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, tasks, tests, tmux,
 todos, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -258,8 +258,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **repl** (p2) [module]: live jq/awk/sed/grep/sh filter over a file with the result in the preview
       (`change:reload`). Refs: ref/mods/repl.sh + repl-data, development/fzr-*, fzf/_scratch/repl.*.
       Has: jq, awk, sed. Missing: yq (fzr-yq mode).
-- [ ] **pass** (p2) [module]: password-store entries, copy password or a field with a clear timer.
+- [x] **pass** (p2) [module]: password-store entries, copy password or a field with a clear timer.
       Refs: system/fzpass.sh, fzpass2.sh, ffpass.sh. Has: pass, gpg, ~/.password-store.
+      **Done** (0.138.0): nothing decrypts for the list or preview (fzpass2's preview decrypted on every
+      cursor move); fields open as a child screen (ctrl-o, not alt-f, which is reserved), values masked.
 - [x] **browser** (p3) [module]: Chrome and Firefox history and bookmarks from their sqlite/JSON files (copy the
       db first, it is locked while the browser runs). Refs: chrome/{history,bookmarks}.sh,
       vendors/widgets/fzf-chrome-history.sh, fzf-bookmarks.{sh,rb}. Has: google-chrome, firefox, sqlite3.
@@ -342,7 +344,9 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **tasks-personal** (p3) [module]: taskwarrior tasks and calcurse appointments. Has: task, calcurse.
 - [ ] **web search** (p3) [module]: DuckDuckGo, GitHub, Stack Overflow queries opening in the browser.
       Refs: fz-surfraw.sh, fzf-scripts/ddgsearch, ref/mods/stack.sh, wiki.sh. Missing: surfraw.
-- [ ] **emoji** (p3) [module]: emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.
+- [x] **emoji** (p3) [module]: emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.
+      **Done** (0.138.0) in glyphs: its emoji mode already covered emoji; gitmoji is a new glyphs:gitmoji mode
+      (enter the `:code:`, alt-Y the emoji: alt-g, the plan's key, is reserved and alt-y is copy-line).
 - [ ] **torrents** (p3) [module]: transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
 
 ## 7. Known issues

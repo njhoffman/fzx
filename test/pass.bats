@@ -1,0 +1,226 @@
+#!/usr/bin/env bats
+# the pass module over a fixture store (empty .gpg files, a .gpg-id per folder), a stub pass that serves
+# plaintext fixtures for show and records every call, a file for a clipboard (wl-copy, wl-paste) and a stub
+# xdotool
+
+load test_helper
+
+PM="$(readlink -f "$BATS_TEST_DIRNAME/../modules/pass")"
+SECRET='hunter2-s3cr3t'
+
+setup() {
+  setup_fzx
+  export NO_COLOR=1 FZX_ICONS=none TZ=UTC
+  STORE="$BATS_TEST_TMPDIR/store" PLAIN="$BATS_TEST_TMPDIR/plain" CALLS="$BATS_TEST_TMPDIR/calls"
+  CLIP="$BATS_TEST_TMPDIR/clip"
+  export STORE PLAIN CALLS CLIP FZX_PASS_DIR="$BATS_TEST_TMPDIR/store" PASS_NOW=1796212800
+  mkdir -p "$STORE/web" "$STORE/.git" "$STORE/.extensions" "$PLAIN/web" "$BATS_TEST_TMPDIR/bin"
+  printf 'AAAA1111\n' > "$STORE/.gpg-id"
+  printf '# work keys\nBBBB2222\n' > "$STORE/web/.gpg-id"
+  : > "$STORE/bank.gpg" > "$STORE/web/mail.gpg" > "$STORE/.git/x.gpg" > "$STORE/.extensions/y.gpg"
+  touch -d @1796209200 "$STORE/bank.gpg"
+  touch -d @1796040000 "$STORE/web/mail.gpg"
+  printf '%s\n' "$SECRET" > "$PLAIN/bank"
+  printf '%s\n' "$SECRET" "" "user: alice@example.com" "url: https://mail.example.com" "https://other.example.com" \
+    "otpauth://totp/x?secret=ABC" "Security question: what-pet" > "$PLAIN/web/mail"
+  cat > "$BATS_TEST_TMPDIR/bin/pass" << 'STUB'
+#!/usr/bin/env bash
+echo "pass $*" >> "$CALLS"
+case "$1" in
+  show)
+    [[ "$2" == --clip ]] && exit 0
+    f="$PLAIN/${*: -1}"
+    [[ -f "$f" ]] || { echo "Error: ${*: -1} is not in the password store." >&2; exit 1; }
+    cat "$f"
+    ;;
+esac
+exit 0
+STUB
+  printf '#!/usr/bin/env bash\ncat > "$CLIP"\n' > "$BATS_TEST_TMPDIR/bin/wl-copy"
+  printf '#!/usr/bin/env bash\ncat "$CLIP" 2> /dev/null\n' > "$BATS_TEST_TMPDIR/bin/wl-paste"
+  # xdotool: getactivewindow prints $BATS_TEST_TMPDIR/win (then the next line of it, as the focus moves); type
+  # records what it was given
+  cat > "$BATS_TEST_TMPDIR/bin/xdotool" << 'STUB'
+#!/usr/bin/env bash
+case "$1" in
+  getactivewindow)
+    n="$(cat "$BATS_TEST_TMPDIR/win.n" 2> /dev/null || echo 1)"
+    sed -n "${n}p" "$BATS_TEST_TMPDIR/win"
+    echo $((n + 1)) > "$BATS_TEST_TMPDIR/win.n"
+    ;;
+  type) echo "xdotool $*" >> "$CALLS"; cat > "$BATS_TEST_TMPDIR/typed" ;;
+esac
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/"*
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH" WAYLAND_DISPLAY=test BATS_TEST_TMPDIR
+}
+
+rows() { FZX_MODE="${1:-entries}" "$PM/source.sh" "${@:2}"; }
+action() { "$PM/actions.sh" "$@"; }
+
+# wait_for <file>: until it exists (a background step), at most 5s
+wait_for() {
+  local i
+  for ((i = 0; i < 50; i++)); do [[ -s "$1" ]] && return 0; sleep 0.1; done
+  return 1
+}
+
+@test "entries: by name, the folder dimmed apart, how long ago it changed; .git and .extensions left out" {
+  run rows
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ]
+  [ "${lines[0]}" = $'bank\tbank      1h\tbank' ]
+  [ "${lines[1]}" = $'web/mail\tweb/mail  2d\tweb/mail' ]
+  FZX_SORT=recent run rows
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "bank web/mail" ]
+  touch -d @1796212000 "$STORE/web/mail.gpg"
+  FZX_SORT=recent run rows
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "web/mail bank" ]
+  # nothing was decrypted
+  [ ! -e "$CALLS" ]
+  FZX_PASS_DIR=/nonexistent run rows
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no password-store at /nonexistent"* ]]
+}
+
+@test "fields: decrypted once into their names, values masked; blank lines left out; no secret in the rows" {
+  run rows fields --entry web/mail
+  [ "$status" -eq 0 ]
+  [ "$(cut -f1 <<< "$output" | tr '\037' '#' | paste -sd' ')" = "web/mail#1 web/mail#3 web/mail#4 web/mail#5 web/mail#6 web/mail#7" ]
+  [ "$(cut -f2 <<< "$output" | sed 's/ *••••••••$//' | paste -sd,)" = "password,user,url,line 5,otp,Security question" ]
+  [ "$(cut -f3 <<< "$output" | sort -u)" = "web/mail" ]
+  [[ "$output" != *"$SECRET"* && "$output" != *alice* && "$output" != *example* && "$output" != *ABC* && "$output" != *pet* ]]
+  [ "$(cat "$CALLS")" = "pass show -- web/mail" ]
+  # an entry that does not decrypt fails; without --entry it says how to get there
+  run rows fields --entry nope
+  [ "$status" -ne 0 ]
+  run rows fields
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--entry NAME"* ]]
+}
+
+@test "preview: file, date and the nearest .gpg-id's keys, nothing decrypted; a field's line and what enter does" {
+  run "$PM/preview.sh" web/mail
+  [ "${lines[0]}" = "web/mail" ]
+  [[ "$output" == *"changed  2026-11-30 12:00"* ]]
+  [[ "$output" == *"for      ($STORE/web/.gpg-id)"* && "$output" == *"BBBB2222"* && "$output" != *AAAA1111* ]]
+  [[ "$output" != *"work keys"* ]]
+  run "$PM/preview.sh" bank
+  [[ "$output" == *"AAAA1111"* ]]
+  run "$PM/preview.sh" "web/mail"$'\x1f'3
+  [ "${lines[0]}" = "web/mail  line 3" ]
+  [[ "$output" == *"never shown"* && "$output" != *alice* ]]
+  [ ! -e "$CALLS" ]
+}
+
+@test "clip: an entry's password through pass -c; a field's value, given back after the time unless replaced" {
+  run action clip bank
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = "pass show --clip -- bank" ]
+  rm -f "$CALLS"
+  printf 'before' > "$CLIP"
+  FZX_PASS_CLIP_TIME=0.5 run action clip "web/mail"$'\x1f'3
+  [ "$status" -eq 0 ]
+  [ "$output" = "copied the user of web/mail; the clipboard is given back in 0.5s" ]
+  [ "$(cat "$CLIP")" = "alice@example.com" ]
+  local i
+  for ((i = 0; i < 50; i++)); do [[ "$(cat "$CLIP")" == before ]] && break; sleep 0.1; done
+  [ "$(cat "$CLIP")" = before ]
+  # something copied meanwhile stays
+  FZX_PASS_CLIP_TIME=0.3 action clip "web/mail"$'\x1f'7
+  [ "$(cat "$CLIP")" = "what-pet" ]
+  printf 'mine' > "$CLIP"
+  sleep 1
+  [ "$(cat "$CLIP")" = mine ]
+  # a line without a key whole; the password line whole
+  FZX_PASS_CLIP_TIME=60 action clip "web/mail"$'\x1f'5
+  [ "$(cat "$CLIP")" = "https://other.example.com" ]
+  # an otpauth line: the code, through pass otp
+  rm -f "$CALLS"
+  run action clip "web/mail"$'\x1f'6
+  [ "$(tail -1 "$CALLS")" = "pass otp code --clip -- web/mail" ]
+  run action otp bank
+  [ "$(tail -1 "$CALLS")" = "pass otp code --clip -- bank" ]
+}
+
+@test "type: typed once the focus left this window (X11), from stdin, never an argument; refused when it stayed" {
+  unset WAYLAND_DISPLAY
+  export DISPLAY=:99 FZX_PASS_TYPE_DELAY=0.1
+  printf '1\n2\n' > "$BATS_TEST_TMPDIR/win"
+  run action type bank
+  [ "$status" -eq 0 ]
+  wait_for "$BATS_TEST_TMPDIR/typed"
+  [ "$(cat "$BATS_TEST_TMPDIR/typed")" = "$SECRET" ]
+  [[ "$(grep xdotool "$CALLS")" != *"$SECRET"* ]]
+  # a field's value
+  rm -f "$BATS_TEST_TMPDIR/typed" "$BATS_TEST_TMPDIR/win.n"
+  run action type "web/mail"$'\x1f'4
+  wait_for "$BATS_TEST_TMPDIR/typed"
+  [ "$(cat "$BATS_TEST_TMPDIR/typed")" = "https://mail.example.com" ]
+  # the focus is still here: nothing typed
+  rm -f "$BATS_TEST_TMPDIR/typed" "$BATS_TEST_TMPDIR/win.n"
+  printf '1\n1\n' > "$BATS_TEST_TMPDIR/win"
+  run action type bank
+  [ "$status" -eq 0 ]
+  sleep 0.6
+  [ ! -e "$BATS_TEST_TMPDIR/typed" ]
+  # no tool
+  unset DISPLAY
+  run action type bank
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"needs xdotool"* ]]
+}
+
+@test "generate: named by the query (trimmed), copied not shown; an existing or bad name refused" {
+  run action generate "  web/new  "
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = "pass generate --clip -- web/new 25" ]
+  rm -f "$CALLS"
+  run action generate web/mail
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"web/mail exists"* ]]
+  for bad in "" "../x" "/abs" "-f" "dir/"; do
+    run action generate "$bad"
+    [ "$status" -eq 1 ]
+  done
+  [ ! -e "$CALLS" ]
+}
+
+@test "edit and remove go to pass; a field's id is its entry's" {
+  action edit "web/mail"$'\x1f'3
+  action remove bank "web/mail"$'\x1f'1
+  [ "$(cat "$CALLS")" = $'pass edit -- web/mail\npass rm --force -- bank\npass rm --force -- web/mail' ]
+  run action bogus x
+  [ "$status" -eq 2 ]
+}
+
+@test "under fzx: enter copies, ctrl-o opens the fields, the actions bound; fields is never cycled to" {
+  stub_fzf
+  run "$FZX" -m pass
+  [ "$status" -eq 0 ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* && " ${FZF_ARGS[*]} " == *" --with-nth=2 "* ]]
+  [[ "$(fzf_bind enter)" == *"notify clip {+1}"* ]]
+  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform:$FZX _cb transform fields {1}" ]]
+  [[ "$(fzf_bind alt-c)" == *"otp"* && "$(fzf_bind alt-t)" == "alt-t:become("*"type {+1})" ]]
+  [[ "$(fzf_bind alt-n)" == *"generate {q}"* && "$(fzf_bind alt-x)" == *"remove"* && "$(fzf_bind ctrl-e)" == *"edit"* ]]
+  run "$FZX" -m pass:fields --entry web/mail --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"--header=web/mail"* ]]
+  load_libs log config components
+  fzx::comp_load "$PM"
+  fzx::_comp_modes
+  [ "${FZX_MODES[*]}" = entries ]
+  [ "${FZX_MODES_HIDDEN[*]}" = fields ]
+}
+
+@test "menu: applicable with pass and a store; summary counts entries" {
+  source "$PM/manifest.sh"
+  load_libs log config
+  pass::applicable pass
+  [ "$(pass::summary pass)" = "2 entries" ]
+  FZX_PASS_DIR=/nonexistent run pass::applicable pass
+  [ "$status" -ne 0 ]
+  FZX_PASS_CMD=nonexistent-pass run pass::applicable pass
+  [ "$status" -ne 0 ]
+}
