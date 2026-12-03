@@ -1,6 +1,6 @@
 # fzx TODO
 
-Status (0.143.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
+Status (0.143.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
 docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
 todos, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
@@ -46,7 +46,7 @@ Reviewed: 2026-12-02
       grepping and fzf filtering (ctrl-t) shipped in 0.40.0; fd and ripgrep are already the tools used.
 - [x] **Refresh hook: bindings too** (p3) [refactor]: `FZX_REFRESH_CHANGE` (0.83.0) rebinds or unbinds the
       change event, so `packages:search` switches in place. `files:grep` stays a restart: its rows have a
-      line field the other modes lack, and fzf 0.74 cannot change `--with-nth` or `--accept-nth` while it
+      line field the other modes lack, and fzf cannot change `--accept-nth` (nor `--scheme`) while it
       runs; ps:top and ps:tree stay restarts too (the refresh loop, sorting).
 - [x] **sessions: resumed trees in a pane** (p3) [feature]: a kept tree resumed from the sessions list runs
       under the list's owner, not its own, so a placement change into or out of a split or float (which needs
@@ -103,24 +103,26 @@ Reviewed: 2026-12-02
       label), fzx::output_check (gone pane emptied with a footer note), fzx::output_state applied in a child
       screen, and output_owner_end printing the out file after a dropped target have no tests; only
       output_cb's gone path and the skip marks do (test/output.bats). Stub display-panes -P in the tmux stub.
-- [ ] **The --to focus check costs a process per cursor move** (p3) [perf]: `focus:+bg-transform(fzx _cb
+- [x] **The --to focus check costs a process per cursor move** (p3) [perf]: `focus:+bg-transform(fzx _cb
       output check)` (lib/output.sh, fzx::output_binds) is bound whenever the tree has output state, even
       with --loop and no pane: every move starts bash, loads log/session/output, and logs "cb output check"
       at info (lib/callback.sh's log line). A single failed display-message (a busy server) also drops the
       target for good. Bind it only while a pane is set, log it at debug, and treat only "can't find pane"
       as gone. `--id-nth` (below) would also stop the extra focus events reloads fire.
-- [ ] **alt-K is silent on a tmux without display-panes -P** (p3) [bug]: fzx::output_pick treats any error
+- [x] **alt-K is silent on a tmux without display-panes -P** (p3) [bug]: fzx::output_pick treats any error
       from `display-panes -P` (tmux 3.9's pane mode) like esc, so on an older tmux the key does nothing.
       Probe once (as floats probe `new-pane`) and either say "picking a pane needs tmux 3.9" in the footer
       or leave the key unbound; README's requirements should say what needs tmux 3.9 (floats, alt-K).
-- [ ] **`--to=` with an empty value is ignored** (p3) [bug]: bin/fzx's `--to=*` branch leaves the target
+- [x] **`--to=` with an empty value is ignored** (p3) [bug]: bin/fzx's `--to=*` branch leaves the target
       empty and drops the flag (exit 0, no target), while `--to ""` dies with "--to requires a pane". Apply
       the same non-empty check to both forms.
-- [ ] **--with-nth can change while fzf runs** (p3) [refactor]: the ticked "Refresh hook: bindings too" and
+- [x] **--with-nth can change while fzf runs** (p3) [refactor]: the ticked "Refresh hook: bindings too" and
       design.md say fzf cannot change --with-nth at runtime; `change-with-nth` exists since fzf 0.70.0 (needs
       --with-nth at launch) and `transform-with-nth` takes its whole output since 0.75.0. Only --accept-nth has
       no change action, and enter already goes through meta/accept, so files:grep could switch in place
       instead of restarting. Fix the docs; then try it, keeping fzx::_freeze_opts' --with-nth rewrite.
+      Done (0.143.1): design.md corrected. files:grep stays a restart: the path modes' `--scheme=path` and
+      `--keep-right` have no runtime action, and grep's line field changes every action's baked-in arguments.
 - [ ] **Keep the focused item across reloads** (p3) [feature]: `--id-nth=1` (fzf 0.71.0) with `track-current`
       keeps focus on the item, not the row index, through toggle, sort and refresh reloads
       (fzx::reload_action) and the output loop's clear-selection+reload; since 0.74.5 (junegunn/fzf#4931)

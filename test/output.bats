@@ -24,6 +24,17 @@ case "$1" in
     awk -v t="$t" '$1 == t { print $1 }' "$panes"
     ;;
   load-buffer) { cat; printf '<END>\n'; } >> "$BATS_TEST_TMPDIR/tmux.calls" ;;
+  # as tmux answers: a pane it cannot find, or (STUB_TMUX_DOWN) a server that does not answer
+  has-session)
+    [[ -n "${STUB_TMUX_DOWN:-}" ]] && { echo "lost server" >&2; exit 1; }
+    awk -v t="$3" '$1 == t { f = 1 } END { exit !f }' "$panes" || { echo "can't find pane: $3" >&2; exit 1; }
+    ;;
+  # display-panes' usage line: tmux 3.9's has -P, an older one (STUB_TMUX_OLD) not
+  list-commands)
+    if [[ -n "${STUB_TMUX_OLD:-}" ]]; then echo 'display-panes (displayp) [-bN] [-d duration] [-t target-client] [template]'
+    else echo 'display-panes (displayp) [-kNPZ] [-d duration] [-s source-window] [-t target-pane] [template]'; fi
+    ;;
+  display-panes) printf '%s' "${STUB_TMUX_PICK:-}" ;;
 esac
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
@@ -205,6 +216,24 @@ libs() {
   ! fzf_binds start | grep -q 'binds enter'
 }
 
+@test "binds: the target check on focus is unbound at start without a target, kept with one or under FZX_TRACE=focus" {
+  "$FZX" -m counter --loop > /dev/null
+  fzf_binds focus | grep -q '_cb output check'
+  fzf_binds start | grep -qx 'start:+unbind(focus)'
+  "$FZX" -m counter --to right > /dev/null
+  ! fzf_binds start | grep -q 'unbind(focus)'
+  FZX_TRACE=load,focus "$FZX" -m counter --loop > /dev/null
+  ! fzf_binds start | grep -q 'unbind(focus)'
+}
+
+@test "--to= with an empty value fails as --to '' does" {
+  run "$FZX" -m counter --to=
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--to requires a pane"* ]]
+  run "$FZX" -m counter --to ""
+  [ "$status" -eq 2 ]
+}
+
 @test "binds: a default action that prints is what goes out (history's insert)" {
   run "$FZX" -m history --loop --dry-run
   [[ "$output" == *"'enter:transform($FZX _cb output loop action insert {+1})'"* ]]
@@ -234,6 +263,38 @@ libs() {
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- b
   [[ "$output" == *"printed"* ]]
   [ "$(< "$FZX_SESSION_DIR/out")" = b ]
+}
+
+@test "callback: check drops only a pane tmux cannot find (and unbinds itself), logged at debug" {
+  load_libs log session
+  fzx::session_create counter "$COUNTER_DIR"
+  FZX_LOG_LEVEL=info FZX_OUTPUT_PANE=%2 run "$FZX" _cb output check
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  ! grep -q 'cb output check' "$LOG"
+  # a server that does not answer is not a pane gone
+  STUB_TMUX_DOWN=1 FZX_OUTPUT_PANE=%9 run "$FZX" _cb output check
+  [ -z "$output" ]
+  [ ! -e "$FZX_SESSION_DIR/state/output_pane" ]
+  FZX_OUTPUT_PANE=%9 run "$FZX" _cb output check
+  [[ "$output" == "change-footer"*"pane %9 is gone"*"+unbind(focus)+toggle+toggle" ]]
+  [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
+  grep -q 'cb output check' "$LOG"
+}
+
+@test "callback: target picks a pane (and binds the check), says so on a tmux without display-panes -P" {
+  load_libs log session
+  fzx::session_create counter "$COUNTER_DIR"
+  STUB_TMUX_PICK=%2 run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"enter sends to %2"*"+rebind(focus)+toggle+toggle" ]]
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
+  # escape picks nothing: no action
+  run "$FZX" _cb output target
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  STUB_TMUX_OLD=1 STUB_TMUX_PICK=%3 run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"picking a pane needs tmux 3.9"* ]]
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
+  # the old tmux was not asked to show the pane numbers
+  [ "$(grep -c '^display-panes' "$CALLS")" -eq 2 ]
 }
 
 @test "callback: without a pane the lines go to the root's out file; once prints nothing" {

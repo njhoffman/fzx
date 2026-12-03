@@ -303,8 +303,11 @@ sets `FZX_REFRESH_HEADER` (the new header; unset leaves it), `FZX_REFRESH_SEARCH
 `enable-search` / `disable-search`; empty leaves it) and `FZX_REFRESH_CHANGE` (`on` or `off`: `rebind(change)` /
 `unbind(change)`, for a mode that reloads as you type: the module binds change at launch in every mode, with
 `start:+unbind(change)` where it does not apply; empty leaves it). packages uses it for search. Options fzf
-cannot change while it runs (`--with-nth`, `--accept-nth`, sorting) still need the `restart` flag: files:grep,
-ps:top, ps:tree. In the footer position the header goes out as
+cannot change while it runs still need the `restart` flag: files:grep, ps:top, ps:tree. `--with-nth` is not
+one of them (`change-with-nth` since fzf 0.70.0, given a `--with-nth` at launch; `transform-with-nth`), but
+`--accept-nth`, `--scheme` and `--keep-right` are, and sorting: files:grep's rows have a line field the path
+modes lack, which every action's arguments (`FZX_ACTION_ARGS`, baked into the binds) and the preview depend
+on, and the path modes score with `--scheme=path` and keep the right end in view. In the footer position the header goes out as
 `change-header`, in the header position into `meta/header`, which the header callback draws under the
 component line. A failing hook is logged and the refresh goes on without it. github builds its header in
 `github::header` for both the launch and the hook, so no github mode or toggle restarts fzf.

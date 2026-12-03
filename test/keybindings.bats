@@ -101,7 +101,10 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
 @test "fzx.zsh: sources the dump and refreshes it; FZX_ZSH_NO_KEYS_DUMP turns it off" {
   local zsh_int
   zsh_int="$(readlink -f "$BATS_TEST_DIRNAME/../shell/fzx.zsh")"
-  zsh -f -i -c "source '$zsh_int'; fzx-keys-refresh; sleep 1" 2> /dev/null
+  zsh -f -i -c "source '$zsh_int'; fzx-keys-refresh" 2> /dev/null
+  # the refresh writes in the background (disowned): wait for it, up to 30s on a loaded machine
+  local i
+  for ((i = 0; i < 150; i++)); do [ -s "$DUMP" ] && break; sleep 0.2; done
   [ -s "$DUMP" ]
   rm -f "$DUMP"
   FZX_ZSH_NO_KEYS_DUMP=1 zsh -f -i -c "source '$zsh_int'; fzx-keys-refresh; sleep 1" 2> /dev/null

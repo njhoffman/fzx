@@ -128,9 +128,24 @@ fzx::output_state() {
   return 0
 }
 
+# fzx::output_pane_gone <pane>: tmux says it has no such pane. Only that answer: a call that fails otherwise
+# (a busy server, a lost connection) is no reason to drop the target. display-message prints nothing and
+# succeeds for a pane that is gone, so has-session asks, and its error names what it cannot find.
+fzx::output_pane_gone() {
+  local _err
+  _err="$(tmux has-session -t "$1" 2>&1 > /dev/null)" && return 1
+  [[ "$_err" == *"can't find "* ]]
+}
+
+# fzx::_output_focus_traced: FZX_TRACE logs the focus event, whose binding unbind(focus) would take too
+fzx::_output_focus_traced() {
+  [[ -n "${FZX_TRACE:-}" ]] && [[ "$FZX_TRACE" == all || ",${FZX_TRACE// /,}," == *,focus,* ]]
+}
+
 # fzx::_output_pane_set <pane|""> <message> <color> <var>: the tree's target is PANE now (empty: none): kept
 # on the root, the info line's mark made again; the actions that say so (a footer note) and redraw the info
-# line (a selection change does; fzf has no action for it) into VAR
+# line (a selection change does; fzf has no action for it) into VAR. The focus check is bound while there is
+# a pane to check, and unbound without one (unless FZX_TRACE logs focus).
 fzx::_output_pane_set() {
   local _d _target __ops_act
   fzx::_output_root_dir _d
@@ -141,18 +156,23 @@ fzx::_output_pane_set() {
   fzx::log info "output: target ${1:-none}"
   fzx::require callback
   fzx::footer_note "$2" "$3" __ops_act
+  if [[ -n "$1" ]]; then
+    __ops_act+="+rebind(focus)"
+  elif ! fzx::_output_focus_traced; then
+    __ops_act+="+unbind(focus)"
+  fi
   printf -v "$4" '%s+toggle+toggle' "$__ops_act"
 }
 
-# fzx::output_check: on focus (a bg-transform), the target pane still there; when tmux has no such pane any
-# more the target is dropped (enter prints from then on) and the footer says so
+# fzx::output_check: on focus (a bg-transform, bound only while there is a target), the target pane still
+# there; when tmux has no such pane any more the target is dropped (enter prints from then on) and the footer
+# says so
 fzx::output_check() {
-  local pane id act
+  local pane act
   fzx::output_state
   pane="${FZX_OUTPUT_PANE:-}"
   [[ -n "$pane" ]] || return 0
-  id="$(tmux display-message -p -t "$pane" '#{pane_id}' 2> /dev/null)" || :
-  [[ "$id" == "$pane" ]] && return 0
+  fzx::output_pane_gone "$pane" || return 0
   fzx::require config
   [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   fzx::_output_pane_set "" "✗ pane $pane is gone: enter prints now (${FZX_KEYS[output_target]:-the target key} picks another)" \
@@ -173,6 +193,14 @@ fzx::output_pick() {
     printf '%s' "$act"
     return 0
   fi
+  # display-panes -P (a pane mode that prints the pane picked) is tmux 3.9's; an older one would fail as
+  # escape does, and the key would seem to do nothing
+  if ! fzx::_output_pick_supported; then
+    fzx::require callback
+    fzx::footer_note "✗ picking a pane needs tmux 3.9 (display-panes -P)" "${FZX_COLORS[notify_fail]:-}" act
+    printf '%s' "$act"
+    return 0
+  fi
   pane="$(tmux display-panes -P -d 0 -t "$me" 2> /dev/null)" || pane=""
   [[ -n "$pane" ]] || return 0
   # inline (no placement on the root) the text would land in fzf
@@ -186,6 +214,11 @@ fzx::output_pick() {
   fi
   fzx::_output_pane_set "$pane" "→ enter sends to $pane" "${FZX_COLORS[notify_ok]:-}" act
   printf '%s' "$act"
+}
+
+# fzx::_output_pick_supported: this tmux's display-panes takes -P (its usage line lists the flag)
+fzx::_output_pick_supported() {
+  [[ "$(tmux list-commands display-panes 2> /dev/null)" =~ \[-[A-Za-z]*P[A-Za-z]*\] ]]
 }
 
 # fzx::output_loop_toggle: FZX_KEYS[output_loop]: the list stays open after enter, or closes with it; the
@@ -359,8 +392,11 @@ fzx::output_binds() {
     fzx::bind "${FZX_KEYS[output_target]}" "transform($(fzx::cb output target))" "pick the pane enter sends to (tmux's pane numbers)"
   [[ -n "${FZX_KEYS[output_loop]:-}" ]] &&
     fzx::bind "${FZX_KEYS[output_loop]}" "transform($(fzx::cb output loop-toggle))" "keep the list open after enter, or close it (--loop)"
-  # the target still there, checked as the cursor moves; appended, as FZX_TRACE's focus callback is
+  # the target still there, checked as the cursor moves; appended, as FZX_TRACE's focus callback is. Without
+  # a target it is unbound at start (every move would start a callback for nothing) and rebound when the
+  # target key picks one (fzx::_output_pane_set); with FZX_TRACE logging focus it stays bound
   FZX_OPTS+=(--bind "focus:+bg-transform($(fzx::cb output check))")
+  [[ -z "$pane" ]] && ! fzx::_output_focus_traced && FZX_OPTS+=(--bind "start:+unbind(focus)")
   fzx::meta_set enter "$desc"
   # the screen's own, for its callbacks: not exported, so the next screen sets its own
   fzx::meta_set output_newline "${FZX_OUTPUT_NEWLINE:-1}"
@@ -383,14 +419,13 @@ fzx::output_title() {
 # FZX_COLORS[output_target], then the pane, subdued in FZX_COLORS[output_pane], with "(gone)" when tmux has
 # no such pane any more
 fzx::output_target() {
-  local _i="" _id _p _c="${FZX_COLORS[output_target]:-}" _pc="${FZX_COLORS[output_pane]:-}"
+  local _i="" _p _c="${FZX_COLORS[output_target]:-}" _pc="${FZX_COLORS[output_pane]:-}"
   [[ -n "${FZX_OUTPUT_PANE:-}" ]] || { printf -v "$1" '%s' "" && return 0; }
   fzx::require icons
   fzx::icon output _i
   _i="${_i:-to}"
   _p="$FZX_OUTPUT_PANE"
-  _id="$(tmux display-message -p -t "$FZX_OUTPUT_PANE" '#{pane_id}' 2> /dev/null)" || :
-  [[ "$_id" == "$FZX_OUTPUT_PANE" ]] || _p+=" (gone)"
+  fzx::output_pane_gone "$FZX_OUTPUT_PANE" && _p+=" (gone)"
   if [[ -z "${NO_COLOR:+x}" ]]; then
     [[ -n "$_c" ]] && _i=$'\e['"${_c}m$_i"$'\e[0m'
     [[ -n "$_pc" ]] && _p=$'\e['"${_pc}m$_p"$'\e[0m'
@@ -479,7 +514,7 @@ fzx::output_cb() {
     fzx::reload_action "$(fzx::cb source)" reload
     act+="+clear-selection+$reload"
   elif [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
-    if [[ "$(tmux display-message -p -t "$FZX_OUTPUT_PANE" '#{pane_id}' 2> /dev/null)" != "$FZX_OUTPUT_PANE" ]]; then
+    if fzx::output_pane_gone "$FZX_OUTPUT_PANE"; then
       # gone: dropped, as the focus check does; the selection stays, and enter prints it from now on
       fzx::_output_pane_set "" "$msg: enter prints now (${FZX_KEYS[output_target]:-the target key} picks another)" "$color" act
     else

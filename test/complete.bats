@@ -46,7 +46,8 @@ setup() {
   command -v zsh > /dev/null || skip "zsh not installed"
   mkdir -p "$BATS_TEST_TMPDIR/fpath"
   "$FZX" completion zsh > "$BATS_TEST_TMPDIR/fpath/_fzx"
-  # an interactive zsh in a pseudo-terminal: type the line and a tab, read what it lists
+  # an interactive zsh in a pseudo-terminal: type the line and a tab, read what it lists (six lines, each
+  # up to 20s on a loaded machine: the whole run gets 150s)
   cat > "$BATS_TEST_TMPDIR/drive.zsh" << 'EOF'
 zmodload zsh/zpty
 # complete_line <line> <text>: type the line and a tab, read until the listing shows the text (at most 20s:
@@ -74,7 +75,7 @@ print "== flags"; complete_line 'fzx --' '--submit'
 print "== panes"; complete_line 'fzx --to ' 'right'
 print "== resume"; complete_line 'fzx --resume -' '--mode'
 EOF
-  FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 60 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
+  FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 150 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local commands targets options
   commands="${output#*== commands}" commands="${commands%%== targets*}"
   targets="${output#*== targets}" targets="${targets%%== options*}"

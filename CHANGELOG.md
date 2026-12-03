@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.143.1] - 2026-12-02
+
+### Fixed
+- The `--to` target check no longer runs a callback on every cursor move when there is no target: it is
+  unbound at start and bound again when alt-K picks a pane (left bound under `FZX_TRACE` with focus). It
+  logs at debug, and drops the target only when tmux says it cannot find the pane: a busy or unreachable
+  server no longer loses it for good.
+- alt-K on a tmux without `display-panes -P` (before 3.9) says in the footer that picking a pane needs tmux
+  3.9, instead of doing nothing. README's requirements name what needs tmux 3.9.
+- `--to=` with an empty value fails with "--to requires a pane", as `--to ""` does, instead of being ignored.
+
+### Changed
+- design.md: fzf can change `--with-nth` while it runs; files:grep stays a restart for `--accept-nth`,
+  `--scheme` and `--keep-right`, and its rows' extra field.
+
 ## [0.143.0] - 2026-12-02
 
 ### Added

@@ -248,7 +248,11 @@ main() {
         to="$2"
         shift 2
         ;;
-      --to=*) to="${1#--to=}" && shift ;;
+      --to=*)
+        to="${1#--to=}"
+        [[ -n "$to" ]] || fzx::die 2 "--to requires a pane (%N, a tmux target, or left|right|up|down)"
+        shift
+        ;;
       --submit) export FZX_OUTPUT_SUBMIT=1 && shift ;;
       --loop) export FZX_LOOP=1 FZX_PRINT=1 && shift ;;
       --keep) keep=1 && shift ;;
