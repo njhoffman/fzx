@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.1] - 2026-12-03
+
+### Fixed
+- todos: opens in a fraction of the time. All mode reads every TODO.md in one awk pass instead of several
+  processes per file, and names each file's repository without running git (about 750ms to 190ms over 45
+  files); in both modes most of the wait was ~/.shell's `todo-claims list`, fixed there (0.176.1: 3.6s to
+  9ms). The menu's todos summary reads its files in one pass too.
+
 ## [0.144.0] - 2026-12-02
 
 ### Added

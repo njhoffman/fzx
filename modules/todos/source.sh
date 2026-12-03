@@ -75,12 +75,22 @@ todos::files() {
   esac
 }
 
-# todos::parse <file>: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>category<TAB>
-# done<TAB>wip" per item (todo-status -l's fields minus the checkbox, then whether it is being worked on:
-# "- [~]", open); completed items only with the done toggle
+# todos::parse [--with-file] <file>...: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>
+# category<TAB>done<TAB>wip" per item (todo-status -l's fields minus the checkbox, then whether it is being worked
+# on: "- [~]", open); completed items only with the done toggle. --with-file: the file first on each row. One awk
+# for all the files (all mode lists dozens: a process each was most of its load time)
 todos::parse() {
-  awk -v today="${TODO_TODAY:-$(date +%F)}" -v all="$([[ " ${FZX_TOGGLES:-} " == *" done "* ]] && echo 1)" '
-    BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " "); for (i = 1; i <= ncat; i++) iscat[cats[i]] = 1 }
+  local withfile="" today="${TODO_TODAY:-}"
+  [[ "${1:-}" == --with-file ]] && { withfile=1; shift; }
+  (($#)) || return 0
+  [[ -n "$today" ]] || printf -v today '%(%F)T' -1
+  awk -v today="$today" -v withfile="$withfile" -v all="$([[ " ${FZX_TOGGLES:-} " == *" done "* ]] && echo 1)" '
+    BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " ") }
+    # each file starts afresh: no open item, fence, sections or categories carried from the one before
+    FNR == 1 {
+      flush(); cur = FILENAME; nsec = 0; head = ""; fence = ""
+      delete iscat; for (i = 1; i <= ncat; i++) iscat[cats[i]] = 1
+    }
     function category(t,  w) {
       while (match(t, /\[[a-z][a-z0-9-]*\]/)) {
         w = substr(t, RSTART + 1, RLENGTH - 2)
@@ -100,36 +110,43 @@ todos::parse() {
       cat = category(body)
       due = match(body, /\(due [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 5, 10) : ""
       gsub(/\t/, " ", item)
+      if (withfile) printf "%s\t", cur
       printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip
       item = ""
     }
     !nsec && /^Categories:/ { for (i = 2; i <= NF; i++) iscat[$i] = 1; next }
     /^ ? ? ?(```+|~~~+)/ {
-      if (item != "" && $0 ~ /^[ \t]/) { body = body " " $0; end = NR } else flush()
+      if (item != "" && $0 ~ /^[ \t]/) { body = body " " $0; end = FNR } else flush()
       marker = $0; sub(/^ */, "", marker); rest = marker; sub(/^`+|^~+/, "", rest)
       size = length(marker) - length(rest); char = substr(marker, 1, 1)
       if (fence == "") { fence = char; fence_size = size }
       else if (char == fence && size >= fence_size && rest ~ /^[ \t]*$/) fence = ""
       next
     }
-    fence != "" { if (item != "") { body = body " " $0; if (NF) end = NR }; next }
+    fence != "" { if (item != "") { body = body " " $0; if (NF) end = FNR }; next }
     /^## / { flush(); nsec++; head = substr($0, 4); gsub(/\t/, " ", head); next }
-    /^- \[[ ~]\] / { flush(); isdone = 0; wip = ($0 ~ /^- \[~\]/); item = title(substr($0, 7)); body = $0; start = end = NR; next }
-    /^- \[[xX]\] / { flush(); if (all) { isdone = 1; wip = 0; item = title(substr($0, 7)); body = $0; start = end = NR }; next }
-    /^[ \t]/ { if (item != "") { body = body " " $0; if (NF) end = NR }; next }
+    /^- \[[ ~]\] / { flush(); isdone = 0; wip = ($0 ~ /^- \[~\]/); item = title(substr($0, 7)); body = $0; start = end = FNR; next }
+    /^- \[[xX]\] / { flush(); if (all) { isdone = 1; wip = 0; item = title(substr($0, 7)); body = $0; start = end = FNR }; next }
+    /^[ \t]/ { if (item != "") { body = body " " $0; if (NF) end = FNR }; next }
     /^[^ \t]/ { flush() }
-    END { flush() }' "$1"
+    END { flush() }' "$@"
 }
 
-# todos::label <file>: how a file is named in rows: TODO.md in here mode, else its repository's name
+# todos::label <file> <var>: how a file is named in rows, into <var>: TODO.md in here mode, else its repository's
+# name and the file's path in it (the nearest directory up with a .git, file or directory: no process per file;
+# outside a repository, the file's own directory)
 todos::label() {
-  local top
+  local _top="" _dir="${1%/*}"
   if [[ "${FZX_MODE:-here}" == here ]]; then
-    printf 'TODO.md'
+    printf -v "$2" 'TODO.md'
     return
   fi
-  top="$(git -C "${1%/*}" rev-parse --show-toplevel 2> /dev/null)" || top="${1%/*}"
-  printf '%s/%s' "${top##*/}" "${1#"$top"/}"
+  while [[ -n "$_dir" ]]; do
+    [[ -e "$_dir/.git" ]] && { _top="$_dir"; break; }
+    _dir="${_dir%/*}"
+  done
+  _top="${_top:-${1%/*}}"
+  printf -v "$2" '%s/%s' "${_top##*/}" "${1#"$_top"/}"
 }
 
 # todos::args <module args...>: TODOS_DIR from --dir DIR (the here mode's directory: the claude module's
@@ -161,7 +178,7 @@ todos::claims() {
 }
 
 todos::source() {
-  local file label real stale claims files=() seen="" showdone="" doneicon freshicon
+  local claims files=() seen="" showdone="" doneicon freshicon
   todos::args "$@"
   mapfile -t files < <(todos::files)
   todos::watch_start "${files[@]}"
@@ -179,32 +196,40 @@ todos::source() {
   # with a snapshot to keep, done items are always read
   local parse_toggles="${FZX_TOGGLES:-}"
   [[ -n "$seen" ]] && parse_toggles="done"
-  for file in "${files[@]}"; do
-    label="$(todos::label "$file")"
-    # the titles of this file's items whose claiming session is gone: wip 2 (left behind)
-    stale=""
-    if [[ -n "$claims" ]]; then
-      real="$(realpath -m -- "$file")"
-      stale="$(awk -F'\t' -v f="$real" '$1 == f && $6 == "stale" { print $2 }' <<< "$claims")"
-    fi
-    FZX_TOGGLES="$parse_toggles" todos::parse "$file" |
-      awk -F'\t' -v OFS='\t' -v file="$file" -v label="$label" -v stale="$stale" -v seen="$seen" -v showdone="$showdone" '
-        BEGIN {
-          n = split(stale, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") gone[a[i]] = 1
-          if (seen != "") {
-            while ((getline l < seen) > 0) known[l] = 1
-            close(seen)
-            first = !((file "\037") in known)
-            if (first) print file "\037" >> seen
-          }
+  # per file, its label and its resolved path (claims name files resolved): "file\x1flabel\x1freal" lines
+  local meta="" reals=() i label
+  ((${#files[@]})) || return 0
+  [[ -n "$claims" ]] && mapfile -t reals < <(realpath -m -- "${files[@]}")
+  for ((i = 0; i < ${#files[@]}; i++)); do
+    todos::label "${files[i]}" label
+    meta+="${files[i]}"$'\037'"$label"$'\037'"${reals[i]:-${files[i]}}"$'\n'
+  done
+  FZX_TOGGLES="$parse_toggles" todos::parse --with-file "${files[@]}" |
+    awk -F'\t' -v OFS='\t' -v meta="$meta" -v claims="$claims" -v seen="$seen" -v showdone="$showdone" '
+      BEGIN {
+        n = split(meta, a, "\n")
+        for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 3) { label[m[1]] = m[2]; real[m[1]] = m[3] }
+        # the titles of items whose claiming session is gone, by resolved file: wip 2 (left behind)
+        n = split(claims, a, "\n")
+        for (i = 1; i <= n; i++) if (split(a[i], c, "\t") >= 6 && c[6] == "stale") gone[c[1] "\037" c[2]] = 1
+        if (seen != "") {
+          while ((getline l < seen) > 0) known[l] = 1
+          close(seen)
+          # a file read for the first time: its done items now are the ones it started with
+          for (f in label) if (!((f "\037") in known)) { first[f] = 1; print f "\037" >> seen }
         }
-        $9 == 1 && seen != "" {
-          if (first) print file "\037" $4 >> seen
-          else if (!((file "\037" $4) in known)) $9 = 2
+      }
+      {
+        file = $1
+        if ($10 == 1 && seen != "") {
+          if (file in first) print file "\037" $5 >> seen
+          else if (!((file "\037" $5) in known)) $10 = 2
         }
-        $9 && !showdone { next }
-        { if ($10 == 1 && ($4 in gone)) $10 = 2; print file, label, $0 }'
-  done | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
+        if ($10 && !showdone) next
+        if ($11 == 1 && ((real[file] "\037" $5) in gone)) $11 = 2
+        $1 = file OFS label[file]
+        print
+      }' | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" '

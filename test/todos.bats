@@ -75,6 +75,20 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'proj/TODO.md:8 ☐  (P1) [bug] Urgent bug'* ]]
 }
 
+@test "all: one parse for every file, each read afresh (lines, categories, an open item end at its file)" {
+  R="$BATS_TEST_TMPDIR/third"
+  mkdir -p "$R"
+  # after other/TODO.md: an indented first line is not other's last item's (no due date for it), and
+  # proj's Categories line (module) is not this file's
+  printf '   (due 2026-01-01) not the last file'"'"'s\n## Things\n\n- [ ] **Third item.** (p2) [module] x\n' > "$R/TODO.md"
+  printf '#!/usr/bin/env bash\n[[ "$1" == list ]] && printf "%%s\\n" "%s" "%s" "%s"\n' "$P" "$Q" "$R" > "$BATS_TEST_TMPDIR/bin/ghq"
+  run lines_of "$P" all
+  [ "$status" -eq 0 ]
+  printf '%s\n' "${lines[@]}" | grep -qxF 'other/TODO.md:3 ☐  (P1) [bug] Other repo item'
+  printf '%s\n' "${lines[@]}" | grep -qxF 'third/TODO.md:4 ☐  (P2) Third item'
+  printf '%s\n' "${lines[@]}" | grep -qxF 'proj/TODO.md:16 ☐  (P2) [module] New module'
+}
+
 @test "all: the TODO.md files dotbare tracks and those of git repositories directly under ~" {
   local H="$BATS_TEST_TMPDIR/home"
   mkdir -p "$H/.config/tmux" "$H/.config/untracked" "$H/.shell/.git" "$H/notes/.git" "$H/plain"

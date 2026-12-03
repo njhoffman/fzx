@@ -19,13 +19,13 @@ todos::applicable() {
 
 # open items, and how many of them are urgent (p1) or overdue
 todos::summary() {
-  local mode=here files file
+  local mode=here files
   [[ "$1" == todos:all ]] && mode=all
   # shellcheck source=./source.sh
   source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
   mapfile -t files < <(FZX_MODE="$mode" todos::files)
   ((${#files[@]})) || return 0
-  for file in "${files[@]}"; do FZX_TOGGLES="" todos::parse "$file"; done |
+  FZX_TOGGLES="" todos::parse "${files[@]}" |
     awk -F'\t' -v files="${#files[@]}" -v mode="$mode" "$FZX_AWK_PLURAL"'{ n++; if ($7 == 1) u++; if ($6 == 1) o++ }
       END { printf "%d open%s, %d urgent, %d overdue\n", n, mode == "all" ? " in " plural(files, "file") : "", u, o }'
 }
