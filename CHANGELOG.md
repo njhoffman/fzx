@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.143.0] - 2026-12-02
+
+### Added
+- Toggles also flip with the digits' shifted symbols, alt-! .. alt-* (alt-shift-1 .. alt-shift-8 on a US layout),
+  next to alt-1 .. alt-8, under the same `FZX_TOGGLE_DIGIT_KEYS` and skipped when taken (alt-^ stays the popup
+  toggle; music's alt-* stays rate). fzf cannot bind ctrl-digits, so a terminal that sends Ctrl+Shift+N as
+  Alt+symbol (this setup's Alacritty) gets Ctrl+Shift+N toggles, popups included; tmux 0.55.0 turns Ctrl+N into
+  alt-N in an fzf pane.
+
 ## [0.142.0] - 2026-12-02
 
 ### Added

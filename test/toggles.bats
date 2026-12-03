@@ -125,6 +125,26 @@ EOF2
   [ "$status" -eq 1 ]
 }
 
+@test "digit keys: the shifted symbols too (alt-! .. alt-*: Ctrl+Shift+N), alt-^ left to the popup toggle" {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9; do echo "toggle  t$i  -  toggle $i  -"; done > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  run "$FZX" -m counter
+  [ "$(fzf_bind 'alt-!')" = "alt-!:transform:$FZX _cb toggle t1" ]
+  [ "$(fzf_bind 'alt-$')" = "alt-\$:transform:$FZX _cb toggle t4" ]
+  [ "$(fzf_bind 'alt-*')" = "alt-*:transform:$FZX _cb toggle t8" ]
+  # alt-^ is FZX_KEYS[popup_toggle]: t6 has alt-6 only
+  [[ "$(fzf_bind 'alt-^')" != *"toggle t6"* ]]
+  [ "$(fzf_bind alt-6)" = "alt-6:transform:$FZX _cb toggle t6" ]
+  # with the popup toggle elsewhere, alt-^ is t6's too
+  echo 'FZX_KEYS[popup_toggle]=f9' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m counter
+  [ "$(fzf_bind 'alt-^')" = "alt-^:transform:$FZX _cb toggle t6" ]
+  echo 'FZX_TOGGLE_DIGIT_KEYS=0' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m counter
+  run fzf_bind 'alt-!'
+  [ "$status" -eq 1 ]
+}
+
 @test "one sort key or none: the sort keys do nothing, and never reach fzf's own (ctrl-_ wraps the list)" {
   echo 'toggle  t  -  a toggle  -' > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   run "$FZX" -m counter

@@ -421,21 +421,28 @@ fzx::opts_build() {
       done < <(fzx::comp_rows mode)
     fi
     # toggles with a key flip in place; sort keys cycle (and a sort row with a key selects it)
-    local _taken _i=0 _digit
+    local _taken _i=0 _digit _shifted
+    # the digits' shifted symbols (US layout): alt-! is alt-shift-1, and what terminals send for Ctrl+Shift+1
+    # when set up so (Alacritty here), since fzf cannot bind ctrl-digits
+    local -a _shift=("" '!' '@' '#' '$' '%' '^' '&' '*')
     fzx::_taken_keys _taken
     while IFS=$'\t' read -r _k _n _key _desc _flags; do
       _i=$((_i + 1))
       # alt-1 .. alt-8 by table order too (alt-9 and alt-0 switch modes), unless another row or an fzx
       # key has it; a toggle whose own key is its number is bound once
-      _digit=""
+      # (and its shifted symbol, alt-! .. alt-*, the same way: alt-^ is taken by the popup toggle)
+      _digit="" _shifted=""
       if [[ "${FZX_TOGGLE_DIGIT_KEYS:-1}" == 1 ]] && ((_i <= 8)); then
-        _digit="alt-$_i"
+        _digit="alt-$_i" _shifted="alt-${_shift[_i]}"
         [[ "$_taken" == *" $_digit "* ]] && _digit=""
+        [[ "$_taken" == *" $_shifted "* ]] && _shifted=""
       fi
       [[ -n "$_key" && "$_key" != - ]] &&
         _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
       [[ -n "$_digit" ]] &&
         _FZX_BIND_SCOPE="$module" fzx::bind "$_digit" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
+      [[ -n "$_shifted" ]] &&
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_shifted" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
     done < <(fzx::comp_rows toggle)
     if (($(fzx::comp_rows sort | wc -l) > 1)); then
       fzx::bind "${FZX_KEYS[sort_next]}" "transform:$(fzx::cb sort next)" "next sort order"
