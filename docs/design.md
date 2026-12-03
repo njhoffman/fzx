@@ -180,7 +180,11 @@ later fzf runs `become()` inside the popup instead, `_placement` must skip `--po
 
 Splits are made by the owner (`fzx::_fzf_split`): `tmux split-window -P -F '#{pane_id}' -c $PWD -v|-h [-b]
 [-l SIZE]` running `fzx --resume <sid>` with its output and exit status in `split.out` / `split.rc` in the
-session dir, which the owner polls (every 0.1s; a pane closed by hand counts as an abort) and then prints.
+session dir, which the owner prints once the pane is done. It does not poll: it blocks on `tmux wait-for
+fzx-<sid>-<pid>`, which the pane's shell signals from an EXIT trap (fzf ended, or the pane was killed: tmux
+hangs it up), as fzf's own floats do; tmux keeps a signal sent before anyone waits. A watchdog checks every
+`FZX_PANE_WATCH` seconds (default 2) with `has-session -t PANE` and signals for a pane gone without its trap
+(a SIGKILL); a pane closed by hand counts as an abort. Floats (`new-pane`) go the same way.
 fzf-tmux is not used: it passes only `TERM` and the `FZF_*` options into the pane, while callbacks need
 the whole environment, so the owner writes `export -p` (minus `PWD`, `TMUX_PANE`, ...) to `split.env` and
 the pane sources it. The pane's fzx is not the owner, so it execs fzf, and `become()` inside a split pane

@@ -157,7 +157,7 @@ Reviewed: 2026-12-02
       them with the border label (#4853). lib/run.sh's fzx::_fzf_float / _fzf_pane call new-pane without -A or
       -T. Check whether an fzx float unzooms a window today, then pass -A where `list-commands new-pane`
       lists it, and -T with the session title.
-- [ ] **Floats and splits: wait-for instead of polling** (p3) [perf]: fzx::_fzf_pane loops `sleep 0.1` plus
+- [x] **Floats and splits: wait-for instead of polling** (p3) [perf]: fzx::_fzf_pane loops `sleep 0.1` plus
       `tmux list-panes -a | grep` until split.rc appears, about 20 processes a second while a split or float
       is open. fzf's own floating pane runs `...; tmux wait-for -S SIGNAL` and blocks on wait-for. A pane
       closed by hand never signals: keep a pane-exited hook that signals, or a much slower poll.

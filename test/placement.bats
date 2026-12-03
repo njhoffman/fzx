@@ -13,8 +13,10 @@ setup() {
 }
 
 # stub tmux: split-window and new-pane run the pane's command in the background and print a pane id;
-# list-panes lists that pane while the command runs (never, with $BATS_TEST_TMPDIR/closed); the window is
-# 200x50 ($STUB_TMUX_SIZE "W H" for another); list-commands fails with $STUB_TMUX_OLD (a tmux without new-pane). Calls go to tmux.calls.
+# list-panes lists that pane while the command runs and has-session finds it (never, with
+# $BATS_TEST_TMPDIR/closed); wait-for -S CHAN marks the channel, wait-for CHAN waits for the mark and takes it (a
+# mark made first is kept, as tmux keeps it); the window is 200x50 ($STUB_TMUX_SIZE "W H" for another);
+# list-commands fails with $STUB_TMUX_OLD (a tmux without new-pane). Calls go to tmux.calls.
 stub_tmux() {
   cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
 #!/usr/bin/env bash
@@ -31,10 +33,28 @@ case "$1" in
     [[ -f "$BATS_TEST_TMPDIR/closed" ]] && exit 0
     kill -0 "$(< "$BATS_TEST_TMPDIR/pane.pid")" 2> /dev/null && echo %9
     ;;
+  has-session)
+    [[ ! -f "$BATS_TEST_TMPDIR/closed" ]] && kill -0 "$(< "$BATS_TEST_TMPDIR/pane.pid")" 2> /dev/null || exit 1
+    ;;
+  wait-for)
+    if [[ "$2" == -S ]]; then
+      touch "$BATS_TEST_TMPDIR/chan.$3"
+    else
+      until [[ -f "$BATS_TEST_TMPDIR/chan.$2" ]]; do sleep 0.05; done
+      rm -f "$BATS_TEST_TMPDIR/chan.$2"
+    fi
+    ;;
 esac
 exit 0
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
+}
+
+# tree_signal SIG PID: SIG to PID and everything under it, as tmux's hangup of a pane reaches all that runs in it
+tree_signal() {
+  local c
+  for c in $(pgrep -P "$2"); do tree_signal "$1" "$c"; done
+  kill -"$1" "$2" 2> /dev/null || :
 }
 
 kept() {
@@ -386,9 +406,28 @@ EOF2
 @test "split: the pane's exit status is the owner's; a pane closed by hand counts as an abort" {
   STUB_FZF_RC=1 run "$FZX" -m counter --split
   [ "$status" -eq 1 ]
-  touch "$BATS_TEST_TMPDIR/closed"
-  STUB_FZF_RUN='sleep 1' run "$FZX" -m counter --split
+  # the owner waits on the channel the pane signals on its way out, not by polling the pane
+  grep -q '^wait-for -S fzx-' "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q '^list-panes' "$BATS_TEST_TMPDIR/tmux.calls"
+  # killed (tmux hangs up all that runs in the pane): the shell's trap signals, no result
+  : > "$BATS_TEST_TMPDIR/tmux.calls"
+  rm -f "$BATS_TEST_TMPDIR/fzf.session"
+  ( until [[ -s "$BATS_TEST_TMPDIR/fzf.session" ]]; do sleep 0.05; done; sleep 0.2
+    tree_signal HUP "$(< "$BATS_TEST_TMPDIR/pane.pid")" ) &
+  SECONDS=0
+  # a watchdog too slow to be what ends it
+  FZX_PANE_WATCH=30 STUB_FZF_RUN='exec sleep 30' run timeout 15 "$FZX" -m counter --split
   [ "$status" -eq 130 ]
+  ((SECONDS < 10))
+  # gone with no trap (SIGKILL): the watchdog finds the pane gone and ends the wait
+  rm -f "$BATS_TEST_TMPDIR/fzf.session"
+  ( until [[ -s "$BATS_TEST_TMPDIR/fzf.session" ]]; do sleep 0.05; done; sleep 0.2
+    touch "$BATS_TEST_TMPDIR/closed"; tree_signal KILL "$(< "$BATS_TEST_TMPDIR/pane.pid")" ) &
+  SECONDS=0
+  FZX_PANE_WATCH=0.2 STUB_FZF_RUN='exec sleep 30' run timeout 15 "$FZX" -m counter --split
+  [ "$status" -eq 130 ]
+  ((SECONDS < 10))
+  grep -q '^has-session -t %9' "$BATS_TEST_TMPDIR/tmux.calls"
 }
 
 @test "split: a bad direction fails; outside tmux the split runs inline" {

@@ -581,15 +581,19 @@ fzx::float_geometry() {
 # (split-window, new-pane) and wait for it; its output becomes ours. fzf-tmux is not used: it passes only
 # TERM and the FZF_* options into the pane, and the callbacks need the whole environment (FZX_SESSION, the
 # directories, module settings). The pane runs `fzx --resume` (not the owner, so it execs fzf, and become()
-# keeps working inside the pane).
+# keeps working inside the pane). The wait blocks on `tmux wait-for`, as fzf's own floats do: the pane's shell
+# signals the channel on its way out (an EXIT trap: its command ended, or the pane was killed, which hangs it
+# up), and a watchdog checks every FZX_PANE_WATCH seconds (default 2) that the pane is still there and has not
+# finished, for an end no trap sees (a SIGKILL) or a signal that did not arrive
 fzx::_fzf_pane() {
-  local tmux_cmd="$1" pane rc=130 base="$FZX_SESSION_DIR/split" cmd
+  local tmux_cmd="$1" pane rc=130 base="$FZX_SESSION_DIR/split" cmd chan watch
   shift
   rm -f -- "$base".out "$base".rc
+  chan="fzx-$FZX_SESSION-$BASHPID"
   # the pane inherits tmux's environment, not ours: replay our exported variables there
   export -p | grep -vE '^declare -x (PWD|OLDPWD|SHLVL|TMUX_PANE|_)=' > "$base.env"
-  printf -v cmd 'source %q; %q --resume %q > %q; echo $? > %q' \
-    "$base.env" "$FZX_BIN" "$FZX_SESSION" "$base.out" "$base.rc"
+  printf -v cmd 'trap %q EXIT; source %q; %q --resume %q > %q; echo $? > %q' \
+    "tmux wait-for -S $chan" "$base.env" "$FZX_BIN" "$FZX_SESSION" "$base.out" "$base.rc"
   if ! pane="$(tmux "$tmux_cmd" -P -F '#{pane_id}' -c "$PWD" "$@" "bash -c $(printf '%q' "$cmd")")"; then
     fzx::log error "tmux $tmux_cmd failed, running inline"
     fzf "${FZX_OPTS[@]}" < /dev/null
@@ -601,10 +605,26 @@ fzx::_fzf_pane() {
     fzx::_root_dir _rd
     fzx::_kv_set "$_rd/state/float_pane" "$pane"
   fi
-  # until the pane reports, or disappears (closed by hand)
-  while [[ ! -s "$base.rc" ]] && tmux list-panes -a -F '#{pane_id}' 2> /dev/null | grep -qxF -- "$pane"; do
-    sleep 0.1
-  done
+  # until the pane signals; the watchdog signals for a pane gone without its trap. A signal with no one
+  # waiting yet is kept by tmux, so an early end is not missed; tmux gone ends the wait too
+  # (its sleep is waited for, so stopping it ends the sleep too; nothing of it holds our output open)
+  (
+    trap '[[ -n "${nap:-}" ]] && kill "$nap" 2> /dev/null; exit 0' TERM
+    while :; do
+      sleep "${FZX_PANE_WATCH:-2}" &
+      nap=$!
+      wait "$nap"
+      # done (the pane's own signal lost) or gone
+      [[ -s "$base.rc" ]] && break
+      tmux has-session -t "$pane" 2> /dev/null || break
+    done
+    tmux wait-for -S "$chan" 2> /dev/null
+  ) < /dev/null > /dev/null 2>&1 &
+  watch=$!
+  # (always: an end before this point left its signal, which this takes, so the channel is not left behind)
+  tmux wait-for "$chan" 2> /dev/null
+  kill "$watch" 2> /dev/null
+  wait "$watch" 2> /dev/null
   [[ -s "$base.rc" ]] && rc="$(< "$base.rc")"
   [[ -f "$base.out" ]] && cat -- "$base.out"
   rm -f -- "$base".out "$base".rc "$base".env

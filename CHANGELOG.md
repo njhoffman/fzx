@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.4] - 2026-12-03
+
+### Changed
+- Splits and floats: while one is open, fzx waits on `tmux wait-for` (the pane signals when it ends, or is
+  killed) instead of checking for it ten times a second, about 20 processes a second down to one check every
+  `FZX_PANE_WATCH` seconds (default 2) for a pane gone without signalling.
+
 ## [0.144.3] - 2026-12-03
 
 ### Added
