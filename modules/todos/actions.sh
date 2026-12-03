@@ -34,15 +34,6 @@ todos::wip() {
   if [[ "$line" == "- [~] "* ]]; then todos::_mark "$1" '~' '- [ ] ' open; else todos::_mark "$1" ' ' '- [~] ' open; fi
 }
 
-# todos::claim <id>: an open item marked as being worked on; one already marked (or done) is left as it is
-todos::claim() {
-  local file start _t line
-  IFS=$'\x1f' read -r file start _t <<< "$1"
-  line="$(sed -n "${start}p" "$file" 2> /dev/null)"
-  [[ "$line" == "- [ ] "* ]] || return 0
-  todos::_mark "$1" ' ' '- [~] ' open
-}
-
 # todos::go_targets <id...>: the go built-in's targets (lib/go.sh), "FILE<tab>LINE" for each item
 todos::go_targets() {
   local id file start _title
@@ -72,19 +63,18 @@ todos::action() {
       for id in "$@"; do todos::wip "$id" || return; done
       ;;
     send)
-      # what --to / --paste sends (FZX_OUTPUT_ACTION): the items marked as being worked on, then their lines
-      # printed for the pane. A failed mark does not hold the paste back: it is said and the lines still go
-      local n=$(($# / 2)) i
-      for ((i = 1; i <= n; i++)); do todos::claim "${!i}" || :; done
+      # what --to / --paste sends (FZX_OUTPUT_ACTION): the items' lines. They are not marked as being worked
+      # on here: a paste can be edited away; ~/.shell's claude-todo-submit-hook marks the ones submitted
+      local n=$(($# / 2))
       printf '%s\n' "${@:n+1}"
       ;;
     paste)
       pane="${1:-}"
       shift
       [[ "$pane" =~ ^%[0-9]+$ ]] || { printf 'todos: --paste needs a tmux pane id (%%N): %s\n' "$pane" >&2; return 2; }
-      # the ids, then their lines: the items are marked as being worked on, the lines pasted
-      local n=$(($# / 2)) i
-      for ((i = 1; i <= n; i++)); do todos::claim "${!i}" || :; done
+      # the ids, then their lines: the lines pasted (marked as being worked on only once submitted to Claude:
+      # ~/.shell's claude-todo-submit-hook)
+      local n=$(($# / 2))
       set -- "${@:n+1}"
       # bracketed paste: the lines arrive as typed text, nothing is submitted. The tmux server pastes 0.3s
       # later, not this process: in a popup (a pane of its own in tmux 3.9) the target's shell may still be

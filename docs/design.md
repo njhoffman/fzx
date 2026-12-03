@@ -421,28 +421,44 @@ opts hook bound enter itself (it keeps it); standalone they do nothing.
   (`FZX_OUTPUT_SUBMIT=1`) presses Enter after it, the text then without its last newline. TARGET is a pane
   id, any tmux target (`SESSION:W.P`, `{last}`), or `left|right|up|down`: the neighbour of the pane fzx
   starts in (`$TMUX_PANE`; from a popup or float the pane that opened it), the nearest pane sharing rows
-  (columns) with it, the one sharing most when several are as near; floating panes are left out. bin/fzx
+  (columns) with it, the one sharing most when several are as near; floating panes are left out, and so
+  are panes carrying a `FZX_OUTPUT_SKIP_MARKS` pane option (default `@test_progress`: test-progress's pane,
+  split off Claude's, between it and the todos picker), so the pane beyond is found. bin/fzx
   resolves it once, into `FZX_OUTPUT_PANE` (an environment variable, so callbacks and later screens see it):
   a pane id stays the pane's when it is moved, swapped or broken out, so the text follows it. Inline, fzx's
   own pane is refused. Each send loads a buffer of its own (`fzx-out-PID-RANDOM`), so sends close together
   cannot overwrite one another; a send that closes fzf (enter without `--loop`, ctrl-]) hands the paste to
   the server 0.3s later, as todos `--paste` did, since a popup's caller may still be busy opening it.
   todos `--paste PANE` is `--to PANE` now.
-- `--loop` (`FZX_LOOP=1`): enter is `transform(fzx _cb output loop ...)`: the selection goes out, the
+- `--loop` (`FZX_LOOP=1`): enter's `transform(fzx _cb output loop ...)` sends: the selection goes out, the
   footer says so ("✓ sent to %12 (3)", or why not, keeping the selection), then clear-selection and a
   reload; ctrl-] sends and closes, esc quits. Without `--to` the lines go to the root's `out` file and the
   owner prints them: streamed while fzf runs when its stdout is not a terminal (`tail --pid=OWNER -f`, which
   prints the rest and exits once the owner is gone), else all at once when fzf closes, since lines on the
   terminal would land on fzf's screen.
 
+Both can change while fzf runs, for the whole tree: `FZX_KEYS[output_target]` (alt-K) shows tmux's pane
+numbers over fzx's pane (`display-panes -P`, a pane mode in tmux 3.9 that prints the pane picked; esc keeps
+the target) and makes the pane picked the target, fzx's own refused inline; `FZX_KEYS[output_loop]`
+(alt-J) turns the loop on or off, the title's mark with it. On every focus change a `bg-transform` checks
+the target is still there (`fzx _cb output check`, one `tmux display-message`); when it is gone, or a send
+finds it gone, the target is dropped, the footer says so for `FZX_NOTIFY_SECONDS`, and enter prints from
+then on (collected in the root's `out` file, printed when fzf closes). The changes live on the root, in
+`state/output_pane` and `state/output_loop`, read over the launch's environment by `fzx::output_state` in
+every callback and launch of the tree. So that the loop can go off at runtime, enter is always
+`transform(fzx _cb output loop ...)`: with the loop off it answers with the closing `become()` kept in
+`meta/output_close`. The keys and the check are bound on every screen of a tree launched with `--to` or
+`--loop`, even after both were turned off.
+
 The screen says so: with `--loop` the border title ends in the `loop` icon (nf-md-infinity) in
 `FZX_COLORS[title_loop]`, kept in `meta/title_marks` so the in-place refreshes after a mode or toggle change
 (`fzx::session_title`) keep it; with `--to` the info line ends in the `output` icon (nf-md-console_line) in
 `FZX_COLORS[output_target]` and the pane id, subdued in `FZX_COLORS[output_pane]` (`(gone)` after it when it
-is not there), through an `--info-command` that appends `meta/output_target` to `$FZF_INFO`.
+is not there), through an `--info-command` that appends `meta/output_target` to `$FZF_INFO` (nothing when
+it is empty: no target now, the command is there for alt-K).
 fzf runs that command on every info update and waits for it, so it reads the file with builtins only; tmux is
-asked once per launch, and again after a failed send, which then toggles twice to have fzf redraw the line
-(it has no action for that). Screens that send nothing (the menus, a module's own enter) show neither; on a
+asked once per launch, and again when the target changes (picked, or dropped as gone), which then toggles
+twice to have fzf redraw the line (it has no action for that). Screens that send nothing (the menus, a module's own enter) show neither; on a
 module's own enter a `start` bind says in the footer that the flags do nothing there.
 
 What goes out is what accept would print: the `--accept-nth` fields, its template included (`{1}:{2}`), or
@@ -578,7 +594,7 @@ resolved config: the callback loads the layers just before the first module func
 | Setting | Default | Meaning |
 |---|---|---|
 | `FZX_FZF_OPTS` | `--ansi --with-shell='bash -c'` | base fzf options for every module |
-| `FZX_KEYS` | core: `reload_hard` ctrl-r, `reload_soft` alt-r, `mode_next` alt-0, `mode_prev` alt-9, `back` alt-left, `escape` esc, `popout` ctrl-^, `popup_toggle` alt-^, `actions` ctrl-\\ | module navigation keys are `<module>.<name>` (`ps.children`, `files.into`), set in the module's `config.sh`; action keys are in the action rows of `components.tsv` |
+| `FZX_KEYS` | core: `reload_hard` ctrl-r, `reload_soft` alt-r, `mode_next` alt-0, `mode_prev` alt-9, `back` alt-left, `escape` esc, `popout` ctrl-^, `popup_toggle` alt-^, `actions` ctrl-\\, `print` ctrl-], with `--to`/`--loop` `output_target` alt-K and `output_loop` alt-J | module navigation keys are `<module>.<name>` (`ps.children`, `files.into`), set in the module's `config.sh`; action keys are in the action rows of `components.tsv` |
 | `FZX_TOGGLE_DIGIT_KEYS` | `1` | toggles also flip with alt-1 .. alt-8 in table order; `0` turns it off |
 | `FZX_RESERVED_KEYS` | ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n up down alt-b alt-f alt-w scroll-up scroll-down | keys modules may not bind (the user's scrolling, query editing and preview wrap toggle); `fzx::bind` skips a module binding on one and logs a warning. fzx's own keys are not checked. Modules may still take keys the user binds elsewhere (ctrl-e edit replaces the user's `become(nvim)` with a per-module editor action) |
 | `FZX_COLORS` | `mode_active`, `mode_inactive`, `menu_target`, `menu_summary`, `menu_group`, `dim`, `sorted` | SGR parameters for what fzx draws itself (`sorted`: added to the column a list is sorted by) |

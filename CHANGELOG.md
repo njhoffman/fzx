@@ -6,6 +6,26 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.141.0] - 2026-12-02
+
+### Added
+- `--to` / `--loop` can change while fzf runs: alt-K (`FZX_KEYS[output_target]`) shows tmux's pane numbers and the
+  pane you press becomes the target (esc keeps the old one); alt-J (`FZX_KEYS[output_loop]`) turns the loop on or
+  off, the title's ∞ with it. Both hold for every screen of the session and are in the f1 help.
+- The target pane is checked as the cursor moves: when it is gone the footer says so for a moment, the target is
+  dropped and enter prints from then on (shown when fzf closes) until alt-K picks another. A send that finds the
+  pane gone does the same.
+
+### Changed
+- `--to left|right|up|down` passes over panes marked with a `FZX_OUTPUT_SKIP_MARKS` pane option (default
+  `@test_progress`), so the claude layout's todos list pastes into Claude, not the test-progress pane beside it.
+- todos: pasting items no longer marks them as being worked on; submitting them to Claude does (~/.shell's
+  claude-todo-submit-hook), so a paste edited away before Enter leaves the item open.
+
+### Fixed
+- An `I` or `O` in the query of an fzx started inline with focus reporting left on (the claude layout's todos list,
+  started from a precmd hook): fzx turns it off on its terminal before fzf starts.
+
 ## [0.140.0] - 2026-12-02
 
 ### Added

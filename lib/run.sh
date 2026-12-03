@@ -32,6 +32,10 @@ fzx::run_new() {
   if ((!dry_run)); then
     fzx::require output
     fzx::output_owner_start
+    # inline, fzf reads this terminal: focus reporting left on by whatever started fzx (a shell's precmd,
+    # \e[?1004h) would type its \e[I / \e[O into the query. Off here; the shell's next prompt turns it on
+    # again, and fzx-run in shell/fzx.zsh restores it for the widgets
+    [[ -z "$placement" ]] && { printf '\e[?1004l' > /dev/tty; } 2> /dev/null
   fi
   fzx::_launch "$dry_run" "$mode"
   rc=$?

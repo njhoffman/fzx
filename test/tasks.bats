@@ -256,7 +256,7 @@ EOF2
   stub_fzf
   cd "$A"
   run "$FZX" -m tasks -- --paste %3
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action line {+1})" ]
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action line {+1})" ]
   [[ "$(fzf_bind alt-x)" == *"_cb action run {+1}"* ]]
   # fzx's own --to does the same, and --loop stays open
   printf '#!/usr/bin/env bash\n[[ "$1" == display-message ]] && echo %%3\nexit 0\n' > "$STUBS/tmux"

@@ -40,12 +40,15 @@ fzx::callback() {
       ;;
     output)
       # --to / --loop (lib/output.sh): loop answers fzf actions, once runs in become() and prints nothing
+      # check (on focus), target and loop-toggle (FZX_KEYS[output_target], [output_loop]) answer actions too
       fzx::require output
-      if [[ "${1:-}" == loop ]]; then
-        fzx::_cb_actions fzx::output_cb "$@"
-      else
-        fzx::output_cb "$@"
-      fi
+      case "${1:-}" in
+        loop) fzx::_cb_actions fzx::output_cb "$@" ;;
+        check) fzx::_cb_actions fzx::output_check ;;
+        target) fzx::_cb_actions fzx::output_pick ;;
+        loop-toggle) fzx::_cb_actions fzx::output_loop_toggle ;;
+        *) fzx::output_cb "$@" ;;
+      esac
       ;;
     mode)
       fzx::require nav

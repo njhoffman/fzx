@@ -107,7 +107,7 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'Urgent bug'*'TODO.md:8'* && "$output" == *'it breaks when run twice'* ]]
 }
 
-@test "wip: - [~] is open with its own mark; alt-s toggles it; done and send take it; the preview says so" {
+@test "wip: - [~] is open with its own mark; alt-s toggles it; done takes it, send leaves it; the preview says so" {
   local id
   id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
   run "$TODOS/actions.sh" wip "$id"
@@ -130,12 +130,12 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   # back to open
   "$TODOS/actions.sh" wip "$id"
   [ "$(sed -n 8p "$P/TODO.md")" = '- [ ] **Urgent bug.** (p1) [bug]: it breaks' ]
-  # send (--to / --paste): marks, then prints the lines; an item already marked or done stays as it is
+  # send (--to / --paste) prints the lines and marks nothing: only a submit to Claude does (~/.shell's
+  # claude-todo-submit-hook)
   run "$TODOS/actions.sh" send "$id" 'TODO.md:8 ☐  (P1) [bug] Urgent bug'
   [ "$output" = 'TODO.md:8 ☐  (P1) [bug] Urgent bug' ]
-  [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
-  "$TODOS/actions.sh" send "$id" x > /dev/null
-  [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [ ] **Urgent bug.** (p1) [bug]: it breaks' ]
+  "$TODOS/actions.sh" wip "$id"
   # done ticks an item being worked on
   "$TODOS/actions.sh" done "$id"
   [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug]: it breaks' ]
@@ -180,12 +180,12 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* && " ${FZF_ARGS[*]} " == *" --query=p1 bug "* ]]
   [[ "$(fzf_bind ctrl-y)" == *'{+4}'* && "$(fzf_bind alt-y)" == *'{+3}'* ]]
   run "$FZX" -m todos -- --paste %7
-  # --paste is fzx's --to: the output callback pastes what the send action prints (test/output.bats), which
-  # marks the items as being worked on first
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
+  # --paste is fzx's --to: the output callback pastes what the send action prints (test/output.bats); enter
+  # asks it with loop, and without --loop it answers with the closing become() (meta/output_close)
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
   # fzx's own --to does the same
   run "$FZX" -m todos --to %7
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
 }
 
 @test "here: the nearest TODO.md in the format, up through the parents to ~; others passed over" {
@@ -270,8 +270,8 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   b="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | grep -m1 'Low thing' | cut -f1)"
   run "$TODOS/actions.sh" paste %7 "$a" "$b" 'TODO.md:8 ☐  (P1) [bug] Urgent bug' 'TODO.md:7 ☐  (P3) [chore] Low thing'
   [ "$status" -eq 0 ]
-  # the pasted items are being worked on now
-  [ "$(sed -n 7,8p "$P/TODO.md" | cut -c1-6 | paste -sd' ')" = "- [~]  - [~] " ]
+  # pasted, not submitted: the items stay open (a submit to Claude marks them)
+  [ "$(sed -n 7,8p "$P/TODO.md" | cut -c1-6 | paste -sd' ')" = "- [ ]  - [ ] " ]
   # a buffer of its own per paste (lib/output.sh), so two pastes close together cannot overwrite each other
   run cat "$BATS_TEST_TMPDIR/tmux.calls"
   [ "${lines[0]}" = "display-message|-p|-t|%7|#{pane_id}|" ]

@@ -30,6 +30,11 @@ declare -gA FZX_KEYS=(
   # print the selection and close, in every module (what enter does when fzx runs as a picker: --print,
   # FZX_PRINT=1), so a browser screen whose enter acts can still hand back the selection
   [print]="ctrl-]"
+  # with --to or --loop (lib/output.sh): pick the pane enter sends to (tmux's pane numbers: press one, esc
+  # keeps the target), and keep the list open after enter or close it. alt-shift-k and alt-shift-j: free in every
+  # module (ps takes alt-T, aws and systemd alt-L). An empty entry leaves the key unbound
+  [output_target]="alt-K"
+  [output_loop]="alt-J"
 )
 
 # toggles also flip with alt-1 .. alt-8, numbered by their order in components.tsv (alt-9 and alt-0 switch

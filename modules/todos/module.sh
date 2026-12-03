@@ -2,8 +2,9 @@
 # todos: open items of TODO.md files (todo-status's format) with priority, category, due date and the
 # item's card in the preview; todo-fzf's picker. `fzx -m todos[:all] [--dir DIR] [--paste PANE] [QUERY...]`.
 # Enter prints "TODO.md:LINE ☐  (Pn) [category] Title" per selected item; with --paste PANE (fzx's --to PANE)
-# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted), and marks the items as
-# being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON). Files are read on every load:
+# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted); submitted to Claude,
+# they mark the items as being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON; ~/.shell's
+# claude-todo-submit-hook). Files are read on every load:
 # ctrl-r rescans. With no mode named and no TODO.md here or above, it starts in all.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,8 +51,8 @@ todos::opts() {
       fzx::log warn "todos: --paste needs a tmux pane id (%N): $pane"
     fi
   fi
-  # pasting into a pane (--paste, or fzx's --to) marks the items as being worked on ("- [~]") on the way: the
-  # send action prints their lines for lib/output.sh after marking them
+  # pasting into a pane (--paste, or fzx's --to) sends the items' lines through the send action; they are
+  # marked as being worked on ("- [~]") once submitted to Claude (~/.shell's claude-todo-submit-hook)
   if [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
     FZX_OUTPUT_ACTION=send
     FZX_ACTION_ARGS_FOR['send']='{+1} {+3}'

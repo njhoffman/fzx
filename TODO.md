@@ -442,6 +442,11 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       a prettypath change that breaks the displays. Install it in .github/workflows/ci.yml (luarocks, or
       the repo's launcher), pinned like just.
 
+- [x] **I or O in the claude layout's todos query** (p2) [bug]: ~/.config/tmux's workspace starts the pane's
+      command from a zsh precmd hook (~/.shell's tmux-workspace.zsh), after vi-mode's precmd turned focus
+      reporting on and with no preexec to turn it off, so every pane switch typed \e[I / \e[O into fzf's
+      query. Fixed in ~/.shell (the command gets the preexec hooks a typed one would) and here: an inline
+      fzx turns focus reporting off on its terminal before fzf (lib/run.sh).
 - [x] **fzf-tab: I or O in the query on a pane switch** (p2) [bug]: `fzx-run` only covered fzx's widgets; fzf from
       any other widget kept the shell's focus reporting on. `fzf` in `shell/fzx.zsh` now does the same around it.
 - [x] **github: trees never get a prettypath display** (p3) [bug]: modules/github/source.sh sends tree paths

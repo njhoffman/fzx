@@ -44,11 +44,20 @@ fzx::output_resolve() {
 
 # fzx::_output_neighbour <left|right|up|down>: the pane next to $TMUX_PANE that way: the nearest one that
 # shares rows (left, right) or columns (up, down) with it, the one sharing the most when several are as
-# near; floating panes are not in the layout and are left out
+# near; floating panes are not in the layout and are left out, and so are panes that carry one of the
+# FZX_OUTPUT_SKIP_MARKS pane options (space-separated; default @test_progress: test-progress's pane, split
+# off Claude's, sits between it and the todos picker), so the pane beyond is found
 fzx::_output_neighbour() {
-  tmux list-panes -t "$TMUX_PANE" -F '#{pane_id} #{pane_left} #{pane_top} #{pane_right} #{pane_bottom} #{pane_floating_flag}' 2> /dev/null |
-    awk -v me="$TMUX_PANE" -v dir="$1" '
-      { id[NR] = $1; l[NR] = $2; t[NR] = $3; r[NR] = $4; b[NR] = $5; fl[NR] = $6; if ($1 == me) m = NR }
+  local fmt='#{pane_id} #{pane_left} #{pane_top} #{pane_right} #{pane_bottom} #{pane_floating_flag}' mark n=0
+  for mark in ${FZX_OUTPUT_SKIP_MARKS-@test_progress}; do
+    [[ "$mark" =~ ^@[A-Za-z0-9_-]+$ ]] && fmt+=" #{?#{$mark},1,0}" && n=$((n + 1))
+  done
+  tmux list-panes -t "$TMUX_PANE" -F "$fmt" 2> /dev/null |
+    awk -v me="$TMUX_PANE" -v dir="$1" -v marks="$n" '
+      {
+        id[NR] = $1; l[NR] = $2; t[NR] = $3; r[NR] = $4; b[NR] = $5; fl[NR] = $6; if ($1 == me) m = NR
+        for (k = 7; k < 7 + marks; k++) if ($k == 1) fl[NR] = 1
+      }
       END {
         if (!m) exit 1
         best = 0
@@ -98,6 +107,108 @@ fzx::output_send_pane() {
   else
     tmux run-shell -b -d "$delay" "$cmd"
   fi
+}
+
+# fzx::_output_root_dir <var>: the root session's directory, where the tree's runtime --to and --loop live
+fzx::_output_root_dir() {
+  local _r="${_FZX_ROOT_SESSION:-}"
+  [[ -n "$_r" ]] || fzx::meta_get root _r 2> /dev/null || _r="${FZX_SESSION:-}"
+  printf -v "$1" '%s/%s' "$FZX_SESSIONS_DIR" "$_r"
+}
+
+# fzx::output_state: --to and --loop as the tree has them now, over the launch's environment: the root's
+# state/output_pane (FZX_KEYS[output_target] set it, or it was found gone: empty) and state/output_loop
+# (FZX_KEYS[output_loop]: 0 or 1), exported so a screen launched from here starts with them
+fzx::output_state() {
+  local _d _v
+  fzx::in_session && [[ -n "${FZX_SESSIONS_DIR:-}" ]] || return 0
+  fzx::_output_root_dir _d
+  fzx::_kv_get "$_d/state/output_pane" _v && export FZX_OUTPUT_PANE="$_v"
+  fzx::_kv_get "$_d/state/output_loop" _v && export FZX_LOOP="$_v"
+  return 0
+}
+
+# fzx::_output_pane_set <pane|""> <message> <color> <var>: the tree's target is PANE now (empty: none): kept
+# on the root, the info line's mark made again; the actions that say so (a footer note) and redraw the info
+# line (a selection change does; fzf has no action for it) into VAR
+fzx::_output_pane_set() {
+  local _d _target __ops_act
+  fzx::_output_root_dir _d
+  fzx::_kv_set "$_d/state/output_pane" "$1"
+  export FZX_OUTPUT_PANE="$1"
+  fzx::output_target _target
+  fzx::meta_set output_target "$_target"
+  fzx::log info "output: target ${1:-none}"
+  fzx::require callback
+  fzx::footer_note "$2" "$3" __ops_act
+  printf -v "$4" '%s+toggle+toggle' "$__ops_act"
+}
+
+# fzx::output_check: on focus (a bg-transform), the target pane still there; when tmux has no such pane any
+# more the target is dropped (enter prints from then on) and the footer says so
+fzx::output_check() {
+  local pane id act
+  fzx::output_state
+  pane="${FZX_OUTPUT_PANE:-}"
+  [[ -n "$pane" ]] || return 0
+  id="$(tmux display-message -p -t "$pane" '#{pane_id}' 2> /dev/null)" || :
+  [[ "$id" == "$pane" ]] && return 0
+  fzx::require config
+  [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  fzx::_output_pane_set "" "✗ pane $pane is gone: enter prints now (${FZX_KEYS[output_target]:-the target key} picks another)" \
+    "${FZX_COLORS[notify_fail]:-}" act
+  printf '%s' "$act"
+}
+
+# fzx::output_pick: FZX_KEYS[output_target]: tmux's pane numbers over fzx's own pane (display-panes, a pane
+# mode in tmux 3.9: -P prints the pane picked, nothing on escape); the pane picked is the target from then
+# on. fzx's own pane is refused inline, where the text would land in fzf.
+fzx::output_pick() {
+  local pane act me="${TMUX_PANE:-}" place="" d
+  fzx::require config
+  [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  if [[ -z "${TMUX:-}" || -z "$me" ]]; then
+    fzx::require callback
+    fzx::footer_note "✗ a target pane needs tmux" "${FZX_COLORS[notify_fail]:-}" act
+    printf '%s' "$act"
+    return 0
+  fi
+  pane="$(tmux display-panes -P -d 0 -t "$me" 2> /dev/null)" || pane=""
+  [[ -n "$pane" ]] || return 0
+  # inline (no placement on the root) the text would land in fzf
+  fzx::_output_root_dir d
+  fzx::_kv_get "$d/state/placement" place || place=""
+  if [[ ! "$pane" =~ ^%[0-9]+$ ]] || [[ "$pane" == "$me" && -z "$place" ]]; then
+    fzx::require callback
+    fzx::footer_note "✗ $pane is the pane fzf runs in" "${FZX_COLORS[notify_fail]:-}" act
+    printf '%s' "$act"
+    return 0
+  fi
+  fzx::_output_pane_set "$pane" "→ enter sends to $pane" "${FZX_COLORS[notify_ok]:-}" act
+  printf '%s' "$act"
+}
+
+# fzx::output_loop_toggle: FZX_KEYS[output_loop]: the list stays open after enter, or closes with it; the
+# border title's mark follows
+fzx::output_loop_toggle() {
+  local d loop=0 label act msg
+  fzx::output_state
+  [[ "${FZX_LOOP:-0}" == 1 ]] || loop=1
+  fzx::_output_root_dir d
+  fzx::_kv_set "$d/state/output_loop" "$loop"
+  export FZX_LOOP="$loop"
+  fzx::log info "output: loop $loop"
+  local marks
+  fzx::output_title marks
+  fzx::meta_set title_marks "$marks"
+  fzx::require opts
+  fzx::session_title label
+  fzx::require config callback
+  [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  if ((loop)); then msg="loop on: enter sends and stays open"; else msg="loop off: enter sends and closes"; fi
+  fzx::footer_note "$msg" "${FZX_COLORS[notify_ok]:-}" act
+  fzx::action_arg change-border-label " $label " label || label="change-border-label( ${label//[()]/} )"
+  printf '%s+%s' "$label" "$act"
 }
 
 # fzx::output_file <var>: the root session's out file, where --loop without --to collects the output
@@ -181,11 +292,18 @@ fzx::_output_items() {
 fzx::output_binds() {
   local module="$1" own_enter="$2" pane="${FZX_OUTPUT_PANE:-}" loop=0 args="" tpl ph desc enter_act close_act
   local _k _n _key _desc _flags __ob_a
-  [[ "${FZX_LOOP:-0}" == 1 ]] && loop=1
   fzx::in_session || return 0
+  # the tree's target and loop as they are now (changed by the keys below, or a target found gone)
+  fzx::output_state
+  pane="${FZX_OUTPUT_PANE:-}"
+  [[ "${FZX_LOOP:-0}" == 1 ]] && loop=1
   # a launch of this session before may have left marks; a screen that sends nothing shows none
   fzx::meta_set title_marks ""
-  ((loop)) || [[ -n "$pane" ]] || return 0
+  # a screen of a tree launched with --to or --loop keeps its keys when both were turned off since: only
+  # those keys (and a target found gone) leave state/output_* on the root
+  local _rd
+  fzx::_output_root_dir _rd
+  ((loop)) || [[ -n "$pane" || -f "$_rd/state/output_pane" || -f "$_rd/state/output_loop" ]] || return 0
   [[ "$module" == menu || "$module" == actions ]] && return 0
   if ((own_enter)); then
     # say so on the screen, not only in the log: the flags were asked for and do nothing here
@@ -222,12 +340,11 @@ fzx::output_binds() {
     desc="print the selection"
   fi
   close_act="become($(fzx::cb output once "$args"))"
-  if ((loop)); then
-    enter_act="transform($(fzx::cb output loop "$args"))"
-    desc+=", then reload and stay"
-  else
-    enter_act="$close_act"
-  fi
+  # enter asks the callback either way: the loop can be turned off (FZX_KEYS[output_loop]) while fzf runs,
+  # and then it answers with the closing action, kept here
+  fzx::meta_set output_close "$close_act"
+  enter_act="transform($(fzx::cb output loop "$args"))"
+  ((loop)) && desc+=", then reload and stay"
   fzx::_help_drop "$module" enter
   fzx::_help_drop fzx enter
   _FZX_BIND_SCOPE="$module" fzx::bind enter "$enter_act" "$desc"
@@ -238,6 +355,12 @@ fzx::output_binds() {
     fzx::_help_drop fzx "${FZX_KEYS[print]}"
     fzx::bind "${FZX_KEYS[print]}" "$close_act" "$desc and close"
   fi
+  [[ -n "${FZX_KEYS[output_target]:-}" ]] &&
+    fzx::bind "${FZX_KEYS[output_target]}" "transform($(fzx::cb output target))" "pick the pane enter sends to (tmux's pane numbers)"
+  [[ -n "${FZX_KEYS[output_loop]:-}" ]] &&
+    fzx::bind "${FZX_KEYS[output_loop]}" "transform($(fzx::cb output loop-toggle))" "keep the list open after enter, or close it (--loop)"
+  # the target still there, checked as the cursor moves; appended, as FZX_TRACE's focus callback is
+  FZX_OPTS+=(--bind "focus:+bg-transform($(fzx::cb output check))")
   fzx::meta_set enter "$desc"
   # the screen's own, for its callbacks: not exported, so the next screen sets its own
   fzx::meta_set output_newline "${FZX_OUTPUT_NEWLINE:-1}"
@@ -289,9 +412,9 @@ fzx::_output_title_set() {
   done
   fzx::output_target _target
   fzx::meta_set output_target "$_target"
-  [[ -n "$_target" ]] || return 0
+  # always, even without a target now: FZX_KEYS[output_target] can pick one while fzf runs
   # shellcheck disable=SC2016  # $FZF_INFO and $m are the info command's, expanded when fzf runs it
-  printf -v _cmd 'IFS= read -r m < %q; printf %%s "$FZF_INFO  $m"' "$FZX_SESSION_DIR/meta/output_target"
+  printf -v _cmd 'IFS= read -r m < %q; printf %%s "$FZF_INFO${m:+  $m}"' "$FZX_SESSION_DIR/meta/output_target"
   FZX_OPTS+=("--info-command=$_cmd")
 }
 
@@ -300,8 +423,13 @@ fzx::_output_title_set() {
 # They go to FZX_OUTPUT_PANE, else to the root's out file (the owner prints it). loop prints fzf actions:
 # a footer note, then, when it went out, clear-selection and a reload; once prints nothing (fzf is gone).
 fzx::output_cb() {
-  local how="${1:-}" kind="${2:-}" lines=() tpl="" err rc=0 msg color act reload f
+  local how="${1:-}" kind="${2:-}" lines=() tpl="" err rc=0 msg color act reload f close
   shift 2
+  fzx::output_state
+  # enter with the loop turned off since launch: the closing action, which sends again from become()
+  if [[ "$how" == loop && "${FZX_LOOP:-0}" != 1 ]]; then
+    fzx::meta_get output_close close && [[ -n "$close" ]] && { printf '%s' "$close" && return 0; }
+  fi
   case "$kind" in
     items)
       fzx::meta_get accept tpl || tpl='{}'
@@ -351,12 +479,13 @@ fzx::output_cb() {
     fzx::reload_action "$(fzx::cb source)" reload
     act+="+clear-selection+$reload"
   elif [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
-    # the info line's mark is the launch's: say now that the pane is gone
-    local target
-    fzx::output_target target
-    fzx::meta_set output_target "$target"
-    # fzf has no action that redraws the info line; a selection change does, and toggling twice leaves it
-    act+="+toggle+toggle"
+    if [[ "$(tmux display-message -p -t "$FZX_OUTPUT_PANE" '#{pane_id}' 2> /dev/null)" != "$FZX_OUTPUT_PANE" ]]; then
+      # gone: dropped, as the focus check does; the selection stays, and enter prints it from now on
+      fzx::_output_pane_set "" "$msg: enter prints now (${FZX_KEYS[output_target]:-the target key} picks another)" "$color" act
+    else
+      # fzf has no action that redraws the info line; a selection change does, and toggling twice leaves it
+      act+="+toggle+toggle"
+    fi
   fi
   printf '%s' "$act"
 }
@@ -366,17 +495,20 @@ fzx::output_cb() {
 # gone, then prints the rest and exits), else printed when fzf closes (fzx::output_owner_end), since lines
 # on the terminal now would land on fzf's screen
 fzx::output_owner_start() {
-  [[ "${FZX_LOOP:-0}" == 1 && -z "${FZX_OUTPUT_PANE:-}" ]] || return 0
+  [[ "${FZX_LOOP:-0}" == 1 || -n "${FZX_OUTPUT_PANE:-}" ]] || return 0
   local f="$FZX_SESSIONS_DIR/$_FZX_ROOT_SESSION/out"
+  # with --to too: the target can be dropped while fzf runs (found gone), and enter then prints
   : > "$f" || return 0
+  [[ "${FZX_LOOP:-0}" == 1 && -z "${FZX_OUTPUT_PANE:-}" ]] || return 0
   [[ -t 1 ]] && return 0
   tail -s 0.1 --pid="$$" -c +1 -f -- "$f" 2> /dev/null &
   disown
   _FZX_OUTPUT_STREAMED=1
 }
 
-# fzx::output_owner_end: the owner, after fzf: print what --loop collected, unless it was streamed
+# fzx::output_owner_end: the owner, after fzf: print what was collected (--loop without --to, or after the
+# target was dropped), unless it was streamed
 fzx::output_owner_end() {
-  [[ "${FZX_LOOP:-0}" == 1 && -z "${FZX_OUTPUT_PANE:-}" && -z "${_FZX_OUTPUT_STREAMED:-}" ]] || return 0
+  [[ -z "${_FZX_OUTPUT_STREAMED:-}" ]] || return 0
   cat -- "$FZX_SESSIONS_DIR/$_FZX_ROOT_SESSION/out" 2> /dev/null || :
 }

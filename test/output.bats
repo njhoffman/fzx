@@ -37,6 +37,20 @@ libs() {
   load_libs log session opts output
 }
 
+@test "resolve: panes with a FZX_OUTPUT_SKIP_MARKS option (test-progress's) are passed over for the one beyond" {
+  libs
+  local p
+  # Claude's pane %1 on the left, test-progress's %5 (marked: the stub's 7th column is the mark's #{?...})
+  # between it and fzx's %2
+  printf '%s\n' '%1 0 0 29 23 0 0' '%5 31 0 59 23 0 1' '%2 61 0 99 23 0 0' > "$BATS_TEST_TMPDIR/panes"
+  TMUX_PANE=%2 fzx::output_resolve left "" p
+  [ "$p" = %1 ]
+  grep -q '#{?#{@test_progress},1,0}' "$CALLS"
+  # an empty list leaves every pane in
+  FZX_OUTPUT_SKIP_MARKS="" TMUX_PANE=%2 fzx::output_resolve left "" p
+  [ "$p" = %5 ]
+}
+
 @test "resolve: a direction is the neighbour that way; floating panes are left out" {
   libs
   local p
@@ -172,7 +186,8 @@ libs() {
 
 @test "binds: --to sends on enter and closes; --submit needs --to; the module's own enter is kept, and the footer says so" {
   "$FZX" -m counter --to right > /dev/null
-  [[ "$(fzf_binds enter | tail -1)" == "enter:become($FZX _cb output once items {+n} -- {+})" ]]
+  # enter asks the callback, which answers with the closing action while the loop is off (meta/output_close)
+  [[ "$(fzf_binds enter | tail -1)" == "enter:transform($FZX _cb output loop items {+n} -- {+})" ]]
   [[ "$(fzf_binds 'ctrl-]' | tail -1)" == "ctrl-]:become($FZX _cb output once items"* ]]
   run "$FZX" -m counter --submit
   [ "$status" -eq 2 ]
@@ -197,8 +212,8 @@ libs() {
 
 @test "todos --paste PANE is --to PANE: enter pastes what the module's send action prints (FZX_OUTPUT_ACTION)" {
   "$FZX" -m todos --paste %2 > /dev/null
-  # send marks the items as being worked on, then prints their lines for the callback (test/todos.bats)
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
+  # send prints the items' lines for the callback (test/todos.bats)
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
 }
 
 @test "callback: loop pastes, notes it in the footer, clears the selection and reloads" {
@@ -208,13 +223,17 @@ libs() {
   [ "$status" -eq 0 ]
   [[ "$output" == "change-footer"*"sent to %2 (2)"*"+clear-selection+reload($FZX _cb source)" ]]
   [ "$(sed -n '3,4p' "$CALLS")" = $'a\nb' ]
-  # a pane gone: the footer says so, the selection stays
+  # a pane gone: the footer says so, the selection stays, and the target is dropped: the info line loses
+  # its mark and enter prints from now on
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- a
-  [[ "$output" == "change-footer"*"pane %9 is gone"* ]]
+  [[ "$output" == "change-footer"*"pane %9 is gone: enter prints now (alt-K picks another)"* ]]
   [[ "$output" != *clear-selection* ]]
-  # and the info line says so from now on
-  [[ "$(< "$FZX_SESSION_DIR/meta/output_target")" == *"%9 (gone)"* ]]
+  [ -z "$(< "$FZX_SESSION_DIR/meta/output_target")" ]
+  [ -f "$FZX_SESSION_DIR/state/output_pane" ] && [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
   [[ "$output" == *"+toggle+toggle" ]]
+  FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- b
+  [[ "$output" == *"printed"* ]]
+  [ "$(< "$FZX_SESSION_DIR/out")" = b ]
 }
 
 @test "callback: without a pane the lines go to the root's out file; once prints nothing" {
@@ -244,11 +263,13 @@ libs() {
   run grep '^--border-label=' < <(printf '%s\n' "${FZF_ARGS[@]}")
   [ "$output" = "--border-label= counter:one ∞ " ]
   run grep '^--info-command=' < <(printf '%s\n' "${FZF_ARGS[@]}")
-  [[ "$output" == "--info-command=IFS= read -r m < "*"/meta/output_target; printf %s \"\$FZF_INFO  \$m\"" ]]
-  # the command, as fzf runs it, over the file the launch wrote
+  [[ "$output" == "--info-command=IFS= read -r m < "*"/meta/output_target; printf %s \"\$FZF_INFO\${m:+  \$m}\"" ]]
+  # the command, as fzf runs it, over the file the launch wrote; an empty one (no target) adds nothing
   local f="$BATS_TEST_TMPDIR/target"
   printf '▸ %%2\n' > "$f"
-  [ "$(FZF_INFO='2/2 (0)' bash -c "IFS= read -r m < $f; printf %s \"\$FZF_INFO  \$m\"")" = '2/2 (0)  ▸ %2' ]
+  [ "$(FZF_INFO='2/2 (0)' bash -c "IFS= read -r m < $f; printf %s \"\$FZF_INFO\${m:+  \$m}\"")" = '2/2 (0)  ▸ %2' ]
+  : > "$f"
+  [ "$(FZF_INFO='2/2 (0)' bash -c "IFS= read -r m < $f; printf %s \"\$FZF_INFO\${m:+  \$m}\"")" = '2/2 (0)' ]
   # an in-place refresh (lib/nav.sh) makes the title again from the session: the mark comes with it
   libs
   local m
