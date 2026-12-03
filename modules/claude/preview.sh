@@ -50,10 +50,12 @@ claude::preview() {
       printf '%s\n' "$l_remote"
     fi
     printf '\n'
-    timeout 2 git -C "$dir" -c color.status=always status -sb 2> /dev/null | head -n 10 ||
+    # `-- .`: a sub-project (its own CLAUDE.md inside a repo, ~/.shell's claude-project -p) shows its own
+    # changes and commits; at a repository's top level that is the whole repository
+    timeout 2 git -C "$dir" -c color.status=always status -sb -- . 2> /dev/null | head -n 10 ||
       printf '%s(status took too long)%s\n' "$D" "$R"
     git -C "$dir" -c "color.decorate.tag=bold 117" -c color.diff.commit=252 log --color=always \
-      --format='%C(white)%h%C(reset) %s %C(dim)%cr%C(reset)%C(auto)%d' -n 5 2> /dev/null
+      --format='%C(white)%h%C(reset) %s %C(dim)%cr%C(reset)%C(auto)%d' -n 5 -- . 2> /dev/null
   fi
   local todo="$dir/TODO.md"
   if [[ -f "$todo" ]] && grep -q '^- \[ \]' "$todo"; then
