@@ -289,9 +289,11 @@ fzx::_cb_source() {
   fzx::session_args
 
   if [[ "$persist" == none ]]; then
-    # output streams straight to fzf (fd 3); tee hands a copy to wc for the stats row's line count
+    # output streams straight to fzf (fd 3); tee hands a copy to wc for the stats row's line count. The source
+    # runs without fd 3: a watcher it leaves running (todos, sandbox, bluetooth) would otherwise hold fzf's
+    # pipe open, so the reload never ends and load (the loaded prompt) never comes
     local count="$FZX_SESSION_DIR/count.$BASHPID"
-    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" | fzx::freeze_rows | tee /dev/fd/3 | fzx::_cb_count > "$count"; } 3>&1
+    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" 3>&- | fzx::freeze_rows | tee /dev/fd/3 | fzx::_cb_count > "$count"; } 3>&1
     rc="${PIPESTATUS[0]}"
     lines=-
     [[ -s "$count" ]] && read -r lines < "$count"

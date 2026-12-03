@@ -281,3 +281,14 @@ prune_rows() {
   [ "$(tail -n 1 "$FZX_STATS_FILE")" = late ]
   [ -z "$(find "$FZX_STATE_DIR" -name 'stats.tsv.*')" ]
 }
+
+@test "a source that leaves a watcher running still ends the reload (fzf's load, the loaded prompt)" {
+  kept_session
+  fzx::meta_set persist none
+  # the reload's output closes once the source returns, though its watcher lives on
+  run timeout 5 bash -c "COUNTER_WATCHER='$BATS_TEST_TMPDIR/watcher' '$FZX' _cb source | cat"
+  kill "$(< "$BATS_TEST_TMPDIR/watcher")" 2> /dev/null || :
+  # 124: timed out, the watcher held the pipe
+  [ "$status" -eq 0 ]
+  [[ "$output" == *item-1-a* ]]
+}

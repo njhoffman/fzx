@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # counter source: increments $COUNTER_FILE on each run so tests can tell cache hits from source runs.
-# Lines are prefixed with $FZX_MODE. COUNTER_FAIL=1 prints a partial line and exits 3.
+# Lines are prefixed with $FZX_MODE. COUNTER_FAIL=1 prints a partial line and exits 3. COUNTER_WATCHER=FILE
+# leaves a process running, as a module's file watcher does (stdio closed; its pid in FILE).
 
 counter::source() {
   local n=0
@@ -8,6 +9,10 @@ counter::source() {
   n=$((n + 1))
   printf '%s' "$n" > "$COUNTER_FILE"
   printf 'counter stderr run %s\n' "$n" >&2
+  if [[ -n "${COUNTER_WATCHER:-}" ]]; then
+    sleep 30 > /dev/null 2>&1 &
+    printf '%s' "$!" > "$COUNTER_WATCHER"
+  fi
   if [[ -n "${COUNTER_FAIL:-}" ]]; then
     printf 'partial-%s\n' "$n"
     return 3
