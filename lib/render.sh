@@ -16,7 +16,8 @@
 # nvcat's complete output stops at 1000 screen rows, and failing there took seconds; those go to bat.
 # nvcat starts Neovim, 0.3-1.2s a file, so its output is kept (FZX_PREVIEW_NVCAT_CACHE, default 1) in
 # $FZX_CACHE_DIR/preview/nvcat, keyed by the file's path, mtime and size, the width, the filetype and the
-# stamp of what nvcat draws with (fzx::nvcat_stamp: Neovim's config, nvcat, nvim), taken once per launch.
+# stamp of what nvcat draws with (fzx::nvcat_stamp: Neovim's config, nvcat, nvim), taken once per launch, by
+# its first nvcat preview.
 
 # fzx::preview_viewer <path> <type> <var>: the user's command for this file (FZX_PREVIEW_VIEWERS; text also
 # FZX_PREVIEW_TEXT), empty when there is none
@@ -139,13 +140,17 @@ fzx::nvcat_stamp() {
   printf -v "$1" '%s' "$_s"
 }
 
-# fzx::nvcat_stamp_save <session dir>: at a launch, the stamp into meta/nvcat_stamp, read by every preview of
-# the screen; only when nvcat is there and its cache on (a few ms: one find over Neovim's config)
+# fzx::nvcat_stamp_save <session dir> [var]: the stamp into meta/nvcat_stamp (and [var]), read by the rest of the
+# launch's previews. Taken by the first preview nvcat draws, not at the launch: its find over Neovim's config
+# (~25ms) is for screens that draw with nvcat only. Written whole (previews run side by side); a launch drops
+# the last one's (lib/run.sh), so a config change shows from the next launch on
 fzx::nvcat_stamp_save() {
-  [[ "${FZX_PREVIEW_NVCAT_CACHE:-1}" == 1 ]] && command -v nvcat > /dev/null || return 0
-  local _s
-  fzx::nvcat_stamp _s
-  printf '%s\n' "$_s" > "$1/meta/nvcat_stamp"
+  # its own names: fzx::nvcat_stamp's local _s would take the value
+  local _save_stamp _save_file="$1/meta/nvcat_stamp"
+  fzx::nvcat_stamp _save_stamp
+  [[ -n "${2:-}" ]] && printf -v "$2" '%s' "$_save_stamp"
+  printf '%s\n' "$_save_stamp" > "$_save_file.$$" 2> /dev/null && mv -f -- "$_save_file.$$" "$_save_file" 2> /dev/null
+  return 0
 }
 
 # fzx::_render_nvcat <columns> <filetype> <file>: the whole file through nvcat, without its pager or its
@@ -161,6 +166,8 @@ fzx::_render_nvcat() {
   [[ "$file" == /* ]] && path="$file" || path="$PWD/$file"
   if [[ -n "${FZX_SESSION_DIR:-}" && -r "$FZX_SESSION_DIR/meta/nvcat_stamp" ]]; then
     IFS= read -r stamp < "$FZX_SESSION_DIR/meta/nvcat_stamp"
+  elif [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/meta" ]]; then
+    fzx::nvcat_stamp_save "$FZX_SESSION_DIR" stamp
   else
     fzx::nvcat_stamp stamp
   fi

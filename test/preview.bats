@@ -484,13 +484,19 @@ render() {
   touch -d '+2 minutes' "$XDG_CONFIG_HOME/nvim/init.lua"
   run render fzx::render_markdown -- "$D/r.md"
   [ "$(wc -l < "$CALLS")" -eq 4 ]
-  # a session's stamp, taken at launch, is what the key uses
+  # in a session, the first nvcat preview takes the stamp and saves it; the launch's later ones use it
   export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess"
   mkdir -p "$FZX_SESSION_DIR/meta"
-  PATH="$STUBS" fzx::nvcat_stamp_save "$FZX_SESSION_DIR"
+  run render fzx::render_markdown -- "$D/r.md"
+  [ "$(wc -l < "$CALLS")" -eq 4 ]
   [ -s "$FZX_SESSION_DIR/meta/nvcat_stamp" ]
   run render fzx::render_markdown -- "$D/r.md"
-  [ "$(wc -l < "$CALLS")" -eq 5 ]
+  [ "$(wc -l < "$CALLS")" -eq 4 ]
+  # a config change within the launch keeps the saved stamp (a hit); with the stamp gone (a new launch) it shows
+  touch -d '+4 minutes' "$XDG_CONFIG_HOME/nvim/init.lua"
+  run render fzx::render_markdown -- "$D/r.md"
+  [ "$(wc -l < "$CALLS")" -eq 4 ]
+  rm "$FZX_SESSION_DIR/meta/nvcat_stamp"
   run render fzx::render_markdown -- "$D/r.md"
   [ "$(wc -l < "$CALLS")" -eq 5 ]
   # a failed render keeps nothing and falls back to bat; FZX_PREVIEW_NVCAT_CACHE=0 always runs it
@@ -516,15 +522,16 @@ render() {
   [ "$(ls "$FZX_CACHE_DIR/preview/nvcat/" | wc -l)" -eq "$kept" ]
 }
 
-@test "nvcat stamp: saved at a launch of a screen with a preview" {
+@test "nvcat stamp: not taken at a launch, which drops the last launch's" {
   stub_fzf
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/usr/bin/env bash\necho nvcat\n' > "$BATS_TEST_TMPDIR/bin/nvcat"
   chmod +x "$BATS_TEST_TMPDIR/bin/nvcat"
-  export STUB_FZF_RUN='cp "$FZX_SESSION_DIR/meta/nvcat_stamp" "$BATS_TEST_TMPDIR/stamp" 2> /dev/null || :'
+  # the stub fzf plants a stamp, then resumes its own session (a launch in the same session, as screens and
+  # placement changes are); the resumed launch finds it dropped
+  T="$BATS_TEST_TMPDIR"
+  export STUB_FZF_RUN="if [ ! -e '$T/once' ]; then touch '$T/once'; echo old > \"\$FZX_SESSION_DIR/meta/nvcat_stamp\"; '$FZX' --resume \"\$FZX_SESSION\" > /dev/null; else touch '$T/second'; [ -e \"\$FZX_SESSION_DIR/meta/nvcat_stamp\" ] && touch '$T/kept'; fi; :"
   "$FZX" -m colors > /dev/null
-  [ -s "$BATS_TEST_TMPDIR/stamp" ]
-  rm -f "$BATS_TEST_TMPDIR/stamp"
-  FZX_PREVIEW_NVCAT_CACHE=0 "$FZX" -m colors > /dev/null
-  [ ! -e "$BATS_TEST_TMPDIR/stamp" ]
+  [ -e "$T/second" ]
+  [ ! -e "$T/kept" ]
 }

@@ -196,11 +196,9 @@ fzx::_launch() {
   [[ -n "$FZX_SORT" ]] && fzx::state_set sort "$FZX_SORT"
 
   fzx::opts_build "$FZX_MODULE" || fzx::die 1 "$FZX_MODULE::opts failed"
-  # what nvcat draws with, once per launch: its previews' cache key (lib/render.sh)
-  if [[ " ${FZX_OPTS[*]} " == *" --preview "* || " ${FZX_OPTS[*]} " == *" --preview="* ]]; then
-    fzx::require render
-    fzx::nvcat_stamp_save "$FZX_SESSION_DIR"
-  fi
+  # what nvcat draws with, once per launch (its previews' cache key): the last launch's goes; the first nvcat
+  # preview takes it anew (fzx::nvcat_stamp_save, lib/render.sh)
+  [[ -e "$FZX_SESSION_DIR/meta/nvcat_stamp" ]] && rm -f -- "$FZX_SESSION_DIR/meta/nvcat_stamp"
   fzx::_placement "$dry_run"
 
   fzx::require stats

@@ -671,8 +671,9 @@ nvcat starts Neovim for each file (0.3-1.2s, most of it opening the file and ren
 cached (`FZX_PREVIEW_NVCAT_CACHE`): `$FZX_CACHE_DIR/preview/nvcat/<md5>`, keyed by the file's absolute
 path, mtime and size, the width, the filetype and a stamp of what nvcat draws with (`fzx::nvcat_stamp`:
 the newest mtime under `$XDG_CONFIG_HOME/nvim` without `.git` and `node_modules`, and nvcat's and nvim's
-own). The stamp is taken once per launch of a screen with a preview (`meta/nvcat_stamp`, one `find`), not
-per preview, so a theme or config change shows from the next launch on; `fzx preview` outside a session
+own). The stamp is taken once per launch, by its first preview nvcat draws (`meta/nvcat_stamp`, one `find`, ~25ms;
+a launch drops the last one's), not per preview and not by launches that never draw with nvcat, so a theme or
+config change shows from the next launch on; `fzx preview` outside a session
 takes it itself. A hit refreshes the entry's mtime, so `fzx gc` (files older than
 `FZX_CACHE_MAX_AGE_DAYS`) drops only unused ones. A failed or empty render keeps nothing, stdin spooled to
 a temporary file is not kept, and without `md5sum` or a writable cache directory nvcat runs uncached.

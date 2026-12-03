@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.2] - 2026-12-03
+
+### Changed
+- Launches no longer take the nvcat stamp (a `find` over Neovim's config, ~25ms, plus loading the renderers):
+  the first preview nvcat draws takes it, and the rest of the launch reuses it. Screens that never draw with
+  nvcat (todos, most modules) skip it; a Neovim config change still shows from the next launch on.
+
 ## [0.144.1] - 2026-12-03
 
 ### Fixed
