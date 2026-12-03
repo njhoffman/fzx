@@ -402,7 +402,7 @@ modification time) and todos (urgency) sort without a column to mark.
 | `default` | also bound to enter; without one, enter prints the selection as before |
 | `builtin` | fzx's own (`lib/builtin.sh`), not the module's `actions.sh` |
 | `background` | under fzx, `bg-transform(fzx _cb notify NAME ARGS)`: the list stays usable while it runs, the footer says when it is done, and with `reload` (or `restart`) the callback's answer reloads (restarts) only then, the loading prompt showing meanwhile (repos' rescan, ~10s). Not with `confirm`, `asks`, `become` or `print`; standalone it is `silent` |
-| `notify` | silent, and under fzx `transform(fzx _cb notify NAME ARGS)`: the callback runs the action, puts "copied ITEM", "copied N items" or "✓ DESCRIPTION" (on failure "✗ NAME failed: first stderr line") in the footer and brings the component line back after `FZX_NOTIFY_SECONDS` (`bg-transform-footer(sleep N; fzx _cb footer)`, from the state then). The `copy` and `copy-line` built-ins always notify |
+| `notify` | silent, and under fzx `transform(fzx _cb notify NAME ARGS)`: the callback runs the action, puts "copied ITEM", "copied N items" or "✓ DESCRIPTION" (on failure "✗ NAME failed: first stderr line") in the footer and brings the component line back after `FZX_NOTIFY_SECONDS` (`bg-transform(sleep N; fzx _cb footer SEQ)`, from the state then: only the latest note's timer restores it, and no `bg-cancel`, which would drop the other background results, a refresh's reload among them). The `copy` and `copy-line` built-ins always notify |
 
 **Enter, print and pickers.** On a module's screen enter runs its `default` action when it has one; without
 one it prints the selection (fzf's accept). `FZX_KEYS[print]` (ctrl-], reserved for fzx) prints the selection

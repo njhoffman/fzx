@@ -197,7 +197,7 @@ libs() {
   COUNTER_BIND_ENTER=1 "$FZX" -m counter --to right --loop > /dev/null
   [ "$(fzf_binds enter | tail -1)" = "enter:accept" ]
   # and the footer says the flags do nothing here, once fzf starts
-  [[ "$(fzf_binds start | grep 'binds enter')" == "start:+change-footer("*"--to/--loop: counter binds enter itself"*")+bg-cancel+bg-transform-footer("* ]]
+  [[ "$(fzf_binds start | grep 'binds enter')" == "start:+change-footer("*"--to/--loop: counter binds enter itself"*")+bg-transform("* ]]
   COUNTER_BIND_ENTER=1 "$FZX" -m counter --loop > /dev/null
   [[ "$(fzf_binds start | grep 'binds enter')" == "start:+change-footer("*"m--loop: counter binds enter itself"* ]]
   # a module that sends its picks has no such note

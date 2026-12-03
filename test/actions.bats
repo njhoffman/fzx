@@ -163,7 +163,7 @@ fake_clipboard() {
   FZX_SESSION="$SID" run "$FZX" _cb notify copy 'a (b)'
   [ "$status" -eq 0 ]
   [ "$(< "$BATS_TEST_TMPDIR/clip")" = 'a (b)' ]
-  [[ "$output" == "change-footer["*"copied a (b)"*"]+bg-cancel+bg-transform-footer(sleep 0.5; $FZX _cb footer)" ]]
+  [[ "$output" == "change-footer["*"copied a (b)"*"]+bg-transform(sleep 0.5; $FZX _cb footer 1)" ]]
   FZX_SESSION="$SID" run "$FZX" _cb notify copy x y z
   [[ "$output" == "change-footer("*"copied 3 items"*")+"* ]]
 }
@@ -173,11 +173,11 @@ fake_clipboard() {
   echo 'action  fail  -  -               silent,notify' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   kept
   FZX_SESSION="$SID" run "$FZX" _cb notify ping a b
-  [[ "$output" == "change-footer"?*"✓ ping the items (2)"*"+bg-cancel+"* ]]
+  [[ "$output" == "change-footer"?*"✓ ping the items (2)"*"+bg-transform("* && "$output" != *bg-cancel* ]]
   [ "$(< "$COUNTER_FILE.actions")" = "ping a b" ]
   FZX_SESSION="$SID" run "$FZX" _cb notify fail a
   [ "$status" -eq 0 ]
-  [[ "$output" == "change-footer"?*"✗ fail failed: action stderr"*"+bg-cancel+"* ]]
+  [[ "$output" == "change-footer"?*"✗ fail failed: action stderr"*"+bg-transform("* ]]
   grep -q "action stderr" "$LOG"
 }
 
@@ -190,6 +190,24 @@ fake_clipboard() {
   echo 'FZX_HEADER_POSITION=header' > "$FZX_CONFIG_DIR/config.sh"
   FZX_SESSION="$SID" run "$FZX" _cb footer
   [ -z "$output" ]
+}
+
+@test "footer notes: numbered; only the latest note's timer puts the line back, an older one does nothing" {
+  printf '%s\n' 'toggle  hidden  -  hidden  -' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  fake_clipboard
+  kept
+  FZX_SESSION="$SID" "$FZX" _cb toggle hidden > /dev/null
+  FZX_SESSION="$SID" run "$FZX" _cb notify copy a
+  [[ "$output" == *"_cb footer 1)" ]]
+  FZX_SESSION="$SID" run "$FZX" _cb notify copy b
+  [[ "$output" == *"_cb footer 2)" ]]
+  # the first note's timer: replaced, so nothing
+  FZX_SESSION="$SID" run "$FZX" _cb footer 1
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  # the latest: the component line, as an action
+  FZX_SESSION="$SID" run "$FZX" _cb footer 2
+  [[ "$output" == change-footer?*hidden* ]]
 }
 
 @test "callback: view pages the module's preview" {

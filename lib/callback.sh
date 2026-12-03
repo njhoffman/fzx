@@ -35,8 +35,10 @@ fzx::callback() {
       (exit "$rc")
       ;;
     footer)
+      # SEQ (a footer note's number): the change-footer action putting the component line back, or nothing
+      # when a later note replaced this one; no SEQ: the line itself (transform-footer)
       fzx::require nav
-      fzx::nav_footer
+      if [[ -n "${1:-}" ]]; then fzx::_cb_actions fzx::footer_restore "$1"; else fzx::nav_footer; fi
       ;;
     output)
       # --to / --loop (lib/output.sh): loop answers fzf actions, once runs in become() and prints nothing
@@ -378,7 +380,7 @@ fzx::_cb_action() {
 }
 
 # fzx::_cb_notify <action> [args...]: run the action (its output discarded), then show what happened in the
-# footer for FZX_NOTIFY_SECONDS and put the component line back (`fzx _cb footer`, from the state then)
+# footer for FZX_NOTIFY_SECONDS and put the component line back (`fzx _cb footer SEQ`, from the state then)
 fzx::_cb_notify() {
   local name="${1:-}" err="$FZX_SESSION_DIR/notify.$BASHPID" line="" desc="" msg color items=("${@:2}") i act
   fzx::_cb_action "$@" > /dev/null 2> "$err"
@@ -429,16 +431,36 @@ fzx::_cb_notify() {
 }
 
 # fzx::footer_note <message> <color> <var>: the fzf actions that show MESSAGE in the footer for
-# FZX_NOTIFY_SECONDS, then put the component line back (`fzx _cb footer`, from the state then)
+# FZX_NOTIFY_SECONDS, then put the component line back (`fzx _cb footer SEQ`, from the state then). Each note
+# takes the next number in meta/footer_seq, and only the latest note's timer restores the line, so a second
+# note within the time stays its full time. No bg-cancel: it would also drop every other pending background
+# result (a module's refresh reload).
 fzx::footer_note() {
-  local _msg="$1" _color="$2" _act
+  local _msg="$1" _color="$2" _act _seq=""
   # one line, short enough for the footer, no characters that end the action
   _msg="${_msg//[$'\n\t\r']/ }"
   ((${#_msg} > 120)) && _msg="${_msg:0:119}…"
   [[ -n "$_color" && -z "${NO_COLOR:+x}" ]] && _msg=$'\e['"${_color}m$_msg"$'\e[0m'
   fzx::require opts
   fzx::action_arg change-footer "$_msg" _act || _act="change-footer(${_msg//[()]/})"
-  printf -v "$3" '%s+bg-cancel+bg-transform-footer(sleep %s; %s)' "$_act" "${FZX_NOTIFY_SECONDS:-2}" "$(fzx::cb footer)"
+  if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/meta" ]]; then
+    fzx::meta_get footer_seq _seq || _seq=0
+    [[ "$_seq" =~ ^[0-9]+$ ]] || _seq=0
+    _seq=$((_seq + 1))
+    fzx::meta_set footer_seq "$_seq"
+  fi
+  printf -v "$3" '%s+bg-transform(sleep %s; %s)' "$_act" "${FZX_NOTIFY_SECONDS:-2}" "$(fzx::cb footer ${_seq:+"$_seq"})"
+}
+
+# fzx::footer_restore <seq>: change-footer back to the component line, when note SEQ is still the latest
+fzx::footer_restore() {
+  local seq line
+  fzx::meta_get footer_seq seq || seq=""
+  [[ "$seq" == "$1" ]] || return 0
+  line="$(fzx::nav_footer)"
+  fzx::require opts
+  fzx::action_arg change-footer "$line" seq || seq="change-footer(${line//[()]/})"
+  printf '%s' "$seq"
 }
 
 # fzx::_cb_call <script> <function> [args...]
