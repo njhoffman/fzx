@@ -58,6 +58,12 @@ STUB
 rows() { FZX_MODE="${1:-entries}" "$PM/source.sh" "${@:2}"; }
 action() { "$PM/actions.sh" "$@"; }
 
+# a tmux server a test started on $BATS_TEST_TMPDIR/tmux.sock
+teardown() {
+  [[ -S "$BATS_TEST_TMPDIR/tmux.sock" ]] && tmux -S "$BATS_TEST_TMPDIR/tmux.sock" kill-server 2> /dev/null
+  :
+}
+
 # wait_for <file>: until it exists (a background step), at most 5s
 wait_for() {
   local i
@@ -223,4 +229,23 @@ wait_for() {
   [ "$status" -ne 0 ]
   FZX_PASS_CMD=nonexistent-pass run pass::applicable pass
   [ "$status" -ne 0 ]
+}
+
+@test "clip in tmux's paste buffers (no system clipboard): pasted as any copy, its buffer deleted after the time" {
+  local sock="$BATS_TEST_TMPDIR/tmux.sock"
+  # no system clipboard: test_helper's pbcopy stub goes too
+  rm -f "$BATS_TEST_TMPDIR/norender/pbcopy"
+  # the server keeps no bats fd open (bats waits on fd 3); teardown ends it even when the test fails
+  tmux -S "$sock" -f /dev/null new-session -d -x 80 -y 10 cat 3>&-
+  printf 'older' | tmux -S "$sock" load-buffer -
+  FZX_PASS_CLIP_TIME=0.5 WAYLAND_DISPLAY= DISPLAY= TMUX="$sock,1,0" run action clip "web/mail"$'\x1f'3
+  [ "$status" -eq 0 ]
+  [ "$output" = "copied the user of web/mail; tmux's paste buffer drops it in 0.5s" ]
+  # the newest automatic buffer, the one prefix-] pastes
+  [ "$(tmux -S "$sock" show-buffer)" = "alice@example.com" ]
+  local i
+  for ((i = 0; i < 50; i++)); do [[ "$(tmux -S "$sock" show-buffer)" == older ]] && break; sleep 0.1; done
+  # gone from the stack, and nothing pushed in its place
+  [ "$(tmux -S "$sock" list-buffers -F '#{buffer_sample}')" = older ]
+  tmux -S "$sock" kill-server
 }

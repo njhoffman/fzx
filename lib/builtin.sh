@@ -2,22 +2,37 @@
 # builtin: actions every module gets (config/components.tsv), run as `fzx builtin <name> [args...]`.
 # They need no session, so they work standalone too.
 
-# fzx::clip: stdin to the clipboard (Wayland, X11, macOS, then tmux's paste buffer)
-fzx::clip() {
+# fzx::clip_tool: the clipboard fzx::clip writes to: wl-copy, xclip, xsel, pbcopy or tmux (its paste buffers);
+# nothing, and false, when there is none
+fzx::clip_tool() {
   if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy > /dev/null; then
-    wl-copy
+    echo wl-copy
   elif [[ -n "${DISPLAY:-}" ]] && command -v xclip > /dev/null; then
-    xclip -selection clipboard
+    echo xclip
   elif [[ -n "${DISPLAY:-}" ]] && command -v xsel > /dev/null; then
-    xsel --clipboard --input
+    echo xsel
   elif command -v pbcopy > /dev/null; then
-    pbcopy
+    echo pbcopy
   elif [[ -n "${TMUX:-}" ]]; then
-    tmux load-buffer -
+    echo tmux
   else
-    printf 'fzx: no clipboard tool found (wl-copy, xclip, xsel, pbcopy or tmux)\n' >&2
     return 1
   fi
+}
+
+# fzx::clip: stdin to the clipboard (Wayland, X11, macOS, then tmux's paste buffer)
+fzx::clip() {
+  case "$(fzx::clip_tool)" in
+    wl-copy) wl-copy ;;
+    xclip) xclip -selection clipboard ;;
+    xsel) xsel --clipboard --input ;;
+    pbcopy) pbcopy ;;
+    tmux) tmux load-buffer - ;;
+    *)
+      printf 'fzx: no clipboard tool found (wl-copy, xclip, xsel, pbcopy or tmux)\n' >&2
+      return 1
+      ;;
+  esac
 }
 
 # fzx::open_url <url...>: each in the default browser (xdg-open, else macOS open); false if one failed

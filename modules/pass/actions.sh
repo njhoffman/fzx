@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pass actions on the selected ids (an entry's name; a field's: the name, \x1f and its line)
 #   clip:     an entry's password through pass -c (pass clears it); a field's value through fzx's clipboard,
-#             given back to what was there after FZX_PASS_CLIP_TIME unless something else was copied since;
+#             given back to what was there after FZX_PASS_CLIP_TIME unless something else was copied since
+#             (in tmux's paste buffers, without a system clipboard: its buffer deleted then);
 #             an otpauth line's current code (pass otp -c)
 #   otp:      pass otp -c on the entry
 #   type:     the password (a field: its value) typed with xdotool (X11; wtype on Wayland) once this closes and
@@ -28,12 +29,28 @@ pass::_paste() {
 }
 
 # pass::clip_secret <what>: stdin to the clipboard; after FZX_PASS_CLIP_TIME seconds, while the clipboard still
-# holds it, what it held before goes back (as pass -c does). Only a checksum of the secret outlives this call
+# holds it, what it held before goes back (as pass -c does). Only a checksum of the secret outlives this call.
+# In tmux's paste buffers (no system clipboard: ssh), the secret's own buffer is deleted instead, which leaves
+# the stack as it was; giving the old text back would push a new buffer and leave the secret in the stack
 pass::clip_secret() {
-  local v sum prev t="${FZX_PASS_CLIP_TIME:-45}"
+  local v sum prev buf t="${FZX_PASS_CLIP_TIME:-45}"
   IFS= read -r -d '' v || :
   [[ -n "$v" ]] || { printf 'pass: %s is empty\n' "$1" >&2; return 1; }
   fzx::require builtin
+  if [[ "$(fzx::clip_tool)" == tmux ]]; then
+    printf '%s' "$v" | tmux load-buffer - || return
+    v=""
+    # the buffer just made: the newest automatic one (prefix-] pastes it, as it would any copy)
+    buf="$(tmux list-buffers -F '#{buffer_name}' 2> /dev/null | grep -m1 '^buffer[0-9]')"
+    (
+      exec < /dev/null > /dev/null 2>&1
+      sleep "$t"
+      [[ -n "$buf" ]] && tmux delete-buffer -b "$buf"
+    ) &
+    disown
+    printf "copied %s; tmux's paste buffer drops it in %ss\n" "$1" "$t"
+    return 0
+  fi
   prev="$(pass::_paste | base64 -w0)"
   printf '%s' "$v" | fzx::clip || return
   sum="$(printf '%s' "$v" | sha256sum)"
