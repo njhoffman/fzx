@@ -1,6 +1,6 @@
 # fzx TODO
 
-Status (0.141.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
+Status (0.141.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
 docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
 todos, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
@@ -269,7 +269,7 @@ Reviewed: 2026-12-02
       at the repository's top, or at the directory itself outside one), and a launch naming no mode starts
       in all when there is no TODO.md (`<module>::start_mode`), so alt-i always shows something.
 
-- [ ] **pass: secrets stay in tmux's paste buffers** (p2) [bug]: without wl-copy/xclip/xsel (ssh into tmux)
+- [x] **pass: secrets stay in tmux's paste buffers** (p2) [bug]: without wl-copy/xclip/xsel (ssh into tmux)
       fzx::clip writes with `tmux load-buffer -`, a new automatic buffer; the restore after FZX_PASS_CLIP_TIME
       pushes another and leaves the secret in the stack until buffer-limit evicts it. tmux:buffers then
       lists and previews it in full, and pasting it from there writes it into the paste history. Use a named
@@ -640,14 +640,14 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       (`<module>::summary_global`) instead of once per directory, which had run all 12 CLI calls again in
       each new directory.
 
-- [ ] **repos/claude: a scan killed by fzf leaves its lock for 10 minutes** (p2) [bug]: the start-up refresh
+- [x] **repos/claude: a scan killed by fzf leaves its lock for 10 minutes** (p2) [bug]: the start-up refresh
       runs inside fzf (`start:+bg-transform`, modules/repos/module.sh, modules/claude/module.sh); picking a
       repo (or esc) while it runs kills it with nothing a trap can catch, so the `scan.lock` directory and
       `$cache.$BASHPID` stay (repos/actions.sh repos::lock, claude/source.sh). For 10 minutes nothing
       refreshes, and the rescan action (ctrl-r) waits in a `sleep 0.2` loop until the lock is 600s old. Use
       an flock on an fd (as tasks/source.sh does; the kernel releases it on SIGKILL), or a pid in the lock
       checked with kill -0.
-- [ ] **Footer notes cancel other background refreshes** (p2) [bug]: fzx::footer_note (lib/callback.sh) adds
+- [x] **Footer notes cancel other background refreshes** (p2) [bug]: fzx::footer_note (lib/callback.sh) adds
       `+bg-cancel` so the next footer restore replaces the last, but bg-cancel drops every pending
       bg-transform result: a copy, a notify action or an output note (gone pane, loop toggle) sent while
       repos', claude's or the menu's refresh runs throws away its reload (checked with an fzf probe), so the

@@ -6,6 +6,27 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.141.1] - 2026-12-02
+
+### Fixed
+- The todos list (and sandbox and bluetooth) no longer looks like it is loading forever: the file watcher its
+  source leaves running held fzf's reload pipe open, so fzf never saw the list end and the prompt kept its
+  loading form. Module sources now run without that pipe.
+- A repos or claude scan cut short by fzf (enter or esc while the start-up refresh runs) no longer blocks every
+  refresh for 10 minutes, nor makes ctrl-r wait that long: scans lock with flock, which the kernel releases with
+  the killed process, and clear a killed scan's partial cache file. The tasks scan shares the same lock helper.
+- A footer note (a copy, a notify action, a --to note) no longer throws away a refresh running in the background,
+  which left the repos, claude or menu list stale until the next open: notes are numbered and only the latest
+  one's timer puts the footer back, instead of cancelling every background action.
+- pass: a value copied without a system clipboard (tmux's paste buffers, over ssh) no longer stays in tmux's
+  buffer stack: its own buffer is deleted after `FZX_PASS_CLIP_TIME`, where before the "give back" pushed a new
+  buffer on top and left the secret below it. prefix-] still pastes it until then.
+
+### Changed
+- claude: a sub-project (a directory inside a repository with its own CLAUDE.md and VERSION or CHANGELOG.md, as
+  ~/.shell's claude-project -p finds it) is listed on its own, and its preview shows only its own changes and
+  commits.
+
 ## [0.141.0] - 2026-12-02
 
 ### Added
