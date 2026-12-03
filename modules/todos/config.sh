@@ -14,6 +14,11 @@ FZX_COLORS[todos_icon]="38;5;114"
 # column, in place of the open box, and its color
 FZX_TODOS_WIP_ICON="${FZX_TODOS_WIP_ICON:-◐}"
 FZX_COLORS[todos_wip]="38;5;221"
+# one left behind: a Claude Code session claimed it (~/.shell's todo-claims: the submit hook, or Claude marking
+# it) and is gone without giving it back. FZX_TODOS_CLAIMS: the command listing the claims ("" for none)
+FZX_TODOS_STALE_ICON="${FZX_TODOS_STALE_ICON:-◌}"
+FZX_COLORS[todos_stale]="2;38;5;221"
+FZX_TODOS_CLAIMS="${FZX_TODOS_CLAIMS-todo-claims}"
 
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()

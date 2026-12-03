@@ -8,6 +8,8 @@ TODOS="$(readlink -f "$BATS_TEST_DIRNAME/../modules/todos")"
 setup() {
   setup_fzx
   export TODO_TODAY=2026-10-26 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  # no Claude Code claims (the real todo-claims reads the user's store); the claims test stubs one
+  export FZX_TODOS_CLAIMS=""
   P="$BATS_TEST_TMPDIR/proj"
   Q="$BATS_TEST_TMPDIR/other"
   mkdir -p "$P/sub" "$Q"
@@ -388,4 +390,26 @@ posts_reach() {
   rm -f "$dir/state/bg_pgid"
   FZX_TODOS_WATCH=0 FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
   [ ! -e "$dir/state/bg_pgid" ]
+}
+
+@test "claims: a [~] item whose session is gone is left behind (◌, its line ◌ too); the preview names the session" {
+  sed -i 's/^- \[ \] \*\*Urgent bug/- [~] **Urgent bug/' "$P/TODO.md"
+  local real stub="$BATS_TEST_TMPDIR/claims"
+  real="$(realpath "$P/TODO.md")"
+  # todo-claims list [FILE]: file, title, session, pid, epoch, state
+  printf '#!/usr/bin/env bash\nprintf "%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" "%s" "Urgent bug" "abcdef0123456789" 1 1796212800 "$STATE"\n' "$real" > "$stub"
+  chmod +x "$stub"
+  export FZX_TODOS_CLAIMS="$stub"
+  STATE=stale run lines_of "$P"
+  [ "${lines[1]}" = 'TODO.md:8 ◌  (P1) [bug] Urgent bug' ]
+  [[ "$(cd "$P" && STATE=stale NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◌  P1  bug"* ]]
+  local id
+  id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
+  STATE=stale run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "$output" == *"◌ left behind by Claude session abcdef01"* ]]
+  # while the session runs: in progress, by it
+  STATE=live run lines_of "$P"
+  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  STATE=live run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "$output" == *"◐ in progress by Claude session abcdef01, since "* ]]
 }

@@ -24,7 +24,20 @@ todos::preview() {
   if ((isdone)); then
     printf '%s☑%s completed\n\n' "$GREEN" "$R"
   elif ((wip)); then
-    printf '\e[%sm%s%s in progress\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R"
+    # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
+    local claim session epoch state who=""
+    claim="$(todos::claims "$file" | awk -F'\t' -v t="$title" '$2 == t { print; exit }')"
+    if [[ -n "$claim" ]]; then
+      IFS=$'\t' read -r _ _ session _ epoch state <<< "$claim"
+      who=" by Claude session ${session:0:8}"
+      [[ "$epoch" =~ ^[0-9]+$ ]] && who+=", since $(date -d "@$epoch" '+%b %-d %H:%M')"
+    fi
+    if [[ "$state" == stale ]]; then
+      printf '\e[%sm%s%s left behind%s (the session is gone: alt-s gives it back)\n\n' \
+        "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who"
+    else
+      printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
+    fi
   else
     printf '☐ incomplete\n\n'
   fi
