@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.0] - 2026-12-02
+
+### Added
+- todos: with the done toggle, items finished while the list has been open (not done when the session first
+  read their file) come first among the done items in the urgency sort, with their title undimmed and a
+  filled box (nf-md-checkbox_marked, cool green: `FZX_TODOS_FRESH_ICON`, `FZX_COLORS[todos_fresh]`); older
+  done items get an outline box in dim green (nf-md-checkbox_marked_outline: `FZX_TODOS_DONE_ICON`,
+  `FZX_COLORS[todos_done]`). Without Nerd Font icons both are ☑, told apart by color. Items Claude ticks
+  after you paste them count, as do ctrl-d and edits by hand.
+
 ## [0.143.1] - 2026-12-02
 
 ### Fixed

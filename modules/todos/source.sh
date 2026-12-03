@@ -161,11 +161,24 @@ todos::claims() {
 }
 
 todos::source() {
-  local file label real stale claims files=()
+  local file label real stale claims files=() seen="" showdone="" doneicon freshicon
   todos::args "$@"
   mapfile -t files < <(todos::files)
   todos::watch_start "${files[@]}"
   claims="$(todos::claims "")"
+  [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && showdone=1
+  # the done items each file had when this session first read it (state/todos_done_seen: a "file\x1f" line
+  # marks a file read, then "file\x1ftitle" per done item): a done item not among them was finished in this
+  # session (done 2), listed first among the done ones and drawn brighter. Taken with the done toggle off too
+  if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then
+    seen="$FZX_SESSION_DIR/state/todos_done_seen"
+    [[ -f "$seen" ]] || : > "$seen"
+  fi
+  if [[ "${FZX_ICONS:-nerd}" == nerd ]]; then doneicon=$'\U000f0135' freshicon=$'\U000f0132'; else doneicon="☑" freshicon="☑"; fi
+  doneicon="${FZX_TODOS_DONE_ICON:-$doneicon}" freshicon="${FZX_TODOS_FRESH_ICON:-$freshicon}"
+  # with a snapshot to keep, done items are always read
+  local parse_toggles="${FZX_TOGGLES:-}"
+  [[ -n "$seen" ]] && parse_toggles="done"
   for file in "${files[@]}"; do
     label="$(todos::label "$file")"
     # the titles of this file's items whose claiming session is gone: wip 2 (left behind)
@@ -174,35 +187,52 @@ todos::source() {
       real="$(realpath -m -- "$file")"
       stale="$(awk -F'\t' -v f="$real" '$1 == f && $6 == "stale" { print $2 }' <<< "$claims")"
     fi
-    todos::parse "$file" | awk -F'\t' -v OFS='\t' -v file="$file" -v label="$label" -v stale="$stale" '
-      BEGIN { n = split(stale, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") gone[a[i]] = 1 }
-      { if ($10 == 1 && ($4 in gone)) $10 = 2; print file, label, $0 }'
+    FZX_TOGGLES="$parse_toggles" todos::parse "$file" |
+      awk -F'\t' -v OFS='\t' -v file="$file" -v label="$label" -v stale="$stale" -v seen="$seen" -v showdone="$showdone" '
+        BEGIN {
+          n = split(stale, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") gone[a[i]] = 1
+          if (seen != "") {
+            while ((getline l < seen) > 0) known[l] = 1
+            close(seen)
+            first = !((file "\037") in known)
+            if (first) print file "\037" >> seen
+          }
+        }
+        $9 == 1 && seen != "" {
+          if (first) print file "\037" $4 >> seen
+          else if (!((file "\037" $4) in known)) $9 = 2
+        }
+        $9 && !showdone { next }
+        { if ($10 == 1 && ($4 in gone)) $10 = 2; print file, label, $0 }'
   done | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
+    -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" '
     BEGIN {
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
-      WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"
-      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = ""
+      WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
+      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = ""
     }
     {
       file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11; wip = $12
+      # done 2: finished in this session, drawn as an open item is but with its own bright box
+      fresh = done == 2; old = done == 1
       # the project column: the section heading up to its colon (without its number) in here mode, the
       # repository in all mode
       proj = (mode == "here") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
       if (length(proj) > 28) proj = substr(proj, 1, 27) "~"
-      mark = done ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
+      mark = old ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is
       # gone (FZX_TODOS_STALE_ICON), or open
       glyph = done ? "☑" : wip == 2 ? staleicon : wip ? wipicon : "☐"
-      box = done ? GREEN glyph R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
-      tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (done ? DIM : WHT) "[due " due "]" R)
+      box = fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
+      tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
-      key = order == "file" ? sprintf("%s %09d", file, start) : sprintf("%d %d %d %s %s %09d", done, !over, prio, (due == "" ? "9999-99-99" : due), file, start)
+      key = order == "file" ? sprintf("%s %09d", file, start) : sprintf("%d %d %d %s %s %09d", (fresh ? 1 : old ? 2 : 0), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again last: with the title, what --id-nth follows across a reload (the line moves as items are added)
-      printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (done ? DIM title R : title), tag, line, title, file
+      printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (old ? DIM title R : title), tag, line, title, file
     }' | sort -t $'\t' -k1,1 | cut -f2-
 }
 

@@ -94,6 +94,35 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [ "${#lines[@]}" -eq 6 ]
 }
 
+@test "done: items finished since the session first read their file come first among the done, bright, undimmed" {
+  local s="$BATS_TEST_TMPDIR/sess"
+  mkdir -p "$s/state"
+  export FZX_SESSION_DIR="$s" FZX_TODOS_WATCH=0 FZX_ICONS=nerd
+  # the first read, with the done toggle off: the snapshot is taken all the same
+  run lines_of "$P"
+  [ "${#lines[@]}" -eq 5 ]
+  grep -qx "$P/TODO.md"$'\x1f''Shipped' "$s/state/todos_done_seen"
+  sed -i 's/^- \[ \] \*\*Low thing/- [x] **Low thing/' "$P/TODO.md"
+  FZX_TOGGLES=done run lines_of "$P"
+  [ "${#lines[@]}" -eq 6 ]
+  [ "${lines[4]}" = 'TODO.md:7 ☑  (P3) [chore] Low thing' ]
+  [ "${lines[5]}" = 'TODO.md:14 ☑  (P1) [feature] Shipped' ]
+  # the fresh one: a bright filled box, its title not dimmed; the older one: the outline box, dimmed
+  run bash -c "cd '$P' && FZX_TOGGLES=done '$TODOS/source.sh' | cut -f2 | tail -2"
+  [[ "${lines[0]}" == $'\e[38;5;36m\U000f0132\e[0m'* && "${lines[0]}" != *$'\e[2mLow thing'* ]]
+  [[ "${lines[1]}" == $'\e[2;32m\U000f0135\e[0m'* && "${lines[1]}" == *$'\e[2mShipped'* ]]
+  # the file sort keeps file order
+  FZX_SORT=file FZX_TOGGLES=done run lines_of "$P"
+  [[ "${lines[0]}" == 'TODO.md:7 '* ]]
+  # a file first read later (the all mode) has nothing fresh; outside a session nothing is
+  printf -- '- [x] **Old other.** (p2) [bug] x\n' >> "$Q/TODO.md"
+  FZX_TOGGLES=done FZX_ICONS=unicode run bash -c "FZX_MODE=all '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
+  [ "$output" = 1 ]
+  unset FZX_SESSION_DIR
+  FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
+  [ "$output" = 0 ]
+}
+
 @test "display: box, priority, category, section up to its colon, overdue in red" {
   run bash -c "cd '$P' && FZX_MODE=here '$TODOS/source.sh' | sed '1!d' | cut -f2"
   [[ "$output" == *$'\e[1;31m[due 2026-10-01, OVERDUE]'* ]]

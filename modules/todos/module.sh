@@ -6,8 +6,11 @@
 # they mark the items as being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON; ~/.shell's
 # claude-todo-submit-hook). The session that marked an item claims it (~/.shell's todo-claims) and gives it back
 # at its end unless finished; an item whose session is gone without that is left behind (FZX_TODOS_STALE_ICON ◌,
-# its line "◌" too: submitted, the new session takes it over). Files are read on every load:
-# ctrl-r rescans. With no mode named and no TODO.md here or above, it starts in all.
+# its line "◌" too: submitted, the new session takes it over). The done toggle (alt-d) adds the finished
+# items, after the open ones; those finished while the list has been open (not done when the session first
+# read their file: state/todos_done_seen) come first among them, in a bright filled box with the title
+# undimmed (FZX_TODOS_FRESH_ICON), the rest in an outline box (FZX_TODOS_DONE_ICON). Files are read on every
+# load: ctrl-r rescans. With no mode named and no TODO.md here or above, it starts in all.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
