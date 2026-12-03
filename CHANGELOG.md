@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.5] - 2026-12-03
+
+### Fixed
+- Tests: the shells the tests start and type into no longer record into the user's shell history. The capture
+  tests' `bash --norc` panes appended every `clear; ...; echo cap-done` line to `~/.zsh_history` whenever the
+  runner's environment exported `HISTFILE` (Claude Code sessions started from a zsh older than ~/.shell 0.174.3
+  do). `test/test_helper.bash` exports an empty `HISTFILE` and `SHELL_HISTORY=off` for every test, and a capture
+  test checks a pane sees both.
+
 ## [0.144.4] - 2026-12-03
 
 ### Changed

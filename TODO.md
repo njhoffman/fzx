@@ -493,6 +493,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
+- [x] **Test shells wrote into the user's shell history** (p2) [test]: test/capture.bats types
+      `clear; ...; echo cap-done` into `bash --norc` panes, which appended to `~/.zsh_history` through the
+      `HISTFILE` a runner started from an older ~/.shell zsh still exports. Done in 0.144.5: test_helper.bash
+      exports `HISTFILE=` and `SHELL_HISTORY=off` for every test; a capture test checks the pane sees them.
 - [x] **Three tests fail on a clean tree** (p2) [test]: on 2026-11-27, at 0.130.2 with no changes,
       test/todos.bats "all: every repository's TODO.md" and "all: the TODO.md files dotbare tracks" list
       nothing in all mode (`todos::files` returns no paths although the ghq stub answers), and

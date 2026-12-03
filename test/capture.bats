@@ -39,6 +39,13 @@ fill() {
 }
 src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
 
+@test "panes keep out of the user's history: an empty HISTFILE and SHELL_HISTORY=off" {
+  local n out="$BATS_TEST_TMPDIR/hist"
+  tmux send-keys -t "$PANE" "printf '%s|%s' \"[\$HISTFILE]\" \"\$SHELL_HISTORY\" > '$out'" Enter
+  for n in {1..250}; do [ -s "$out" ] && break; sleep 0.02; done
+  [ "$(cat "$out")" = "[]|off" ]
+}
+
 @test "menu: a summary per entry from the active pane, keyed by the pane and its output" {
   source "$CAP/manifest.sh"
   fill 'echo see https://example.com/a and /tmp/x.txt'
