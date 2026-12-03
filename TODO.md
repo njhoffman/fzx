@@ -313,6 +313,14 @@ Reviewed: 2026-12-02
 - [ ] **menu/actions.sh has no runnable guard** (p3) [chore]: the only module source/preview/actions script
       without the `[[ "${BASH_SOURCE[0]}" == "$0" ]]` block CLAUDE.md asks for; add one dispatching
       `menu::transform "$@"`.
+- [ ] **Modules: floating panes where they open tmux panes** (p3) [module]: sandbox (source.sh:306), tests
+      (actions.sh:101) and colors (actions.sh:142) open their side panes with `split-window`, and the tmux
+      module's scratch action runs the tmux config's popup-shell.sh (`display-popup`, which tmux next-3.9 no
+      longer documents). Offer a floating pane there (`new-pane`, probed as the float placement probes it:
+      `list-commands new-pane`), with `-A` over a zoomed window; `-O` (modal) only for one-shot tools, since
+      a window holds one modal pane and fzx's own float may be it. tmux module: mark floating and modal panes
+      in panes mode (`#{pane_floating_flag}`, `#{pane_modal_flag}`), which are otherwise listed as ordinary
+      panes. Syntax and findings: docs/tmux.md "Floating panes", ~/.shell/docs/reference/tmux/floating-panes.md.
 
 ## 6. New modules
 
@@ -687,6 +695,18 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug]: junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
+- [ ] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore]: the `fzf-tmux` script (fzf's
+      bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
+      and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
+      for `--popup` (floating panes on tmux with `new-pane`, junegunn/fzf#4927) and has no split mode, so it
+      cannot replace fzf-tmux where splits are used. Callers: ~/.shell/functions/rg.fzf (`fzf-tmux -w95% -h85%`
+      or `$FZF_TMUX`), zsh/plugin-configs/fzf/completion.zsh (`fzf-tmux $FZF_TMUX_OPTS`, default `-d 40%`),
+      zsh/plugin-configs/fzf-tab.zsh, and ~/.config/tmux/scripts/fzf-popup.sh (its own `display-popup`).
+      Options: a small wrapper that keeps fzf-tmux for split options and hands `-p`/`-w`/`-h`/`-x`/`-y` to
+      `fzf --popup` (translating the size); `fzx --split`/`--float`, which already do both through
+      `split-window`/`new-pane`, where the caller is an fzx list; or wait for fzf-tmux's `-p` to move to
+      `new-pane` upstream. Check that fzx's placement from FZF_TMUX_OPTS (fzf-tmux syntax, docs/design.md
+      "Placement") keeps its split forms either way.
 
 ## Completed
 

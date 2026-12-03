@@ -89,6 +89,49 @@ empty config, cached by binary/version. Colors can be overridden in user config 
 the `FZX_COLORS` roles `tmux_name`, `tmux_value`, `tmux_scope`, `tmux_key`, `tmux_changed`,
 `tmux_dim`, `tmux_title` and `tmux_flag`. For example, `FZX_COLORS[tmux_name]='38;5;81'`.
 
+## Floating panes
+
+tmux next-3.9 adds floating panes, made by `new-pane` (alias `newp`), and no longer documents
+`display-popup` (it still runs) or the `popup-*` options. fzx's `float` placement (`--float[=OPTS]`, ctrl-^)
+runs fzf in one; see docs/design.md "Placement". A floating pane is a real pane of its window, not an
+overlay of one client: it is listed in panes mode, counts in `#{window_panes}`, is seen by every client on
+the window and stays when the client switches windows.
+
+```
+new-pane [-AbCDdEfhIkKLMOPvWZ] [-B border-lines] [-c start-directory] [-e environment] [-F format]
+         [-l size] [-m message] [-p percentage] [-s style] [-S active-border-style]
+         [-R inactive-border-style] [-T title] [-x width] [-y height] [-X x-position] [-Y y-position]
+         [-t target-pane] [shell-command [argument ...]]
+```
+
+| Flag | Meaning |
+|---|---|
+| `-x` / `-y` | Width / height in cells or `N%` of the window (default half the width, a quarter of the height) |
+| `-X` / `-Y` | Top-left corner in cells or `N%`; there is no `C` (center): use `(100-W)/2%`. Default: cascaded from the top-left |
+| `-B LINES` | Border lines, as `pane-border-lines` (`single`, `double`, `heavy`, `rounded`, `simple`, `number`, `spaces`, `none`) |
+| `-s` / `-S` / `-R` | Pane style / active border style / inactive border style |
+| `-T TITLE` | Pane title |
+| `-O` | Modal: the pane stays active and the window's other panes take no input; one modal pane per window |
+| `-K` / `-C` / `-D` | With `-O`: every key goes to the pane, prefix included / close on a click outside / close on Escape or C-c |
+| `-A` | Stays above a zoomed pane, which stays zoomed |
+| `-W` | Waits for the command and returns its exit status |
+| `-k` / `-m MSG` | Keep the pane after the command exits until a key is pressed |
+| `-E` | An empty pane with no command (in `display-popup`, `-E` means close on exit; a pane closes by itself) |
+| `-I` | An empty pane fed from stdin |
+| `-L` | Behave like `split-window` |
+
+`-c`, `-e`, `-d`, `-P -F` and `-t` work as in `split-window`. Formats: `#{pane_floating_flag}`,
+`#{pane_modal_flag}`, `#{window_modal_pane}`. From `display-popup`: `-w`/`-h` become `-x`/`-y`, `-b` becomes
+`-B`, `-d DIR` becomes `-c DIR`, `-S` becomes `-S` and `-R`, and `-c CLIENT` has no equivalent (target a pane
+with `-t`). For example, a centered modal shell over a possibly zoomed window:
+
+```sh
+tmux new-pane -O -A -x50% -y50% -X25% -Y25% -B rounded -T ' zsh ' zsh
+```
+
+The tmux config's notes and a prototype of its shell popups as floats are in
+`~/.shell/docs/reference/tmux/floating-panes.md`.
+
 ## Alias functionality
 
 | Shell helper | Module equivalent |

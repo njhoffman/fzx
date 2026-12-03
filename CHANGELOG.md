@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.144.3] - 2026-12-03
+
+### Added
+- docs/tmux.md: a "Floating panes" section on tmux next-3.9's `new-pane` (its flags, the formats that mark
+  floating and modal panes, and how `display-popup`'s options map onto it), for the float placement and
+  the modules that open tmux panes.
+
 ## [0.144.2] - 2026-12-03
 
 ### Changed
