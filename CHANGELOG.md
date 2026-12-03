@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.142.0] - 2026-12-02
+
+### Added
+- todos: an item a Claude Code session claimed (~/.shell 0.168.0's todo-claims) and left `- [~]` when it was gone
+  without giving it back shows `◌` (`FZX_TODOS_STALE_ICON`, `FZX_COLORS[todos_stale]`); the preview says which
+  session has an item and since when, or that it was left behind. Its copied line reads `◌`, so pasting it into a
+  new session takes it over. `FZX_TODOS_CLAIMS` names the claims command (`""`: none).
+
+### Fixed
+- A killed repos, claude or tasks scan could still hold its lock for up to `FZX_REPOS_TIMEOUT` (0.141.1's fix):
+  `timeout` puts the git it runs in a process group of its own, which fzf's kill misses, and it kept the lock's
+  fd. The scan's commands now run without that fd, so the lock goes with the scanning shell.
+
 ## [0.141.1] - 2026-12-02
 
 ### Fixed
