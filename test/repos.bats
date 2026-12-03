@@ -192,13 +192,19 @@ repos_fn() {
 }
 
 @test "rescan during a running scan waits for it instead of scanning again" {
-  mkdir -p "$FZX_CACHE_DIR/repos/scan.lock"
+  mkdir -p "$FZX_CACHE_DIR/repos"
+  # a scan holding the lock (until its fifo is written)
+  mkfifo "$BATS_TEST_TMPDIR/go"
+  flock "$FZX_CACHE_DIR/repos/scan.lock" -c "read < '$BATS_TEST_TMPDIR/go'" &
+  local holder=$!
+  sleep 0.3
   repos_fn repos::action rescan > /dev/null &
   local pid=$! i
   # still waiting while the scan holds the lock
   sleep 2
   kill -0 "$pid"
-  rmdir "$FZX_CACHE_DIR/repos/scan.lock"
+  echo > "$BATS_TEST_TMPDIR/go"
+  wait "$holder"
   # done once it is released, without a scan of its own
   for ((i = 0; i < 100; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
   ! kill -0 "$pid" 2> /dev/null
@@ -220,4 +226,29 @@ repos_fn() {
   # within the TTL: no scan, no reload
   FZX_SESSION="$sid" run "$FZX" _cb transform refresh
   [ -z "$output" ]
+}
+
+@test "a scan killed mid-way (fzf leaving) holds no lock: the next refresh scans and clears its partial file" {
+  mkdir -p "$FZX_CACHE_DIR/repos"
+  # an older fzx's directory lock is replaced
+  mkdir "$FZX_CACHE_DIR/repos/scan.lock"
+  # the scan stops in git; SIGKILL to its process group, as fzf does
+  mkdir -p "$BATS_TEST_TMPDIR/slow"
+  printf '#!/bin/sh\nsleep 30\n' > "$BATS_TEST_TMPDIR/slow/git"
+  chmod +x "$BATS_TEST_TMPDIR/slow/git"
+  FZX_REPO="$FZX_REPO" REPOS="$REPOS" PATH="$BATS_TEST_TMPDIR/slow:$PATH" setsid bash -c 'echo $$ > "$1/pgid"; shift; "$@"' _ "$BATS_TEST_TMPDIR" \
+    bash -c "$(declare -f repos_fn); repos_fn repos::refresh force" &
+  local i
+  for ((i = 0; i < 50; i++)); do compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" > /dev/null && break; sleep 0.1; done
+  compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" > /dev/null
+  run flock -n "$FZX_CACHE_DIR/repos/scan.lock" true
+  [ "$status" -ne 0 ]
+  kill -KILL -- "-$(< "$BATS_TEST_TMPDIR/pgid")"
+  wait || :
+  run flock -n "$FZX_CACHE_DIR/repos/scan.lock" true
+  [ "$status" -eq 0 ]
+  run repos_fn repos::refresh force
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$FZX_CACHE_DIR/repos/status")" -eq 3 ]
+  ! compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*"
 }

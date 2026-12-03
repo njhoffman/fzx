@@ -90,6 +90,42 @@ fzx::plural() {
   if [[ "$n" == 1 ]]; then printf '%s %s' "$n" "$2"; else printf '%s %s' "$n" "${3:-${2}s}"; fi
 }
 
+# fzx::lock <file> <var>: take the lock FILE for a scan, without waiting: an flock on an fd kept open, its
+# number put in VAR, so a scan fzf kills (SIGKILL, no trap runs) leaves no stale lock: the kernel drops it with
+# the fd. Fails when another process holds it. The scan's own leftovers are the caller's to clear while it
+# holds the lock. (A directory at FILE is an older fzx's lock, removed.)
+fzx::lock() {
+  local _fd
+  mkdir -p -- "${1%/*}"
+  [[ -d "$1" ]] && rmdir -- "$1" 2> /dev/null
+  exec {_fd}>> "$1" || return 1
+  if ! flock -n "$_fd"; then
+    exec {_fd}>&-
+    return 1
+  fi
+  printf -v "$2" '%s' "$_fd"
+}
+
+# fzx::unlock <fd>: release a lock fzx::lock took
+fzx::unlock() {
+  local _fd="${1:-}"
+  [[ "$_fd" =~ ^[0-9]+$ ]] && exec {_fd}>&-
+  :
+}
+
+# fzx::lock_wait <file> [seconds]: true when a scan held the lock FILE and has released it (waits up to SECONDS,
+# default 600); false at once when none holds it, or on the timeout
+fzx::lock_wait() {
+  local _fd _ok=1
+  [[ -f "$1" ]] || return 1
+  exec {_fd}>> "$1" || return 1
+  if ! flock -n "$_fd"; then
+    flock -w "${2:-600}" "$_fd" && _ok=0
+  fi
+  exec {_fd}>&-
+  return "$_ok"
+}
+
 # the same for awk summaries: awk "$FZX_AWK_PLURAL"' ... { print plural(n, "file") }', plural(n, "entry", "entries")
 # shellcheck disable=SC2034  # read by the manifests' awk programs
 FZX_AWK_PLURAL='function plural(n, w, p) { n += 0; return n " " (n == 1 ? w : (p != "" ? p : w "s")) }'

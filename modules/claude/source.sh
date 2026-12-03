@@ -17,31 +17,29 @@ claude::scan() {
   claude-projects --tsv --plain
 }
 
-# claude::lock / claude::unlock: one scan at a time (a lock older than 10 minutes is a dead scan's)
+# claude::lock <cache> <var>: one scan at a time (fzx::lock: a scan fzf kills leaves no lock); a killed
+# scan's partial cache files are cleared once the lock is held
 claude::lock() {
-  local lock="${1%/*}/scan.lock"
-  mkdir -p -- "${1%/*}"
-  if [[ -d "$lock" ]] && (($(date +%s) - $(stat -c %Y "$lock") > 600)); then rmdir -- "$lock" 2> /dev/null; fi
-  mkdir -- "$lock" 2> /dev/null
+  fzx::lock "${1%/*}/scan.lock" "$2" || return 1
+  rm -f -- "$1".[0-9]*
 }
-claude::unlock() { rmdir -- "${1%/*}/scan.lock" 2> /dev/null || :; }
 
 # claude::refresh [force]: scan into the cache unless it is younger than FZX_CLAUDE_TTL; true when the cache
 # changed. A failed scan leaves the cache as it was.
 claude::refresh() {
-  local cache tmp
+  local cache tmp lock
   cache="$(claude::cache_file)"
   if [[ "${1:-}" != force && -f "$cache" ]] && (($(date +%s) - $(stat -c %Y "$cache") < ${FZX_CLAUDE_TTL:-120})); then
     return 1
   fi
-  claude::lock "$cache" || return 1
+  claude::lock "$cache" lock || return 1
   tmp="$cache.$BASHPID"
   if ! claude::scan > "$tmp" || [[ ! -s "$tmp" ]]; then
     rm -f -- "$tmp"
-    claude::unlock "$cache"
+    fzx::unlock "$lock"
     return 1
   fi
-  claude::unlock "$cache"
+  fzx::unlock "$lock"
   if [[ -f "$cache" ]] && cmp -s -- "$tmp" "$cache"; then
     rm -f -- "$tmp"
     touch -- "$cache"

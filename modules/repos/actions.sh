@@ -6,27 +6,25 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# repos::lock / repos::unlock: one scan at a time (a lock older than 10 minutes is a dead scan's)
+# repos::lock <cache> <var>: one scan at a time (fzx::lock: a scan fzf kills leaves no lock); a killed
+# scan's partial cache files are cleared once the lock is held
 repos::lock() {
-  local lock="${1%/*}/scan.lock"
-  mkdir -p -- "${1%/*}"
-  if [[ -d "$lock" ]] && (($(date +%s) - $(stat -c %Y "$lock") > 600)); then rmdir -- "$lock" 2> /dev/null; fi
-  mkdir -- "$lock" 2> /dev/null
+  fzx::lock "${1%/*}/scan.lock" "$2" || return 1
+  rm -f -- "$1".[0-9]*
 }
-repos::unlock() { rmdir -- "${1%/*}/scan.lock" 2> /dev/null || :; }
 
 # repos::refresh [force]: scan every repository into the cache unless it is younger than FZX_REPOS_TTL;
 # true when the cache changed
 repos::refresh() {
-  local cache tmp
+  local cache tmp lock
   cache="$(repos::cache_file)"
   if [[ "${1:-}" != force && -f "$cache" ]] && (($(date +%s) - $(stat -c %Y "$cache") < ${FZX_REPOS_TTL:-120})); then
     return 1
   fi
-  repos::lock "$cache" || return 1
+  repos::lock "$cache" lock || return 1
   tmp="$cache.$BASHPID"
   repos::scan_all | sort > "$tmp"
-  repos::unlock "$cache"
+  fzx::unlock "$lock"
   if [[ -f "$cache" ]] && cmp -s -- "$tmp" "$cache"; then
     rm -f -- "$tmp"
     touch -- "$cache"
@@ -37,26 +35,22 @@ repos::refresh() {
 
 # repos::rescan <dir...>: scan only these repositories and replace their rows in the cache
 repos::rescan() {
-  local cache tmp
+  local cache tmp lock
   cache="$(repos::cache_file)"
-  repos::lock "$cache" || return 0
+  repos::lock "$cache" lock || return 0
   tmp="$cache.$BASHPID"
   { repos::scan_all "$@"; [[ -f "$cache" ]] && cat -- "$cache"; } |
     awk -F'\t' '!seen[$1]++' | sort > "$tmp"
   mv -f -- "$tmp" "$cache"
-  repos::unlock "$cache"
+  fzx::unlock "$lock"
 }
 
 # repos::scanning: a scan is running (the start's refresh): wait for it, since it is the rescan asked for
-# (one older than 10 minutes is a dead scan's, which repos::lock clears)
+# (at most 10 minutes; a killed scan holds no lock)
 repos::scanning() {
-  local lock since
-  lock="$(repos::cache_file)"
-  lock="${lock%/*}/scan.lock"
-  since="$(stat -c %Y "$lock" 2> /dev/null)" || return 1
-  (($(date +%s) - since <= 600)) || return 1
-  while [[ -d "$lock" ]] && (($(date +%s) - since <= 600)); do sleep 0.2; done
-  [[ ! -d "$lock" ]]
+  local cache
+  cache="$(repos::cache_file)"
+  fzx::lock_wait "${cache%/*}/scan.lock" 600
 }
 
 # repos::url <dir>: the origin remote as a web address

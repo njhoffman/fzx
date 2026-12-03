@@ -164,12 +164,11 @@ tasks::index() {
 }
 
 # tasks::scan_all <file>: scan every repository into the file, FZX_TASKS_JOBS at a time; skipped while
-# another scan holds the lock
+# another scan holds the lock (fzx::lock: a scan fzf kills leaves none, and its partial files go here)
 tasks::scan_all() {
-  local file="$1" self
-  mkdir -p -- "${file%/*}"
-  exec {lock}> "$file.lock"
-  flock -n "$lock" || return 0
+  local file="$1" self lock
+  fzx::lock "$file.lock" lock || return 0
+  rm -rf -- "$file".[0-9]*
   self="$(readlink -f "${BASH_SOURCE[0]}")"
   # each scan into its own file (scans sharing one stdout would interleave mid-line), then merged by
   # repository, each keeping its file order
@@ -178,7 +177,7 @@ tasks::scan_all() {
   tasks::repos | xargs -r -d '\n' -P "${FZX_TASKS_JOBS:-8}" -I{} "$self" --scan {} "$parts"
   find "$parts" -type f -exec cat -- {} + | sort -s -t $'\t' -k1,1 > "$file.$$" && mv -f -- "$file.$$" "$file"
   rm -rf -- "$parts"
-  exec {lock}>&-
+  fzx::unlock "$lock"
 }
 
 # tasks::rows <mode>: the rows of a task mode, "dir<TAB>kind<TAB>name<TAB>description<TAB>mark", mark
