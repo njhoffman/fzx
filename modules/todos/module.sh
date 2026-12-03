@@ -2,7 +2,8 @@
 # todos: open items of TODO.md files (todo-status's format) with priority, category, due date and the
 # item's card in the preview; todo-fzf's picker. `fzx -m todos[:all] [--dir DIR] [--paste PANE] [QUERY...]`.
 # Enter prints "TODO.md:LINE ☐  (Pn) [category] Title" per selected item; with --paste PANE (fzx's --to PANE)
-# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted). Files are read on every load:
+# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted), and marks the items as
+# being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON). Files are read on every load:
 # ctrl-r rescans. With no mode named and no TODO.md here or above, it starts in all.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,7 +12,7 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 # shellcheck source=./source.sh
 source "$FZX_MODULE_DIR/source.sh"
 
-# shellcheck disable=SC2034  # FZX_ACTION_ARGS*: read by lib/actions.sh
+# shellcheck disable=SC2034  # FZX_ACTION_ARGS*, FZX_OUTPUT_ACTION: read by lib/
 todos::opts() {
   local pane="" query=() i
   for ((i = 0; i < ${#FZX_ARGS[@]}; i++)); do
@@ -42,12 +43,18 @@ todos::opts() {
   # --paste PANE is fzx's --to PANE (lib/output.sh binds enter and ctrl-]), kept for /todo-pop and tmux's
   # alt-i; the paste action row hands the same lines to the pane from the actions menu
   if [[ -n "$pane" ]]; then
-    FZX_ACTION_ARGS_FOR['paste']="$(printf '%q' "$pane") {+3}"
+    FZX_ACTION_ARGS_FOR['paste']="$(printf '%q' "$pane") {+1} {+3}"
     if [[ "$pane" =~ ^%[0-9]+$ ]]; then
       export FZX_OUTPUT_PANE="$pane"
     else
       fzx::log warn "todos: --paste needs a tmux pane id (%N): $pane"
     fi
+  fi
+  # pasting into a pane (--paste, or fzx's --to) marks the items as being worked on ("- [~]") on the way: the
+  # send action prints their lines for lib/output.sh after marking them
+  if [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
+    FZX_OUTPUT_ACTION=send
+    FZX_ACTION_ARGS_FOR['send']='{+1} {+3}'
   fi
   return 0
 }

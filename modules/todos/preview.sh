@@ -9,19 +9,25 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../lib/render.sh"
 
 # todos::preview <id>: id is "file\x1fstart line\x1ftitle"
 todos::preview() {
-  local file start _title row end section title due over prio cat isdone width md rule
+  local file start _title row end section title due over prio cat isdone wip width md rule
   IFS=$'\x1f' read -r file start _title <<< "${1:-}"
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || return 0
   # the done toggle on: completed items parse too
   # \x1f-separated: read merges runs of tabs, which drops empty fields (an item without a due date)
   row="$(FZX_TOGGLES="done" todos::parse "$file" | awk -F'\t' -v OFS=$'\x1f' -v n="$start" '$1 == n { $1 = $1; print }')"
   [[ -n "$row" ]] || { printf 'the item at %s:%s is gone (reload with ctrl-r)\n' "$file" "$start"; return 0; }
-  IFS=$'\x1f' read -r start end section title due over prio cat isdone <<< "$row"
+  IFS=$'\x1f' read -r start end section title due over prio cat isdone wip <<< "$row"
   width="${FZF_PREVIEW_COLUMNS:-80}"
   local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' CYAN=$'\e[36m' RED=$'\e[1;31m' WHT=$'\e[38;5;255m' GREEN=$'\e[32m' mark
   case "$prio" in 1) mark="${RED}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${WHT}● P2 normal${R}" ;; esac
   printf '%s%s%s\n\n' "$DIM" "$section" "$R"
-  if ((isdone)); then printf '%s☑%s completed\n\n' "$GREEN" "$R"; else printf '☐ incomplete\n\n'; fi
+  if ((isdone)); then
+    printf '%s☑%s completed\n\n' "$GREEN" "$R"
+  elif ((wip)); then
+    printf '\e[%sm%s%s in progress\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R"
+  else
+    printf '☐ incomplete\n\n'
+  fi
   printf '%s   %s%s%s' "$mark" "$CYAN" "${cat:-uncategorized}" "$R"
   if [[ -n "$due" ]]; then
     if ((over)); then printf '   %sdue %s OVERDUE%s' "$RED" "$due" "$R"; else printf '   %sdue %s%s' "$WHT" "$due" "$R"; fi
@@ -31,7 +37,7 @@ todos::preview() {
   printf '%s%s%s\n' "$DIM" "${rule// /─}" "$R"
   md="$(sed -n "${start},${end}p" "$file" | awk '
     NR == 1 {
-      sub(/^- \[[ xX]\] /, ""); sub(/^\*\*[^*]+\*\* */, "")
+      sub(/^- \[[ xX~]\] /, ""); sub(/^\*\*[^*]+\*\* */, "")
       gsub(/\(p[123]\) */, ""); gsub(/\(due [0-9-]+\) */, ""); gsub(/\[[a-z][a-z0-9-]*\] */, ""); sub(/^: */, "")
       if ($0 ~ /[^ ]/) { printf "%s", $0; prev = $0 }
       next

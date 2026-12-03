@@ -3,25 +3,44 @@
 # the printable lines.
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
-
-# todos::done <id>: check the item's box, only when the line still holds that open item (the file may have
-# changed since the list was read). The file is rewritten through a temporary file in its directory with
-# its mode kept, then renamed over it.
-todos::done() {
-  local file start title found tmp
+# todos::_mark <id> <from regex> <to> <what>: the item's checkbox changed in its file, from a box the regex
+# matches (an ERE on the line's start) to <to> ("- [x] ", "- [~] ", "- [ ] "), after checking the item is still
+# the one the id names (its title at that line); the file replaced in one step
+todos::_mark() {
+  local file start title found tmp from="$2" to="$3"
   IFS=$'\x1f' read -r file start title <<< "$1"
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: not an item id: %s\n' "$1" >&2; return 2; }
   found="$(todos::parse "$file" | awk -F'\t' -v n="$start" '$1 == n { print $4 }')"
-  if [[ "$found" != "$title" ]] || ! sed -n "${start}p" "$file" | grep -q '^- \[ \] '; then
-    printf 'todos: %s:%s is no longer the open item "%s" (the file changed; reload)\n' "$file" "$start" "$title" >&2
+  if [[ "$found" != "$title" ]] || ! sed -n "${start}p" "$file" | grep -qE "^- \\[($from)\\] "; then
+    printf 'todos: %s:%s is no longer the %s item "%s" (the file changed; reload)\n' "$file" "$start" "$4" "$title" >&2
     return 1
   fi
-  tmp="$(mktemp "${file%/*}/.todos-done.XXXXXX")" || return
-  if ! awk -v n="$start" 'NR == n { sub(/^- \[ \] /, "- [x] ") } { print }' "$file" > "$tmp" ||
+  tmp="$(mktemp "${file%/*}/.todos-mark.XXXXXX")" || return
+  if ! awk -v n="$start" -v to="$to" 'NR == n { sub(/^- \[[ ~xX]\] /, to) } { print }' "$file" > "$tmp" ||
     ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
     rm -f -- "$tmp"
     return 1
   fi
+}
+
+# todos::done <id>: the open item (or the one being worked on) ticked: "- [x] "
+todos::done() { todos::_mark "$1" ' |~' '- [x] ' open; }
+
+# todos::wip <id>: an open item marked as being worked on ("- [~] "), or one that is back to open
+todos::wip() {
+  local file start _t line
+  IFS=$'\x1f' read -r file start _t <<< "$1"
+  line="$(sed -n "${start}p" "$file" 2> /dev/null)"
+  if [[ "$line" == "- [~] "* ]]; then todos::_mark "$1" '~' '- [ ] ' open; else todos::_mark "$1" ' ' '- [~] ' open; fi
+}
+
+# todos::claim <id>: an open item marked as being worked on; one already marked (or done) is left as it is
+todos::claim() {
+  local file start _t line
+  IFS=$'\x1f' read -r file start _t <<< "$1"
+  line="$(sed -n "${start}p" "$file" 2> /dev/null)"
+  [[ "$line" == "- [ ] "* ]] || return 0
+  todos::_mark "$1" ' ' '- [~] ' open
 }
 
 # todos::go_targets <id...>: the go built-in's targets (lib/go.sh), "FILE<tab>LINE" for each item
@@ -33,7 +52,7 @@ todos::go_targets() {
   done
 }
 
-# todos::action <edit|done|paste> <args...>
+# todos::action <edit|done|wip|send|paste> <args...> (send: the ids, then their lines, as many of each)
 todos::action() {
   local action="${1:-}" id file start _title pane editor
   shift
@@ -49,10 +68,24 @@ todos::action() {
     done)
       for id in "$@"; do todos::done "$id" || return; done
       ;;
+    wip)
+      for id in "$@"; do todos::wip "$id" || return; done
+      ;;
+    send)
+      # what --to / --paste sends (FZX_OUTPUT_ACTION): the items marked as being worked on, then their lines
+      # printed for the pane. A failed mark does not hold the paste back: it is said and the lines still go
+      local n=$(($# / 2)) i
+      for ((i = 1; i <= n; i++)); do todos::claim "${!i}" || :; done
+      printf '%s\n' "${@:n+1}"
+      ;;
     paste)
       pane="${1:-}"
       shift
       [[ "$pane" =~ ^%[0-9]+$ ]] || { printf 'todos: --paste needs a tmux pane id (%%N): %s\n' "$pane" >&2; return 2; }
+      # the ids, then their lines: the items are marked as being worked on, the lines pasted
+      local n=$(($# / 2)) i
+      for ((i = 1; i <= n; i++)); do todos::claim "${!i}" || :; done
+      set -- "${@:n+1}"
       # bracketed paste: the lines arrive as typed text, nothing is submitted. The tmux server pastes 0.3s
       # later, not this process: in a popup (a pane of its own in tmux 3.9) the target's shell may still be
       # running the command that opened it, and /todo-pop's hook has not returned yet.

@@ -11,7 +11,7 @@
 
 # todos::fits <file>: a TODO.md in this format (a "## " heading and at least one checkbox item)
 todos::fits() {
-  [[ -r "$1" ]] && awk '/^## / { h = 1 } /^- \[[ xX]\] / { i = 1 } END { exit !(h && i) }' "$1"
+  [[ -r "$1" ]] && awk '/^## / { h = 1 } /^- \[[ xX~]\] / { i = 1 } END { exit !(h && i) }' "$1"
 }
 
 # todos::here [dir]: the nearest TODO.md in this format from <dir> (default: the current directory) up
@@ -76,7 +76,8 @@ todos::files() {
 }
 
 # todos::parse <file>: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>category<TAB>
-# done" per item (todo-status -l's fields minus the checkbox); completed items only with the done toggle
+# done<TAB>wip" per item (todo-status -l's fields minus the checkbox, then whether it is being worked on:
+# "- [~]", open); completed items only with the done toggle
 todos::parse() {
   awk -v today="${TODO_TODAY:-$(date +%F)}" -v all="$([[ " ${FZX_TOGGLES:-} " == *" done "* ]] && echo 1)" '
     BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " "); for (i = 1; i <= ncat; i++) iscat[cats[i]] = 1 }
@@ -99,7 +100,7 @@ todos::parse() {
       cat = category(body)
       due = match(body, /\(due [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 5, 10) : ""
       gsub(/\t/, " ", item)
-      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone
+      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip
       item = ""
     }
     !nsec && /^Categories:/ { for (i = 2; i <= NF; i++) iscat[$i] = 1; next }
@@ -113,8 +114,8 @@ todos::parse() {
     }
     fence != "" { if (item != "") { body = body " " $0; if (NF) end = NR }; next }
     /^## / { flush(); nsec++; head = substr($0, 4); gsub(/\t/, " ", head); next }
-    /^- \[ \] / { flush(); isdone = 0; item = title(substr($0, 7)); body = $0; start = end = NR; next }
-    /^- \[[xX]\] / { flush(); if (all) { isdone = 1; item = title(substr($0, 7)); body = $0; start = end = NR }; next }
+    /^- \[[ ~]\] / { flush(); isdone = 0; wip = ($0 ~ /^- \[~\]/); item = title(substr($0, 7)); body = $0; start = end = NR; next }
+    /^- \[[xX]\] / { flush(); if (all) { isdone = 1; wip = 0; item = title(substr($0, 7)); body = $0; start = end = NR }; next }
     /^[ \t]/ { if (item != "") { body = body " " $0; if (NF) end = NR }; next }
     /^[^ \t]/ { flush() }
     END { flush() }' "$1"
@@ -161,21 +162,25 @@ todos::source() {
   for file in "${files[@]}"; do
     label="$(todos::label "$file")"
     todos::parse "$file" | awk -v file="$file" -v label="$label" '{ print file "\t" label "\t" $0 }'
-  done | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" '
+  done | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
+    -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" '
     BEGIN {
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
-      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = ""
+      WIP = "\033[" wipcolor "m"
+      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = ""
     }
     {
-      file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11
+      file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11; wip = $12
       # the project column: the section heading up to its colon (without its number) in here mode, the
       # repository in all mode
       proj = (mode == "here") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
       if (length(proj) > 28) proj = substr(proj, 1, 27) "~"
       mark = done ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
-      box = done ? GREEN "☑" R : WHITE "☐" R
+      # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), or open
+      glyph = done ? "☑" : wip ? wipicon : "☐"
+      box = done ? GREEN glyph R : wip ? WIP glyph R : WHITE glyph R
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (done ? DIM : WHT) "[due " due "]" R)
-      line = label ":" start " " (done ? "☑" : "☐") "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
+      line = label ":" start " " glyph "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
       key = order == "file" ? sprintf("%s %09d", file, start) : sprintf("%d %d %d %s %s %09d", done, !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again last: with the title, what --id-nth follows across a reload (the line moves as items are added)

@@ -107,6 +107,42 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'Urgent bug'*'TODO.md:8'* && "$output" == *'it breaks when run twice'* ]]
 }
 
+@test "wip: - [~] is open with its own mark; alt-s toggles it; done and send take it; the preview says so" {
+  local id
+  id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
+  run "$TODOS/actions.sh" wip "$id"
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
+  run lines_of "$P"
+  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  [[ "$(cd "$P" && NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◐  P1  bug"* ]]
+  FZX_TODOS_WIP_ICON=W run lines_of "$P"
+  [ "${lines[1]}" = 'TODO.md:8 W  (P1) [bug] Urgent bug' ]
+  run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "$output" == *"◐ in progress"* && "$output" == *"it breaks"* && "$output" != *"[~]"* ]]
+  # a file of [~] items only is still in the format
+  printf '## A
+
+- [~] **Only.** (p2) [bug] x
+' > "$BATS_TEST_TMPDIR/only.md"
+  run bash -c "source '$TODOS/source.sh'; todos::fits '$BATS_TEST_TMPDIR/only.md'"
+  [ "$status" -eq 0 ]
+  # back to open
+  "$TODOS/actions.sh" wip "$id"
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [ ] **Urgent bug.** (p1) [bug]: it breaks' ]
+  # send (--to / --paste): marks, then prints the lines; an item already marked or done stays as it is
+  run "$TODOS/actions.sh" send "$id" 'TODO.md:8 ☐  (P1) [bug] Urgent bug'
+  [ "$output" = 'TODO.md:8 ☐  (P1) [bug] Urgent bug' ]
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
+  "$TODOS/actions.sh" send "$id" x > /dev/null
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
+  # done ticks an item being worked on
+  "$TODOS/actions.sh" done "$id"
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug]: it breaks' ]
+  run "$TODOS/actions.sh" wip "$id"
+  [ "$status" -eq 1 ]
+}
+
 @test "done checks the box only while the line still holds that item" {
   local id
   id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
@@ -144,8 +180,12 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* && " ${FZF_ARGS[*]} " == *" --query=p1 bug "* ]]
   [[ "$(fzf_bind ctrl-y)" == *'{+4}'* && "$(fzf_bind alt-y)" == *'{+3}'* ]]
   run "$FZX" -m todos -- --paste %7
-  # --paste is fzx's --to: the output callback pastes the accepted lines (test/output.bats)
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once items {+n} -- {+3})" ]
+  # --paste is fzx's --to: the output callback pastes what the send action prints (test/output.bats), which
+  # marks the items as being worked on first
+  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
+  # fzx's own --to does the same
+  run "$FZX" -m todos --to %7
+  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
 }
 
 @test "here: the nearest TODO.md in the format, up through the parents to ~; others passed over" {
@@ -225,8 +265,13 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   printf '#!/usr/bin/env bash\n{ printf "%%s|" "$@"; echo; if [[ "$1" == load-buffer ]]; then command cat; fi; } >> "%s/tmux.calls"; [[ "$1" == display-message ]] && echo "$4"; exit 0\n' \
     "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/tmux"
   chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
-  run "$TODOS/actions.sh" paste %7 'TODO.md:8 ☐  (P1) [bug] Urgent bug' 'TODO.md:7 ☐  (P3) [chore] Low thing'
+  local a b
+  a="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
+  b="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | grep -m1 'Low thing' | cut -f1)"
+  run "$TODOS/actions.sh" paste %7 "$a" "$b" 'TODO.md:8 ☐  (P1) [bug] Urgent bug' 'TODO.md:7 ☐  (P3) [chore] Low thing'
   [ "$status" -eq 0 ]
+  # the pasted items are being worked on now
+  [ "$(sed -n 7,8p "$P/TODO.md" | cut -c1-6 | paste -sd' ')" = "- [~]  - [~] " ]
   # a buffer of its own per paste (lib/output.sh), so two pastes close together cannot overwrite each other
   run cat "$BATS_TEST_TMPDIR/tmux.calls"
   [ "${lines[0]}" = "display-message|-p|-t|%7|#{pane_id}|" ]

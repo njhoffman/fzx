@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.140.0] - 2026-12-02
+
+### Added
+- todos: items being worked on. `- [~]` in a TODO.md is an open item someone has started; the list shows it with
+  ◐ in the first column (`FZX_TODOS_WIP_ICON`, colored `FZX_COLORS[todos_wip]`) and the card says "in progress".
+  Pasting items into a pane (`--to`, `--paste`, /todo-pop, the claude layout's list) marks them `- [~]`; alt-s
+  marks the focused items, or sets them back to open; ctrl-d ticks them as before.
+
 ## [0.139.0] - 2026-12-02
 
 ### Added

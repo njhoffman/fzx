@@ -195,9 +195,10 @@ libs() {
   [[ "$output" == *"'enter:transform($FZX _cb output loop action insert {+1})'"* ]]
 }
 
-@test "todos --paste PANE is --to PANE: enter pastes the lines through the output callback" {
+@test "todos --paste PANE is --to PANE: enter pastes what the module's send action prints (FZX_OUTPUT_ACTION)" {
   "$FZX" -m todos --paste %2 > /dev/null
-  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once items {+n} -- {+3})" ]
+  # send marks the items as being worked on, then prints their lines for the callback (test/todos.bats)
+  [ "$(fzf_binds enter | tail -1)" = "enter:become($FZX _cb output once action send {+1} {+3})" ]
 }
 
 @test "callback: loop pastes, notes it in the footer, clears the selection and reloads" {

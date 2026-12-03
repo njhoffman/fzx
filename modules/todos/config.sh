@@ -10,6 +10,11 @@ FZX_ICON=""
 declare -gA FZX_COLORS
 FZX_COLORS[todos_icon]="38;5;114"
 
+# an item being worked on ("- [~]": pasted into a pane, alt-s, or marked by Claude Code): its mark in the first
+# column, in place of the open box, and its color
+FZX_TODOS_WIP_ICON="${FZX_TODOS_WIP_ICON:-◐}"
+FZX_COLORS[todos_wip]="38;5;221"
+
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()
 FZX_TODOS_FILES=()
