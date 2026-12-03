@@ -174,7 +174,7 @@ tasks::scan_all() {
   # repository, each keeping its file order
   local parts="$file.$$.d"
   mkdir -p -- "$parts"
-  tasks::repos | xargs -r -d '\n' -P "${FZX_TASKS_JOBS:-8}" -I{} "$self" --scan {} "$parts"
+  { tasks::repos | xargs -r -d '\n' -P "${FZX_TASKS_JOBS:-8}" -I{} "$self" --scan {} "$parts"; } {lock}>&-
   find "$parts" -type f -exec cat -- {} + | sort -s -t $'\t' -k1,1 > "$file.$$" && mv -f -- "$file.$$" "$file"
   rm -rf -- "$parts"
   fzx::unlock "$lock"

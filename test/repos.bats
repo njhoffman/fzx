@@ -245,6 +245,8 @@ repos_fn() {
   [ "$status" -ne 0 ]
   kill -KILL -- "-$(< "$BATS_TEST_TMPDIR/pgid")"
   wait || :
+  # free once every killed process has exited (wait reaps only the group's leader; the rest go a moment later)
+  for ((i = 0; i < 50; i++)); do flock -n "$FZX_CACHE_DIR/repos/scan.lock" true && break; sleep 0.1; done
   run flock -n "$FZX_CACHE_DIR/repos/scan.lock" true
   [ "$status" -eq 0 ]
   run repos_fn repos::refresh force

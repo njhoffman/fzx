@@ -93,7 +93,9 @@ fzx::plural() {
 # fzx::lock <file> <var>: take the lock FILE for a scan, without waiting: an flock on an fd kept open, its
 # number put in VAR, so a scan fzf kills (SIGKILL, no trap runs) leaves no stale lock: the kernel drops it with
 # the fd. Fails when another process holds it. The scan's own leftovers are the caller's to clear while it
-# holds the lock. (A directory at FILE is an older fzx's lock, removed.)
+# holds the lock. The scan's commands run with the fd closed (`cmd {var}>&-`): a child outside the killed process
+# group (timeout makes its own) would otherwise keep the lock until it ends. (A directory at FILE is an older
+# fzx's lock, removed.)
 fzx::lock() {
   local _fd
   mkdir -p -- "${1%/*}"
