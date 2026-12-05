@@ -514,11 +514,16 @@ posts_reach() {
   # the cache: a stamp line, then one time per line of the file
   local cache=("$FZX_CACHE_DIR"/todos/updated/*upd%TODO.md)
   [ "$(($(wc -l < "${cache[0]}") - 1))" -eq "$(wc -l < "$R/TODO.md")" ]
-  # the preview has the added day and the last change (Middle: its continuation line), from that cache
+  # the preview has how long ago it was added and last changed (Middle: its continuation line), from that cache,
+  # against FZX_TODOS_NOW (2026-10-26)
   local id
   id="$(cd "$R" && FZX_SORT=updated FZX_MODE=here "$TODOS/source.sh" | sed -n 3p | cut -f1)"
   run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
-  [[ "$output" == *'added 2025-12-01'*'updated 2026-02-01 '* && "$output" == *'Middle'* ]]
+  [[ "$output" == *'added 10 months ago'*'updated 8 months ago'* && "$output" == *'Middle'* ]]
+  [[ "$output" != *'2025-12-01'* && "$output" != *'2026-02-01'* ]]
+  # each in its own color
+  run "$TODOS/preview.sh" "$id"
+  [[ "$output" == *$'\e[38;5;110madded '* && "$output" == *$'\e[38;5;180mupdated '* ]]
   [[ "$output" != *"(done"* ]]
   [[ "$output" != *'(added'* ]]
 }
@@ -544,4 +549,41 @@ posts_reach() {
   run bash -c "source '$TODOS/source.sh'; todos::parse '$Q/TODO.md'"
   [ "$(cut -f4,11 <<< "${lines[0]}")" = $'plain words [bug] more\t2026-10-01' ]
   [ "$(cut -f11 <<< "${lines[1]}")" = "" ]
+}
+
+@test "ago: just now, minutes, hours, yesterday, days, weeks, months, years; singular at one" {
+  run bash -c 'source "$1/source.sh"
+    for s in 0 59 60 150 3600 7200 86399 86400 172800 1209599 1209600 5183999 5184000 31535999 31536000 99999999 -5; do
+      todos::ago "$s" a; printf "%s\n" "$a"; done' _ "$TODOS"
+  [ "$status" -eq 0 ]
+  [ "$output" = "just now
+just now
+1 minute ago
+2 minutes ago
+1 hour ago
+2 hours ago
+23 hours ago
+yesterday
+2 days ago
+13 days ago
+2 weeks ago
+8 weeks ago
+2 months ago
+12 months ago
+1 year ago
+3 years ago
+just now" ]
+}
+
+@test "preview: added today and yesterday by the calendar day, not by hours" {
+  local R="$BATS_TEST_TMPDIR/r"
+  mkdir -p "$R"
+  printf '## A\n\n- [ ] **Today.** (p2) [bug] (added 2026-10-26) x\n- [ ] **Before.** (p2) [bug] (added 2026-10-25) y\n- [ ] **Week.** (p2) [bug] (added 2026-10-19) z\n' > "$R/TODO.md"
+  local sep=$'\x1f'
+  run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$R/TODO.md${sep}3${sep}Today"
+  [[ "$output" == *'added today'* ]]
+  run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$R/TODO.md${sep}4${sep}Before"
+  [[ "$output" == *'added yesterday'* ]]
+  run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$R/TODO.md${sep}5${sep}Week"
+  [[ "$output" == *'added 7 days ago'* ]]
 }

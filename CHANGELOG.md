@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.148.0] - 2026-12-05
+
+### Changed
+- todos: the preview says how long ago an item was added and last changed ("added 4 days ago", "updated
+  3 hours ago"; added counts calendar days: today, yesterday) in place of the dates, each in its own muted color
+  (`FZX_COLORS[todos_added]`, `FZX_COLORS[todos_updated]`).
+
 ## [0.147.1] - 2026-12-05
 
 ### Fixed

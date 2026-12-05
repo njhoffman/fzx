@@ -30,6 +30,10 @@ FZX_TODOS_FRESH_ICON="${FZX_TODOS_FRESH_ICON:-}"
 FZX_COLORS[todos_fresh]="38;5;36"
 FZX_COLORS[todos_done]="2;32"
 
+# the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
+FZX_COLORS[todos_added]="38;5;110"
+FZX_COLORS[todos_updated]="38;5;180"
+
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()
 FZX_TODOS_FILES=()

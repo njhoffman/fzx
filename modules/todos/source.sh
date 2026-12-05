@@ -335,6 +335,28 @@ todos::since() {
   printf -v "$1" '%s' "$_b"
 }
 
+# todos::now: the epoch it is now (FZX_TODOS_NOW, "YYYY-MM-DD HH:MM", in its place: the tests' clock)
+todos::now() {
+  if [[ -n "${FZX_TODOS_NOW:-}" ]]; then date -d "$FZX_TODOS_NOW" +%s; else date +%s; fi
+}
+
+# todos::ago <seconds> <var>: how long ago, in words, into <var>: "just now", "12 minutes ago", "5 hours ago",
+# "yesterday", "4 days ago", "3 weeks ago", "2 months ago", "1 year ago"
+todos::ago() {
+  local _s="$1" _n _u
+  ((_s < 0)) && _s=0
+  if ((_s < 60)); then printf -v "$2" 'just now'; return; fi
+  if ((_s < 3600)); then _n=$((_s / 60)) _u=minute
+  elif ((_s < 86400)); then _n=$((_s / 3600)) _u=hour
+  elif ((_s < 2 * 86400)); then printf -v "$2" 'yesterday'; return
+  elif ((_s < 14 * 86400)); then _n=$((_s / 86400)) _u=day
+  elif ((_s < 60 * 86400)); then _n=$((_s / 604800)) _u=week
+  elif ((_s < 365 * 86400)); then _n=$((_s / 2592000)) _u=month
+  else _n=$((_s / 31536000)) _u=year; fi
+  ((_n == 1)) || _u+=s
+  printf -v "$2" '%s %s ago' "$_n" "$_u"
+}
+
 # todos::item_updated <file> <from> <to> <var>: when lines from..to last changed (epoch), into <var>, from the
 # updated sort's cache while it matches the file ("" without one: the preview runs no blame)
 todos::item_updated() {

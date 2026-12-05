@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# todos preview: todo-fzf's card. The section, the item's state, priority, category, due date, the day it was
-# added and its last change (from the updated sort's cache, when it has one), its title
+# todos preview: todo-fzf's card. The section, the item's state, priority, category, due date, how long ago it
+# was added and last changed (from the updated sort's cache, when it has one), its title
 # and file:line, then its details (the text after the title, continuation lines joined into paragraphs) as
 # markdown (lib/render.sh: FZX_PREVIEW_VIEWERS, nvcat, bat, plain).
 # shellcheck source=./source.sh
@@ -46,10 +46,21 @@ todos::preview() {
   if [[ -n "$due" ]]; then
     if ((over)); then printf '   %sdue %s OVERDUE%s' "$RED" "$due" "$R"; else printf '   %sdue %s%s' "$WHT" "$due" "$R"; fi
   fi
-  # the day it was written down, and its last change when the updated sort has the file's times
-  [[ -n "$added" ]] && printf '   %sadded %s%s' "$DIM" "$added" "$R"
+  # the day it was written down, and its last change when the updated sort has the file's times, as time ago,
+  # each in its own muted color (FZX_COLORS[todos_added], [todos_updated])
+  local now ago day
+  now="$(todos::now)"
+  if [[ "$added" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && day="$(date -d "$added" +%s 2> /dev/null)"; then
+    # a day, not a time: today is today, then whole days from midnight to midnight
+    day=$((($(date -d "$(date -d "@$now" +%F)" +%s) - day) / 86400))
+    if ((day <= 0)); then ago=today; else todos::ago $((day * 86400)) ago; fi
+    printf '   \e[%smadded %s%s' "${FZX_COLORS[todos_added]:-38;5;110}" "$ago" "$R"
+  fi
   todos::item_updated "$file" "$start" "$end" updated
-  [[ "$updated" =~ ^[1-9][0-9]*$ ]] && printf '   %supdated %s%s' "$DIM" "$(date -d "@$updated" '+%F %H:%M')" "$R"
+  if [[ "$updated" =~ ^[1-9][0-9]*$ ]]; then
+    todos::ago $((now - updated)) ago
+    printf '   \e[%smupdated %s%s' "${FZX_COLORS[todos_updated]:-38;5;180}" "$ago" "$R"
+  fi
   printf '\n%s%s%s   %s%s:%s%s\n' "$B" "$title" "$R" "$DIM" "${file/#$HOME/\~}" "$start" "$R"
   printf -v rule '%*s' "$width" ''
   printf '%s%s%s\n' "$DIM" "${rule// /─}" "$R"
