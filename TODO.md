@@ -493,12 +493,13 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
-- [ ] **Flaky split abort test in CI** (p2) [test] (added 2026-12-05): test/placement.bats:428, "split: the pane's
-      exit status is the owner's; a pane closed by hand counts as an abort", fails now and then on GitHub's runners
-      (the v0.147.0 and v0.147.1 tag runs; main's runs of the same commits passed it): `[ "$status" -eq 130 ]` after
-      the hangup or the SIGKILL. The background killer waits for fzf.session plus a fixed `sleep 0.2`, which on a
-      slow runner may hit the pane before its trap or the watchdog is in place. Fix: wait on a marker the pane
-      writes once its trap is set (or the owner once it waits on the channel) instead of the sleep.
+- [x] **Flaky split abort test in CI** (p2) [test] (added 2026-12-05) (done 2026-12-05 03:47): test/placement.bats:428, "split: the
+      pane's exit status is the owner's; a pane closed by hand counts as an abort", failed now and then on GitHub's
+      runners (the v0.147.0 and v0.147.1 tag runs; main's runs of the same commits passed it).
+      Done: the cause was the test's tree_signal, not the sleep: it signalled the pane's processes leaf first, one
+      `kill` per pgrep, so the pane's shell could see fzf end and write the rc file (137, 129) before its own
+      signal came. It now stops the whole tree, signals every process, then continues it, as tmux's hangup reaches
+      them at once; a delay inserted between the steps reproduced the failure before and passes after.
 - [ ] **recent_dirs test assumes no system fasd** (p2) [test] (added 2026-12-05): test/recent_dirs.bats's
       "modes: files first, then the directory trackers that are installed" removes the stub fasd and runs with
       PATH=$BATS_TEST_TMPDIR/bin:/usr/bin:/bin, expecting the dirs mode; a host with fasd in /usr/bin (this one)

@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.148.1] - 2026-12-05
+
+### Fixed
+- test/placement.bats: the split test that sometimes failed in CI (a pane closed by hand counts as an abort).
+  Its stand-in for tmux's hangup signalled the pane's processes one at a time, so the pane's shell could record
+  fzf's end before its own signal arrived; the processes are now stopped, signalled and continued together.
+
 ## [0.148.0] - 2026-12-05
 
 ### Changed

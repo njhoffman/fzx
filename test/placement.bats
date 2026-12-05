@@ -50,11 +50,25 @@ STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
 }
 
-# tree_signal SIG PID: SIG to PID and everything under it, as tmux's hangup of a pane reaches all that runs in it
-tree_signal() {
+# tree_pids PID: PID and everything under it
+tree_pids() {
   local c
-  for c in $(pgrep -P "$2"); do tree_signal "$1" "$c"; done
-  kill -"$1" "$2" 2> /dev/null || :
+  printf '%s\n' "$1"
+  for c in $(pgrep -P "$1"); do tree_pids "$c"; done
+}
+
+# tree_signal SIG PID: SIG to PID and everything under it at once, as tmux's hangup of a pane reaches all that
+# runs in it. The tree is stopped first: signalled one by one, a parent could see its child end and act on it
+# (the pane's shell writing the rc file) before its own signal arrived, which failed the split test in CI
+tree_signal() {
+  local pids
+  mapfile -t pids < <(tree_pids "$2")
+  kill -STOP "${pids[@]}" 2> /dev/null || :
+  # a process stopped while the tree was read may have forked: take its children too
+  mapfile -t pids < <(tree_pids "$2")
+  kill -STOP "${pids[@]}" 2> /dev/null || :
+  kill -"$1" "${pids[@]}" 2> /dev/null || :
+  kill -CONT "${pids[@]}" 2> /dev/null || :
 }
 
 kept() {
