@@ -22,6 +22,13 @@ FZX_YOUTUBE_PLAYER=(mpv)
 FZX_YOUTUBE_AUDIO_DIR="${FZX_YOUTUBE_AUDIO_DIR:-}"
 FZX_YOUTUBE_MP3_ARGS=(--audio-quality 0 --embed-metadata)
 
+# the library action's command, run in the terminal with the selected videos' urls after it, e.g.
+# (musicman youtube) to import them into a music library; empty: the action says so. With
+# FZX_YOUTUBE_ENTER=library, enter on a video runs it on the marked videos (or the one under the cursor)
+# rather than printing their urls; a picker (--print) still prints
+FZX_YOUTUBE_LIBRARY_CMD=()
+FZX_YOUTUBE_ENTER="${FZX_YOUTUBE_ENTER:-}"
+
 # where the download action saves (formats mode: audio-only formats go to the audio directory); empty:
 # the XDG videos directory, else ~/Videos. Then its extra yt-dlp args
 FZX_YOUTUBE_VIDEO_DIR="${FZX_YOUTUBE_VIDEO_DIR:-}"

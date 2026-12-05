@@ -109,7 +109,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
 | todos | open items of TODO.md files |
 | workspaces | tmux workspaces: predefined sessions, the family's open sessions and recent directories; enter opens one in the main terminal, alt-enter here |
-| youtube | YouTube search: play, open or save as mp3 |
+| youtube | YouTube search: play, open, save as mp3, or hand to a music library's import command |
 
 Your own modules go in `~/.config/fzx/modules/<name>/` (`FZX_MODULE_PATH`). Configuration layers from
 `config/defaults.sh` through the module's `config.sh` to `~/.config/fzx/config.sh` and

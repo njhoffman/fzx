@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.150.0] - 2026-12-08
+
+### Added
+- youtube: alt-L hands the selected videos' urls to a music library's import command,
+  `FZX_YOUTUBE_LIBRARY_CMD` (e.g. `(musicman youtube)`), in the terminal, and its output stays until a key
+  is pressed; with `FZX_YOUTUBE_ENTER=library`, enter on a video does the same for the marked videos (a
+  picker, `--print`, still prints them). Tab marks several videos: the module turns on fzf's `--multi`
+  itself rather than relying on the user's fzf defaults.
+
 ## [0.149.0] - 2026-12-05
 
 ### Added

@@ -173,6 +173,9 @@ Reviewed: 2026-12-02
 
 ## 5. Module improvements
 
+- [x] **youtube: hand the picked videos to a music library** (p2) [feature] (added 2026-12-05) (done 2026-12-05 03:52): alt-L,
+      or enter with `FZX_YOUTUBE_ENTER=library`, runs `FZX_YOUTUBE_LIBRARY_CMD` (musicman youtube) on the
+      marked videos; the module turns on `--multi` itself.
 - [x] **todos: follow TODO.md as it changes** (p2) [feature] (done 2026-12-02 15:40): the tmux claude layout (~/.config/tmux
       layouts/10-claude.sh, tmux 0.51.0) keeps `fzx --mode=todos --loop --to=left` open beside Claude, which
       ticks and adds items all session; the list only rescans on ctrl-r or after a paste, so it goes stale and

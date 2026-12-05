@@ -5,4 +5,5 @@ action  play      ctrl-o  play in mpv (detached)                       silent
 action  audio     alt-a   play the audio in this terminal (q returns)  foreground
 action  browser   alt-O   open in the browser                          silent
 action  mp3       alt-m   save as mp3 (yt-dlp and ffmpeg)              foreground
+action  library   alt-L   add to the music library (FZX_YOUTUBE_LIBRARY_CMD; enter with FZX_YOUTUBE_ENTER=library)  foreground
 action  download  alt-d   download the video; formats: the selected formats, a video and an audio one merged, a video-only one with the best audio  foreground

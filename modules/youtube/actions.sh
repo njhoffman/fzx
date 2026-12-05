@@ -67,7 +67,29 @@ youtube::download() {
   youtube::_report $?
 }
 
-# youtube::action <play|audio|browser|mp3|download> <items...>: recent-search and error rows are skipped;
+# youtube::library <urls...>: FZX_YOUTUBE_LIBRARY_CMD with the urls, in the terminal; on a terminal its
+# output stays until a key is pressed, since it says what was added
+youtube::library() {
+  local rc
+  if ((${#FZX_YOUTUBE_LIBRARY_CMD[@]} == 0)); then
+    printf 'youtube: set FZX_YOUTUBE_LIBRARY_CMD, e.g. FZX_YOUTUBE_LIBRARY_CMD=(musicman youtube)\n' >&2
+    printf 'set FZX_YOUTUBE_LIBRARY_CMD (~/.config/fzx/modules/youtube/config.sh), e.g. (musicman youtube)\n'
+    youtube::_report 1
+    return
+  fi
+  trap : INT
+  "${FZX_YOUTUBE_LIBRARY_CMD[@]}" "$@"
+  rc=$?
+  ((rc == 0)) || {
+    youtube::_report "$rc"
+    return
+  }
+  [[ -t 1 ]] || return 0
+  printf '\n\e[2mpress a key\e[0m '
+  IFS= read -rsn1 < /dev/tty || :
+}
+
+# youtube::action <play|audio|browser|mp3|library|download> <items...>: recent-search and error rows are skipped;
 # download in formats mode takes the url and the format ids
 youtube::action() {
   local action="${1:-}" urls=() u dir
@@ -88,6 +110,7 @@ youtube::action() {
       trap : INT
       "${FZX_YOUTUBE_PLAYER[@]:-mpv}" --no-video -- "${urls[@]}"
       ;;
+    library) youtube::library "${urls[@]}" ;;
     browser)
       fzx::require builtin
       fzx::open_url "${urls[@]}"
@@ -125,7 +148,8 @@ youtube::_arg() {
 }
 
 # youtube::transform enter <first field> <second field>: enter searches when the query is new (or reruns
-# a recent search the cursor is on, if nothing new was typed), otherwise accepts the video.
+# a recent search the cursor is on, if nothing new was typed), otherwise accepts the video, or with
+# FZX_YOUTUBE_ENTER=library (not in a picker) runs the library action on the marked videos.
 # youtube::transform formats <first field>: the video's formats as a child session (a bell elsewhere)
 youtube::transform() {
   local name="${1:-}" kind="${2:-}" text="${3:-}" query last="" reload q
@@ -141,7 +165,11 @@ youtube::transform() {
       elif [[ -n "$query" && "$query" != "$last" ]]; then
         printf '%s' "$reload"
       elif [[ "$kind" == http* ]]; then
-        printf 'accept'
+        if [[ "${FZX_YOUTUBE_ENTER:-}" == library && "${FZX_PRINT:-0}" != 1 ]]; then
+          printf 'execute(%s)+clear-multi' "$(fzx::cb action library '{+1}')"
+        else
+          printf 'accept'
+        fi
       fi
       ;;
     formats)

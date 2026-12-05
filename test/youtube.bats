@@ -143,6 +143,37 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   [ -z "$output" ]
 }
 
+@test "under fzx: FZX_YOUTUBE_ENTER=library runs the library action on the marked videos; a picker accepts" {
+  load_libs log session
+  fzx::session_create youtube "$YT_DIR"
+  fzx::state_set youtube_query cats
+  FZX_YOUTUBE_ENTER=library FZF_QUERY="cats" run "$FZX" _cb transform enter https://www.youtube.com/watch?v=aaa "First video"
+  [ "$output" = "execute($FZX _cb action library {+1})+clear-multi" ]
+  FZX_PRINT=1 FZX_YOUTUBE_ENTER=library FZF_QUERY="cats" run "$FZX" _cb transform enter https://www.youtube.com/watch?v=aaa "First video"
+  [ "$output" = accept ]
+  # a new query still searches
+  FZX_YOUTUBE_ENTER=library FZF_QUERY="dogs" run "$FZX" _cb transform enter https://www.youtube.com/watch?v=aaa "First video"
+  [[ "$output" == *"reload($FZX _cb source)" ]]
+}
+
+@test "actions: library runs FZX_YOUTUBE_LIBRARY_CMD with the urls; unset, it says how to set it" {
+  local u=https://www.youtube.com/watch?v=aaa v=https://www.youtube.com/watch?v=bbb
+  load_libs log session
+  fzx::session_create youtube "$YT_DIR"
+  mkdir -p "$FZX_CONFIG_DIR/modules/youtube"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "$BATS_TEST_TMPDIR/lib.args"\n' > "$STUBS/importer"
+  chmod +x "$STUBS/importer"
+  printf 'FZX_YOUTUBE_LIBRARY_CMD=(importer --flag)\n' > "$FZX_CONFIG_DIR/modules/youtube/config.sh"
+  # no terminal: no pause after the output
+  run "$FZX" _cb action library search "$u" "$v" "$u"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/lib.args")" = $'--flag\n'"$u"$'\n'"$v" ]
+  rm "$FZX_CONFIG_DIR/modules/youtube/config.sh"
+  run "$YT_DIR/actions.sh" library "$u"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"set FZX_YOUTUBE_LIBRARY_CMD"* ]]
+}
+
 @test "options: no filtering, enter is the transform; standalone searches as you type" {
   stub_fzf
   run "$FZX" -m youtube
@@ -153,6 +184,8 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   ! fzf_bind change
   [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2} {3} {4} {5} {6}" ]
   [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+1})" ]
+  [ "$(fzf_bind alt-L)" = "alt-L:execute($FZX _cb action library {+1})" ]
+  [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
   run "$YT_DIR/module.sh"
   [ "$(fzf_bind change)" = "change:reload:sleep 0.5; $YT_DIR/source.sh" ]
   ! fzf_bind enter
