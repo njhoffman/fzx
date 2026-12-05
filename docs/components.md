@@ -128,7 +128,12 @@ the formatted lines need without affecting every other fzf call.
 
 f1 adds the table (modes, toggles, sort, actions with their keys). A second page lists every key fzf
 binds: fzf's defaults (a static table from `fzf --man`), the user's FZF_DEFAULT_OPTS and
-FZF_DEFAULT_OPTS_FILE binds, and fzx's own, and the keys left free for components.
+FZF_DEFAULT_OPTS_FILE binds, and fzx's own, and the keys left free for components. Keys taken before fzf
+sees them (lib/keys_outside.sh, `FZX_KEYS_OUTSIDE`) get a section of their own: tmux's root table (a bind
+that sends the same key on in one of its branches is "passed on in some cases"), i3's default-mode bindings
+without super, and alacritty's bindings (an action takes the key, `chars` typing another key is a remap:
+ctrl-/ sending alt-/). Those always taken leave the free keys, and a key fzx binds that one of them takes is
+marked.
 
 ## Questions
 

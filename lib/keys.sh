@@ -251,6 +251,16 @@ fzx::keys_page() {
   while IFS=$'\t' read -r k a; do
     def[$k]="$a" all[$k]=1
   done <<< "$FZX_FZF_DEFAULT_BINDS"
+  # keys taken before fzf sees them (lib/keys_outside.sh): by tmux, i3 or the terminal
+  local -A out_st=() out_src=() out_what=()
+  local out_keys=() st w
+  if [[ -n "${FZX_KEYS_OUTSIDE-tmux i3 alacritty}" ]]; then
+    fzx::require keys_outside
+    while IFS=$'\t' read -r k a st w; do
+      out_st[$k]="$st" out_src[$k]="$a" out_what[$k]="$w"
+      out_keys+=("$k")
+    done < <(fzx::outside_keys)
+  fi
 
   # _keys_title <color key> <title> <subtitle>
   _keys_title() {
@@ -260,8 +270,8 @@ fzx::keys_page() {
   # _keys_row <key> <description> [note] [tag]: a keycap, an optional source tag ("yours", "fzf"), the
   # description and the dim note (what it shadows), cut to the preview's width
   _keys_row() {
-    local key="$1" text="$2" note="${3:-}" tag="${4:-}" room
-    room=$((width - 19 - (${#tag} ? 7 : 0)))
+    local key="$1" text="$2" note="${3:-}" tag="${4:-}" room kw="${keyw:-12}"
+    room=$((width - kw - 7 - (${#tag} ? 7 : 0)))
     ((room < 20)) && room=20
     # the note gives way first (down to 12 columns), then the description
     if [[ -n "$note" ]]; then
@@ -275,14 +285,34 @@ fzx::keys_page() {
     case "$tag" in
       yours) tag=$'\e['"${FZX_COLORS[help_global]:-1}m"'yours '"$r " ;;
       fzf) tag="${d}fzf   $r " ;;
+      tmux) tag=$'\e['"${FZX_COLORS[help_outside]:-1}m"'tmux  '"$r " ;;
+      i3) tag=$'\e['"${FZX_COLORS[help_outside]:-1}m"'i3    '"$r " ;;
+      alacritty) tag=$'\e['"${FZX_COLORS[help_outside]:-1}m"'term  '"$r " ;;
     esac
     fzx::key_label "$key" label
-    printf '  %s %s %s %s%s%s\n' "$cap" "$(fzx::pad "$label" 12)" "$r" "$tag" "$text" "$note"
+    # padded by characters here (fzx::pad's subshell per row added up on a long page)
+    local padn=$((kw - ${#label}))
+    ((padn < 0)) && padn=0
+    printf '  %s %s%*s %s %s%s%s\n' "$cap" "$label" "$padn" "" "$r" "$tag" "$text" "$note"
+  }
+  # _keys_outside_note <key> <var>: what keeps a key from reaching fzf (taken, or typed as another key, by
+  # tmux, i3 or the terminal), "" for none; into <var>, no subshell per key
+  _keys_outside_note() {
+    case "${out_st[$1]:-}" in
+      taken) printf -v "$2" 'taken by %s: %s' "${out_src[$1]}" "${out_what[$1]:-?}" ;;
+      remap) printf -v "$2" '%s sends %s' "${out_src[$1]}" "${out_what[$1]}" ;;
+      passes) printf -v "$2" '%s takes it in some cases' "${out_src[$1]}" ;;
+      *) printf -v "$2" '' ;;
+    esac
   }
   # what a fzx key takes over from the global bindings
   _keys_shadow() {
     local key="$1"
-    if [[ -n "${user[$key]+set}" ]]; then
+    if [[ -n "${out_st[$key]:-}" ]]; then
+      local _n
+      _keys_outside_note "$key" _n
+      printf '%s' "$_n"
+    elif [[ -n "${user[$key]+set}" ]]; then
       printf 'over yours: %.30s' "${user[$key]}"
     elif [[ -n "${def[$key]:-}" ]]; then
       printf 'over fzf: %s' "${def[$key]}"
@@ -344,16 +374,52 @@ fzx::keys_page() {
     if [[ -n "${user[$k]+set}" ]]; then
       what="${user[$k]}" src=""
       [[ -n "${def[$k]:-}" && "${def[$k]}" != "$what" ]] && src="over fzf: ${def[$k]}"
+      [[ -n "${out_st[$k]:-}" ]] && _keys_outside_note "$k" src
       _keys_row "$k" "$what" "$src" yours
     else
-      _keys_row "$k" "${def[$k]}" "" fzf
+      _keys_outside_note "$k" src
+      _keys_row "$k" "${def[$k]}" "$src" fzf
     fi
   done < <(printf '%s\n' "${!all[@]}" | LC_ALL=C sort)
+
+  # outside: tmux's root table, i3, the terminal's bindings, in their order. A remap shows the key pressed and
+  # what fzf gets (FZX_KEYS_REMAP_SHOW=target: the key fzf gets and the key that types it)
+  if ((${#out_keys[@]})); then
+    local srcs="" s
+    for s in ${FZX_KEYS_OUTSIDE-tmux i3 alacritty}; do
+      [[ " ${out_src[*]} " == *" $s "* ]] && srcs+="${srcs:+, }$s"
+    done
+    _keys_title help_outside "$srcs" "keys taken before fzf sees them"
+    # the key column as wide as the longest key (ctrl-shift-enter), up to 18
+    local keyw=12
+    for k in "${out_keys[@]}"; do
+      if [[ "${out_st[$k]}" == remap && "${FZX_KEYS_REMAP_SHOW:-original}" == target ]]; then
+        fzx::key_label "${out_what[$k]}" label
+      else
+        fzx::key_label "$k" label
+      fi
+      ((${#label} > keyw)) && keyw=${#label}
+    done
+    ((keyw > 18)) && keyw=18
+    for k in "${out_keys[@]}"; do
+      case "${out_st[$k]}" in
+        taken) _keys_row "$k" "${out_what[$k]:--}" "" "${out_src[$k]}" ;;
+        passes) _keys_row "$k" "${out_what[$k]:--}" "passed on in some cases" "${out_src[$k]}" ;;
+        remap)
+          if [[ "${FZX_KEYS_REMAP_SHOW:-original}" == target ]]; then
+            _keys_row "${out_what[$k]}" "typed with $k" "" "${out_src[$k]}"
+          else
+            _keys_row "$k" "sends ${out_what[$k]}" "" "${out_src[$k]}"
+          fi
+          ;;
+      esac
+    done
+  fi
 
   # ctrl-h/i/m/[ are bspace/tab/enter/esc to the terminal (ctrl-alt-h/i/m likewise alt-bs/tab/enter), so
   # they are not offered; alt- with punctuation is a set easy to type (alt-[ starts the terminal's escapes)
   local group keys c head room navkeys=(up down left right home end page-up page-down delete)
-  _keys_title help_free free "not bound by fzx, your options or fzf"
+  _keys_title help_free free "not bound by fzx, your options or fzf, nor taken before fzf"
   for group in ctrl ctrl-alt alt alt-shift nav fn; do
     case "$group" in
       ctrl) keys=(ctrl-{a..z} ctrl-space "ctrl-\\" 'ctrl-]' 'ctrl-^' ctrl-/) ;;
@@ -369,6 +435,7 @@ fzx::keys_page() {
       [[ "$c" == ctrl-[him] || "$c" == ctrl-alt-[him] ]] && continue
       fzx::key_name "$c" name
       [[ -n "${all[$name]:-}" ]] && continue
+      [[ "${out_st[$name]:-}" == taken || "${out_st[$name]:-}" == remap ]] && continue
       fzx::key_label "$c" label
       if [[ -n "$line" ]] && ((${#line} + 1 + ${#label} > room)); then
         printf '  %s%s%s %s\n' "$b" "$head" "$r" "$line"
@@ -381,7 +448,7 @@ fzx::keys_page() {
   printf '\n  %sany cursor movement returns to the normal preview%s\n' "$d" "$r"
 }
 
-# fzx::_keys_grid: the keys page as a grid (keys_page's l:grid; reads its user, def, mine and all): a row
+# fzx::_keys_grid: the keys page as a grid (keys_page's l:grid; reads its user, def, mine, all and out_*): a row
 # fzx::_keys_grid_rows: per modifier, "prefix|group|group...", the keys fzf takes with it (test/keys.bats binds
 # each one in the installed fzf)
 fzx::_keys_grid_rows() {
@@ -403,9 +470,12 @@ fzx::_keys_grid_rows() {
 fzx::_keys_grid() {
   local c_mod=$'\e['"${FZX_COLORS[help_module]:-1;38;5;45}m" c_fzx=$'\e['"${FZX_COLORS[help_fzx]:-1;38;5;213}m"
   local c_user=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m" c_fzf=$'\e[38;5;252m' c_free=$'\e[38;5;238m'
+  local c_out=$'\e['"${FZX_COLORS[help_outside]:-1;38;5;209}m"
   local row prefix groups group key norm cell label head color line len rows
-  printf '\n%s▌ keys%s  %sby modifier:%s %sthis screen%s %sfzx%s %syours%s %sfzf%s %sfree%s\n' "$c_mod" "$r" "$d" "$r" \
-    "$c_mod" "$r" "$c_fzx" "$r" "$c_user" "$r" "$c_fzf" "$r" "$c_free" "$r"
+  local legend_out=""
+  ((${#out_keys[@]})) && legend_out=" ${c_out}taken before fzf$r"
+  printf '\n%s▌ keys%s  %sby modifier:%s %sthis screen%s %sfzx%s %syours%s %sfzf%s%s %sfree%s\n' "$c_mod" "$r" "$d" "$r" \
+    "$c_mod" "$r" "$c_fzx" "$r" "$c_user" "$r" "$c_fzf" "$r" "$legend_out" "$c_free" "$r"
   mapfile -t rows < <(fzx::_keys_grid_rows)
   for row in "${rows[@]}"; do
     IFS='|' read -ra groups <<< "$row"
@@ -423,7 +493,10 @@ fzx::_keys_grid() {
         norm="$prefix$key"
         [[ "$prefix" == alt-shift- && "$key" =~ ^[A-Z]$ ]] && norm="alt-$key"
         fzx::key_name "$norm" norm
-        if [[ -n "${mine[$norm]:-}" ]]; then
+        # taken before fzf sees it: whoever binds it in fzf, it never fires
+        if [[ "${out_st[$norm]:-}" == taken || "${out_st[$norm]:-}" == remap ]]; then
+          color="$c_out"
+        elif [[ -n "${mine[$norm]:-}" ]]; then
           [[ "${mine[$norm]}" == fzx ]] && color="$c_fzx" || color="$c_mod"
         elif [[ -n "${user[$norm]+set}" ]]; then
           color="$c_user"

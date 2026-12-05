@@ -47,6 +47,15 @@ FZX_TOGGLE_DIGIT_KEYS=1
 # short (^X, M-left) or glyph (⌃X, ⌥←; needs a font with the symbols). Binds and FZX_KEYS keep fzf's names.
 FZX_KEY_STYLE=full
 
+# keys taken before fzf sees them, shown in the help page (their own section and color, left out of the free
+# keys; a key fzx binds that one of them takes is marked): tmux's root table (inside tmux), i3's default-mode
+# bindings without super, alacritty's key bindings. "" turns it off. The config files are found as i3 and
+# alacritty find them; FZX_KEYS_I3_CONFIG and FZX_KEYS_ALACRITTY_CONFIG name others
+FZX_KEYS_OUTSIDE="${FZX_KEYS_OUTSIDE-tmux i3 alacritty}"
+# a terminal binding that types another key (ctrl-/ sending alt-/): listed by the key pressed (original) or by
+# the key fzf gets (target)
+FZX_KEYS_REMAP_SHOW=original
+
 # keys modules may not take: scrolling, query editing, the wrap toggles (ctrl-w, alt-w) and print (ctrl-]). A module binding on one of these is skipped with a warning in the log (fzx's own keys are not
 # checked); drop a key from the list to let modules have it
 FZX_RESERVED_KEYS=(ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n up down alt-b alt-f alt-w scroll-up scroll-down "ctrl-]")
@@ -130,12 +139,14 @@ declare -gA FZX_COLORS=(
   [menu_summary]="38;5;244"
   [menu_group]="1;38;5;244"
   [dim]="38;5;244"
-  # the shortcuts page (f1): keycaps, and the section titles for this screen, fzx, global and free keys
+  # the shortcuts page (f1): keycaps, and the section titles for this screen, fzx, global, free keys and the keys
+  # taken before fzf (tmux, i3, the terminal)
   [help_key]="1;38;5;255;48;5;236"
   [help_module]="1;38;5;45"
   [help_fzx]="1;38;5;213"
   [help_global]="1;38;5;110"
   [help_free]="1;38;5;114"
+  [help_outside]="1;38;5;209"
   # the prompt icon once the list is loaded, and while it loads
   [prompt_loaded]="38;5;45;1"
   [prompt_loading]="38;5;240"

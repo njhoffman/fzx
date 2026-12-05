@@ -1,0 +1,27 @@
+[general]
+import = ["more.toml"]
+
+[keyboard]
+bindings = [
+  { key = "I",      mods = "Control",       chars = "\u001b[105;5u" }, # as itself
+  { key = "Key1",   mods = "Control",       chars = "\u001b[49;5u" },
+  { key = "/",      mods = "Control",       chars = "\u001b/" }, # Ctrl+/ -> Alt+/
+  { key = "Back",   mods = "Control",       chars = "\u001b\u007f" },
+  { key = "M",      mods = "Control",       chars = "\u001bM" },
+  { key = "P",      mods = "Control|Shift", chars = "\u001b[80;3u" },
+  { key = "J",      mods = "Control|Shift", chars = "\u001b[106;8u" },
+  { key = "H",      mods = "Control|Shift", chars = "\u001b\u0008" },
+  { key = "\u0022", mods = "Control|Shift", chars = "\u001b\"" },
+  { key = "[",      mods = "Control",       chars = "\u001b" },
+  { key = "Back",   mods = "Shift",         chars = "\u001b[3~" },
+  { key = "P",      mods = "Super",         chars = "\u001b[24~" },
+  { key = "X",      mods = "Super",         chars = "\u0001x" },
+  { key = "Key0",   mods = "Control",       action = "ResetFontSize" },
+  { key = "B",      mods = "Control",       action = "ScrollPageUp", mode = "~Alt" },
+  { key = "Q",      mods = "Control|Alt",   chars = "\u0001q" },
+]
+
+[[keyboard.bindings]]
+key = "Equals"
+mods = "Control"
+action = "IncreaseFontSize"

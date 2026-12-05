@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.149.0] - 2026-12-05
+
+### Added
+- The help page (f1) lists the keys taken before fzf sees them, in a section and color of their own: tmux's
+  root table (inside tmux; a bind that sends the key on in some cases, such as to vim or fzf, is marked as
+  passed on), i3's default-mode bindings without super, and alacritty's key bindings: an action takes the key,
+  and `chars` typing another key is shown as a remap (ctrl-/ sends alt-/; `FZX_KEYS_REMAP_SHOW=target` lists
+  it by the key fzf gets). Keys always taken leave the free keys, a key fzx or fzf binds that one of them takes
+  says so, and the grid colors them. `FZX_KEYS_OUTSIDE` picks the sources ("" turns it off);
+  `FZX_KEYS_I3_CONFIG` and `FZX_KEYS_ALACRITTY_CONFIG` name other config files.
+
+### Changed
+- The help page draws faster: rows are padded without a subshell each.
+
 ## [0.148.2] - 2026-12-05
 
 ### Fixed

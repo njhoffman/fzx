@@ -1,0 +1,4 @@
+[[keyboard.bindings]]
+key = "F2"
+mods = "Alt"
+chars = "\u001bOQ"

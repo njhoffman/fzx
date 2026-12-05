@@ -1,0 +1,12 @@
+bind-key    -T root MouseDown1Pane select-pane -t = \; send-keys -M
+bind-key    -T root M-C new-window -c "#{pane_current_path}"
+bind-key    -T root M-o if-shell "/home/u/.config/tmux/scripts/proc-check fzf '#{pane_id}'" { send-keys M-o } { display-popup -BE -d "#{pane_current_path}" "\"/home/u/.config/tmux/scripts/fzx-popup.sh\" \"x\"" }
+bind-key    -T root M-H if-shell -F "#{@pane-is-vim}" "send-keys M-H" "resize-pane -L 5"
+bind-key    -T root C-1 if-shell -F "#{@pane-is-vim}" { send-keys C-F1 } { select-window -t 1 }
+bind-key    -T root C-Tab next-window
+bind-key    -T root "C-;" next-window
+bind-key    -T root M-F12 run-shell "/home/u/.config/tmux/scripts/history-pager.sh '#{pane_id}'"
+bind-key -r -T root C-Left previous-window
+bind-key    -T root C-S-Enter run-shell "/home/u/bin/split.sh"
+bind-key    -T root M-x send-keys F5
+bind-key    -T root M-z copy-mode \; send-keys -X search-backward "x"

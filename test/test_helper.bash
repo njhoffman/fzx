@@ -36,6 +36,8 @@ setup_fzx() {
   # (2s, 3s) a fixture module's check could miss them and drop out of the list; the tests of the timeouts set theirs
   export FZX_APPLICABLE_TIMEOUT=20 FZX_SUMMARY_TIMEOUT=20
   export COUNTER_FILE="$BATS_TEST_TMPDIR/counter"
+  # the keys page reads no tmux, i3 or terminal config of the host (test/keys_outside.bats sets its own)
+  export FZX_KEYS_OUTSIDE=""
   LOG="$FZX_STATE_DIR/fzx.log"
   # renderers that start Neovim or draw by the user's own config (lib/render.sh) fail, so previews go to
   # bat or cat whatever is installed; a test's own stubs, put on PATH later, come first

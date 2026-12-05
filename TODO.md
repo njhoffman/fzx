@@ -20,10 +20,15 @@ Reviewed: 2026-12-02
 
 ## 3. Keys and help
 
-- [ ] **Keys from i3, tmux and autokey** (p2) [feature] (added 2026-10-21): scan ~/.config/i3/config, tmux's root table (-n binds;
+- [x] **Keys from i3, tmux and autokey** (p2) [feature] (added 2026-10-21) (done 2026-12-05 08:01): scan ~/.config/i3/config, tmux's root table (-n binds;
       the keybindings module already reads tmux) and ~/.config/autokey for keys they take before fzf sees
       them; show them in f1 as their own section, highlighted differently, and keep them out of the free
       keys. A setting chooses whether a remapped key is shown as what it is remapped to or as the original.
+      Done: lib/keys_outside.sh (FZX_KEYS_OUTSIDE="tmux i3 alacritty"): tmux's root table (a bind that sends the
+      key on in one of its branches is "passed on in some cases"), i3's default-mode binds without super, and
+      alacritty's bindings in place of autokey (no longer used: keys are remapped in the terminal), `chars`
+      decoded into the key fzf gets (FZX_KEYS_REMAP_SHOW=original|target). Their own section and color in f1
+      and the grid, left out of the free keys; a fzx or fzf key they take is marked.
 - [ ] **ctrl-backspace goes back** (p3) [feature] (added 2026-10-24): bind it with alt-left (`FZX_KEYS[back]="alt-left,ctrl-bspace"`). fzf
       knows `ctrl-bspace` (default: backward-delete-char), but check what the terminal sends: many send ctrl-h
       or plain backspace for it, and binding those would stop backspace deleting query characters.
