@@ -595,6 +595,12 @@ snaps
 \fB:snap\-available\fR
 every snap in the store, by name (details fetched for the preview)
 .TP
+\fB:flatpak\fR
+flatpak applications (runtimes with the runtimes toggle)
+.TP
+\fB:flatpak\-available\fR
+the remotes' applications (their appstream data)
+.TP
 \fB:uv\fR
 uv tools
 .TP
@@ -842,6 +848,23 @@ the nearest TODO.md, here or a parent up to ~
 .TP
 \fB:all\fR
 every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl\-r rescans)
+.RE
+.TP
+\fBtranscript\fR
+a Claude Code session as its conversation, from ~/
+.RS
+.TP
+\fB:log\fR
+your prompts, Claude's replies and recaps: the conversation without the details
+.TP
+\fB:prompts\fR
+your prompts only
+.TP
+\fB:all\fR
+every entry: tool calls, notices, turn ends
+.TP
+\fB:sessions\fR
+recent Claude Code sessions, live ones marked; enter opens one
 .RE
 .TP
 \fBworkspaces\fR

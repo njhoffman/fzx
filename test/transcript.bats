@@ -1,0 +1,192 @@
+#!/usr/bin/env bats
+# the transcript module over a stub claude-log (FZX_TRANSCRIPT_CMD): it records its arguments and prints canned
+# entries, sessions and previews, so the tests need no Claude Code transcripts or ~/.shell
+
+load test_helper
+
+TR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/transcript")"
+
+setup() {
+  setup_fzx
+  export NO_COLOR=1 FZX_ICONS=none TZ=UTC
+  CALLS="$BATS_TEST_TMPDIR/calls" TRANS="$BATS_TEST_TMPDIR/s1.jsonl"
+  export CALLS TRANS
+  : > "$TRANS"
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat > "$BATS_TEST_TMPDIR/bin/claude-log" << 'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$CALLS"
+case " $* " in
+  *" sessions "*--json*) printf '[{"session": "s1", "live": true, "tmux": "main:@1.%%42"}, {"session": "s2", "live": false}]\n' ;;
+  *" sessions "*) printf 's1\t2026-12-05T01:00\t● 12-05 01:00  demo  /src/demo\ns2\t2026-12-04T09:00\t  12-04 09:00  old  /src/old\n' ;;
+  *" nope "*) exit 1 ;;
+  *" --path "*) printf '%s\n' "$TRANS" ;;
+  *" --show "*) a="$*" && printf 'show %s\n' "${a##*--show }" ;;
+  *" --plain "*) printf 'conversation of %s\n' "$*" ;;
+  *) printf '0\tprompt\t10:00 ❯ first\n1\treply\t10:01 ● answer\n2\trecap\t10:05 ※ recap\n' ;;
+esac
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/claude-log"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_TRANSCRIPT_CMD=claude-log
+  # a session directory of its own for the standalone scripts (no watcher unless a test starts one)
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess" FZX_TRANSCRIPT_WATCH=0
+  mkdir -p "$FZX_SESSION_DIR/state"
+}
+
+src() { bash "$TR/source.sh" "$@"; }
+
+@test "log: newest first; the mode and toggles pick the kinds claude-log lists" {
+  run src --session s1
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = $'2\trecap\t10:05 ※ recap' ]
+  [ "${lines[2]}" = $'0\tprompt\t10:00 ❯ first' ]
+  [[ "$(tail -1 "$CALLS")" == "--file $TRANS --kinds prompt,reply,recap,compact --no-color" ]]
+  FZX_TOGGLES="tools turns" src > /dev/null
+  [[ "$(tail -1 "$CALLS")" == *"--kinds prompt,reply,recap,compact,tool,turn "* ]]
+  FZX_MODE=prompts FZX_TOGGLES=notices src > /dev/null
+  [[ "$(tail -1 "$CALLS")" == *"--kinds prompt,notice "* ]]
+  FZX_MODE=all FZX_TOGGLES=tools src > /dev/null
+  [[ "$(tail -1 "$CALLS")" == *"--kinds prompt,reply,recap,notice,tool,turn,compact "* ]]
+}
+
+@test "the first load pins the transcript: later loads read it whatever the args; none found is an error" {
+  src --session s1 > /dev/null
+  [ "$(cat "$FZX_SESSION_DIR/state/transcript_path")" = "$TRANS" ]
+  [ "$(grep -c -- '--path' "$CALLS")" -eq 1 ]
+  src --session s2 > /dev/null
+  [ "$(grep -c -- '--path' "$CALLS")" -eq 1 ]
+  rm "$FZX_SESSION_DIR/state/transcript_path"
+  run src --session nope
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no Claude Code session found for --session nope"* ]]
+}
+
+@test "sessions: one row per session, its id first" {
+  FZX_MODE=sessions run src
+  [ "${lines[0]}" = $'s1\tsession\t● 12-05 01:00  demo  /src/demo' ]
+  [ "${#lines[@]}" -eq 2 ]
+}
+
+@test "preview: an entry is claude-log --show on the pinned transcript; a session its id, path and conversation" {
+  printf '%s' "$TRANS" > "$FZX_SESSION_DIR/state/transcript_path"
+  run bash "$TR/preview.sh" 1 reply
+  [ "$output" = "show 1 --no-color" ]
+  [[ "$(tail -1 "$CALLS")" == "--file $TRANS --show 1 --no-color" ]]
+  run bash "$TR/preview.sh" s2 session
+  [ "${lines[0]}" = s2 ]
+  [ "${lines[1]}" = "$TRANS" ]
+  [[ "${lines[2]}" == "conversation of --file $TRANS --kinds prompt,reply,recap --plain"* ]]
+}
+
+@test "actions: view pages the entries, text copies them, pane goes to the running Claude's pane" {
+  printf '%s' "$TRANS" > "$FZX_SESSION_DIR/state/transcript_path"
+  PAGER=cat run bash "$TR/actions.sh" view -- 1 2
+  [ "$output" = "$(printf 'show 1 --no-color\n\nshow 2 --no-color')" ]
+  DISPLAY=:0 run bash "$TR/actions.sh" text -- 1
+  [ "$output" = "copied 1 entry" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = "show 1 --no-color" ]
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/tmux.calls"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/tmux"
+  chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
+  # the pinned transcript's file name is the session id
+  printf '%s' "$BATS_TEST_TMPDIR/s1.jsonl" > "$FZX_SESSION_DIR/state/transcript_path"
+  TMUX=/tmp/x run bash "$TR/actions.sh" pane -- 1
+  [ "$output" = "went to %42" ]
+  [[ "$(cat "$BATS_TEST_TMPDIR/tmux.calls")" == "switch-client -t %42 ; select-window -t %42 ; select-pane -t %42" ]]
+  FZX_MODE=sessions TMUX=/tmp/x run bash "$TR/actions.sh" pane -- s2
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not running in tmux"* ]]
+  run bash "$TR/actions.sh" pane -- 1
+  [[ "$output" == *"needs tmux"* ]]
+}
+
+@test "under fzx: an entry is its id across reloads; enter, alt-p, alt-c bound; enter on an entry pages it" {
+  stub_fzf
+  run "$FZX" -m transcript --session s1
+  [ "$status" -eq 0 ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --id-nth=1 "* && " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* ]]
+  [[ "$(fzf_bind enter)" == "enter:transform:$FZX _cb transform enter {1} {2}"* ]]
+  [[ "$(fzf_bind alt-p)" == *"pane"* && "$(fzf_bind alt-c)" == *"text"* && "$(fzf_bind alt-v)" == *"view"* ]]
+  source "$FZX_REPO/lib/core.sh"
+  fzx::require log config
+  source "$TR/actions.sh"
+  [ "$(transcript::transform enter 3 reply)" = "execute($FZX _cb action view 3)" ]
+  [ -z "$(transcript::transform enter "" reply)" ]
+}
+
+# watch_bg: the watcher over $SOCK and the list file, in a process group of its own (WATCH_PID); curl records
+# the posts and answers fzf's state with position $BATS_TEST_TMPDIR/pos
+watch_bg() {
+  cat > "$BATS_TEST_TMPDIR/bin/curl" << STUB
+#!/usr/bin/env bash
+if [[ " \$* " == *" -X POST "* ]]; then printf '%s\n' "\${@: -1}" >> "$BATS_TEST_TMPDIR/posts"
+else printf '{"position": %s, "query": ""}\n' "\$(cat "$BATS_TEST_TMPDIR/pos")"; fi
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+  SOCK="$BATS_TEST_TMPDIR/s.sock"
+  /usr/bin/python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$SOCK"
+  printf '%s\n' "$TRANS" > "$BATS_TEST_TMPDIR/list"
+  setsid bash -c 'source "$1/lib/core.sh"; fzx::require log; source "$2/source.sh"; transcript::watch "$3" "$4"' _ \
+    "$FZX_REPO" "$TR" "$SOCK" "$BATS_TEST_TMPDIR/list" 3>&- &
+  WATCH_PID=$!
+}
+
+posts_reach() {
+  local i
+  for ((i = 0; i < 200; i++)); do
+    (($(cat "$BATS_TEST_TMPDIR/posts" 2> /dev/null | wc -l) >= $1)) && return 0
+    sleep 0.1
+  done
+  return 1
+}
+
+@test "watcher: a grown transcript reloads; on the newest entry it moves to the new one, elsewhere it stays" {
+  export FZX_TRANSCRIPT_WATCH_INOTIFY=0 FZX_TRANSCRIPT_WATCH_POLL=0.2
+  echo 0 > "$BATS_TEST_TMPDIR/pos"
+  watch_bg
+  sleep 0.5
+  printf '{"type": "user"}\n' >> "$TRANS"
+  posts_reach 1
+  [ "$(sed -n 1p "$BATS_TEST_TMPDIR/posts")" = "reload-sync($FZX _cb source)+first" ]
+  echo 4 > "$BATS_TEST_TMPDIR/pos"
+  printf '{"type": "assistant"}\n' >> "$TRANS"
+  posts_reach 2
+  [ "$(sed -n 2p "$BATS_TEST_TMPDIR/posts")" = "track-current+reload-sync($FZX _cb source)" ]
+  # fzf gone: the watcher ends by itself
+  rm "$SOCK"
+  local i
+  for ((i = 0; i < 50; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 "$WATCH_PID" 2> /dev/null
+}
+
+@test "watcher under fzx: started by a load in a session, kept across reloads, stopped in sessions mode" {
+  unset FZX_SESSION_DIR FZX_TRANSCRIPT_WATCH
+  stub_fzf
+  run "$FZX" -m transcript --keep --session s1
+  local sid dir pgid i
+  sid="$(basename "$(session_dirs)")" dir="$FZX_RUNTIME_DIR/sessions/$sid"
+  /usr/bin/python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$dir/fzf.sock"
+  FZX_TRANSCRIPT_WATCH_INOTIFY=0 FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  pgid="$(cat "$dir/state/bg_pgid")"
+  kill -0 -- "-$pgid"
+  [ "$(cat "$dir/state/transcript_watch")" = "$TRANS" ]
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ "$(cat "$dir/state/bg_pgid")" = "$pgid" ]
+  printf sessions > "$dir/state/mode"
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ ! -e "$dir/state/bg_pgid" ]
+  for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 -- "-$pgid" 2> /dev/null
+}
+
+@test "menu: applicable with claude-log; summary counts sessions whose Claude is alive" {
+  source "$TR/manifest.sh"
+  transcript::applicable transcript
+  export CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/claude"
+  mkdir -p "$CLAUDE_CONFIG_DIR/sessions"
+  printf '{}' > "$CLAUDE_CONFIG_DIR/sessions/$$.json"
+  printf '{}' > "$CLAUDE_CONFIG_DIR/sessions/999999999.json"
+  [ "$(transcript::summary transcript)" = "1 running" ]
+  FZX_TRANSCRIPT_CMD=nonexistent-claude-log run transcript::applicable transcript
+  [ "$status" -ne 0 ]
+}

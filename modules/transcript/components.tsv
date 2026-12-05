@@ -1,0 +1,13 @@
+# transcript components: kind  name  key  description  flags (see lib/components.sh)
+# Rows are "id<TAB>kind<TAB>display", newest first: id an entry's place in the transcript (claude-log), kind
+# prompt, reply, recap, notice, tool, turn or compact; in sessions the session's id and "session".
+mode    log       -      your prompts, Claude's replies and recaps: the conversation without the details  default
+mode    prompts   -      your prompts only                                                       -
+mode    all       -      every entry: tool calls, notices, turn ends                              -
+mode    sessions  -      recent Claude Code sessions, live ones marked; enter opens one           restart
+toggle  notices   alt-1  log, prompts: add task notifications and messages from other sessions    -
+toggle  tools     alt-2  log, prompts: add tool calls                                             -
+toggle  turns     alt-3  log, prompts: add turn ends with their length                            -
+action  view      alt-v  the entry in full in the pager (enter: the same; sessions: open the session)  foreground
+action  pane      alt-p  go to the tmux pane the session's Claude runs in                         silent,notify
+action  text      alt-c  copy the entries' full text                                              silent,notify

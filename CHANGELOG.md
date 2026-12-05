@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.147.0] - 2026-12-05
+
+### Added
+- transcript: a Claude Code session as its conversation, from ~/.shell's `claude-log` (`fzx -m transcript
+  [--session ID | --pane PANE | --file PATH]`). The list is your prompts, Claude's replies and recaps, newest
+  first; alt-1..3 add task notifications and messages, tool calls, and turn ends, and the all mode shows every
+  entry. The preview has the detail: a prompt with its turn (how long it took, the tool calls, files changed,
+  the last reply), a reply with the tool calls after it and their output, a tool call's input and result. The
+  list follows the session as it writes: on the newest entry it moves to each new one, elsewhere it stays where
+  you are. Enter reads an entry in the pager, alt-p goes to the session's tmux pane, alt-c copies; the sessions
+  mode lists recent sessions and opens one.
+
 ## [0.146.0] - 2026-12-05
 
 ### Changed
