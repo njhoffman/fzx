@@ -493,6 +493,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
+- [ ] **Flaky split abort test in CI** (p2) [test] (added 2026-12-05): test/placement.bats:428, "split: the pane's
+      exit status is the owner's; a pane closed by hand counts as an abort", fails now and then on GitHub's runners
+      (the v0.147.0 and v0.147.1 tag runs; main's runs of the same commits passed it): `[ "$status" -eq 130 ]` after
+      the hangup or the SIGKILL. The background killer waits for fzf.session plus a fixed `sleep 0.2`, which on a
+      slow runner may hit the pane before its trap or the watchdog is in place. Fix: wait on a marker the pane
+      writes once its trap is set (or the owner once it waits on the channel) instead of the sleep.
 - [ ] **recent_dirs test assumes no system fasd** (p2) [test] (added 2026-12-05): test/recent_dirs.bats's
       "modes: files first, then the directory trackers that are installed" removes the stub fasd and runs with
       PATH=$BATS_TEST_TMPDIR/bin:/usr/bin:/bin, expecting the dirs mode; a host with fasd in /usr/bin (this one)
