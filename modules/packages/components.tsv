@@ -8,6 +8,10 @@ source "${FZX_ROOT:-$dir/../..}/lib/core.sh"
 # shellcheck source=./source.sh
 source "$dir/source.sh"
 
+# for the man page every manager counts as installed, its caches as there (fzx::comp_all)
+if fzx::comp_all; then
+  packages::has() { return 0; }
+fi
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$@"; }
 
 apt=0 default=default
@@ -24,11 +28,11 @@ for m in snap snap-available flatpak flatpak-available uv cargo pnpm gem updates
   case "$m" in
     snap) packages::has snap && row mode snap - 'snaps' "$default" ;;
     snap-available)
-      packages::has snap && [[ -r "$(packages::snap_names)" ]] &&
+      packages::has snap && { fzx::comp_all || [[ -r "$(packages::snap_names)" ]]; } &&
         row mode snap-available - 'every snap in the store, by name (details fetched for the preview)' - ;;
     flatpak) packages::has flatpak && row mode flatpak - 'flatpak applications (runtimes with the runtimes toggle)' "$default" ;;
     flatpak-available)
-      packages::has flatpak && [[ -n "$(packages::flatpak_remotes)" ]] &&
+      packages::has flatpak && { fzx::comp_all || [[ -n "$(packages::flatpak_remotes)" ]]; } &&
         row mode flatpak-available - "the remotes' applications (their appstream data)" - ;;
     uv) packages::has uv && row mode uv - 'uv tools' "$default" ;;
     cargo) packages::has cargo && row mode cargo - 'cargo install crates, with their source' "$default" ;;
@@ -43,7 +47,7 @@ for m in snap snap-available flatpak flatpak-available uv cargo pnpm gem updates
   [[ "$m" == *-available || "$m" == updates ]] || default=-
 done
 registries="$(packages::search_registries)"
-[[ -n "$registries" ]] &&
+{ fzx::comp_all || [[ -n "$registries" ]]; } &&
   row mode search - 'search crates.io, npm and rubygems.org as you type (and PyPI by exact name)' 'nopersist'
 
 ((apt)) && row toggle manual alt-m 'apt: only packages installed by hand, not as dependencies' -

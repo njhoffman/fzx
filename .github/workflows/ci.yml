@@ -5,7 +5,7 @@ on:
   pull_request:
 
 env:
-  FZF_VERSION: 0.74.5
+  FZF_VERSION: 0.75.0
   # Ubuntu 24.04's just (1.21) cannot parse [doc] attributes (1.27) or let one override a comment (1.37)
   JUST_VERSION: 1.59.0
   # test/pretty.bats's "real prettypath" cases run against this one (they skip without 0.2.0 or later)

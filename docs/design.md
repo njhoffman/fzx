@@ -280,7 +280,9 @@ mode    tree  -    process tree (input order: sorting off)  restart
 
 Columns split on tabs or runs of 2+ spaces; `key`/`flags` may be `-`. An executable table is run and its
 output read (dirs lists only the modes whose tool is installed, files the trash action only with a trash
-tool). `~/.config/fzx/modules/<m>/components.tsv`
+tool). Such a table prints every row when `fzx::comp_all` is true (`FZX_COMPONENTS_ALL=1`, set by `fzx _man`),
+so the man page lists every mode whatever the machine building it has installed; test/manpage.bats builds it
+on a PATH of basic tools alone. `~/.config/fzx/modules/<m>/components.tsv`
 replaces rows by kind+name (`=` keeps a field, the flag `off` removes the row, new names are added). The
 resolved table is stored in `meta/components`, so callbacks read it without config. Without mode rows a
 module has the single mode `main`; the row flagged `default` (else the first) starts; a mode row with a key

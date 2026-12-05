@@ -178,6 +178,11 @@ fzx::module_find() {
   return 1
 }
 
+# fzx::comp_all: true while `fzx _man` asks for every component (FZX_COMPONENTS_ALL=1): computed
+# components.tsv tables then print their rows as if each tool or file they check for were there, so the man
+# page does not depend on what the machine building it has installed
+fzx::comp_all() { [[ "${FZX_COMPONENTS_ALL:-}" == 1 ]]; }
+
 # true when running under fzx (with a session), false when a module runs standalone
 fzx::in_session() { [[ -z "${FZX_STANDALONE:-}" ]]; }
 

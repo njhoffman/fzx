@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.147.1] - 2026-12-05
+
+### Fixed
+- The man page (`just man`, `fzx _man`) lists every module mode wherever it is built: modes that need a tool
+  (displays:profiles, files:locate, music:smart, packages' snap, flatpak, uv, cargo, pnpm and gem, recent's
+  sources) were left out on a machine without that tool, so CI's page never matched man/fzx.1. Completion still
+  offers only the modes whose tools are installed.
+- CI installs fzf 0.75.0, whose `change-info-command` the sandbox module uses.
+
 ## [0.147.0] - 2026-12-05
 
 ### Added

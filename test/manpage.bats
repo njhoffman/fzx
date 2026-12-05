@@ -13,6 +13,29 @@ setup() {
   diff <(printf '%s\n' "$output") "$FZX_REPO/man/fzx.1"
 }
 
+# min_path: a PATH of the basic tools alone (none a computed components.tsv checks for), in $BATS_TEST_TMPDIR/bin
+min_path() {
+  local bin="$BATS_TEST_TMPDIR/bin" c p
+  mkdir -p "$bin"
+  for c in bash sh env sed awk gawk grep cut sort uniq tr cat head tail dirname basename readlink mkdir rm ls \
+    printf wc date jq mktemp tput cmp tee xargs find stat touch python3 git fzf; do
+    p="$(command -v "$c")" && [[ "$p" == /* ]] && ln -sf "$p" "$bin/$c"
+  done
+  printf '%s' "$bin"
+}
+
+@test "man: the page lists every mode whatever is installed; completion only the installed ones" {
+  local path
+  path="$(min_path)"
+  run env PATH="$path" "$FZX" _man
+  [ "$status" -eq 0 ]
+  diff <(printf '%s\n' "$output") "$FZX_REPO/man/fzx.1"
+  [[ "$output" == *'\fB:profiles\fR'* && "$output" == *'\fB:locate\fR'* && "$output" == *'\fB:flatpak\fR'* ]]
+  run env PATH="$path" "$FZX" _complete targets
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"files:grep"* && "$output" != *"files:locate"* && "$output" != *"packages:flatpak"* ]]
+}
+
 @test "man: the page has the help's sections, every option, and the modules with their modes" {
   run "$FZX" _man
   [ "$status" -eq 0 ]

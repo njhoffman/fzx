@@ -14,7 +14,7 @@ source "$dir/source.sh"
 
 row() { local IFS=$'\t'; printf '%s\n' "$*"; }
 mm=0
-music::mm_on && mm=1
+{ fzx::comp_all || music::mm_on; } && mm=1
 lib="artists, albums, playlists, artist, tracks"
 
 row mode queue - "the play queue, the current song marked" default

@@ -184,9 +184,10 @@ main() {
       return
       ;;
     _man)
-      # the repository's modules only: a user's own (FZX_CONFIG_DIR/modules) stay out of the page
+      # the repository's modules only: a user's own (FZX_CONFIG_DIR/modules) stay out of the page; every
+      # mode, whatever is installed here (fzx::comp_all)
       fzx::require complete man
-      fzx::man "$(fzx::usage_table)" "$(FZX_MODULE_PATH="$FZX_ROOT/modules" fzx::complete targets)"
+      fzx::man "$(fzx::usage_table)" "$(FZX_COMPONENTS_ALL=1 FZX_MODULE_PATH="$FZX_ROOT/modules" fzx::complete targets)"
       return
       ;;
     gc)
