@@ -456,3 +456,60 @@ posts_reach() {
   STATE=live run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
   [[ "$output" == *"◐ in progress by Claude session abcdef01, since "* ]]
 }
+
+@test "updated sort: open, then finished this session, then done; each by its newest line, tags and moves no change" {
+  local R="$BATS_TEST_TMPDIR/upd"
+  mkdir -p "$R"
+  git init -q "$R"
+  commit() { git -C "$R" add TODO.md && GIT_AUTHOR_DATE="$1T10:00:00" GIT_COMMITTER_DATE="$1T10:00:00" git -C "$R" -c user.name=t -c user.email=t@t commit -qm "$1"; }
+  printf '## A\n\n- [ ] **Oldest.** (p1) [bug] x\n- [ ] **Middle.** (p3) [bug] x\n  details\n- [x] **Done long ago.** (p2) [bug] x\n- [ ] **Newest.** (p2) [bug] x\n' > "$R/TODO.md"
+  commit 2026-01-01
+  # a continuation line counts as the item's change
+  sed -i 's/^  details$/  details, more of them/' "$R/TODO.md"
+  commit 2026-02-01
+  sed -i 's/^- \[ \] \*\*Newest\.\*\* (p2) \[bug\] x$/- [ ] **Newest.** (p2) [bug] y/' "$R/TODO.md"
+  commit 2026-03-01
+  # tagging every item (todo-status --backfill-added) is no change
+  sed -i 's/\[bug\] /[bug] (added 2025-12-01) /' "$R/TODO.md"
+  commit 2026-04-01
+  FZX_SORT=updated run lines_of "$R"
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "${lines[0]}" == *'Newest' && "${lines[1]}" == *'Middle' && "${lines[2]}" == *'Oldest' ]]
+  # an uncommitted change is the newest (the file's mtime); a done item stays after the open ones
+  sed -i 's/^- \[ \] \*\*Oldest\.\*\* (p1) \[bug\] (added 2025-12-01) x$/- [ ] **Oldest.** (p1) [bug] (added 2025-12-01) z/' "$R/TODO.md"
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$R"
+  [ "${#lines[@]}" -eq 4 ]
+  [[ "${lines[0]}" == *'Oldest' && "${lines[1]}" == *'Newest' && "${lines[2]}" == *'Middle' && "${lines[3]}" == *'☑'*'Done long ago' ]]
+  # the cache: a stamp line, then one time per line of the file
+  local cache=("$FZX_CACHE_DIR"/todos/updated/*upd%TODO.md)
+  [ "$(($(wc -l < "${cache[0]}") - 1))" -eq "$(wc -l < "$R/TODO.md")" ]
+  # the preview has the added day and the last change (Middle: its continuation line), from that cache
+  local id
+  id="$(cd "$R" && FZX_SORT=updated FZX_MODE=here "$TODOS/source.sh" | sed -n 3p | cut -f1)"
+  run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
+  [[ "$output" == *'added 2025-12-01'*'updated 2026-02-01 '* && "$output" == *'Middle'* ]]
+  [[ "$output" != *'(added'* ]]
+}
+
+@test "updated sort: a file outside git takes its mtime for every line; finished this session before the done" {
+  local R="$BATS_TEST_TMPDIR/loose"
+  mkdir -p "$R"
+  printf '## A\n\n- [ ] **One.** (p2) [bug] x\n- [x] **Two.** (p2) [bug] x\n- [ ] **Three.** (p2) [bug] x\n' > "$R/TODO.md"
+  touch -d '2026-05-05 12:00' "$R/TODO.md"
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess" FZX_TODOS_WATCH=0
+  mkdir -p "$FZX_SESSION_DIR/state"
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$R"
+  sed -i 's/^- \[ \] \*\*Three/- [x] **Three/' "$R/TODO.md"
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$R"
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "${lines[0]}" == *'One' && "${lines[1]}" == *'Three' && "${lines[2]}" == *'Two' ]]
+  local cache=("$FZX_CACHE_DIR"/todos/updated/*loose%TODO.md)
+  [ "$(sed -n 2p "${cache[0]}")" = "$(stat -c %Y "$R/TODO.md")" ]
+}
+
+@test "parse: the added day is the last field, and no part of a plain title" {
+  printf '## A\n\n- [ ] plain words (p2) [bug] (added 2026-10-01) more\n- [ ] **Bold.** (p1) [bug]\n' > "$Q/TODO.md"
+  run bash -c "source '$TODOS/source.sh'; todos::parse '$Q/TODO.md'"
+  [ "$(cut -f4,11 <<< "${lines[0]}")" = $'plain words [bug] more\t2026-10-01' ]
+  [ "$(cut -f11 <<< "${lines[1]}")" = "" ]
+}

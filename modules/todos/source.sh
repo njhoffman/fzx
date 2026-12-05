@@ -7,7 +7,8 @@
 # Modes: here (the nearest TODO.md in this format, up through the parents to ~), all (the TODO.md
 # at the top of every repository under ghq, under FZX_TODOS_ROOTS and directly under ~, the ones the
 # dotbare repository tracks, plus FZX_TODOS_FILES). Toggle done: completed
-# items too. Sort: urgency (open first, overdue, priority, due date, file order) or file (file order).
+# items too. Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
+# finished this session, then done; each most recently changed first: todos::updated) or file (file order).
 
 # todos::fits <file>: a TODO.md in this format (a "## " heading and at least one checkbox item)
 todos::fits() {
@@ -76,8 +77,8 @@ todos::files() {
 }
 
 # todos::parse [--with-file] <file>...: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>
-# category<TAB>done<TAB>wip" per item (todo-status -l's fields minus the checkbox, then whether it is being worked
-# on: "- [~]", open); completed items only with the done toggle. --with-file: the file first on each row. One awk
+# category<TAB>done<TAB>wip<TAB>added" per item (todo-status -l's fields minus the checkbox, then whether it is
+# being worked on: "- [~]", open, and its "(added YYYY-MM-DD)" day); completed items only with the done toggle. --with-file: the file first on each row. One awk
 # for all the files (all mode lists dozens: a process each was most of its load time)
 todos::parse() {
   local withfile="" today="${TODO_TODAY:-}"
@@ -101,17 +102,18 @@ todos::parse() {
     }
     function title(t) {
       if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4)
-      sub(/ *\(p[123]\) */, " ", t); sub(/^ +/, "", t); sub(/ +$/, "", t); sub(/\.$/, "", t)
+      sub(/ *\(p[123]\) */, " ", t); sub(/ *\(added [0-9-]+\) */, " ", t); sub(/^ +/, "", t); sub(/ +$/, "", t); sub(/\.$/, "", t)
       return t
     }
-    function flush(  due, prio, cat) {
+    function flush(  due, prio, cat, added) {
       if (item == "") return
       prio = match(body, /\(p[123]\)/) ? substr(body, RSTART + 2, 1) + 0 : 2
       cat = category(body)
       due = match(body, /\(due [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 5, 10) : ""
+      added = match(body, /\(added [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 7, 10) : ""
       gsub(/\t/, " ", item)
       if (withfile) printf "%s\t", cur
-      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip
+      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\t%s\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip, added
       item = ""
     }
     !nsec && /^Categories:/ { for (i = 2; i <= NF; i++) iscat[$i] = 1; next }
@@ -197,8 +199,10 @@ todos::source() {
   local parse_toggles="${FZX_TOGGLES:-}"
   [[ -n "$seen" ]] && parse_toggles="done"
   # per file, its label and its resolved path (claims name files resolved): "file\x1flabel\x1freal" lines
-  local meta="" reals=() i label
+  local meta="" reals=() i label times=""
   ((${#files[@]})) || return 0
+  # the updated sort: per file, its lines' last-change times (todos::updated), "file\x1fcache" lines
+  [[ "${FZX_SORT:-urgency}" == updated ]] && times="$(todos::updated "${files[@]}")"
   [[ -n "$claims" ]] && mapfile -t reals < <(realpath -m -- "${files[@]}")
   for ((i = 0; i < ${#files[@]}; i++)); do
     todos::label "${files[i]}" label
@@ -232,11 +236,23 @@ todos::source() {
       }' | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
-    -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" '
+    -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" '
     BEGIN {
+      n = split(times, a, "\n")
+      for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
       if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = ""
+    }
+    # the newest change to lines from..to of a file: its cache holds the stamp, then one epoch per line
+    function changed(f, from, to,  l, n, t, best) {
+      if (!(f in loaded)) {
+        loaded[f] = 1; n = 0
+        if (f in cache) { getline l < cache[f]; while ((getline l < cache[f]) > 0) at[f, ++n] = l + 0; close(cache[f]) }
+      }
+      best = 0
+      for (l = from; l <= to; l++) if (((f, l) in at) && (t = at[f, l]) > best) best = t
+      return best
     }
     {
       file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11; wip = $12
@@ -254,11 +270,72 @@ todos::source() {
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
-      key = order == "file" ? sprintf("%s %09d", file, start) : sprintf("%d %d %d %s %s %09d", (fresh ? 1 : old ? 2 : 0), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
+      if (order == "file") key = sprintf("%s %09d", file, start)
+      else if (order == "updated") key = sprintf("%d %012d %s %09d", (fresh ? 1 : old ? 2 : 0), 999999999999 - changed(file, start, $4), file, start)
+      else key = sprintf("%d %d %d %s %s %09d", (fresh ? 1 : old ? 2 : 0), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again last: with the title, what --id-nth follows across a reload (the line moves as items are added)
       printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (old ? DIM title R : title), tag, line, title, file
     }' | sort -t $'\t' -k1,1 | cut -f2-
+}
+
+# todos::updated <files...>: "file\x1fcache" per file, the cache holding when each of its lines last changed:
+# a "mtime size" stamp line (mtime to the nanosecond: an edit within the second that keeps the size), then an epoch per line. git blame (-w -M: whitespace, moved lines and added tags
+# are not changes) gives the author time; lines not committed yet, and files outside git, take the file's mtime. A
+# file whose own repository does not have it is looked up in the dotbare one. A cache is redone only when its
+# file's stamp changes (a commit leaves the file as it was, and its uncommitted lines' mtime is about the
+# commit's time); the files that need it are blamed in parallel (FZX_TODOS_BLAME_JOBS, default 8)
+todos::updated() {
+  local dir="$FZX_CACHE_DIR/todos/updated" f mtime size cache have jobs=0 max="${FZX_TODOS_BLAME_JOBS:-8}"
+  mkdir -p "$dir" 2> /dev/null || return 0
+  while IFS=$'\t' read -r f mtime size; do
+    cache="$dir/${f//\//%}"
+    have=""
+    [[ -f "$cache" ]] && IFS= read -r have < "$cache"
+    if [[ "$have" != "$mtime $size" ]]; then
+      todos::_blame "$f" "$mtime" "$size" "$cache" &
+      ((++jobs >= max)) && { wait -n; ((jobs--)); }
+    fi
+    printf '%s\037%s\n' "$f" "$cache"
+  done < <(command stat -c $'%n\t%.9Y\t%s' -- "$@" 2> /dev/null)
+  wait
+}
+
+# todos::_blame <file> <mtime> <size> <cache>: todos::updated's cache for one file
+todos::_blame() {
+  local f="$1" mtime="$2" size="$3" cache="$4" d="${1%/*}" b="${1##*/}" out
+  local cfg="${FZX_TODOS_DOTBARE_DIR-${DOTBARE_DIR:-$HOME/.cfg}}" tree="${FZX_TODOS_DOTBARE_TREE:-${DOTBARE_TREE:-$HOME}}"
+  local blame=(blame --line-porcelain -w -M)
+  # "(added YYYY-MM-DD)" tags are no change: blamed through a textconv without them, so the commit that tagged
+  # every item (todo-status --backfill-added) leaves each line its own last change. Only where tags are: the
+  # filter runs once per version of the file
+  if grep -q '(added [0-9]' -- "$f" 2> /dev/null; then
+    blame=(-c "core.attributesFile=$FZX_ROOT/modules/todos/blame.gitattributes"
+      -c 'diff.fzxtodos.textconv=sed -E "s/ \(added [0-9]{4}-[0-9]{2}-[0-9]{2}\)//"' "${blame[@]}" --textconv)
+  fi
+  out="$(command git -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)" ||
+    { [[ -n "$cfg" && -d "$cfg" ]] && out="$(command git --git-dir="$cfg" --work-tree="$tree" -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)"; } ||
+    out=""
+  {
+    printf '%s %s\n' "$mtime" "$size"
+    if [[ -n "$out" ]]; then
+      awk -v mtime="${mtime%.*}" '/^[0-9a-f]{40} / { uncommitted = ($1 ~ /^0+$/) } /^author-time / { print (uncommitted ? mtime : $2) }' <<< "$out"
+    else
+      awk -v mtime="${mtime%.*}" '{ print mtime }' "$f"
+    fi
+  } > "$cache.$$" && mv -f -- "$cache.$$" "$cache"
+}
+
+# todos::item_updated <file> <from> <to> <var>: when lines from..to last changed (epoch), into <var>, from the
+# updated sort's cache while it matches the file ("" without one: the preview runs no blame)
+todos::item_updated() {
+  local _cache="$FZX_CACHE_DIR/todos/updated/${1//\//%}" _stamp _have=""
+  printf -v "$4" '%s' ""
+  [[ -f "$_cache" ]] || return 0
+  _stamp="$(command stat -c '%.9Y %s' -- "$1" 2> /dev/null)" || return 0
+  IFS= read -r _have < "$_cache"
+  [[ "$_have" == "$_stamp" ]] || return 0
+  printf -v "$4" '%s' "$(awk -v from="$2" -v to="$3" 'NR > 1 && NR - 1 >= from && NR - 1 <= to && $1 > best { best = $1 } END { print best + 0 }' "$_cache")"
 }
 
 # todos::watch_start <files...>: in a session, the watcher that reloads the list when one of the files changes

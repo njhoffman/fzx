@@ -3,6 +3,7 @@ mode    here     -  the nearest TODO.md, here or a parent up to ~           defa
 mode    all      -  every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl-r rescans)  -
 toggle  done     alt-d  completed items too                               -
 sort    urgency  -  open first, then overdue, priority, due date, file order  default
+sort    updated  -  open first, then finished this session, then done; each most recently changed first (git blame over the item's lines)  -
 sort    file     -  file order                                            -
 action  go       -      go there: the item's file in $EDITOR at its line (from the tmux M-o popup: in the pane, else a new window)  default,become,builtin
 action  edit     ctrl-e  open the item in $EDITOR at its line             foreground,reload

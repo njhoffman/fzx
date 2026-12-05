@@ -20,19 +20,19 @@ Reviewed: 2026-12-02
 
 ## 3. Keys and help
 
-- [ ] **Keys from i3, tmux and autokey** (p2) [feature]: scan ~/.config/i3/config, tmux's root table (-n binds;
+- [ ] **Keys from i3, tmux and autokey** (p2) [feature] (added 2026-10-21): scan ~/.config/i3/config, tmux's root table (-n binds;
       the keybindings module already reads tmux) and ~/.config/autokey for keys they take before fzf sees
       them; show them in f1 as their own section, highlighted differently, and keep them out of the free
       keys. A setting chooses whether a remapped key is shown as what it is remapped to or as the original.
-- [ ] **ctrl-backspace goes back** (p3) [feature]: bind it with alt-left (`FZX_KEYS[back]="alt-left,ctrl-bspace"`). fzf
+- [ ] **ctrl-backspace goes back** (p3) [feature] (added 2026-10-24): bind it with alt-left (`FZX_KEYS[back]="alt-left,ctrl-bspace"`). fzf
       knows `ctrl-bspace` (default: backward-delete-char), but check what the terminal sends: many send ctrl-h
       or plain backspace for it, and binding those would stop backspace deleting query characters.
       Upstream (2026-12-02 scan): since fzf 0.66.1 ctrl-h and ctrl-bspace are one key on Linux and macOS
       (junegunn/fzf#4937), so binding ctrl-bspace also takes ctrl-h; the csi-u encodings (\e[127;5u,
       \e[27;5;127~) are not parsed as ctrl-bspace yet (#4924, open, a community patch).
-- [ ] **All keys list** (p3) [feature]: a mode of the keybindings module listing fzf's `--keys` names (every
+- [ ] **All keys list** (p3) [feature] (added 2026-10-24): a mode of the keybindings module listing fzf's `--keys` names (every
       key fzf knows), marking the bound ones with their action.
-- [ ] **shift-enter and ctrl-enter** (p3) [feature]: fzf 0.74 and 0.75 reject both as bind keys ("unsupported key";
+- [ ] **shift-enter and ctrl-enter** (p3) [feature] (added 2026-11-14): fzf 0.74 and 0.75 reject both as bind keys ("unsupported key";
       alt-enter is the only modified enter it takes), although tmux tells them apart here (extended-keys
       csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
       while fzf has the pane is possible but fragile (popups report the pane underneath). Upstream issues to
@@ -75,9 +75,9 @@ Reviewed: 2026-12-02
       `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
       `just man` recipe and a test that it is current, so help, completion and man page share one source.
       Done: `fzx _man` (lib/man.sh) from fzx::usage_table and the repository's modules; test/manpage.bats.
-- [ ] **Piping** (p3) [feature]: when stdin is not a tty and no module is given, match each manifest's `detect`
+- [ ] **Piping** (p3) [feature] (added 2026-10-20): when stdin is not a tty and no module is given, match each manifest's `detect`
       against the first lines and pick the module (design.md, "Piping").
-- [ ] **Completion integration** (p3) [feature]: `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
+- [ ] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
 - [x] **fzf sandbox** (p3) [feature]: a mode for trying fzf options live: a target fzf started with `--listen`,
       the sandbox picks options to change and actions to send (POST to the socket), and reads the target's
@@ -86,19 +86,19 @@ Reviewed: 2026-12-02
       CHANGELOG and runs its code examples.
       Done (0.139.0): the sandbox module (`fzx -m sandbox`): options, actions, events; the target in a tmux
       split, relaunched for options fzf cannot change while running. The walkthrough is its own item below.
-- [ ] **fzf sandbox: CHANGELOG walkthrough** (p3) [feature]: a sandbox mode stepping through fzf's CHANGELOG
+- [ ] **fzf sandbox: CHANGELOG walkthrough** (p3) [feature] (added 2026-12-02): a sandbox mode stepping through fzf's CHANGELOG
       (fetched once per fzf version into the cache): versions, then each one's entries and fenced examples; an
       example is shown first and runs in the sandbox's target split only on enter (it is code from the
       network). Starts from the installed version and goes back.
 
-- [ ] **change-info-command instead of the double toggle** (p2) [refactor]: fzf 0.75.0 (installed) has
+- [ ] **change-info-command instead of the double toggle** (p2) [refactor] (added 2026-12-02): fzf 0.75.0 (installed) has
       `change-info-command` / `transform-info-command` (junegunn/fzf#4951; checked live over fzf.sock: it
       redraws the info line at once, `change-info-command()` restores the plain one). lib/output.sh redraws
       the --to mark with `+toggle+toggle` (fzx::_output_pane_set, output_cb) and launches an `--info-command`
       that reads meta/output_target on every info update. Print `change-info-command(printf %s "$FZF_INFO
       <target>")` with the target written in (fzf redraws only when the string changes), launch without
       --info-command when there is no target, drop the meta file and design.md's "no action for that".
-- [ ] **--to/--loop runtime keys are untested** (p2) [test]: 0.141.0's fzx::output_pick (pane picked, esc,
+- [ ] **--to/--loop runtime keys are untested** (p2) [test] (added 2026-12-02): 0.141.0's fzx::output_pick (pane picked, esc,
       own pane refused inline, no tmux), fzx::output_loop_toggle (state/output_loop, title marks, border
       label), fzx::output_check (gone pane emptied with a footer note), fzx::output_state applied in a child
       screen, and output_owner_end printing the out file after a dropped target have no tests; only
@@ -123,36 +123,36 @@ Reviewed: 2026-12-02
       instead of restarting. Fix the docs; then try it, keeping fzx::_freeze_opts' --with-nth rewrite.
       Done (0.143.1): design.md corrected. files:grep stays a restart: the path modes' `--scheme=path` and
       `--keep-right` have no runtime action, and grep's line field changes every action's baked-in arguments.
-- [ ] **Keep the focused item across reloads** (p3) [feature]: `--id-nth=1` (fzf 0.71.0) with `track-current`
+- [ ] **Keep the focused item across reloads** (p3) [feature] (added 2026-12-02): `--id-nth=1` (fzf 0.71.0) with `track-current`
       keeps focus on the item, not the row index, through toggle, sort and refresh reloads
       (fzx::reload_action) and the output loop's clear-selection+reload; since 0.74.5 (junegunn/fzf#4931)
       focus then fires only when the item changes. Only todos and tests keep their item today. For modules
       whose first field is an id, launch with --id-nth=1 and put track-current before those reloads.
-- [ ] **Open in the running nvim** (p2) [feature]: go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
+- [ ] **Open in the running nvim** (p2) [feature] (added 2026-12-02): go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
       enter from a popup starts a second editor beside the one open in the window. Find an nvim server in
       this tmux window (pane_pids matched to $XDG_RUNTIME_DIR/nvim.<pid>.* sockets, or $NVIM), send
       `nvim --server S --remote-send ':e +LINE FILE<CR>'`, focus its pane and close fzx; FZX_GO_NVIM=
       window|session|off picks the scope. Covers files, grep, git, recent, todos and tasks at once. From
       resources/fzf-tmux-vim.sh:5-50 (socket discovery, nvr).
-- [ ] **Cycle the search scope** (p3) [feature]: one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
+- [ ] **Cycle the search scope** (p3) [feature] (added 2026-12-02): one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
       the query matches with change-nth, named in the prompt or label; components.tsv gains `scope` rows
       (`scope command 4..`, `scope host 3`), listed in f1 and kept through reloads like toggles. Fits history
       (command, directory, host), git log (subject, author), ps (command, user). change-nth is used only by
       the sandbox today. From resources/fzf/core/actions.sh:22,33.
-- [ ] **Click a column header to sort** (p3) [feature]: one core bind, `click-header:transform(fzx _cb ...)`,
+- [ ] **Click a column header to sort** (p3) [feature] (added 2026-12-02): one core bind, `click-header:transform(fzx _cb ...)`,
       maps FZF_CLICK_HEADER_WORD / _NTH to the module's sort row for that column (a second click reverses
       where the module offers it). Modules with header rows (ssh, history, ps, packages) sort by keys only.
       From resources/fzf/.fzfrc:128 (a stub never filled in).
-- [ ] **The preview takes what the list leaves** (p3) [feature]: an opt-in `~` suffix on a
+- [ ] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02): an opt-in `~` suffix on a
       FZX_PREVIEW_LAYOUTS entry (`0:down,50%~`) binds result to a layout callback that sizes an up/down
       preview by FZF_LINES - FZF_MATCH_COUNT, clamped, skipped when unchanged; menu groups, todos:here and
       narrow popups show a few rows over half a screen of empty list. lib/layout.sh sizes by width only
       (start/resize). From resources/fzf/core/actions.sh:37-46.
-- [ ] **Quick modules from config** (p3) [feature]: FZX_QUICK[name]="source=CMD;preview=CMD;enter=CMD;
+- [ ] **Quick modules from config** (p3) [feature] (added 2026-12-02): FZX_QUICK[name]="source=CMD;preview=CMD;enter=CMD;
       desc=TEXT" in config.sh, turned by a built-in `quick` module into `quick:name` entries with the session
       cache, f1, stats and --to/--loop; one-off lists (a project's logs, a host group) are not worth a module
       directory. From resources/fzfg/README.md:121,241 (profiles) and resources/fzfmenu/menu.zsh:35-50.
-- [ ] **Floats: keep a zoomed window zoomed, title the pane** (p3) [bug]: fzf creates its floating panes with
+- [ ] **Floats: keep a zoomed window zoomed, title the pane** (p3) [bug] (added 2026-12-02): fzf creates its floating panes with
       `new-pane -A` on tmux 3.8+ (junegunn/fzf#4927, 0.74.5) so they stay over a zoomed pane, and titles
       them with the border label (#4853). lib/run.sh's fzx::_fzf_float / _fzf_pane call new-pane without -A or
       -T. Check whether an fzx float unzooms a window today, then pass -A where `list-commands new-pane`
@@ -161,7 +161,7 @@ Reviewed: 2026-12-02
       `tmux list-panes -a | grep` until split.rc appears, about 20 processes a second while a split or float
       is open. fzf's own floating pane runs `...; tmux wait-for -S SIGNAL` and blocks on wait-for. A pane
       closed by hand never signals: keep a pane-exited hook that signals, or a much slower poll.
-- [ ] **debug state: the listen status's progress** (p3) [chore]: since fzf 0.74.4 (junegunn/fzf#4903,
+- [ ] **debug state: the listen status's progress** (p3) [chore] (added 2026-12-02): since fzf 0.74.4 (junegunn/fzf#4903,
       #4907) `progress` in the --listen GET status resets when a search starts, so 100 means the matches
       belong to the query shown. lib/debug.sh prints `reading` but not `progress`; live checks
       (test/tmux.bats) could wait for progress 100 instead of a fixed time.
@@ -277,43 +277,43 @@ Reviewed: 2026-12-02
       lists and previews it in full, and pasting it from there writes it into the paste history. Use a named
       buffer on the tmux path (`load-buffer -b fzx-pass`, `delete-buffer -b fzx-pass` when the timer ends), or
       refuse to copy secrets without a system clipboard (modules/pass/actions.sh, lib/builtin.sh).
-- [ ] **Text from elsewhere skips fzx::glyphs_plain** (p3) [bug]: the new-module checklist (docs/design.md)
+- [ ] **Text from elsewhere skips fzx::glyphs_plain** (p3) [bug] (added 2026-12-02): the new-module checklist (docs/design.md)
       asks for it on display fields of other people's text; only browser, gpg, history, i3, kdeconnect and
       ssh use it. Missing in git (log, reflog, stash, branch and tag subjects: git/source.sh), github (issue,
       PR, notification titles), youtube, and likely music, logs, claude, todos and docker. glyphs:gitmoji
       (0.138.0) makes it live: 21 of its emoji end in VS16, so commits written with it misalign fzx's own git
       log. Pipe the display fields through `fzx::glyphs_plain N`, with a test per module. Unchecked live.
-- [ ] **files: move, copy, rename, new** (p2) [feature]: files has go, edit, apply, undo and trash but nothing
+- [ ] **files: move, copy, rename, new** (p2) [feature] (added 2026-12-02): files has go, edit, apply, undo and trash but nothing
       that moves or copies. alt-M / alt-C open a dirs child picker (as alt-a opens args) whose enter is the
       destination, then `mv -t` / `cp -a -t` with a confirm and a reload; a rename asks a name for one path
       and edits several as a list in $EDITOR (vidir style, fzx::edit_text); a key makes a new file or
       directory. From resources/fzf/reference/fzf-scripts/fzmv:38-90.
-- [ ] **capture: the whole window, and more kinds** (p2) [feature]: capture reads one pane (alt-. / alt-,
+- [ ] **capture: the whole window, and more kinds** (p2) [feature] (added 2026-12-02): capture reads one pane (alt-. / alt-,
       step between panes) for six kinds. Add a scope toggle (pane / window / session) with a pane column and
       the origin pane as the paste target, kinds for quoted strings, commands typed at a prompt
       (FZX_CAPTURE_PROMPT, or OSC 133 marks), emails and git remotes, and FZX_CAPTURE_PATTERNS[name]=ERE for
       user kinds. From resources/fzfmenu/widgets/tmux/fzf.tmux-capture.lib.sh:5,36-77 and
       fzfmenu/proto-widgets/tmux/quetty.
-- [ ] **dirs: parents, the shell's stack, named directories** (p3) [feature]: modes for every ancestor of
+- [ ] **dirs: parents, the shell's stack, named directories** (p3) [feature] (added 2026-12-02): modes for every ancestor of
       $PWD (or --dir), nearest first; the zsh dirstack; and `hash -d` names, the last two added to the dump
       modules/shell/dump.zsh writes. dirs has only all and bookmarks. From resources/fzf-rsc/cd.zsh:26-38,
       fzfmenu/vendors/widgets/fzf-insert-named-directory, fzf/reference/fzf-dir-navigator.zsh.
-- [ ] **ssh: files on a host** (p3) [feature]: a hidden ssh:files mode (ctrl-o on a host, `--host H [--dir
+- [ ] **ssh: files on a host** (p3) [feature] (added 2026-12-02): a hidden ssh:files mode (ctrl-o on a host, `--host H [--dir
       D]`) streaming `ssh H fd -t f . D || find D` (BatchMode, ConnectTimeout), cached per host:dir; the
       preview `ssh H head` (FZX_SSH_PREVIEW_REMOTE=0 off); alt-F rsyncs the picks through the existing fetch,
       instead of typing remote paths. From resources/fzf/reference/fzf-scripts/sshget:47-69.
-- [ ] **man: full text and cheat.sh** (p3) [feature]: man:content, a live search of page contents
+- [ ] **man: full text and cheat.sh** (p3) [feature] (added 2026-12-02): man:content, a live search of page contents
       (`man -Kw --regex Q` over FZX_MAN_SECTIONS, restart like files:grep, the preview at the match); and a
       preview toggle cycling man, tldr and `cht.sh/NAME?T`, cached a day like tldr. man uses only `man -k .`.
       From resources/fzfmenu/proto-widgets/development/fzr-man:10-18 and resources/fzf.man:36-38.
-- [ ] **git: .gitignore templates** (p3) [feature]: git:ignore-templates (hidden, a key from status/clean)
+- [ ] **git: .gitignore templates** (p3) [feature] (added 2026-12-02): git:ignore-templates (hidden, a key from status/clean)
       lists `gh api /gitignore/templates` (cached FZX_GITHUB_CACHE_TTL), previews each template, and appends
       the picked ones under `### NAME` headers, skipping ones present; git::ignore appends paths only. From
       resources/fzfmenu/proto-widgets/git/fzg-ignore:2-40 (forgit).
-- [ ] **menu/actions.sh has no runnable guard** (p3) [chore]: the only module source/preview/actions script
+- [ ] **menu/actions.sh has no runnable guard** (p3) [chore] (added 2026-12-02): the only module source/preview/actions script
       without the `[[ "${BASH_SOURCE[0]}" == "$0" ]]` block CLAUDE.md asks for; add one dispatching
       `menu::transform "$@"`.
-- [ ] **Modules: floating panes where they open tmux panes** (p3) [module]: sandbox (source.sh:306), tests
+- [ ] **Modules: floating panes where they open tmux panes** (p3) [module] (added 2026-12-03): sandbox (source.sh:306), tests
       (actions.sh:101) and colors (actions.sh:142) open their side panes with `split-window`, and the tmux
       module's scratch action runs the tmux config's popup-shell.sh (`display-popup`, which tmux next-3.9 no
       longer documents). Offer a floating pane there (`new-pane`, probed as the float placement probes it:
@@ -391,7 +391,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
         (as repos does) instead of running todo-status, and shows git state for open claude and git
         sessions too. Not checked live: enter through `workspace pick` itself, and the open, reset and kill
         actions (each would switch or rebuild a real session).
-- [ ] **repl** (p2) [module]: live jq/awk/sed/grep/sh filter over a file with the result in the preview
+- [ ] **repl** (p2) [module] (added 2026-10-20): live jq/awk/sed/grep/sh filter over a file with the result in the preview
       (`change:reload`). Refs: ref/mods/repl.sh + repl-data, development/fzr-*, fzf/_scratch/repl.*.
       Has: jq, awk, sed. Missing: yq (fzr-yq mode).
 - [x] **pass** (p2) [module]: password-store entries, copy password or a field with a clear timer.
@@ -438,7 +438,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       `ufw --dry-run`) would add any rule; inserting at a position (`ufw insert N`) from the focused row too.
 - [x] **ssh** (p3) [module]: hosts from ~/.ssh/config and known_hosts, connect or scp. Refs: vendors/widgets/
       fzf-exec-ssh, system/fzscp, fzf-scripts/sshget. Has: ssh, scp, rsync. No ~/.ssh/config here.
-- [ ] **kubernetes** (p3) [module]: contexts, namespaces, pods (logs, exec, describe). Refs: kubectl_fzf.plugin.zsh,
+- [ ] **kubernetes** (p3) [module] (added 2026-10-20): contexts, namespaces, pods (logs, exec, describe). Refs: kubectl_fzf.plugin.zsh,
       kubernetes/fz-k, vendors/completers/kubectl.zsh. Has: kubectl. Missing: helm.
 - [x] **aws: EC2 and log groups** (p3) [module]: `fzx -m aws[:logs]`, read-only: lists, previews, console output,
       following a log group, the JSON, the console page.
@@ -448,7 +448,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       reboot behind confirm. RDS security groups left out: DB security groups belong to EC2-Classic, which AWS retired.
 - [x] **aws: rows unchecked on real resources** (p3) [test]: every list, preview and JSON action, EC2 console output,
       stop and start with the confirmation, and the profile picker ran against real resources (2026-11-03).
-- [ ] **aws: console links and aws-vault unchecked** (p3) [test]: no alt-O URL has been opened (the check needs a
+- [ ] **aws: console links and aws-vault unchecked** (p3) [test] (added 2026-11-03): no alt-O URL has been opened (the check needs a
       signed-in browser; the ElastiCache and subnet group pages are the likeliest to be wrong). aws-vault is not
       installed, so its listing, exec and login have run only against a stub, and exec may prompt for MFA inside a
       callback. EKS node group names too: the test cluster had none, so only "no node groups" ran for real.
@@ -461,7 +461,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       alone, even at load 43). Wait for the posts with a bounded poll instead of a fixed sleep.
       Done (0.117.1): the watcher runs in a process group of its own until the posts are in (30s at most),
       then half a second for extras; 6 of 6 passed at load 31.
-- [ ] **kdeconnect: actions unchecked on a real device** (p3) [test]: ping, shared text and the lists ran against a
+- [ ] **kdeconnect: actions unchecked on a real device** (p3) [test] (added 2026-11-03): ping, shared text and the lists ran against a
       Galaxy Z Fold7 (2026-11-03). Only stubbed: ring, clipboard, share of a file, keys, sending an SMS, dismiss, pair
       and unpair, which reach the phone or a person. Lock, unlock and commands need a device with lockdevice and
       remotecommands (a desktop's KDE Connect): this phone has neither, and the commands' format is from memory of
@@ -476,16 +476,16 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       - **pair / unpair**: left out unless wanted: re-pairing needs accepting on the phone.
       - **lock, unlock, commands**: not on this phone (no lockdevice, remotecommands); need a desktop
         running KDE Connect, and the commands' format checked against kdeconnect-cli then.
-- [ ] **llm** (p3) [module]: ollama models (list, pull, rm). Has: ollama.
-- [ ] **tasks-personal** (p3) [module]: taskwarrior tasks and calcurse appointments. Has: task, calcurse.
-- [ ] **web search** (p3) [module]: DuckDuckGo, GitHub, Stack Overflow queries opening in the browser.
+- [ ] **llm** (p3) [module] (added 2026-10-20): ollama models (list, pull, rm). Has: ollama.
+- [ ] **tasks-personal** (p3) [module] (added 2026-10-20): taskwarrior tasks and calcurse appointments. Has: task, calcurse.
+- [ ] **web search** (p3) [module] (added 2026-10-20): DuckDuckGo, GitHub, Stack Overflow queries opening in the browser.
       Refs: fz-surfraw.sh, fzf-scripts/ddgsearch, ref/mods/stack.sh, wiki.sh. Missing: surfraw.
 - [x] **emoji** (p3) [module]: emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.
       **Done** (0.138.0) in glyphs: its emoji mode already covered emoji; gitmoji is a new glyphs:gitmoji mode
       (enter the `:code:`, alt-Y the emoji: alt-g, the plan's key, is reserved and alt-y is copy-line).
-- [ ] **torrents** (p3) [module]: transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
+- [ ] **torrents** (p3) [module] (added 2026-10-20): transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
 
-- [ ] **nvim** (p3) [module]: running nvim instances (sockets in $XDG_RUNTIME_DIR/nvim.*, each matched to its
+- [ ] **nvim** (p3) [module] (added 2026-12-02): running nvim instances (sockets in $XDG_RUNTIME_DIR/nvim.*, each matched to its
       tmux pane by pane_pid) and their buffers (`--remote-expr 'json_encode(getbufinfo({"buflisted":1}))'`:
       name, changed, line), with v:oldfiles a third mode; enter switches to the pane and runs `:b N`, the
       preview the buffer at its cursor line. Shares the socket discovery with "Open in the running nvim".
@@ -493,6 +493,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
+- [ ] **recent_dirs test assumes no system fasd** (p2) [test] (added 2026-12-05): test/recent_dirs.bats's
+      "modes: files first, then the directory trackers that are installed" removes the stub fasd and runs with
+      PATH=$BATS_TEST_TMPDIR/bin:/usr/bin:/bin, expecting the dirs mode; a host with fasd in /usr/bin (this one)
+      still finds it and starts in fasd, so `just test` fails there (at 0.144.5 too). Fix: hide fasd by a
+      stub that fails `command -v` (a PATH of only the stub bin plus the tools the module needs), or make the
+      manifest's fasd lookup overridable (FZX_RECENT_FASD) and point it at a missing path in the test.
 - [x] **Test shells wrote into the user's shell history** (p2) [test]: test/capture.bats types
       `clear; ...; echo cap-done` into `bash --norc` panes, which appended to `~/.zsh_history` through the
       `HISTFILE` a runner started from an older ~/.shell zsh still exports. Done in 0.144.5: test_helper.bash
@@ -518,7 +524,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       re-reading what it sources, on one core (115s at 0.108.6, 2026-11-10; each file alone takes 0.1-0.4s). Run it
       in parallel batches (`printf '%s\0' "${files[@]}" | xargs -0 -P"$(nproc)" -n 16 shellcheck`), keeping one
       exit status for CI.
-- [ ] **A split-pane menu that would not close** (p2) [bug]: on 2026-11-10 a split (`todos:here`, then
+- [ ] **A split-pane menu that would not close** (p2) [bug] (added 2026-11-10): on 2026-11-10 a split (`todos:here`, then
       nav goto `menu:list`; lib/run.sh fzx::_fzf_pane) stayed open about 52 minutes until
       its pane was killed by hand; the keys tried are unknown. Not a test: it ran under the real runtime dir and
       history. In the pane fzx execs fzf, so any fzf exit should end it.
@@ -667,13 +673,13 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       repos', claude's or the menu's refresh runs throws away its reload (checked with an fzf probe), so the
       list stays stale until the next open. Drop bg-cancel; number the notes (meta/footer_seq) and have `fzx
       _cb footer` restore only when its number is still the latest.
-- [ ] **Killed previews leak render spool files** (p3) [bug]: fzx::_render_spool's
+- [ ] **Killed previews leak render spool files** (p3) [bug] (added 2026-12-02): fzx::_render_spool's
       `$FZX_SESSION_DIR/render.XXXXXX.md` is removed only when the render finishes; fzf kills the preview on
       the next cursor move (nvcat takes 0.3-1.2s uncached), so long-lived sessions collect them (the claude
       layout's todos list, open since 14:17 on 2026-12-02: 54 files in /run/user). fzx::_cb_actions'
       `actions.$BASHPID` leaks the same way from killed transforms. Reuse one spool path per session and
       suffix, or sweep `render.*` / `actions.*` older than a minute when spooling.
-- [ ] **gc can delete a session still being created** (p3) [bug]: fzx::_session_new makes meta/ and then
+- [ ] **gc can delete a session still being created** (p3) [bug] (added 2026-12-02): fzx::_session_new makes meta/ and then
       writes its keys one by one, root and owner_pid last; fzx::gc runs on every launch, takes a dir with no
       meta/root as its own root, and fzx::owner_alive fails without owner_pid, so the session is destroyed.
       Two fzx started at once (a tmux layout's panes) can hit the window. Build it in sessions/.new.XXXX and
@@ -684,22 +690,22 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 
-- [ ] **File upstream: focus reports typed into the query** (p3) [chore]: fzf 0.75.0 still reads \e[I / \e[O
+- [ ] **File upstream: focus reports typed into the query** (p3) [chore] (added 2026-12-02): fzf 0.75.0 still reads \e[I / \e[O
       as alt-[ plus a letter (reproduced: `a`, \e[I, \e[O, `x` left `aIOx`). #4926 (0.74.5) drops unknown escape
       sequences but keeps CSIs of 4 bytes or fewer as possible alt keys; no open issue covers it (closed #434
       is from 2016). Ask fzf to send \e[?1004l at start, or to swallow them (perhaps as focus-in/out events).
       Until then keep the guards in lib/run.sh and shell/fzx.zsh.
-- [ ] **Watch: a built-in clip action** (p3) [chore]: junegunn/fzf#4820 (open) proposes `clip` / `clip({1})`
+- [ ] **Watch: a built-in clip action** (p3) [chore] (added 2026-12-02): junegunn/fzf#4820 (open) proposes `clip` / `clip({1})`
       with $FZF_CLIP_STATUS. If it lands, plain copies (ctrl-y, history, snippets, glyphs) can skip a
       callback; keep fzx::clip for the tmux fallback and pass's clear-after-timeout.
-- [ ] **Upgrade to fzf 0.75.1 when it is tagged** (p3) [chore]: master has #4972 (Kitty image previews in tmux
+- [ ] **Upgrade to fzf 0.75.1 when it is tagged** (p3) [chore] (added 2026-12-02): master has #4972 (Kitty image previews in tmux
       popups no longer drop their rows: lib/preview.sh's chafa path with FZX_PREVIEW_IMAGE_FORMAT=kitty), #4953
       (`--info inline-right:PREFIX` leftovers: modules/colors/sample.sh) and #4958 (a one-line picker
       overwriting the line above). Then run `just test-live` and test/fzf_tables.bats.
-- [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug]: junegunn/fzf#4956 (open,
+- [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02): junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
-- [ ] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore]: the `fzf-tmux` script (fzf's
+- [ ] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
       for `--popup` (floating panes on tmux with `new-pane`, junegunn/fzf#4927) and has no split mode, so it

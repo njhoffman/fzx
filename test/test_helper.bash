@@ -8,7 +8,7 @@ FZX="$FZX_REPO/bin/fzx"
 # the user's history. Their runner's environment can still export HISTFILE=~/.zsh_history (a shell from before
 # ~/.shell 0.174.3, and anything started from it). Empty, bash and zsh save nothing; SHELL_HISTORY=off keeps a
 # zsh that loads ~/.shell's history setup, which sets HISTFILE itself, out of HISTFILE and histdb.
-export HISTFILE= SHELL_HISTORY=off
+export HISTFILE='' SHELL_HISTORY=off
 
 # isolate every test from the user's runtime, state and config directories
 setup_fzx() {

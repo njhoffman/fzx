@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.145.0] - 2026-12-04
+
+### Added
+- todos: an `updated` sort. Open items come first, then those finished while the list has been open, then the
+  rest of the done ones; within each group, the most recently changed item is first. An item's last change is
+  the newest git blame time over its lines, continuation lines included. Whitespace edits, moved lines and
+  `(added YYYY-MM-DD)` tags don't count as changes. Uncommitted lines and files outside git take the file's
+  modification time. Blame results are cached per file and redone only when the file changes, so all mode
+  pays about 2s once and then loads as fast as the urgency sort.
+- todos: items' `(added YYYY-MM-DD)` day (~/.shell 0.192.0's TODO.md format) is shown in the preview card,
+  with the item's last change while the updated sort has it; the tag no longer shows in plain titles.
+
+### Fixed
+- Lint: test/test_helper.bash's `export HISTFILE=` (SC1007) is `HISTFILE=''`.
+
 ## [0.144.5] - 2026-12-03
 
 ### Fixed
