@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.146.0] - 2026-12-05
+
+### Changed
+- todos: a done item counts as recently finished when it was finished since the system booted, not since the
+  list's session first read its file. Recent items are listed first among the done items and drawn in the bright
+  box. The time comes from the item's `(done YYYY-MM-DD HH:MM)` tag. Without a tag it comes from when the
+  checkbox line last changed (git blame, the same per-file cache as the updated sort). `FZX_TODOS_SINCE` sets
+  another start time. The session snapshot (`state/todos_done_seen`) is gone.
+- todos: the done action (ctrl-d) records when the item was finished: `(done YYYY-MM-DD HH:MM)` after its
+  `(added ...)` tag. The preview card shows it, and plain titles leave it out.
+- todos: the updated sort ignores done tags as well as added tags, so a commit that only adds tags (todo-status
+  `--backfill-done`) doesn't count as a change.
+
 ## [0.145.0] - 2026-12-04
 
 ### Added

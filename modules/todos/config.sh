@@ -20,9 +20,10 @@ FZX_TODOS_STALE_ICON="${FZX_TODOS_STALE_ICON:-◌}"
 FZX_COLORS[todos_stale]="2;38;5;221"
 FZX_TODOS_CLAIMS="${FZX_TODOS_CLAIMS-todo-claims}"
 
-# done items (the done toggle): their box (dim green), and the brighter one of those finished while this list has been
-# open (not done when the session first read their file; listed first among the done items in the urgency
-# sort, title not dimmed). Empty: nf-md-checkbox_marked_outline and nf-md-checkbox_marked with FZX_ICONS=nerd,
+# done items (the done toggle): their box (dim green), and the brighter one of those finished since the system
+# booted (their "(done YYYY-MM-DD HH:MM)" tag, else when their checkbox line last changed; listed first among the
+# done items in the urgency and updated sorts, title not dimmed). FZX_TODOS_SINCE: an epoch to measure from
+# in place of the boot. Empty: nf-md-checkbox_marked_outline and nf-md-checkbox_marked with FZX_ICONS=nerd,
 # else ☑ for both (the color tells them apart)
 FZX_TODOS_DONE_ICON="${FZX_TODOS_DONE_ICON:-}"
 FZX_TODOS_FRESH_ICON="${FZX_TODOS_FRESH_ICON:-}"

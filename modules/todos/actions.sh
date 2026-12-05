@@ -3,11 +3,13 @@
 # the printable lines.
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
-# todos::_mark <id> <from regex> <to> <what>: the item's checkbox changed in its file, from a box the regex
+# todos::_mark <id> <from regex> <to> <what> [tag]: the item's checkbox changed in its file, from a box the regex
 # matches (an ERE on the line's start) to <to> ("- [x] ", "- [~] ", "- [ ] "), after checking the item is still
-# the one the id names (its title at that line); the file replaced in one step
+# the one the id names (its title at that line); the file replaced in one step. [tag] ("done 2026-12-05 09:30")
+# goes on the first line in parentheses, replacing one of its kind, after the item's (added ...), else its
+# [category] (the first bracketed word after the bold lead), else its (pN), else its bold lead, else at the end
 todos::_mark() {
-  local file start title found tmp from="$2" to="$3"
+  local file start title found tmp from="$2" to="$3" tag="${5:-}"
   IFS=$'\x1f' read -r file start title <<< "$1"
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: not an item id: %s\n' "$1" >&2; return 2; }
   found="$(todos::parse "$file" | awk -F'\t' -v n="$start" '$1 == n { print $4 }')"
@@ -16,15 +18,36 @@ todos::_mark() {
     return 1
   fi
   tmp="$(mktemp "${file%/*}/.todos-mark.XXXXXX")" || return
-  if ! awk -v n="$start" -v to="$to" 'NR == n { sub(/^- \[[ ~xX]\] /, to) } { print }' "$file" > "$tmp" ||
+  if ! awk -v n="$start" -v to="$to" -v tag="$tag" '
+    function place(t,  at, kind, rest, off) {
+      kind = tag; sub(/ .*/, "", kind)
+      gsub("[ ]*[(]" kind " [0-9][0-9: -]*[)]", "", t)
+      at = 0
+      if (match(t, /\(added [0-9-]+\)/)) at = RSTART + RLENGTH - 1
+      if (!at) {
+        off = match(t, /^- \[[ ~xX]\] \*\*[^*]+\*\*/) ? RLENGTH : 6
+        rest = substr(t, off + 1)
+        if (match(rest, /^[^[]*\[[a-z][a-z0-9-]*\]/)) at = off + RLENGTH
+      }
+      if (!at && match(t, /\(p[123]\)/)) at = RSTART + RLENGTH - 1
+      if (!at && match(t, /^- \[[ ~xX]\] \*\*[^*]+\*\*/)) at = RLENGTH
+      if (!at) return t " (" tag ")"
+      return substr(t, 1, at) " (" tag ")" substr(t, at + 1)
+    }
+    NR == n { sub(/^- \[[ ~xX]\] /, to); if (tag != "") $0 = place($0) } { print }' "$file" > "$tmp" ||
     ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
     rm -f -- "$tmp"
     return 1
   fi
 }
 
-# todos::done <id>: the open item (or the one being worked on) ticked: "- [x] "
-todos::done() { todos::_mark "$1" ' |~' '- [x] ' open; }
+# todos::done <id>: the open item (or the one being worked on) ticked: "- [x] ", with the time it was,
+# "(done YYYY-MM-DD HH:MM)" (TODO.md's format: ~/.shell's todo-status; FZX_TODOS_NOW overrides the time)
+todos::done() {
+  local now
+  printf -v now '%(%F %R)T' -1
+  todos::_mark "$1" ' |~' '- [x] ' open "done ${FZX_TODOS_NOW:-$now}"
+}
 
 # todos::wip <id>: an open item marked as being worked on ("- [~] "), or one that is back to open
 todos::wip() {

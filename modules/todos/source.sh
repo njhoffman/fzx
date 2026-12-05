@@ -8,7 +8,7 @@
 # at the top of every repository under ghq, under FZX_TODOS_ROOTS and directly under ~, the ones the
 # dotbare repository tracks, plus FZX_TODOS_FILES). Toggle done: completed
 # items too. Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
-# finished this session, then done; each most recently changed first: todos::updated) or file (file order).
+# finished since boot, then done; each most recently changed first: todos::updated) or file (file order).
 
 # todos::fits <file>: a TODO.md in this format (a "## " heading and at least one checkbox item)
 todos::fits() {
@@ -77,8 +77,9 @@ todos::files() {
 }
 
 # todos::parse [--with-file] <file>...: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>
-# category<TAB>done<TAB>wip<TAB>added" per item (todo-status -l's fields minus the checkbox, then whether it is
-# being worked on: "- [~]", open, and its "(added YYYY-MM-DD)" day); completed items only with the done toggle. --with-file: the file first on each row. One awk
+# category<TAB>done<TAB>wip<TAB>added<TAB>doneat" per item (todo-status -l's fields minus the checkbox, then whether
+# it is being worked on: "- [~]", open, its "(added YYYY-MM-DD)" day and, done, its "(done YYYY-MM-DD HH:MM)"
+# time); completed items only with the done toggle. --with-file: the file first on each row. One awk
 # for all the files (all mode lists dozens: a process each was most of its load time)
 todos::parse() {
   local withfile="" today="${TODO_TODAY:-}"
@@ -102,18 +103,20 @@ todos::parse() {
     }
     function title(t) {
       if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4)
-      sub(/ *\(p[123]\) */, " ", t); sub(/ *\(added [0-9-]+\) */, " ", t); sub(/^ +/, "", t); sub(/ +$/, "", t); sub(/\.$/, "", t)
+      sub(/ *\(p[123]\) */, " ", t); sub(/ *\(added [0-9-]+\) */, " ", t); sub(/ *\(done [0-9-]+[ 0-9:]*\) */, " ", t); sub(/^ +/, "", t); sub(/ +$/, "", t); sub(/\.$/, "", t)
       return t
     }
-    function flush(  due, prio, cat, added) {
+    function flush(  due, prio, cat, added, doneat) {
       if (item == "") return
       prio = match(body, /\(p[123]\)/) ? substr(body, RSTART + 2, 1) + 0 : 2
       cat = category(body)
       due = match(body, /\(due [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 5, 10) : ""
       added = match(body, /\(added [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\)/) ? substr(body, RSTART + 7, 10) : ""
+      doneat = ""
+      if (isdone && match(body, /\(done [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]( [0-9][0-9]:[0-9][0-9])?\)/)) doneat = substr(body, RSTART + 6, RLENGTH - 7)
       gsub(/\t/, " ", item)
       if (withfile) printf "%s\t", cur
-      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\t%s\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip, added
+      printf "%d\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%d\t%s\t%s\n", start, end, head, item, due, (due != "" && due < today && !isdone), prio, cat, isdone, wip, added, doneat
       item = ""
     }
     !nsec && /^Categories:/ { for (i = 2; i <= NF; i++) iscat[$i] = 1; next }
@@ -180,63 +183,47 @@ todos::claims() {
 }
 
 todos::source() {
-  local claims files=() seen="" showdone="" doneicon freshicon
+  local claims files=() showdone="" doneicon freshicon since sincestr
   todos::args "$@"
   mapfile -t files < <(todos::files)
   todos::watch_start "${files[@]}"
   claims="$(todos::claims "")"
   [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && showdone=1
-  # the done items each file had when this session first read it (state/todos_done_seen: a "file\x1f" line
-  # marks a file read, then "file\x1ftitle" per done item): a done item not among them was finished in this
-  # session (done 2), listed first among the done ones and drawn brighter. Taken with the done toggle off too
-  if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then
-    seen="$FZX_SESSION_DIR/state/todos_done_seen"
-    [[ -f "$seen" ]] || : > "$seen"
-  fi
   if [[ "${FZX_ICONS:-nerd}" == nerd ]]; then doneicon=$'\U000f0135' freshicon=$'\U000f0132'; else doneicon="☑" freshicon="☑"; fi
   doneicon="${FZX_TODOS_DONE_ICON:-$doneicon}" freshicon="${FZX_TODOS_FRESH_ICON:-$freshicon}"
-  # with a snapshot to keep, done items are always read
-  local parse_toggles="${FZX_TOGGLES:-}"
-  [[ -n "$seen" ]] && parse_toggles="done"
+  # a done item finished since the system booted is recent (done 2): first among the done, drawn brighter
+  todos::since since
+  printf -v sincestr '%(%F %R)T' "$since"
   # per file, its label and its resolved path (claims name files resolved): "file\x1flabel\x1freal" lines
   local meta="" reals=() i label times=""
   ((${#files[@]})) || return 0
-  # the updated sort: per file, its lines' last-change times (todos::updated), "file\x1fcache" lines
-  [[ "${FZX_SORT:-urgency}" == updated ]] && times="$(todos::updated "${files[@]}")"
+  # per file, its lines' last-change times (todos::updated), "file\x1fcache" lines: the updated sort's, and
+  # when a done item without a (done ...) tag was ticked
+  [[ "${FZX_SORT:-urgency}" == updated || -n "$showdone" ]] && times="$(todos::updated "${files[@]}")"
   [[ -n "$claims" ]] && mapfile -t reals < <(realpath -m -- "${files[@]}")
   for ((i = 0; i < ${#files[@]}; i++)); do
     todos::label "${files[i]}" label
     meta+="${files[i]}"$'\037'"$label"$'\037'"${reals[i]:-${files[i]}}"$'\n'
   done
-  FZX_TOGGLES="$parse_toggles" todos::parse --with-file "${files[@]}" |
-    awk -F'\t' -v OFS='\t' -v meta="$meta" -v claims="$claims" -v seen="$seen" -v showdone="$showdone" '
+  todos::parse --with-file "${files[@]}" |
+    awk -F'\t' -v OFS='\t' -v meta="$meta" -v claims="$claims" '
       BEGIN {
         n = split(meta, a, "\n")
         for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 3) { label[m[1]] = m[2]; real[m[1]] = m[3] }
         # the titles of items whose claiming session is gone, by resolved file: wip 2 (left behind)
         n = split(claims, a, "\n")
         for (i = 1; i <= n; i++) if (split(a[i], c, "\t") >= 6 && c[6] == "stale") gone[c[1] "\037" c[2]] = 1
-        if (seen != "") {
-          while ((getline l < seen) > 0) known[l] = 1
-          close(seen)
-          # a file read for the first time: its done items now are the ones it started with
-          for (f in label) if (!((f "\037") in known)) { first[f] = 1; print f "\037" >> seen }
-        }
       }
       {
         file = $1
-        if ($10 == 1 && seen != "") {
-          if (file in first) print file "\037" $5 >> seen
-          else if (!((file "\037" $5) in known)) $10 = 2
-        }
-        if ($10 && !showdone) next
         if ($11 == 1 && ((real[file] "\037" $5) in gone)) $11 = 2
         $1 = file OFS label[file]
         print
       }' | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
-    -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" '
+    -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
+    -v since="$since" -v sincestr="$sincestr" '
     BEGIN {
       n = split(times, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
@@ -256,7 +243,14 @@ todos::source() {
     }
     {
       file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11; wip = $12
-      # done 2: finished in this session, drawn as an open item is but with its own bright box
+      doneat = $14
+      # recent: ticked since boot, by its (done ...) tag (a day alone: that whole day), else by when its checkbox line
+      # last changed. Drawn as an open item is, but with its own bright box
+      if (done) {
+        if (since + 0 <= 0) done = 1
+        else if (doneat != "") done = ((length(doneat) == 10 ? doneat " 23:59" : doneat) >= sincestr) ? 2 : 1
+        else done = changed(file, start, start) >= since + 0 ? 2 : 1
+      }
       fresh = done == 2; old = done == 1
       # the project column: the section heading up to its colon (without its number) in here mode, the
       # repository in all mode
@@ -306,12 +300,14 @@ todos::_blame() {
   local f="$1" mtime="$2" size="$3" cache="$4" d="${1%/*}" b="${1##*/}" out
   local cfg="${FZX_TODOS_DOTBARE_DIR-${DOTBARE_DIR:-$HOME/.cfg}}" tree="${FZX_TODOS_DOTBARE_TREE:-${DOTBARE_TREE:-$HOME}}"
   local blame=(blame --line-porcelain -w -M)
-  # "(added YYYY-MM-DD)" tags are no change: blamed through a textconv without them, so the commit that tagged
-  # every item (todo-status --backfill-added) leaves each line its own last change. Only where tags are: the
+  # "(added YYYY-MM-DD)" and "(done YYYY-MM-DD HH:MM)" tags are no change: blamed through a textconv without
+  # them, so the commit that tagged every item (todo-status --backfill-added, --backfill-done) leaves each line its
+  # own last change (a tick that adds a done tag still changes its line: the box). Only where tags are: the
   # filter runs once per version of the file
-  if grep -q '(added [0-9]' -- "$f" 2> /dev/null; then
+  if grep -qE '\((added|done) [0-9]' -- "$f" 2> /dev/null; then
     blame=(-c "core.attributesFile=$FZX_ROOT/modules/todos/blame.gitattributes"
-      -c 'diff.fzxtodos.textconv=sed -E "s/ \(added [0-9]{4}-[0-9]{2}-[0-9]{2}\)//"' "${blame[@]}" --textconv)
+      -c 'diff.fzxtodos.textconv=sed -E "s/ \((added [0-9]{4}-[0-9]{2}-[0-9]{2}|done [0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2})?)\)//g"' \
+      "${blame[@]}" --textconv)
   fi
   out="$(command git -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)" ||
     { [[ -n "$cfg" && -d "$cfg" ]] && out="$(command git --git-dir="$cfg" --work-tree="$tree" -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)"; } ||
@@ -324,6 +320,19 @@ todos::_blame() {
       awk -v mtime="${mtime%.*}" '{ print mtime }' "$f"
     fi
   } > "$cache.$$" && mv -f -- "$cache.$$" "$cache"
+}
+
+# todos::since <var>: since when a done item is recent, an epoch, into <var>: FZX_TODOS_SINCE, else the system's
+# boot (/proc/stat's btime), else 0 (nothing is)
+todos::since() {
+  local _b="" _k _v
+  if [[ -n "${FZX_TODOS_SINCE:-}" ]]; then
+    _b="$FZX_TODOS_SINCE"
+  elif [[ -r /proc/stat ]]; then
+    while read -r _k _v _; do [[ "$_k" == btime ]] && { _b="$_v"; break; }; done < /proc/stat
+  fi
+  [[ "$_b" =~ ^[0-9]+$ ]] || _b=0
+  printf -v "$1" '%s' "$_b"
 }
 
 # todos::item_updated <file> <from> <to> <var>: when lines from..to last changed (epoch), into <var>, from the

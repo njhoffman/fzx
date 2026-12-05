@@ -8,6 +8,10 @@ TODOS="$(readlink -f "$BATS_TEST_DIRNAME/../modules/todos")"
 setup() {
   setup_fzx
   export TODO_TODAY=2026-10-26 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  # the done action's time; done items are recent since 2026-10-26 08:00 (in place of the boot)
+  export FZX_TODOS_NOW="2026-10-26 09:15" FZX_TODOS_SINCE="$(date -d '2026-10-26 08:00' +%s)"
+  # an untagged done item is dated by its file: the fixtures' are from before then
+  touch_old() { touch -d '2026-10-01 12:00' "$@"; }
   # no Claude Code claims (the real todo-claims reads the user's store); the claims test stubs one
   export FZX_TODOS_CLAIMS=""
   P="$BATS_TEST_TMPDIR/proj"
@@ -37,6 +41,7 @@ Categories: module
 - [ ] **Someday: maybe.** (p2) [feature] a colon in the title
 EOF
   printf '## Stuff\n\n- [ ] **Other repo item.** (p1) [bug] x\n' > "$Q/TODO.md"
+  touch_old "$P/TODO.md" "$Q/TODO.md"
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/usr/bin/env bash\n[[ "$1" == list ]] && printf "%%s\\n" "%s" "%s"\n' "$P" "$Q" > "$BATS_TEST_TMPDIR/bin/ghq"
   chmod +x "$BATS_TEST_TMPDIR/bin/ghq"
@@ -108,33 +113,57 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [ "${#lines[@]}" -eq 6 ]
 }
 
-@test "done: items finished since the session first read their file come first among the done, bright, undimmed" {
-  local s="$BATS_TEST_TMPDIR/sess"
-  mkdir -p "$s/state"
-  export FZX_SESSION_DIR="$s" FZX_TODOS_WATCH=0 FZX_ICONS=nerd
-  # the first read, with the done toggle off: the snapshot is taken all the same
-  run lines_of "$P"
-  [ "${#lines[@]}" -eq 5 ]
-  grep -qx "$P/TODO.md"$'\x1f''Shipped' "$s/state/todos_done_seen"
-  sed -i 's/^- \[ \] \*\*Low thing/- [x] **Low thing/' "$P/TODO.md"
+@test "done: items finished since boot come first among the done, bright, undimmed; the done action records the time" {
+  export FZX_ICONS=nerd
+  # ticked through the action: tagged with the time (FZX_TODOS_NOW), after the since time: recent
+  local id
+  id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | grep -F 'Low thing' | cut -f1)"
+  run "$TODOS/actions.sh" done "$id"
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 7p "$P/TODO.md")" = '- [x] **Low thing.** (p3) [chore] (done 2026-10-26 09:15) tidy up' ]
+  touch_old "$P/TODO.md"
   FZX_TOGGLES=done run lines_of "$P"
   [ "${#lines[@]}" -eq 6 ]
   [ "${lines[4]}" = 'TODO.md:7 ☑  (P3) [chore] Low thing' ]
   [ "${lines[5]}" = 'TODO.md:14 ☑  (P1) [feature] Shipped' ]
-  # the fresh one: a bright filled box, its title not dimmed; the older one: the outline box, dimmed
+  # the recent one: a bright filled box, its title not dimmed; the older one (untagged, its file from before
+  # the since time): the outline box, dimmed
   run bash -c "cd '$P' && FZX_TOGGLES=done '$TODOS/source.sh' | cut -f2 | tail -2"
   [[ "${lines[0]}" == $'\e[38;5;36m\U000f0132\e[0m'* && "${lines[0]}" != *$'\e[2mLow thing'* ]]
   [[ "${lines[1]}" == $'\e[2;32m\U000f0135\e[0m'* && "${lines[1]}" == *$'\e[2mShipped'* ]]
-  # the file sort keeps file order
-  FZX_SORT=file FZX_TOGGLES=done run lines_of "$P"
-  [[ "${lines[0]}" == 'TODO.md:7 '* ]]
-  # a file first read later (the all mode) has nothing fresh; outside a session nothing is
-  printf -- '- [x] **Old other.** (p2) [bug] x\n' >> "$Q/TODO.md"
-  FZX_TOGGLES=done FZX_ICONS=unicode run bash -c "FZX_MODE=all '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
-  [ "$output" = 1 ]
-  unset FZX_SESSION_DIR
+  # the preview says when
+  run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
+  [[ "$output" == *'☑ completed 2026-10-26 09:15'* && "$output" != *'(done'* ]]
+  # tagged before the since time: not recent; a day alone counts as that whole day
+  sed -i 's/(done 2026-10-26 09:15)/(done 2026-10-25 23:00)/' "$P/TODO.md"
+  touch_old "$P/TODO.md"
   FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
   [ "$output" = 0 ]
+  sed -i 's/(done 2026-10-25 23:00)/(done 2026-10-26)/' "$P/TODO.md"
+  touch_old "$P/TODO.md"
+  FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
+  [ "$output" = 1 ]
+  # an untagged item ticked by hand: recent by when its line changed. Outside a commit that is the file's mtime,
+  # for every line: the untagged Shipped turns recent with it (3: Low thing, Late, Shipped)
+  sed -i 's/^- \[ \] \*\*Late\./- [x] **Late./' "$P/TODO.md"
+  touch -d '2026-10-26 10:00' "$P/TODO.md"
+  FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f3"
+  [[ "$output" == *'TODO.md:15 ☑'* ]]
+  FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
+  [ "$output" = 3 ]
+  # the file sort keeps file order; with no since time (no boot time known), nothing is recent
+  FZX_SORT=file FZX_TOGGLES=done run lines_of "$P"
+  [[ "${lines[0]}" == 'TODO.md:7 '* ]]
+  FZX_TODOS_SINCE=0 FZX_TOGGLES=done run bash -c "cd '$P' && '$TODOS/source.sh' | cut -f2 | grep -c '38;5;36'"
+  [ "$output" = 0 ]
+}
+
+@test "since: the system's boot time, from /proc/stat, unless FZX_TODOS_SINCE says otherwise" {
+  [ -r /proc/stat ] || skip "no /proc/stat"
+  run bash -c "unset FZX_TODOS_SINCE; source '$TODOS/source.sh'; todos::since v; echo \$v"
+  [ "$output" = "$(awk '$1 == "btime" { print $2 }' /proc/stat)" ]
+  run bash -c "FZX_TODOS_SINCE=123; source '$TODOS/source.sh'; todos::since v; echo \$v"
+  [ "$output" = 123 ]
 }
 
 @test "display: box, priority, category, section up to its colon, overdue in red" {
@@ -183,7 +212,7 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   "$TODOS/actions.sh" wip "$id"
   # done ticks an item being worked on
   "$TODOS/actions.sh" done "$id"
-  [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug]: it breaks' ]
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug] (done 2026-10-26 09:15): it breaks' ]
   run "$TODOS/actions.sh" wip "$id"
   [ "$status" -eq 1 ]
 }
@@ -194,7 +223,7 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   chmod 640 "$P/TODO.md"
   run "$TODOS/actions.sh" done "$id"
   [ "$status" -eq 0 ]
-  [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug]: it breaks' ]
+  [ "$(sed -n 8p "$P/TODO.md")" = '- [x] **Urgent bug.** (p1) [bug] (done 2026-10-26 09:15): it breaks' ]
   [ "$(stat -c %a "$P/TODO.md")" = 640 ]
   # the same id again: no longer open
   run "$TODOS/actions.sh" done "$id"
@@ -469,9 +498,11 @@ posts_reach() {
   commit 2026-02-01
   sed -i 's/^- \[ \] \*\*Newest\.\*\* (p2) \[bug\] x$/- [ ] **Newest.** (p2) [bug] y/' "$R/TODO.md"
   commit 2026-03-01
-  # tagging every item (todo-status --backfill-added) is no change
+  # tagging every item (todo-status --backfill-added, --backfill-done) is no change
   sed -i 's/\[bug\] /[bug] (added 2025-12-01) /' "$R/TODO.md"
+  sed -i 's/^\(- \[x\] .*(added 2025-12-01)\)/\1 (done 2025-12-20 10:00)/' "$R/TODO.md"
   commit 2026-04-01
+  grep -qF '(done 2025-12-20 10:00)' "$R/TODO.md"
   FZX_SORT=updated run lines_of "$R"
   [ "${#lines[@]}" -eq 3 ]
   [[ "${lines[0]}" == *'Newest' && "${lines[1]}" == *'Middle' && "${lines[2]}" == *'Oldest' ]]
@@ -488,23 +519,24 @@ posts_reach() {
   id="$(cd "$R" && FZX_SORT=updated FZX_MODE=here "$TODOS/source.sh" | sed -n 3p | cut -f1)"
   run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
   [[ "$output" == *'added 2025-12-01'*'updated 2026-02-01 '* && "$output" == *'Middle'* ]]
+  [[ "$output" != *"(done"* ]]
   [[ "$output" != *'(added'* ]]
 }
 
-@test "updated sort: a file outside git takes its mtime for every line; finished this session before the done" {
+@test "updated sort: a file outside git takes its mtime for every line; recently finished before the done" {
   local R="$BATS_TEST_TMPDIR/loose"
   mkdir -p "$R"
-  printf '## A\n\n- [ ] **One.** (p2) [bug] x\n- [x] **Two.** (p2) [bug] x\n- [ ] **Three.** (p2) [bug] x\n' > "$R/TODO.md"
+  printf '## A\n\n- [ ] **One.** (p2) [bug] x\n- [x] **Two.** (p2) [bug] (done 2026-05-05 12:00) x\n- [ ] **Three.** (p2) [bug] x\n' > "$R/TODO.md"
   touch -d '2026-05-05 12:00' "$R/TODO.md"
-  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess" FZX_TODOS_WATCH=0
-  mkdir -p "$FZX_SESSION_DIR/state"
   FZX_TOGGLES=done FZX_SORT=updated run lines_of "$R"
+  local cache=("$FZX_CACHE_DIR"/todos/updated/*loose%TODO.md)
+  [ "$(sed -n 2p "${cache[0]}")" = "$(stat -c %Y "$R/TODO.md")" ]
+  # ticked by hand after the since time, untagged: recent by the file's mtime
   sed -i 's/^- \[ \] \*\*Three/- [x] **Three/' "$R/TODO.md"
+  touch -d '2026-10-26 10:00' "$R/TODO.md"
   FZX_TOGGLES=done FZX_SORT=updated run lines_of "$R"
   [ "${#lines[@]}" -eq 3 ]
   [[ "${lines[0]}" == *'One' && "${lines[1]}" == *'Three' && "${lines[2]}" == *'Two' ]]
-  local cache=("$FZX_CACHE_DIR"/todos/updated/*loose%TODO.md)
-  [ "$(sed -n 2p "${cache[0]}")" = "$(stat -c %Y "$R/TODO.md")" ]
 }
 
 @test "parse: the added day is the last field, and no part of a plain title" {
