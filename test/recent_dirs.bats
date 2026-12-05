@@ -64,8 +64,9 @@ src() { FZX_MODE="$1" "$RECENT/source.sh" "${@:2}"; }
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = fasd ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *"fasd"*"dirs"*"fasd-dirs"*"visited"* ]]
+  # without fasd, the stub's or the host's
   rm "$BATS_TEST_TMPDIR/bin/fasd"
-  PATH="$BATS_TEST_TMPDIR/bin:/usr/bin:/bin" run "$FZX" -m recent
+  PATH="$(path_without fasd)" run "$FZX" -m recent
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = dirs ]
 }
 
@@ -94,4 +95,17 @@ src() { FZX_MODE="$1" "$RECENT/source.sh" "${@:2}"; }
   run bash -c "'$BATS_TEST_DIRNAME/../modules/menu/source.sh' 2> /dev/null | cut -f2 | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "$output" == *"recent:dirs "*"Frecent directories (zoxide)"* && "$output" == *"recent:visited "* ]]
   [[ "$output" != *"dirs:recent"* ]]
+}
+
+@test "path_without (test_helper): the named commands gone, the rest of PATH still there" {
+  local a="$BATS_TEST_TMPDIR/pa" b="$BATS_TEST_TMPDIR/pb" p
+  mkdir -p "$a" "$b"
+  printf '#!/bin/sh\necho %s\n' one > "$a/one"; printf '#!/bin/sh\necho %s\n' two > "$a/two"
+  printf '#!/bin/sh\necho %s\n' three > "$b/three"
+  chmod +x "$a/one" "$a/two" "$b/three"
+  p="$(PATH="$a:$b:/usr/bin:/bin" path_without two)"
+  # the directory with it copied, the others as they were
+  [[ "$p" != "$a:"* && "$p" == *":$b:/usr/bin:/bin" ]]
+  run env PATH="$p" sh -c 'command -v two || echo none; one; three'
+  [ "$output" = $'none\none\nthree' ]
 }

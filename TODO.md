@@ -500,12 +500,14 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       `kill` per pgrep, so the pane's shell could see fzf end and write the rc file (137, 129) before its own
       signal came. It now stops the whole tree, signals every process, then continues it, as tmux's hangup reaches
       them at once; a delay inserted between the steps reproduced the failure before and passes after.
-- [ ] **recent_dirs test assumes no system fasd** (p2) [test] (added 2026-12-05): test/recent_dirs.bats's
+- [x] **recent_dirs test assumes no system fasd** (p2) [test] (added 2026-12-05) (done 2026-12-05 05:34): test/recent_dirs.bats's
       "modes: files first, then the directory trackers that are installed" removes the stub fasd and runs with
       PATH=$BATS_TEST_TMPDIR/bin:/usr/bin:/bin, expecting the dirs mode; a host with fasd in /usr/bin (this one)
       still finds it and starts in fasd, so `just test` fails there (at 0.144.5 too). Fix: hide fasd by a
       stub that fails `command -v` (a PATH of only the stub bin plus the tools the module needs), or make the
       manifest's fasd lookup overridable (FZX_RECENT_FASD) and point it at a missing path in the test.
+      Done: test_helper's `path_without NAME...` gives PATH with each directory holding one of them replaced by a
+      symlinked copy without it; the test runs on `path_without fasd`, no setting added to the module.
 - [x] **Test shells wrote into the user's shell history** (p2) [test] (done 2026-12-03 06:44): test/capture.bats types
       `clear; ...; echo cap-done` into `bash --norc` panes, which appended to `~/.zsh_history` through the
       `HISTFILE` a runner started from an older ~/.shell zsh still exports. Done in 0.144.5: test_helper.bash

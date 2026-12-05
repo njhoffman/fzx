@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.148.2] - 2026-12-05
+
+### Fixed
+- test/recent_dirs.bats: the recent module's "trackers that are installed" test no longer fails on a machine
+  with fasd installed: it runs on a PATH without fasd (test_helper's new `path_without`), not on /usr/bin:/bin.
+
 ## [0.148.1] - 2026-12-05
 
 ### Fixed

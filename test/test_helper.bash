@@ -62,6 +62,27 @@ load_libs() {
   fzx::require "$@"
 }
 
+# path_without NAME...: $PATH as a machine without the NAMEd commands would have it: each directory holding one of
+# them is replaced by a copy of its entries (symlinks, under $BATS_TEST_TMPDIR/path-without) less those names, the
+# rest of PATH kept as is. For a test of what happens without a tool the host has installed.
+path_without() {
+  local dir name copy out="" n=0 hit
+  local IFS=:
+  for dir in $PATH; do
+    hit=0
+    for name; do [[ -e "$dir/$name" ]] && hit=1; done
+    if ((hit)); then
+      copy="$BATS_TEST_TMPDIR/path-without/$((n++))"
+      mkdir -p "$copy"
+      ln -s "$dir"/* "$copy"/ 2> /dev/null || :
+      for name; do rm -f -- "$copy/$name"; done
+      dir="$copy"
+    fi
+    out+="${out:+:}$dir"
+  done
+  printf '%s' "$out"
+}
+
 # stub fzf: records its args (NUL-separated), the session and mode it ran in and a listing of the
 # session dir. Evaluates $STUB_FZF_RUN (to act like a callback), prints $STUB_FZF_OUT, exits $STUB_FZF_RC.
 stub_fzf() {
