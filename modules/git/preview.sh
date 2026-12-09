@@ -89,7 +89,7 @@ git::preview_grep() {
     fzx::preview_body "$id" "$line"
     return
   fi
-  tmp="$(mktemp -d)" || return
+  fzx::mktemp tmp -d || return
   git::g show "$GIT_REV:$rel" > "$tmp/${rel##*/}" 2> /dev/null || rc=$?
   if ((rc)); then
     printf 'not in %s: %s\n' "$GIT_REV" "$rel"

@@ -61,3 +61,6 @@ FZX_ID_NTH=1
 declare -gA FZX_ID_NTHS
 FZX_ID_NTHS[grep]=1,2
 FZX_ID_NTHS[replace]=1,2
+
+# replace mode's preview: lines shown on each side of a match
+FZX_FILES_REPLACE_CONTEXT="${FZX_FILES_REPLACE_CONTEXT:-3}"

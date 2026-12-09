@@ -44,3 +44,6 @@ FZX_MENU_GROUP=development
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+
+# where ghq keeps its repositories; empty: what `ghq root` says
+FZX_REPOS_GHQ_ROOT="${FZX_REPOS_GHQ_ROOT:-}"

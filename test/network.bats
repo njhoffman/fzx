@@ -169,7 +169,9 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
 
 @test "kill: yours as you, another's through sudo, a port without a process through sudo fuser" {
   act ports kill "$MINE/tcp/8080"
-  ! kill -0 "$MINE" 2> /dev/null || false
+  local i
+  for ((i = 0; i < 50; i++)); do kill -0 "$MINE" 2> /dev/null || break; sleep 0.1; done
+  ((i < 50))
   act ports kill "1/tcp/631" || :
   grep -qx 'sudo kill -TERM -- 1' "$CALLS"
   act ports kill "-/tcp/22"

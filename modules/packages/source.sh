@@ -150,7 +150,7 @@ packages::_available_raw() {
 # packages::available: every package apt knows, installed ones marked
 packages::available() {
   local raw
-  raw="$(mktemp)"
+  fzx::mktemp raw || return
   # shellcheck disable=SC2064  # the path is fixed now
   trap "rm -f -- '$raw'" RETURN
   packages::_cached available "$(packages::_stamp "$(packages::_apt_lists)")" packages::_available_raw > "$raw" || return
@@ -300,7 +300,7 @@ packages::updates() {
   local levels out err rc msg
   levels="$(packages::update_levels)"
   [[ -n "$levels" ]] || return 0
-  err="$(mktemp)"
+  fzx::mktemp err || return
   # shellcheck disable=SC2064  # the path is fixed now
   trap "rm -f -- '$err'" RETURN
   out="$(command audit packages list -u -T -n -q -g "$levels" 2> "$err")"

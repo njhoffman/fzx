@@ -67,8 +67,12 @@ tests::source() {
   local cf=$'\e['"${FZX_COLORS[tests_failed]:-38;5;203}m" ca=$'\e['"${FZX_COLORS[tests_aborted]:-38;5;244}m"
   local cj=$'\e['"${FZX_COLORS[tests_project]:-38;5;110}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" cr="" cp="" cf="" ca="" cj=""
+  # the timeline's times, one line per row of the list
+  local whens=""
+  [[ "${FZX_MODE:-runs}" == timeline ]] &&
+    whens="$(awk -F'\t' '{ print "@" int($11) }' <<< "$list" | LC_ALL=C date -f - $'+%a %m-%d\t%H:%M' 2> /dev/null)"
   LC_ALL=C command awk -F'\t' -v mode="${FZX_MODE:-runs}" -v toggles=" ${FZX_TOGGLES:-} " -v here="$here" \
-    -v roots="$roots" -v failures="$failures" -v now="${TESTS_NOW:-$(date +%s)}" \
+    -v roots="$roots" -v whens="$whens" -v failures="$failures" -v now="${TESTS_NOW:-$(date +%s)}" \
     -v r="$r" -v d="$d" -v cr="$cr" -v cp="$cp" -v cf="$cf" -v ca="$ca" -v cj="$cj" '
     function state(res) { return res == "running" ? "running" : res == "passed" ? "passed" : res == "aborted" ? "aborted" : "failed" }
     function mark(s) { return s == "running" ? cr "●" r : s == "passed" ? cp "✓" r : s == "aborted" ? ca "⊘" r : cf "✗" r }
@@ -84,6 +88,7 @@ tests::source() {
       return c }
     function plain(s) { gsub(/\033\[[0-9;]*m/, "", s); return s }
     BEGIN {
+      split(whens, whenl, "\n")
       n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] }
       nf = split(failures, fl, "\n")
     }
@@ -95,7 +100,7 @@ tests::source() {
       if (index(toggles, " active ") && s != "running") next
       if (index(toggles, " failed ") && s != "failed" && s != "aborted") next
       c = ++rows; D[c] = $1; J[c] = $2; I[c] = $3; K[c] = $4; St[c] = s; P[c] = $6; F[c] = $7; S[c] = $8; N[c] = $9
-      E[c] = $10; T[c] = $11; keep[$1] = c
+      E[c] = $10; T[c] = $11; W[c] = whenl[NR]; keep[$1] = c
       if (length($2) > wj) wj = length($2)
       if (length($4) > wk) wk = length($4)
     }
@@ -115,7 +120,7 @@ tests::source() {
         if (mode != "runs" && pass == 2) continue
         day = ""
         if (mode == "timeline") {
-          cmd = "date -d @" int(T[i]) " +\"%a %m-%d\t%H:%M\""; cmd | getline when; close(cmd); split(when, w, "\t")
+          split(W[i], w, "\t")
           day = (w[1] == lastday ? sprintf("%-9s", "") : w[1]) "  " w[2] "  "; lastday = w[1]
           when = ""
         } else when = "  " d ago(T[i]) r

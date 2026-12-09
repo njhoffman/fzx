@@ -72,7 +72,7 @@ browser::_sql() {
 browser::_history() {
   local src="$1" label="$2" dir="$3" tmp max="${FZX_BROWSER_HISTORY_MAX:-5000}" title
   [[ "$max" =~ ^[0-9]+$ ]] || max=5000
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/fzx-browser.XXXXXX")" || return 0
+  fzx::mktemp tmp -d || return 0
   if [[ "$src" == firefox:* ]]; then
     title="$(browser::_clean title)"
     browser::_copy "$tmp" "$dir/places.sqlite" && browser::_sql "$tmp/places.sqlite" "
@@ -109,7 +109,7 @@ browser::_bookmarks() {
       .roots | to_entries[] | .value | objects | walk_bm("")' "$dir/Bookmarks" 2> /dev/null
     return 0
   fi
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/fzx-browser.XXXXXX")" || return 0
+  fzx::mktemp tmp -d || return 0
   title="$(browser::_clean b.title)"
   # folders by their path from the root (menu, toolbar, unfiled, mobile); the tags folder repeats bookmarks
   browser::_copy "$tmp" "$dir/places.sqlite" && browser::_sql "$tmp/places.sqlite" "

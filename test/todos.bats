@@ -357,14 +357,14 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [ "$status" -eq 2 ]
 }
 
-@test "rows: the file is the last field, and an item is its title and file across reloads (--id-nth=4,5)" {
+@test "rows: the file is the last field, and an item is its title and file across reloads (--id-nth=4,5,6)" {
   run bash -c "cd '$P' && FZX_MODE=here '$TODOS/source.sh' | cut -f4,5 | sort -u | head -1"
   [ "$output" = "Late"$'\t'"$P/TODO.md" ]
   stub_fzf
   run "$FZX" -m todos -- --dir "$P"
   [ "$status" -eq 0 ]
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --id-nth=4,5 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --id-nth=4,5,6 "* ]]
 }
 
 # watch_setup: curl records what the watcher posts to fzf; a socket file stands in for fzf's

@@ -65,4 +65,10 @@ FZX_MENU_GROUP=development
 FZX_SORTED_COLUMNS=0
 
 # an item is its title and file (fields 4 and 5), kept under the cursor across reloads as lines move
-FZX_ID_NTH=4,5
+FZX_ID_NTH=4,5,6
+
+# the updated sort: files blamed at a time
+FZX_TODOS_BLAME_JOBS="${FZX_TODOS_BLAME_JOBS:-8}"
+
+# 0: the watcher polls even where inotifywait is installed
+FZX_TODOS_WATCH_INOTIFY="${FZX_TODOS_WATCH_INOTIFY:-1}"

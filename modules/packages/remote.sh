@@ -157,7 +157,7 @@ packages::search() {
   q="${q#"${q%%[![:space:]]*}"}"
   q="${q%"${q##*[![:space:]]}"}"
   [[ -n "$q" ]] || return 0
-  tmp="$(mktemp -d)"
+  fzx::mktemp tmp -d || return
   # shellcheck disable=SC2064  # the path is fixed now
   trap "rm -rf -- '$tmp'" RETURN
   local -a order=()

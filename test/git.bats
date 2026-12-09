@@ -880,3 +880,19 @@ dotbare_fixture() {
   FZF_QUERY=inside run src grep --rev docs
   [[ "${lines[0]}" == "$REAL/docs/x"$'\t1\t'* ]]
 }
+
+@test "clean: names git quotes" {
+  touch 'a"b.tmp' 'c\d.tmp'
+  run src clean
+  [[ "$output" == *"$REAL/a\"b.tmp"$'\t?? a"b.tmp'* && "$output" == *"$REAL/c\\d.tmp"$'\t?? c\\d.tmp'* ]]
+}
+
+@test "reflog: entries of one commit are told apart, the same as newer ones come" {
+  git checkout -q HEAD~0 && git checkout -q main
+  run bash -c "FZX_MODE=reflog '$GIT_DIR_MOD/source.sh' | cut -f1,4"
+  [ "$(sort <<< "$output" | uniq -d)" = "" ]
+  local before="$output"
+  git checkout -q HEAD~0
+  run bash -c "FZX_MODE=reflog '$GIT_DIR_MOD/source.sh' | cut -f1,4 | tail -n +2"
+  [ "$output" = "$before" ]
+}

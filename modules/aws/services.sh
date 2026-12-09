@@ -62,7 +62,7 @@ aws::_source_eks() {
     aws::note "no EKS clusters in $(aws::region)"
     return 0
   fi
-  tmp="$(mktemp -d)" || return 2
+  fzx::mktemp tmp -d || return 2
   # one request per cluster, FZX_AWS_JOBS at a time: each CLI process takes over a second to start
   for n in "${names[@]}"; do
     # shellcheck disable=SC2016  # the backticks are JMESPath literals

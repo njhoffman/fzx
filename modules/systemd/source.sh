@@ -26,7 +26,7 @@ systemd::units() {
   shift
   [[ " ${FZX_TOGGLES:-} " == *" files "* ]] && allfiles=1
   if [[ " $* " != *" --state="* ]]; then
-    files="$(mktemp)"
+    fzx::mktemp files || return
     # shellcheck disable=SC2064  # the path is fixed now
     trap "rm -f -- '$files'" RETURN
     SYSTEMD_COLORS=0 command systemctl "--$manager" list-unit-files --type=service --no-legend --plain \

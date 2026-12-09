@@ -59,3 +59,7 @@ FZX_MENU_GROUP=system
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+
+# a registry search (npm, crates.io, PyPI, RubyGems): results from each, and the seconds each may take
+FZX_PACKAGES_SEARCH_LIMIT="${FZX_PACKAGES_SEARCH_LIMIT:-20}"
+FZX_PACKAGES_NET_TIMEOUT="${FZX_PACKAGES_NET_TIMEOUT:-10}"

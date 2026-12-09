@@ -97,7 +97,7 @@ aws::source() {
 aws::_read() {
   local _what="$1" _var="$2" _err _out _rc=0
   shift 2
-  _err="$(mktemp)" || return 2
+  fzx::mktemp _err || return 2
   _out="$(aws::cli "$@" 2> "$_err")" || _rc=$?
   ((_rc == 0)) || aws::failed "$_what" "$_err"
   rm -f -- "$_err"

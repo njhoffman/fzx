@@ -30,3 +30,6 @@ FZX_MENU_GROUP=terminal
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+# a pane of a linked window is listed once per session: its name (SESSION:W.P) too
+declare -gA FZX_ID_NTHS
+FZX_ID_NTHS[panes]=1,4

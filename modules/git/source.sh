@@ -175,7 +175,10 @@ git::source_tags() {
 git::source_reflog() {
   git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always \
     --format=$'%H\t%C(white)%h%C(reset) %C(cyan)%<(12)%gd%C(reset) %C(green)%<(14,trunc)%cr%C(reset) %gs' \
-    "${GIT_REV:-HEAD}" --
+    "${GIT_REV:-HEAD}" -- |
+    # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
+    awk -F '\t' '{ row[NR] = $0; id[NR] = $1 } END { for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
+      for (i = 1; i <= NR; i++) print row[i] "\t\t" nth[i] }'
 }
 
 # worktree list --porcelain: records of "key value" lines, a blank line after each
@@ -275,8 +278,17 @@ git::source_clean() {
   git::clean_allowed || return 0
   [[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] && args+=(-x)
   [[ -n "${NO_COLOR:+x}" ]] && red="" rst=""
-  git::g "${args[@]}" | awk -v top="$GIT_TOP/" -v red="$red" -v rst="$rst" '
-    /^Would remove / { p = substr($0, 14); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }'
+  # its messages in English; a name with a quote or a backslash comes quoted (one with a tab or a newline, which no
+  # row can hold, stays so)
+  LC_ALL=C git::g "${args[@]}" | awk -v top="$GIT_TOP/" -v red="$red" -v rst="$rst" '
+    function unquoted(p,   t) {
+      if (p !~ /^".*"$/) return p
+      t = substr(p, 2, length(p) - 2); gsub(/\\\\/, "\001", t)
+      if (t ~ /\\[^"]/) return p
+      gsub(/\\"/, "\"", t); gsub(/\001/, "\\", t)
+      return t
+    }
+    /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }'
 }
 
 # git::source [--all] [--rev REV] [DIR]

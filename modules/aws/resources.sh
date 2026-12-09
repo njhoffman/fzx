@@ -126,7 +126,7 @@ aws::_source_profiles() {
   dim="$(aws::color dim '38;5;244')" cname="$(aws::color aws_name '1;38;5;111')" run="$(aws::color aws_running '38;5;114')"
   fzx::require header
   fzx::header_print 1 NAME "" 1 0 NAME 28 0 KIND 8 0 REGION 0 0
-  err="$(mktemp)" || return 2
+  fzx::mktemp err || return 2
   out="$(command aws configure list-profiles 2> "$err")" || {
     aws::failed "profiles" "$err"
     rm -f -- "$err"
