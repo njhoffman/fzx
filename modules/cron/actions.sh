@@ -74,6 +74,17 @@ cron::_toggle() {
   esac
 }
 
+# cron::_unchanged <id> <record>: the line still has the command it was listed with (CRON_LISTED; an id given without
+# one is taken as it is): lines move as a crontab is edited
+cron::_unchanged() {
+  local cmd
+  [[ -n "${CRON_LISTED[$1]+x}" ]] || return 0
+  cmd="$(cut -f5 <<< "$2")"
+  [[ "$cmd" == "${CRON_LISTED[$1]}" ]] && return 0
+  printf 'cron: line %s is no longer "%s": reload the list\n' "${1##*:}" "${CRON_LISTED[$1]}" >&2
+  return 1
+}
+
 # cron::_home <user>: the user's home from the password database (yours: $HOME when it has none)
 cron::_home() {
   local h
@@ -114,6 +125,7 @@ cron::_run_entry() {
   cron::split "$id" kind file line
   rec="$(cron::record "$id")"
   [[ -n "$rec" ]] || { printf 'cron: line %s is no longer an entry\n' "$line" >&2; return 1; }
+  cron::_unchanged "$id" "$rec" || return 1
   IFS=$'\x1f' read -r _ _ user _ cmd _ _ state <<< "${rec//$'\t'/$'\x1f'}"
   if [[ "$state" == anacron* ]]; then
     IFS=: read -r _ _ _ job <<< "$state"
@@ -148,8 +160,15 @@ cron::_run_script() {
 
 # cron::action <action> <id...>
 cron::action() {
-  local action="${1:-}" id kind file line rec rc=0
+  local action="${1:-}" id kind file line rec rc=0 ids=()
   shift
+  declare -gA CRON_LISTED=()
+  while (($#)) && [[ "$1" != -- ]]; do ids+=("$1") && shift; done
+  if (($#)); then
+    shift
+    for id in "${ids[@]}"; do CRON_LISTED["$id"]="${1:-}" && shift; done
+  fi
+  set -- "${ids[@]}"
   case "$action" in
     edit)
       id="${1:-}"
@@ -177,6 +196,7 @@ cron::action() {
         fi
         rec="$(cron::record "$id")"
         [[ -n "$rec" ]] || { printf 'cron: line %s is no longer an entry\n' "$line" >&2; rc=1; continue; }
+        cron::_unchanged "$id" "$rec" || { rc=1; continue; }
         cron::_toggle "$kind" "$file" "$line" || rc=$?
       done
       ;;

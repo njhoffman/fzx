@@ -355,7 +355,7 @@ cron::source() {
       return 2
       ;;
   esac
-  tmp="$(mktemp)" || return
+  fzx::mktemp tmp || return
   # shellcheck disable=SC2064  # the path now
   trap "rm -f '$tmp' '$tmp.next'" RETURN
   if [[ "$mode" == scripts ]]; then FZX_MODE=system cron::entries > "$tmp"; else cron::entries > "$tmp"; fi

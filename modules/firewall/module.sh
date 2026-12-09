@@ -22,6 +22,9 @@ firewall::opts() {
     "--preview-window=right,40%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['copy']='{+2}'
+  # with the rules as listed: their numbers may be others' by now (firewall::_unchanged)
+  FZX_ACTION_ARGS_FOR['delete']='{+1} -- {+2}'
+  FZX_ACTION_ARGS_FOR['insert']='{1} -- {2}'
 }
 
 fzx::module_main "$@"

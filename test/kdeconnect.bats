@@ -689,3 +689,11 @@ chat_watch_until() {
   [ "$(kdeconnect::summary kdeconnect:notifications)" = "2 notifications" ]
   [ "$(STUB_NONE=1 kdeconnect::summary kdeconnect)" = "nothing connected" ]
 }
+
+@test "chat: the message is in no log, at debug either" {
+  chat_session
+  FZX_LOG_LEVEL=debug FZF_QUERY='a secret plan' FZX_SESSION="$sid" run "$FZX" _cb transform send
+  [[ "$output" == *'a secret plan'* ]]
+  grep -q 'actions: change-header\.\.\.' "$FZX_STATE_DIR/fzx.log"
+  ! grep -q 'secret plan' "$FZX_STATE_DIR/fzx.log" || false
+}

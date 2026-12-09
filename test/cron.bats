@@ -357,8 +357,8 @@ sudoedit -- $BATS_TEST_TMPDIR/etc/cron.daily/logrotate SUDO_EDITOR=nvim +1" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
-  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disable {+1})+"*"reload("* ]]
-  [[ "$(fzf_bind alt-enter)" == "alt-enter:execute($FZX _cb action run {+1})"* ]]
+  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disable {+1} -- {+2})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-enter)" == "alt-enter:execute($FZX _cb action run {+1} -- {+2})"* ]]
   [[ "$(fzf_bind ctrl-e)" == "ctrl-e:execute($FZX _cb action edit {+1})+"*"reload("* ]]
 }
 
@@ -383,4 +383,14 @@ STUB
   printf 'a\tb\tc\td\te\tx\t\t\nf\tg\th\ti\tj\ty\t\t\n' > "$BATS_TEST_TMPDIR/rec"
   run cron::_next "$BATS_TEST_TMPDIR/rec"
   [[ "${lines[0]}" != *1796878800* && "${lines[1]}" == *$'\t'"$(date -u -d '2026-12-10 05:00:00 UTC' +%s)" ]]
+}
+
+@test "actions: disable and run leave a line that has another command than the list's" {
+  cp "$BATS_TEST_TMPDIR/crontab" "$BATS_TEST_TMPDIR/before"
+  run "$CRON/actions.sh" disable user:-:3 -- "echo other"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'line 3 is no longer "echo other"'* ]]
+  cmp "$BATS_TEST_TMPDIR/crontab" "$BATS_TEST_TMPDIR/before"
+  "$CRON/actions.sh" disable user:-:3 -- "echo quarter"
+  [ "$(sed -n 3p "$BATS_TEST_TMPDIR/crontab")" = "#*/15 * * * * echo quarter" ]
 }

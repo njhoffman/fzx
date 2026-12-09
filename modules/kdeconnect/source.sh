@@ -145,7 +145,7 @@ kdeconnect::_source_devices() {
   fzx::require icons header
   fzx::icon_vars running stopped
   fzx::header_print 1 "$([[ "$sort" == name ]] && echo NAME || echo STATE)" "" 1 0 NAME 28 0 TYPE 8 0 STATE 11 0 BATTERY 0 0
-  err="$(mktemp)" || return 2
+  fzx::mktemp err || return 2
   if ! out="$(kdeconnect::cli -l --id-name-only 2> "$err")"; then
     printf 'kdeconnect: cannot list devices: %s\n' "$(head -1 "$err")" >&2
     kdeconnect::note "cannot list devices: $(head -1 "$err")"

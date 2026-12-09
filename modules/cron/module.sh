@@ -21,6 +21,9 @@ cron::opts() {
     "--preview-window=down,50%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['copy']='{+2}'
+  # with the commands as listed: another entry may be on the line by now
+  FZX_ACTION_ARGS_FOR['disable']='{+1} -- {+2}'
+  FZX_ACTION_ARGS_FOR['run']='{+1} -- {+2}'
 }
 
 fzx::module_main "$@"

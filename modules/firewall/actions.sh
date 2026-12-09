@@ -77,13 +77,32 @@ firewall::_ask_add() {
   firewall::_add "$1" "$rule"
 }
 
-# firewall::action <action> <id...>
+# firewall::_unchanged: the rules numbered FIREWALL_IDS are still FIREWALL_TEXTS, as they were listed (rules are
+# deleted by number, and another may have it by now). Ids given without their texts are taken as they are
+firewall::_unchanged() {
+  local i rows
+  ((${#FIREWALL_TEXTS[@]})) || return 0
+  rows="$(FZX_SORT_HEADER=0 firewall::rules)"
+  for i in "${!FIREWALL_IDS[@]}"; do
+    [[ "${FIREWALL_IDS[i]}" =~ ^[0-9]+$ ]] || continue
+    [[ "$(awk -F '\t' -v n="${FIREWALL_IDS[i]}" '$1 == n { print $2; exit }' <<< "$rows")" == "${FIREWALL_TEXTS[i]:-}" ]] && continue
+    printf 'firewall: rule %s is no longer "%s": reload the list\n' "${FIREWALL_IDS[i]}" "${FIREWALL_TEXTS[i]:-}" >&2
+    return 1
+  done
+}
+
+# firewall::action <action> <id...> [-- <rule as listed...>]
 firewall::action() {
   local action="${1:-}" mode="${FZX_MODE:-rules}" id rc=0 ids=()
   shift
+  FIREWALL_IDS=() FIREWALL_TEXTS=()
+  while (($#)) && [[ "$1" != -- ]]; do FIREWALL_IDS+=("$1") && shift; done
+  (($#)) && shift && FIREWALL_TEXTS=("$@")
+  set -- "${FIREWALL_IDS[@]}"
   for id; do [[ -n "$id" && "$id" != - ]] && ids+=("$id"); done
   case "$action:$mode" in
     delete:rules)
+      firewall::_unchanged || return 1
       # rules added while ufw is off go by the rule itself; numbers shift down after a delete: the
       # highest first
       for id in "${ids[@]}"; do
@@ -104,6 +123,8 @@ firewall::action() {
       if [[ -z "$id" ]]; then
         printf 'firewall: insert goes above a numbered rule (ufw on): focus one\n' >&2
         rc=2
+      elif ! firewall::_unchanged; then
+        rc=1
       else
         firewall::_ask_add "$id" || rc=$?
       fi

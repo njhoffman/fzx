@@ -86,6 +86,33 @@ docker::logs_merged() {
   done
 }
 
+# docker::_compose <project> <command...>: docker compose on a project, by the files it was made from: without -f it reads
+# the current directory's. Files that are gone stop what needs them (up, pull); the rest goes by the project's
+# containers, from / where there is no file to find
+docker::_compose() {
+  local project="$1" file files=() args=() gone=""
+  shift
+  IFS=, read -ra files <<< "$(command docker compose ls -a --format json 2> /dev/null | python3 -c '
+import json, sys
+for p in json.load(sys.stdin) or []:
+    if p.get("Name") == sys.argv[1]:
+        print(p.get("ConfigFiles", ""))
+' "$project" 2> /dev/null)"
+  for file in "${files[@]}"; do
+    [[ -f "$file" ]] || gone="$file"
+    args+=(-f "$file")
+  done
+  if [[ -n "$gone" || ${#files[@]} -eq 0 ]]; then
+    if [[ "$1" == up || "$1" == pull ]]; then
+      printf 'docker: the compose file of %s is gone%s\n' "$project" "${gone:+: $gone}" >&2
+      return 1
+    fi
+    (cd / && command docker compose -p "$project" "$@")
+    return
+  fi
+  command docker compose -p "$project" "${args[@]}" "$@"
+}
+
 # docker::action <action> <id...>
 docker::action() {
   local action="${1:-}" mode="${FZX_MODE:-containers}" id rc=0
@@ -93,11 +120,11 @@ docker::action() {
   (($#)) || [[ "$action" == prune || "$action" == df ]] || return 0
   case "$action:$mode" in
     start:containers) command docker start "$@" ;;
-    start:compose) for id in "$@"; do command docker compose -p "$id" up -d || rc=$?; done ;;
+    start:compose) for id in "$@"; do docker::_compose "$id" up -d || rc=$?; done ;;
     stop:containers) command docker stop "$@" ;;
-    stop:compose) for id in "$@"; do command docker compose -p "$id" down || rc=$?; done ;;
+    stop:compose) for id in "$@"; do docker::_compose "$id" down || rc=$?; done ;;
     restart:containers) command docker restart "$@" ;;
-    restart:compose) for id in "$@"; do command docker compose -p "$id" restart || rc=$?; done ;;
+    restart:compose) for id in "$@"; do docker::_compose "$id" restart || rc=$?; done ;;
     kill:containers) command docker kill "$@" ;;
     remove:containers) command docker rm -f "$@" ;;
     remove:images) command docker rmi -f "$@" ;;
@@ -126,7 +153,7 @@ docker::action() {
     logs:compose)
       printf '\e[2mdocker compose -p %s logs -f (ctrl-c returns)\e[0m\n' "$1"
       trap : INT
-      command docker compose -p "$1" logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}"
+      docker::_compose "$1" logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}"
       trap - INT
       ;;
     inspect:containers | inspect:images | inspect:volumes | inspect:networks)
@@ -158,7 +185,7 @@ docker::action() {
       docker::wait
       ;;
     pull:compose)
-      for id in "$@"; do command docker compose -p "$id" pull || rc=$?; done
+      for id in "$@"; do docker::_compose "$id" pull || rc=$?; done
       docker::wait
       ;;
     prune:containers) command docker container prune -f ;;

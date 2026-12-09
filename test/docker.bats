@@ -232,3 +232,16 @@ STUB
   sleep 0.3
   for i in $(cat "$BATS_TEST_TMPDIR/pids"); do run kill -0 "$i"; [ "$status" -ne 0 ]; done
 }
+
+@test "compose: by the project's own files; up and pull refuse when they are gone, the rest goes by its containers" {
+  mkdir "$BATS_TEST_TMPDIR/site" && echo > "$BATS_TEST_TMPDIR/site/compose.yml"
+  sed -i "s|/srv/site/compose.yml|$BATS_TEST_TMPDIR/site/compose.yml|" "$BATS_TEST_TMPDIR/bin/docker"
+  act compose start site
+  grep -qxF "compose -p site -f $BATS_TEST_TMPDIR/site/compose.yml up -d" "$CALLS"
+  rm "$BATS_TEST_TMPDIR/site/compose.yml"
+  run act compose start site
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"the compose file of site is gone: $BATS_TEST_TMPDIR/site/compose.yml"* ]]
+  act compose stop site
+  grep -qx 'compose -p site down' "$CALLS"
+}
