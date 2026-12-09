@@ -18,6 +18,7 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
   `shell/fzx.zsh`: zsh widgets (source from zshrc)
 - `just man`: regenerate `man/fzx.1` from the help's table and the modules (after changing either; test/manpage.bats
   checks it)
+- `just settings`: regenerate `docs/settings.md` from the config files (after changing a setting; test/settings.bats)
 - `bin/fzx completion zsh`: the zsh completion (lists come from `fzx _complete` at completion time)
 - `FZX_LOG_LEVEL=debug` then `bin/fzx debug tail`: callbacks, their durations and the fzf actions they return
 - `bin/fzx debug attach` (or `debug state` / `debug send ACTION`): inspect and drive the fzf on screen
@@ -31,6 +32,7 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 - `fzx _cb preview` runs on every focus change: keep its load path minimal (core, log, session, config).
 - Previews draw no underlines (they pull the eye; the sorted column's dim dashed one is the exception in
   lists) unless the underline is the content, as in the colors module's attribute samples.
+- A source's or preview's temporary files come from `fzx::mktemp` (fzf kills reloads; gc removes what they leave).
 - Functions returning through a variable name prefix their locals with `_`.
 - Tests are isolated through `setup_fzx` (runtime, state, config and cache dirs under `$BATS_TEST_TMPDIR`).
 - Verify UI changes live in a detached tmux server (`tmux -L <name>`); drive popups through the session's

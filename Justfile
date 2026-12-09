@@ -57,6 +57,10 @@ dry-run MODULE *ARGS:
 man:
     bin/fzx _man > man/fzx.1
 
+# write docs/settings.md from the config files (test/settings.bats fails when it is out of date)
+settings:
+    docs/settings-gen.sh > docs/settings.md
+
 # symlink bin/fzx into ~/.local/bin (or $XDG_BIN_HOME) and man/fzx.1 into ~/.local/share/man/man1 (or
 # $XDG_DATA_HOME's); refuses to replace anything that is not a symlink
 install:

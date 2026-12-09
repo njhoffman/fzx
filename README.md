@@ -35,8 +35,8 @@ settings that change or turn off each part (`FZX_ZSH_KEYS`, `FZX_ZSH_NO_BIND`, .
 
 ```sh
 fzx                            # the menu of every module's entries
-fzx -m git                     # a module
-fzx -m git:branches            # a module in one of its modes
+fzx git                        # a module (fzx -m git is the same)
+fzx git:branches               # a module in one of its modes
 fzx -m files --popup -- ~/src  # in a tmux popup, with the module's own arguments
 fzx -m ps --dry-run            # print the fzf command instead of running it
 fzx -m todos --to left --loop  # stay open; enter pastes the picks into the pane on the left
@@ -109,6 +109,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | tests | test runs test-progress keeps, across projects: active ones, each project's latest, failing tests, by day |
 | tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
 | todos | open items of TODO.md files |
+| transcript | the messages of a Claude Code session: search, read and copy them |
 | workspaces | tmux workspaces: predefined sessions, the family's open sessions and recent directories; enter opens one in the main terminal, alt-enter here |
 | youtube | YouTube search: play, open, save as mp3, or hand to a music library's import command |
 

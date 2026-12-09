@@ -76,9 +76,8 @@ including relative names and `path:line`, rather than files verified on the loca
 paths containing spaces can be selected intact in lines mode. The originating pane remains the paste
 destination when using a popup or split, unless `--pane` explicitly chooses another destination.
 
-Configure `FZX_TMUX_LINES` and `FZX_TMUX_SCOPE` in the module's user config. The module defaults to
-`FZX_PERSIST=none` so returning to a screen refreshes the live tmux state. The standalone entry point
-is `FZX_MODE=urls modules/tmux/module.sh --pane %3`.
+The module defaults to `FZX_PERSIST=none` so returning to a screen refreshes the live tmux state. The standalone
+entry point is `FZX_MODE=windows modules/tmux/module.sh --pane %3`.
 
 Reference formatting uses Python 3's standard library. Descriptions come from the installed tmux
 manual (rendered 400 columns wide so signatures stay on one line, with hyphenation breaks joined), cached
