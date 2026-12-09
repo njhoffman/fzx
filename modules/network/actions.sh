@@ -32,7 +32,15 @@ network::action() {
   shift
   case "$action:$mode" in
     kill:ports | kill:connections)
-      for id in "$@"; do network::_kill "$id" || rc=$?; done
+      for id in "$@"; do
+        # by its port, fuser would also end the server there and everyone else's connection to it
+        if [[ "$mode" == connections && "${id%%/*}" == - ]]; then
+          printf 'network: no visible process for this connection (%s): turn on root first\n' "${id#-/}" >&2
+          rc=1
+          continue
+        fi
+        network::_kill "$id" || rc=$?
+      done
       ;;
     connect:wifi)
       id="${1:-}"

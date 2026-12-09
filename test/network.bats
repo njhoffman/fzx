@@ -176,6 +176,13 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   grep -qx 'sudo fuser -k -TERM 22/tcp' "$CALLS"
 }
 
+@test "kill: a connection without a visible process is refused, not its whole port" {
+  run act connections kill "-/tcp/22"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no visible process for this connection (tcp/22)"* ]]
+  [ ! -e "$CALLS" ] || [ "$(grep -c fuser "$CALLS")" -eq 0 ]
+}
+
 @test "wifi actions: a saved network comes up by name, a new one asks; disconnect the wifi device; rescan" {
   act wifi connect AA:BB:CC:00:00:02
   grep -qx 'nmcli connection up id home' "$CALLS"
