@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.150.2] - 2026-12-08
+
+### Added
+- Tests for the `--to`/`--loop` runtime keys: alt-K refusing fzx's own pane inline, anything not a pane id
+  and a session without tmux; alt-J turning the loop on and off (state, title mark, border label); a child
+  screen starting with the tree's target and loop; and the owner printing what enter sent after the target
+  was found gone.
+
 ## [0.150.1] - 2026-12-08
 
 ### Changed

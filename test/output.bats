@@ -297,6 +297,80 @@ libs() {
   [ "$(grep -c '^display-panes' "$CALLS")" -eq 2 ]
 }
 
+@test "callback: target refuses fzx's own pane inline (not in a popup or split), anything not a pane id, no tmux" {
+  load_libs log session
+  fzx::session_create counter "$COUNTER_DIR"
+  # inline: the paste would land in fzf
+  STUB_TMUX_PICK=%1 run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"%1 is the pane fzf runs in"* && "$output" != *change-info-command* ]]
+  [ ! -e "$FZX_SESSION_DIR/state/output_pane" ]
+  STUB_TMUX_PICK=nope run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"nope is the pane fzf runs in"* ]]
+  # placed elsewhere (a popup, a split), fzx's own pane is the one it was started from
+  fzx::_kv_set "$FZX_SESSION_DIR/state/placement" popup
+  STUB_TMUX_PICK=%1 run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"enter sends to %1"* ]]
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %1 ]
+  # no tmux: said so, nothing asked of tmux
+  : > "$CALLS"
+  TMUX="" STUB_TMUX_PICK=%2 run "$FZX" _cb output target
+  [[ "$output" == "change-footer"*"a target pane needs tmux"* ]]
+  [ ! -s "$CALLS" ] && [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %1 ]
+}
+
+@test "callback: loop-toggle turns the loop on and off for the tree: its state, the title's mark, the border label" {
+  load_libs log session
+  fzx::session_create counter "$COUNTER_DIR"
+  export FZX_ICONS=none NO_COLOR=1
+  run "$FZX" _cb output loop-toggle
+  [ "$status" -eq 0 ]
+  [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+  [ "$(< "$FZX_SESSION_DIR/meta/title_marks")" = " loop" ]
+  [[ "$output" == "change-border-label( counter loop )+change-footer"*"loop on: enter sends and stays open"* ]]
+  # off again: read from the root's state, not the launch's environment
+  FZX_LOOP=1 run "$FZX" _cb output loop-toggle
+  [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 0 ]
+  [ -z "$(< "$FZX_SESSION_DIR/meta/title_marks")" ]
+  [[ "$output" == "change-border-label( counter )+change-footer"*"loop off: enter sends and closes"* ]]
+  run "$FZX" _cb output loop-toggle
+  [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+}
+
+@test "state: a child screen starts with the tree's target and loop as the keys left them, over its environment" {
+  load_libs log session opts output components actions
+  export FZX_ICONS=none NO_COLOR=1
+  fzx::session_create counter "$COUNTER_DIR"
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_pane" %3
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_loop" 1
+  fzx::session_create_child counter "$COUNTER_DIR"
+  FZX_OUTPUT_PANE=%2 FZX_LOOP=0
+  fzx::output_state
+  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ]
+  # what a launch of the child binds: the loop's enter, the check, the mark of %3
+  FZX_OUTPUT_PANE=%2 FZX_LOOP=0 FZX_OPTS=()
+  fzx::output_binds counter 0
+  printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- "^enter:transform(.*_cb output loop items "
+  printf '%s\n' "${FZX_OPTS[@]}" | grep -qx -- "--info-command=printf %s \"\$FZF_INFO\"'  to %3'"
+  [ "$(< "$FZX_SESSION_DIR/meta/title_marks")" = " loop" ]
+  # a target dropped since (empty state): no mark, the check unbound at start
+  local d
+  fzx::_output_root_dir d
+  fzx::_kv_set "$d/state/output_pane" ""
+  FZX_OPTS=()
+  fzx::output_binds counter 0
+  ! printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- '--info-command'
+  printf '%s\n' "${FZX_OPTS[@]}" | grep -qx -- 'start:+unbind(focus)'
+}
+
+@test "owner: after the target is found gone, what enter sends is printed once fzf closes" {
+  # the second send finds %2 gone: dropped, and the third goes to the out file
+  export STUB_FZF_RUN="'$FZX' _cb output loop items 0 -- first > /dev/null; sed -i '/^%2 /d' '$BATS_TEST_TMPDIR/panes'; '$FZX' _cb output loop items 0 -- second > /dev/null; '$FZX' _cb output loop items 0 -- third > /dev/null"
+  run --separate-stderr "$FZX" -m counter --loop --to %2
+  [ "$status" -eq 0 ]
+  [ "$output" = third ]
+  grep -q '^first$' "$CALLS" && ! grep -q '^second$\|^third$' "$CALLS"
+}
+
 @test "callback: without a pane the lines go to the root's out file; once prints nothing" {
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"

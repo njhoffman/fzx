@@ -103,11 +103,12 @@ Reviewed: 2026-12-02
       that reads meta/output_target on every info update. Print `change-info-command(printf %s "$FZF_INFO
       <target>")` with the target written in (fzf redraws only when the string changes), launch without
       --info-command when there is no target, drop the meta file and design.md's "no action for that".
-- [~] **--to/--loop runtime keys are untested** (p2) [test] (added 2026-12-02): 0.141.0's fzx::output_pick (pane picked, esc,
+- [x] **--to/--loop runtime keys are untested** (p2) [test] (added 2026-12-02) (done 2026-12-08 19:43): 0.141.0's fzx::output_pick (pane picked, esc,
       own pane refused inline, no tmux), fzx::output_loop_toggle (state/output_loop, title marks, border
       label), fzx::output_check (gone pane emptied with a footer note), fzx::output_state applied in a child
       screen, and output_owner_end printing the out file after a dropped target have no tests; only
       output_cb's gone path and the skip marks do (test/output.bats). Stub display-panes -P in the tmux stub.
+      Done (0.150.2): output_check and the picked pane were covered since 0.143.1; the rest is now.
 - [x] **The --to focus check costs a process per cursor move** (p3) [perf] (done 2026-12-02 23:59): `focus:+bg-transform(fzx _cb
       output check)` (lib/output.sh, fzx::output_binds) is bound whenever the tree has output state, even
       with --loop and no pane: every move starts bash, loads log/session/output, and logs "cb output check"
