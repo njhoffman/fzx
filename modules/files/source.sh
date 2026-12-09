@@ -81,7 +81,7 @@ files::list() {
   return "${PIPESTATUS[0]}"
 }
 
-# files::grep <pattern>: "path:line:text" for every match under FILES_BASE. ripgrep (smart case); without it
+# files::grep <pattern>: "path\x1fline\x1ftext" (a path may hold a colon) for every match under FILES_BASE. ripgrep (smart case); without it
 # grep -E (case-insensitive unless the pattern has a capital, binary files skipped). The toggles apply to
 # both, except that grep has no ignore files: it searches what .gitignore excludes too, and cannot match
 # across lines (the multiline toggle is ripgrep's -U, each line of a match its own row). Both exit 1 when
@@ -90,18 +90,19 @@ files::grep() {
   local args ex
   if command -v rg > /dev/null; then
     files::rg_args args
-    args+=(--color=never)
+    args+=(--color=never --field-match-separator=$'\x1f')
     files::on multiline && args+=(--multiline --multiline-dotall)
     command rg "${args[@]}" -- "$1" "$FILES_BASE"
   else
-    args=(--line-number --color=never --binary-files=without-match -E)
+    args=(--null --line-number --color=never --binary-files=without-match -E)
     if files::on follow; then args+=(-R); else args+=(-r); fi
     [[ "$1" == *[[:upper:]]* ]] || args+=(-i)
     # '.?*', not '.*': grep matches --exclude-dir against the "." it is given too
     files::on hidden || args+=(--exclude='.*' --exclude-dir='.?*')
     for ex in "${FZX_FILES_EXCLUDES[@]}"; do args+=(--exclude-dir="$ex"); done
     # from inside the base: --exclude-dir would skip a base like ~/.config given by its path
-    (cd -- "$FILES_BASE" && command grep "${args[@]}" -- "$1" .) | awk -v base="$FILES_BASE/" '{ sub(/^\.\//, ""); print base $0 }'
+    (cd -- "$FILES_BASE" && command grep "${args[@]}" -- "$1" .) | tr '\0' '\037' |
+      awk -v base="$FILES_BASE/" '{ sub(/^\.\//, ""); i = index($0, "\037"); t = substr($0, i + 1); sub(/:/, "\037", t); print base substr($0, 1, i) t }'
     return "${PIPESTATUS[0]}"
   fi
 }
@@ -445,6 +446,22 @@ files::flags_add() {
   return 0
 }
 
+# files::match_flags <array var>: the saved rg flags that say what the term matches, without those that choose
+# files: for the replacement, which is given the file
+files::match_flags() {
+  local _mf_all=() _mf
+  local -n _mf_into="$1"
+  _mf_into=()
+  files::flags_add rg _mf_all
+  for _mf in "${_mf_all[@]}"; do
+    case "$_mf" in
+      -F | --fixed-strings | -w | --word-regexp | -x | --line-regexp | -s | --case-sensitive | -i | --ignore-case | -P | --pcre2)
+        _mf_into+=("$_mf")
+        ;;
+    esac
+  done
+}
+
 # files::mode_tool <mode> <var>: whose flags the mode takes: rg (grep and replace, with ripgrep), fd (files,
 # dirs); empty for the others
 files::mode_tool() {
@@ -605,8 +622,8 @@ files::source() {
       [[ -n "$query" ]] || return 0
       files::grep "$query" |
         awk -v base="$FILES_BASE/" -v dim="$dim" -v rst="$rst" '
-          { i = index($0, ":"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
-            j = index(rest, ":"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1)
+          { i = index($0, "\037"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
+            j = index(rest, "\037"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1)
             rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
             printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }'
       rc="${PIPESTATUS[0]}"

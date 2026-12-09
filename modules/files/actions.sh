@@ -56,10 +56,11 @@ files::_session_term() {
 # on stdout. ripgrep rewrites the whole file (--passthru), so its regex and capture groups ($1) are what the
 # rows showed; the given lines come from its output, the others stay. Fails when the line count changed
 files::_replace_file() {
-  local file="$1" repl="$2" new
+  local file="$1" repl="$2" new mflags=()
   shift 2
+  files::match_flags mflags
   new="$(mktemp)" || return
-  command rg --no-config --passthru --no-line-number --no-filename --color=never --smart-case \
+  command rg --no-config --passthru --no-line-number --no-filename --color=never --smart-case "${mflags[@]}" \
     --replace "$repl" -- "$FILES_TERM" "$file" > "$new"
   awk -v lines="$*" 'BEGIN { n = split(lines, l, " "); for (i = 1; i <= n; i++) want[l[i]] = 1 }
     NR == FNR { new[FNR] = $0; nn = FNR; next }

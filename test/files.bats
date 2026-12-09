@@ -554,3 +554,27 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   plain="$(FZX_SESSION="$child" "$FZX" _cb nav goto files:files "$bp")"
   [ "$plain" != "become:$FZX --resume $root -m :files" ]
 }
+
+@test "grep: a path with colons is whole, with ripgrep and without it" {
+  mkdir -p "$BATS_TEST_TMPDIR/colon" && echo findme:x > "$BATS_TEST_TMPDIR/colon/n:1:x.txt"
+  local want
+  want="$(cd "$BATS_TEST_TMPDIR/colon" && pwd -P)/n:1:x.txt"
+  FZX_MODE=grep FZF_QUERY=findme run "$FILES/source.sh" "$BATS_TEST_TMPDIR/colon"
+  output="$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")"
+  [ "$output" = "$want"$'\t1\t'"n:1:x.txt:1: findme:x" ]
+  PATH="$(path_without rg)" FZX_MODE=grep FZF_QUERY=findme run "$FILES/source.sh" "$BATS_TEST_TMPDIR/colon"
+  output="$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")"
+  [ "$output" = "$want"$'\t1\t'"n:1:x.txt:1: findme:x" ]
+}
+
+@test "replace: what the term matches is what the flags say (-w, -F), not which files (-g)" {
+  source "$FILES/source.sh" || :
+  source "$FILES/actions.sh" || :
+  local f="$BATS_TEST_TMPDIR/w.txt"
+  printf 'foo fooled foo\nxzy x.y\n' > "$f"
+  files::flags_get() { printf -v "$2" '%s' "$FLAGS"; }
+  FLAGS="-w -g !*.md -m 1" FILES_TERM=foo
+  [ "$(files::_replace_file "$f" BAR 1)" = $'BAR fooled BAR\nxzy x.y' ]
+  FLAGS="-F" FILES_TERM=x.y
+  [ "$(files::_replace_file "$f" ZZ 2)" = $'foo fooled foo\nxzy ZZ' ]
+}

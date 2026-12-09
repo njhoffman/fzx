@@ -50,7 +50,7 @@ files::flags_preview() {
 # files::replace_preview <path> <line> <replacement>: the match's line as it is (red, -) and as the
 # replacement leaves it (green, +), between FZX_FILES_REPLACE_CONTEXT (3) lines on each side
 files::replace_preview() {
-  local path="$1" line="$2" repl="$3" c="${FZX_FILES_REPLACE_CONTEXT:-3}" new
+  local path="$1" line="$2" repl="$3" c="${FZX_FILES_REPLACE_CONTEXT:-3}" new flags=()
   local red=$'\e[31m' green=$'\e[32m' dim=$'\e[38;5;244m' rst=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && red="" green="" dim="" rst=""
   [[ "$line" =~ ^[0-9]+$ ]] || return 0
@@ -59,7 +59,8 @@ files::replace_preview() {
   declare -F files::args > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
   fzx::session_args
   files::args "${FZX_ARGS[@]}" 2> /dev/null || return 0
-  new="$(sed -n "${line}p" -- "$path" | command rg --no-config --passthru --color=never --smart-case --replace "$repl" -- "$FILES_TERM")"
+  files::match_flags flags
+  new="$(sed -n "${line}p" -- "$path" | command rg --no-config --passthru --color=never --smart-case "${flags[@]}" --replace "$repl" -- "$FILES_TERM")"
   [[ -z "$repl" ]] && printf '%s(the replacement is empty: the match is deleted)%s\n' "$dim" "$rst"
   awk -v n="$line" -v c="$c" -v new="$new" -v red="$red" -v green="$green" -v dim="$dim" -v rst="$rst" '
     NR < n - c { next }
