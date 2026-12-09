@@ -223,6 +223,7 @@ fzx::_launch() {
     fzx::opts_print
     return 0
   fi
+  unset _FZX_SESSION_NEW
   fzx::_fzf
 }
 

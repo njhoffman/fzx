@@ -33,14 +33,14 @@ fzx::nav_mode() {
       ;;
   esac
 
-  # a mode row flagged "restart" needs options that cannot change while fzf runs (sorting, delimiter,
-  # header lines): entering or leaving it restarts fzf through become() with the query kept; so does going
-  # between modes with and without a header row (lib/header.sh)
+  # a mode row flagged "restart" needs options that cannot change while fzf runs (sorting, delimiter):
+  # entering or leaving it restarts fzf through become() with the query kept. The header row (lib/header.sh) comes and
+  # goes in place, unless the module has header lines of its own in every mode (meta/header_own)
   local h_from=0 h_to=0 _FZX_NAV_CONFIG=1
   fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   fzx::mode_has_header "$current" && h_from=1
   fzx::mode_has_header "$mode" && h_to=1
-  if fzx::comp_flag mode "$current" restart || fzx::comp_flag mode "$mode" restart || ((h_from != h_to)); then
+  if fzx::comp_flag mode "$current" restart || fzx::comp_flag mode "$mode" restart; then
     fzx::state_set query "${FZF_QUERY:-}"
     fzx::state_set pos 1
     fzx::require layout && fzx::layout_save
@@ -54,6 +54,9 @@ fzx::nav_mode() {
   export FZX_MODE="$mode"
   fzx::log info "mode $current -> $mode"
   _FZX_STAT=(mode - "$current>$mode" "$current")
+  local h_own=""
+  fzx::meta_get header_own h_own 2> /dev/null || :
+  ((h_from != h_to)) && [[ "$h_own" != 1 ]] && printf 'change-header-lines(%s)+' "$h_to"
   fzx::_nav_refresh moved
 }
 
@@ -75,7 +78,7 @@ fzx::_nav_refresh() {
     fzx::comp_scope_nth "$FZX_SCOPE" nth
     nth="+change-nth($nth)"
   fi
-  fzx::reload_action "$(fzx::cb load)" reload "$moved"
+  fzx::reload_action "$(fzx::cb load)" reload "$moved" keep
   printf 'change-border-label( %s )+%s%s%s+%s' "$label" "$place" "$nth" "$extra" "$reload"
 }
 
@@ -304,6 +307,43 @@ fzx::_nav_clicked_sort() {
     return 0
   done
   return 1
+}
+
+# fzx::nav_click: a click on the footer's component line: the mode, the toggle, or the next sort or scope. Of items
+# with one name (a mode and a sort), the one at that place: as many of them as the line has before it
+fzx::nav_click() {
+  local LC_ALL=C.UTF-8
+  local word="${FZF_CLICK_FOOTER_WORD:-}" col="${FZF_CLICK_FOOTER_COLUMN:-0}" line="" w nth=0 items=() m on=()
+  # a pill's ends, an icon
+  word="${word//[^A-Za-z0-9_-]/}"
+  [[ -n "$word" && "$col" =~ ^[0-9]+$ && "${FZF_CLICK_FOOTER_LINE:-1}" == 1 ]] || { printf 'ignore'; return 0; }
+  fzx::require config opts components
+  fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  fzx::comp_load_session
+  fzx::session_modes
+  fzx::session_mode FZX_MODE
+  fzx::comp_current
+  fzx::component_line line
+  while [[ "$line" =~ $'\e['[0-9\;:]*m ]]; do line="${line//"${BASH_REMATCH[0]}"/}"; done
+  line="${line:0:col}"
+  # shellcheck disable=SC2206  # words
+  on=(${line//[^A-Za-z0-9_-]/ })
+  for w in "${on[@]}"; do [[ "$w" == "$word" ]] && nth=$((nth + 1)); done
+  # the word's start is before the click, unless it is its last letter: the one clicked may be counted already
+  [[ "${on[-1]:-}" == "$word" ]] && nth=$((nth - 1))
+  ((${#FZX_MODES[@]} > 1)) && for m in "${FZX_MODES[@]}"; do [[ "$m" == "$word" ]] && items+=(mode); done
+  on=()
+  fzx::comp_toggle_names on
+  for m in "${on[@]}"; do [[ "$m" == "$word" ]] && items+=(toggle); done
+  [[ "${FZX_SORT:-}" == "$word" ]] && items+=(sort)
+  fzx::comp_has scope && [[ "${FZX_SCOPE:-}" == "$word" ]] && items+=(scope)
+  case "${items[nth]:-}" in
+    mode) if [[ "$word" == "$FZX_MODE" ]]; then printf 'ignore'; else fzx::nav_mode "$word"; fi ;;
+    toggle) fzx::nav_toggle "$word" ;;
+    sort) fzx::nav_sort next ;;
+    scope) fzx::nav_scope next ;;
+    *) printf 'ignore' ;;
+  esac
 }
 
 # fzx::nav_sort <next|prev|click|name>

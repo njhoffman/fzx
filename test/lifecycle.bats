@@ -140,6 +140,28 @@ run_with_load() {
   [ -z "$(session_dirs)" ]
 }
 
+@test "gc: the temporary files of a source that is gone, not a running one's" {
+  mkdir -p "$FZX_CACHE_DIR/tmp/4194999.aaaaaa"
+  load_libs
+  local mine
+  fzx::mktemp mine -d
+  touch "$mine/x" "$FZX_CACHE_DIR/tmp/4194999.aaaaaa/x"
+  "$FZX" gc
+  [ -e "$mine/x" ]
+  [ ! -e "$FZX_CACHE_DIR/tmp/4194999.aaaaaa" ]
+}
+
+@test "runtime directory under /tmp: made closed to others; one that is not a directory is refused" {
+  mkdir "$BATS_TEST_TMPDIR/t"
+  run env -u XDG_RUNTIME_DIR -u FZX_RUNTIME_DIR TMPDIR="$BATS_TEST_TMPDIR/t" "$FZX" --version
+  [ "$status" -eq 0 ]
+  [ "$(stat -c %a "$BATS_TEST_TMPDIR/t/fzx-$UID")" = 700 ]
+  rmdir "$BATS_TEST_TMPDIR/t/fzx-$UID" && ln -s "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/t/fzx-$UID"
+  run env -u XDG_RUNTIME_DIR -u FZX_RUNTIME_DIR TMPDIR="$BATS_TEST_TMPDIR/t" "$FZX" --version
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"is not a directory of yours"* ]]
+}
+
 @test "gc: leaves trees with a live owner alone" {
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"
@@ -203,7 +225,12 @@ SH
   [ "$(stat -c %s "$LOG.1")" -le 16384 ]
   grep -q 'a line of a runaway writer' "$LOG.1"
   # and the check ends with fzx
-  ! pgrep -f "$FZX -m counter" > /dev/null || false
+  # (this test's: others run the same command beside it)
+  local pid left=""
+  for pid in $(pgrep -f "$FZX -m counter"); do
+    tr '\0' '\n' < "/proc/$pid/environ" 2> /dev/null | grep -qxF "BATS_TEST_TMPDIR=$BATS_TEST_TMPDIR" && left+=" $pid"
+  done
+  [ -z "$left" ]
 }
 
 @test "gc: unknown option fails with 2" {

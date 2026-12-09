@@ -8,6 +8,16 @@ FZX_ROOT="${FZX_ROOT:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." 
 # shellcheck disable=SC2034  # used by opts.sh and nav.sh to build callback commands
 FZX_BIN="$FZX_ROOT/bin/fzx"
 FZX_RUNTIME_DIR="${FZX_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}/fzx-$UID}/fzx}"
+# without XDG_RUNTIME_DIR it is under /tmp, where another user could have made it first, with sessions naming scripts of
+# theirs to source: only one that is ours, and closed to others
+if [[ "$FZX_RUNTIME_DIR" == "${TMPDIR:-/tmp}/fzx-$UID/fzx" ]]; then
+  mkdir -m 700 -- "${FZX_RUNTIME_DIR%/*}" 2> /dev/null
+  if [[ ! -d "${FZX_RUNTIME_DIR%/*}" || -L "${FZX_RUNTIME_DIR%/*}" || ! -O "${FZX_RUNTIME_DIR%/*}" ]] ||
+    ! chmod 700 -- "${FZX_RUNTIME_DIR%/*}"; then
+    printf 'fzx: %s is not a directory of yours: set FZX_RUNTIME_DIR\n' "${FZX_RUNTIME_DIR%/*}" >&2
+    exit 1
+  fi
+fi
 FZX_STATE_DIR="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}"
 FZX_CONFIG_DIR="${FZX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fzx}"
 FZX_CACHE_DIR="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}"
@@ -54,6 +64,16 @@ fzx::split_keys() {
   done
   [[ -n "$_tok" ]] && _out+=("$_tok")
   eval "$2=(\"\${_out[@]}\")"
+}
+
+# fzx::mktemp <var> [mktemp options...]: a temporary file (-d: directory) for a source or preview, which fzf may kill
+# before it can remove it: under FZX_CACHE_DIR/tmp, where gc removes those whose process is gone
+fzx::mktemp() {
+  local __mk_var="$1" __mk_path __mk_dir="$FZX_CACHE_DIR/tmp" __mk_pid="$BASHPID"
+  shift
+  [[ -d "$__mk_dir" ]] || mkdir -p -- "$__mk_dir" 2> /dev/null || __mk_dir="${TMPDIR:-/tmp}"
+  __mk_path="$(mktemp "$@" "$__mk_dir/$__mk_pid.XXXXXX")" || return
+  printf -v "$__mk_var" '%s' "$__mk_path"
 }
 
 # fzx::version <var>: fzx's version, from the VERSION file ("unknown" without one)

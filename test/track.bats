@@ -75,3 +75,18 @@ act() { # act <id nth> <mode> [moved]
   # id3 is gone: the third row of the new list
   [ "$gone" = id1 ]
 }
+
+@test "marks: the reload key, a toggle and a sort keep them (reload-sync); a mode switch and an action do not" {
+  run "$FZX" -m ps --dry-run
+  [[ "$output" == *'[[ ${FZF_SELECT_COUNT:-0} -gt 0 ]] && s=-sync; echo "reload$s"'* ]]
+  stub_fzf
+  "$FZX" --keep -m ps
+  local sid
+  sid="$(basename "$(session_dirs)")"
+  run env FZF_SELECT_COUNT=2 FZX_SESSION="$sid" "$FZX" _cb sort mem
+  [[ "$output" == *"+reload-sync("* ]]
+  run env FZF_SELECT_COUNT=0 FZX_SESSION="$sid" "$FZX" _cb sort cpu
+  [[ "$output" == *"+reload("* ]]
+  run env FZF_SELECT_COUNT=2 FZX_SESSION="$sid" "$FZX" _cb mode all
+  [[ "$output" == *"reload("* && "$output" != *reload-sync* ]]
+}

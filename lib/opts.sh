@@ -87,18 +87,29 @@ fzx::id_nth() {
   return 0
 }
 
-# fzx::reload_action <command> <var> [moved]: reload(command), switching the prompt to its loading form first
+# fzx::reload_action <command> <var> [moved|""] [keep|bind]: reload(command), switching the prompt to its loading form first
 # (the load event switches it back). A module that names its items (fzx::id_nth) keeps the cursor on the item it
 # is on, except on the first row, which stays the first; "moved" does not (another list, or another place in it).
 # fzf takes no typing until it has found the item again or read everything (esc ends the wait; where esc goes back, it goes back), and an item that is
 # gone leaves the cursor on its row.
+# "keep" (and "bind", for a binding made at launch) keeps the marked items marked, with reload-sync, which also keeps
+# the old rows until the new list is read: only while some are marked. An action's reload does not: what it was done to
+# would stay marked for the next one.
 fzx::reload_action() {
-  local _p _id="" _track=""
+  local _p _id="" _track="" _sync="" _cmd
   fzx::prompt loading _p
   [[ "${3:-}" == moved ]] || fzx::id_nth _id
   # shellcheck disable=SC2016  # expanded by the bash fzf runs
   [[ -n "$_id" ]] && _track='transform([[ ${FZF_POS:-1} -gt 1 ]] && echo track-current)+'
-  printf -v "$2" '%s%sreload(%s)' "$_track" "${_p:+change-prompt($_p)+}" "$1"
+  if [[ -n "$_id" && "${4:-}" == bind ]]; then
+    printf -v _cmd '%q' "($1)"
+    # shellcheck disable=SC2016  # as above
+    printf -v "$2" '%s%stransform(s=; [[ ${FZF_SELECT_COUNT:-0} -gt 0 ]] && s=-sync; echo "reload$s"%s)' "$_track" \
+      "${_p:+change-prompt($_p)+}" "$_cmd"
+    return
+  fi
+  [[ -n "$_id" && "${4:-}" == keep && "${FZF_SELECT_COUNT:-0}" -gt 0 ]] && _sync=-sync
+  printf -v "$2" '%s%sreload%s(%s)' "$_track" "${_p:+change-prompt($_p)+}" "$_sync" "$1"
 }
 
 # fzx::_trace_binds: FZX_TRACE events log through a bg-transform callback, appended to the event's own
@@ -117,7 +128,17 @@ fzx::_trace_binds() {
 # fzx::_layout_binds: FZX_PREVIEW_LAYOUTS into the session meta (the layout callback reads it there) and
 # the start/resize callbacks that apply it; invalid entries are logged and skipped
 fzx::_layout_binds() {
-  local e valid=() joined
+  local e valid=() joined wrap=0
+  if fzx::in_session; then
+    # the last of the preview window's options that say
+    for e in "${FZF_DEFAULT_OPTS:-}" "${FZX_OPTS[@]}"; do
+      [[ "$e" == *--preview-window* ]] || continue
+      [[ "$e" =~ [=,:]wrap(-word)?([,[:space:]]|$) ]] && wrap=1
+      [[ "$e" =~ [=,:]nowrap([,[:space:]]|$) ]] && wrap=0
+    done
+    fzx::meta_set preview_wrap "$wrap"
+    [[ -e "$FZX_SESSION_DIR/state/preview_wrap" ]] && rm -f -- "$FZX_SESSION_DIR/state/preview_wrap"
+  fi
   fzx::in_session && ((${#FZX_PREVIEW_LAYOUTS[@]})) || return 0
   for e in "${FZX_PREVIEW_LAYOUTS[@]}"; do
     if [[ "$e" =~ ^[0-9]+: && "$e" != *$'\t'* ]]; then valid+=("$e"); else fzx::log warn "FZX_PREVIEW_LAYOUTS: bad entry ${e@Q} (want MINCOLS:SPEC)"; fi
@@ -405,10 +426,14 @@ fzx::opts_build() {
   [[ -n "$loading" ]] && FZX_OPTS+=("--prompt=$loading")
   fzx::_prompt_binds "$prompt"
   FZX_OPTS+=(--bind "start:reload:$(fzx::cb load)")
-  fzx::reload_action "$(fzx::cb source)" act
+  fzx::reload_action "$(fzx::cb source)" act "" bind
   fzx::bind "${FZX_KEYS[reload_hard]}" "$act" "reload: run the source again"
   fzx::bind "${FZX_KEYS[wrap]}" toggle-wrap-word "wrap the list's rows"
-  fzx::bind "${FZX_KEYS[preview_wrap]}" toggle-preview-wrap "wrap the preview"
+  # (state/preview_wrap: changed from how it starts, for the layouts, lib/layout.sh)
+  local wrap=""
+  # shellcheck disable=SC2016  # expanded by the bash fzf runs
+  fzx::in_session && wrap='+execute-silent(f="$FZX_SESSION_DIR/state/preview_wrap"; [[ -e $f ]] && rm -f "$f" || : > "$f")'
+  fzx::bind "${FZX_KEYS[preview_wrap]}" "toggle-preview-wrap$wrap" "wrap the preview"
   # print the selection and close, whatever enter does here (a default action, unless fzx runs as a picker);
   # not in the menus, whose ids mean nothing outside fzx
   [[ "$module" == menu || "$module" == actions || -z "${FZX_KEYS[print]:-}" ]] ||
@@ -487,6 +512,8 @@ fzx::opts_build() {
     if (($(fzx::comp_rows sort | wc -l) > 1)); then
       FZX_OPTS+=(--bind "click-header:transform:$(fzx::cb sort click)")
     fi
+    # a click on the component line's modes, toggles, sort or scope
+    [[ "${FZX_HEADER_POSITION:-footer}" == header ]] || FZX_OPTS+=(--bind "click-footer:transform:$(fzx::cb click)")
     # the search scope: which columns the query matches
     if fzx::comp_has scope && [[ -n "${FZX_KEYS[scope]:-}" ]]; then
       fzx::bind "${FZX_KEYS[scope]}" "transform:$(fzx::cb scope next)" "next search scope: the columns the query matches"
@@ -527,9 +554,13 @@ fzx::opts_build() {
   fi
   # a view with a header row (lib/header.sh) shows the source's first line as fzf's header, unless the
   # module always has one
-  if [[ "${FZX_SORT_HEADER:-0}" == 1 && " ${FZX_OPTS[*]} " != *" --header-lines="* ]]; then
+  local header_own=0
+  if [[ " ${FZX_OPTS[*]} " == *" --header-lines="* ]]; then
+    header_own=1
+  elif [[ "${FZX_SORT_HEADER:-0}" == 1 ]]; then
     FZX_OPTS+=(--header-lines=1)
   fi
+  fzx::in_session && fzx::meta_set header_own "$header_own"
   # what keeps the cursor on its item across reloads (fzx::reload_action)
   local id_nth=""
   fzx::id_nth id_nth

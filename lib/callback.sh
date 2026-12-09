@@ -74,6 +74,10 @@ fzx::callback() {
       fzx::require nav
       fzx::_cb_actions fzx::nav_scope "$@"
       ;;
+    click)
+      fzx::require nav
+      fzx::_cb_actions fzx::nav_click
+      ;;
     nav)
       fzx::require nav
       fzx::_cb_actions fzx::nav "$@"
@@ -145,7 +149,12 @@ fzx::_cb_actions() {
   _rc=$?
   fzx::_kv_get "$_file" _out || :
   rm -f -- "$_file"
-  fzx::log debug "actions: ${_out:-<none>}"
+  # FZX_LOG_ARGS=0: their names alone, in a module whose rows hold private text
+  if [[ "${FZX_LOG_ARGS:-1}" == 0 && -n "$_out" ]]; then
+    fzx::log debug "actions: ${_out%%[(:]*}..."
+  else
+    fzx::log debug "actions: ${_out:-<none>}"
+  fi
   printf '%s' "$_out"
   return "$_rc"
 }

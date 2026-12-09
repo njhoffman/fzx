@@ -93,3 +93,34 @@ sort_now() { cat "$DIR/state/sort"; }
   click 7 2 'NAME  AGE'
   [ "$(sort_now)" = recent ]
 }
+
+# clicked <column> <word>: a click on the footer
+clicked() {
+  FZX_SESSION="$SID" FZF_CLICK_FOOTER_LINE=1 FZF_CLICK_FOOTER_COLUMN="$1" FZF_CLICK_FOOTER_WORD="$2" run "$FZX" _cb click
+}
+
+@test "footer: a click on a mode, a toggle or the sort; nothing elsewhere; of one name, the one there" {
+  [ "$(fzf_bind click-footer)" = "click-footer:transform:$FZX _cb click" ]
+  cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
+mode    one     -  the first   default
+mode    name    -  the second  -
+toggle  hidden  -  dotfiles    -
+sort    name    -  by name     default
+sort    size    -  by size     -
+EOF2
+  "$FZX" --keep -m counter
+  SID="$(command ls "$FZX_RUNTIME_DIR/sessions" | grep -v "$SID")"
+  DIR="$FZX_RUNTIME_DIR/sessions/$SID"
+  # one  name  |  hidden  |  ↓ name
+  clicked 17 hidden
+  [ "$(cat "$DIR/state/toggles")" = hidden ]
+  clicked 29 name
+  [ "$(sort_now)" = size ]
+  [ "$(cat "$DIR/state/mode")" = one ]
+  clicked 7 name
+  [ "$(cat "$DIR/state/mode")" = name ]
+  clicked 1 bogus
+  [ "$output" = ignore ]
+  FZX_SESSION="$SID" run "$FZX" _cb click
+  [ "$output" = ignore ]
+}

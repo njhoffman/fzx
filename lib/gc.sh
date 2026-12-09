@@ -38,6 +38,13 @@ fzx::gc() {
     fi
   done
 
+  # what a killed source left (fzx::mktemp)
+  local tmp pid
+  for tmp in "$FZX_CACHE_DIR"/tmp/*; do
+    pid="${tmp##*/}" pid="${pid%%.*}"
+    [[ "$pid" =~ ^[0-9]+$ && ! -d "/proc/$pid" ]] && rm -rf -- "$tmp"
+  done
+
   if [[ -d "$FZX_CACHE_DIR" ]]; then
     files="$(find "$FZX_CACHE_DIR" -type f -mtime "+$((FZX_CACHE_MAX_AGE_DAYS - 1))" -print -delete 2> /dev/null | wc -l)"
     find "$FZX_CACHE_DIR" -mindepth 1 -type d -empty -delete 2> /dev/null

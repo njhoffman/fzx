@@ -73,7 +73,7 @@ fzx::usage_table() {
 #	usage: fzx [-m MODULE[:MODE]] [OPTIONS] [--] [ARGS...]
 @	Run
 fzx	open the menu of modules
-fzx -m MODULE[:MODE] [OPTIONS] [--] [ARGS...]	run a module; ARGS fzx does not recognise are passed to it
+fzx [-m] MODULE[:MODE] [OPTIONS] [--] [ARGS...]	run a module; ARGS fzx does not recognise are passed to it
 fzx --resume[=SID] [-m :MODE] [--dry-run]	restart the interface for an existing session, reusing its cached data
 @	Commands
 fzx gc [--all]	remove dead sessions, their orphaned children and stale cache entries; --all: kept sessions too
@@ -105,6 +105,43 @@ fzx completion zsh	print the zsh completion: fzx completion zsh > "${fpath[1]}/_
 -h, --help	show this help
 -V, --version	print the version
 EOF
+}
+
+# module_follows <args...>: a later -m or --resume says what runs (its arguments may come before it)
+module_follows() {
+  local a
+  for a; do
+    case "$a" in -m | --mode | --mode=* | --resume | --resume=*) return 0 ;; --) return 1 ;; esac
+  done
+  return 1
+}
+
+# unknown_argument <argument>: say so, with the module it may have meant, and fail
+unknown_argument() {
+  local name near=""
+  fzx::require complete
+  if [[ "$1" != -* ]]; then
+    near="$(fzx::_complete_dirs | cut -f1 | awk -v want="${1%%:*}" '
+      # the edits from one to the other (Levenshtein)
+      function edits(a, b,   i, j, d, c) {
+        for (i = 0; i <= length(a); i++) d[i, 0] = i
+        for (j = 0; j <= length(b); j++) d[0, j] = j
+        for (i = 1; i <= length(a); i++) for (j = 1; j <= length(b); j++) {
+          c = d[i - 1, j - 1] + (substr(a, i, 1) != substr(b, j, 1))
+          if (d[i - 1, j] + 1 < c) c = d[i - 1, j] + 1
+          if (d[i, j - 1] + 1 < c) c = d[i, j - 1] + 1
+          # two letters swapped
+          if (i > 1 && j > 1 && substr(a, i, 1) == substr(b, j - 1, 1) && substr(a, i - 1, 1) == substr(b, j, 1) && d[i - 2, j - 2] + 1 < c) c = d[i - 2, j - 2] + 1
+          d[i, j] = c
+        }
+        return d[length(a), length(b)]
+      }
+      { n = edits(want, $1); if (length(want) > 2 && index($1, want) == 1) n = 0
+        if (n <= (length(want) > 4 ? 2 : 1) && (best == "" || n < least)) { best = $1; least = n } }
+      END { if (best != "") print best }')"
+    fzx::die 2 "unknown module or command: $1${near:+ (did you mean $near?)}; fzx --help"
+  fi
+  fzx::die 2 "unknown option: $1 (a module's own need -m MODULE); fzx --help"
 }
 
 main() {
@@ -266,7 +303,17 @@ main() {
         args+=("$@")
         break
         ;;
-      *) args+=("$1") && shift ;;
+      *)
+        # the first word names the module: fzx git; without one there is nothing an argument could be for
+        if [[ -n "$module" ]] || ((resume)) || module_follows "${@:2}"; then
+          args+=("$1")
+        elif [[ "$1" != -* ]] && fzx::module_find "${1%%:*}" > /dev/null; then
+          module="$1"
+        else
+          unknown_argument "$1"
+        fi
+        shift
+        ;;
     esac
   done
 

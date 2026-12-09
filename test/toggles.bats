@@ -172,7 +172,7 @@ EOF2
 @test "wrapping: ctrl-w the list's rows, alt-w (ctrl-shift-w in alacritty) the preview, in and out of a session" {
   run "$FZX" -m counter
   [ "$(fzf_bind ctrl-w)" = "ctrl-w:toggle-wrap-word" ]
-  [ "$(fzf_bind alt-w)" = "alt-w:toggle-preview-wrap" ]
+  [[ "$(fzf_bind alt-w)" == "alt-w:toggle-preview-wrap+execute-silent("*preview_wrap* ]]
   run "$FZX_REPO/modules/ps/module.sh"
   [ "$(fzf_bind ctrl-w)" = "ctrl-w:toggle-wrap-word" ]
   # modules may not take them
@@ -234,7 +234,7 @@ EOF2
   [ -f "$DIR/data/two@name" ]
 }
 
-@test "header rows (FZX_SORTED_SHOW=header): --header-lines, the sort's direction, a cache of their own; modes without a sort restart" {
+@test "header rows (FZX_SORTED_SHOW=header): --header-lines, the sort's direction, a cache of their own; modes without a sort have none" {
   export COUNTER_MODES="one two other"
   cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
 sort  size  f5  one: largest first  default,desc
@@ -257,15 +257,13 @@ EOF2
   kept
   FZX_SESSION="$SID" "$FZX" _cb load > /dev/null
   [ -f "$DIR/data/one@size#header" ]
-  # one and two both have a sort: in place; other has none: a restart, both ways
+  # one and two both have a sort: in place; other has none: the header line goes, and comes back
   FZX_SESSION="$SID" run "$FZX" _cb mode two
   [[ "$output" == change-border-label* ]]
   FZX_SESSION="$SID" run "$FZX" _cb mode other
-  [[ "$output" == "become:"* ]]
-  # (become relaunches into other; here the state says so instead)
-  fzx::state_set mode other
+  [[ "$output" == "change-header-lines(0)+change-border-label"* ]]
   FZX_SESSION="$SID" run "$FZX" _cb mode one
-  [[ "$output" == "become:"* ]]
+  [[ "$output" == "change-header-lines(1)+change-border-label"* ]]
   # rows only: no header rows, so in place
   echo 'FZX_SORTED_SHOW=rows' > "$FZX_CONFIG_DIR/config.sh"
   FZX_SESSION="$SID" run "$FZX" _cb mode other

@@ -251,7 +251,7 @@ fzx::_pv_archive() {
 
 # a compressed single file: its decompressed start, highlighted for the name without the extension
 fzx::_pv_compressed() {
-  local tool inner="${1%.*}"
+  local tool st inner="${1%.*}"
   case "${1,,}" in
     *.gz) tool=(gzip -dc) ;;
     *.xz | *.lzma) tool=(xz -dc) ;;
@@ -265,10 +265,13 @@ fzx::_pv_compressed() {
     if command -v bat > /dev/null; then
       # bat names the language after --file-name; head stops the decompressor on large files
       command "${tool[@]}" -- "$1" 2> /dev/null | head -c 1048576 |
-        command bat --color=always --paging=never --file-name="${inner##*/}" && return 0
+        command bat --color=always --paging=never --file-name="${inner##*/}"
     else
-      command "${tool[@]}" -- "$1" 2> /dev/null | head -c 1048576 && return 0
+      command "${tool[@]}" -- "$1" 2> /dev/null | head -c 1048576
     fi
+    st=("${PIPESTATUS[@]}")
+    # a decompressor head stopped is no failure (141: SIGPIPE; zstd's own is 70)
+    [[ "${st[-1]}" == 0 && " 0 141 70 " == *" ${st[0]} "* ]] && return 0
   fi
   fzx::_pv_binary "$@"
 }

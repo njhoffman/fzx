@@ -190,3 +190,26 @@ fit() {
   FZX_SESSION="$SID" FZF_COLUMNS=150 FZF_LINES=40 FZF_PREVIEW_LINES=19 FZF_MATCH_COUNT=2 FZF_PREVIEW_COLUMNS=146 run "$FZX" _cb layout fit
   [ -z "$output" ]
 }
+
+@test "wrap: a preview wrapped by its key stays wrapped in a new layout and a new height" {
+  conf 'FZX_PREVIEW_LAYOUTS=("80:down,50%~" "150:right,60%")'
+  start_session
+  touch "$FZX_RUNTIME_DIR/sessions/$SID/state/preview_wrap"
+  fit 19 5
+  [[ "$output" == "change-preview-window(down,"*",wrap)" ]]
+  lay start 100 50
+  lay resize 160 50
+  [ "$output" = "change-preview-window(right,60%,wrap)" ]
+  # a launch starts over
+  "$FZX" --resume="$SID"
+  [ ! -e "$FZX_RUNTIME_DIR/sessions/$SID/state/preview_wrap" ]
+}
+
+@test "fit: a resize into a ~ entry fits at once" {
+  conf 'FZX_PREVIEW_LAYOUTS=("80:down,50%~" "150:right,60%")'
+  start_session
+  lay start 160 50
+  FZF_LINES=40 FZF_MATCH_COUNT=5 lay resize 100 96
+  [[ "$output" =~ ^change-preview-window\(down,([0-9]+)\)$ ]]
+  [ "${BASH_REMATCH[1]}" -gt 20 ]
+}

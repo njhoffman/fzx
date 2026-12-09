@@ -30,11 +30,36 @@ fzx::_complete_desc() {
   sed -n '2{s/^# *[A-Za-z0-9_-]*: *//; s/[.(`].*//; s/[ ,;:]*$//; p; q}' -- "$1" | cut -c1-70
 }
 
+# fzx::_complete_cached: the targets, kept for a day (a module's modes may depend on what is installed) or until a module
+# is added, removed or changed: reading every components table takes seconds
+fzx::_complete_cached() {
+  local cache="$FZX_CACHE_DIR/complete-targets" name dir f now made=0 stale="" path="" list
+  if [[ -s "$cache" ]]; then
+    { IFS=$'\t' read -r made path; } < "$cache"
+    printf -v now '%(%s)T' -1
+    if ! [[ "$made" =~ ^[0-9]+$ && "$path" == "$FZX_ROOT:$FZX_MODULE_PATH" ]] || ((now - made >= 86400)); then stale=1; fi
+    while [[ -z "$stale" ]] && IFS=$'\t' read -r name dir; do
+      for f in "${dir%/*}" "$dir" "$dir/module.sh" "$dir/components.tsv"; do [[ "$f" -nt "$cache" ]] && stale=1; done
+    done < <(fzx::_complete_dirs)
+    if [[ -z "$stale" ]]; then
+      list="$(< "$cache")"
+      printf '%s\n' "${list#*$'\n'}"
+      return 0
+    fi
+  fi
+  list="$(fzx::complete _targets)"
+  { mkdir -p -- "$FZX_CACHE_DIR" && printf '%(%s)T\t%s\n%s\n' -1 "$FZX_ROOT:$FZX_MODULE_PATH" "$list" > "$cache.$$" &&
+    mv -f -- "$cache.$$" "$cache"; } 2> /dev/null || :
+  printf '%s\n' "$list"
+}
+
 # fzx::complete <targets|modules|sessions>
 fzx::complete() {
   local name dir kind mode desc flags
   case "${1:-}" in
-    targets)
+    # kept, unless every mode is asked for (FZX_COMPONENTS_ALL)
+    targets) if [[ -n "${FZX_COMPONENTS_ALL:-}" ]]; then fzx::complete _targets; else fzx::_complete_cached; fi ;;
+    _targets)
       fzx::require components
       while IFS=$'\t' read -r name dir; do
         printf '%s\t%s\n' "$name" "$(fzx::_complete_desc "$dir/module.sh")"

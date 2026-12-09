@@ -245,6 +245,13 @@ EOF"
   stub bat 'printf "bat %s | " "$*"; cat'
   run pv "$D/app.log.gz"
   [ "$output" = "bat --color=always --paging=never --file-name=app.log | hello" ]
+  # over 1 MiB the decompressor is cut off: still the text, not a hex dump
+  seq 300000 | gzip > "$D/big.txt.gz"
+  ln -sf "$(command -v head)" "$STUBS/head"
+  stub hexyl 'echo HEX'
+  stub xxd 'echo HEX'
+  run pv "$D/big.txt.gz"
+  [[ "$output" == "bat "* && "$output" != *HEX* && "${#output}" -gt 1000000 ]]
 }
 
 @test "json: jq up to the size limit, bat beyond it" {
@@ -513,13 +520,18 @@ render() {
   FZX_PREVIEW_NVCAT_CACHE=0 run render fzx::render_markdown -- "$D/r.md"
   FZX_PREVIEW_NVCAT_CACHE=0 run render fzx::render_markdown -- "$D/r.md"
   [ "$(wc -l < "$CALLS")" -eq 2 ]
-  # stdin, spooled into a new file each time, is not kept
+  # stdin, spooled into a new file each time, is known by its text
   ln -sf "$(command -v mktemp)" "$STUBS/mktemp"
   export TMPDIR="$BATS_TEST_TMPDIR/tmp"
   mkdir -p "$TMPDIR"
   run render fzx::render_markdown <<< '# t'
   [ "$output" = drawn ]
-  [ "$(ls "$FZX_CACHE_DIR/preview/nvcat/" | wc -l)" -eq "$kept" ]
+  run render fzx::render_markdown <<< '# t'
+  [ "$output" = drawn ]
+  [ "$(wc -l < "$CALLS")" -eq 3 ]
+  run render fzx::render_markdown <<< '# u'
+  [ "$(wc -l < "$CALLS")" -eq 4 ]
+  [ "$(ls "$FZX_CACHE_DIR/preview/nvcat/" | wc -l)" -eq "$((kept + 2))" ]
 }
 
 @test "nvcat stamp: not taken at a launch, which drops the last launch's" {

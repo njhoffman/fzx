@@ -107,3 +107,21 @@ EOF
   done < <(sed -n '/^Commands/,/^Options/p' <<< "$help" | awk '$1 == "fzx" { print $2 }' | sort -u)
   [ "${#missing[@]}" -eq 0 ] || { printf 'not completed: %s\n' "${missing[@]}"; return 1; }
 }
+
+@test "_complete targets: kept, until a module changes" {
+  export FZX_MODULE_PATH="$FZX_CONFIG_DIR/modules:$FZX_MODULE_PATH"
+  "$FZX" _complete targets > "$BATS_TEST_TMPDIR/one"
+  [ -s "$FZX_CACHE_DIR/complete-targets" ]
+  printf 'marker\tkept\n' >> "$FZX_CACHE_DIR/complete-targets"
+  run "$FZX" _complete targets
+  [[ "$output" == *$'marker\tkept' ]]
+  [[ "${lines[0]}" == "$(head -1 "$BATS_TEST_TMPDIR/one")" ]]
+  mkdir -p "$FZX_CONFIG_DIR/modules/added"
+  printf '#!/usr/bin/env bash\n# added: a new one.\n' > "$FZX_CONFIG_DIR/modules/added/module.sh"
+  touch -d '+1 second' "$FZX_CONFIG_DIR/modules"
+  run "$FZX" _complete targets
+  [[ "$output" != *marker* ]]
+  # another path, another list
+  FZX_MODULE_PATH="$FZX_REPO/modules" run "$FZX" _complete targets
+  [[ "$output" != *$'\n'counter$'\t'* ]]
+}

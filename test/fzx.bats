@@ -85,6 +85,21 @@ setup() {
   [ "$status" -eq 2 ]
 }
 
+@test "a module by its name alone; what is neither a module nor a command fails, naming the nearest" {
+  run "$FZX" ps:all --dry-run
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == *ps:all* ]]
+  run "$FZX" gti
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"unknown module or command: gti (did you mean git?)"* ]]
+  run "$FZX" --bogus
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"unknown option: --bogus"* ]]
+  # a module's own arguments, before or after it
+  run "$FZX" --user -m counter --dry-run
+  [ "$status" -eq 0 ]
+}
+
 @test "unknown module fails with 2" {
   run "$FZX" -m nope
   [ "$status" -eq 2 ]

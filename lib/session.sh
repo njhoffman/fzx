@@ -41,6 +41,8 @@ fzx::_session_new() {
   export FZX_SESSION FZX_SESSION_DIR
 
   mkdir -p "$FZX_SESSION_DIR"/{meta,state,data,children} || return 1
+  # until fzf starts (fzx::_launch)
+  _FZX_SESSION_NEW=1
   fzx::meta_set module "$module"
   fzx::meta_set module_dir "$module_dir"
   fzx::meta_set cwd "$PWD"
@@ -195,7 +197,12 @@ fzx::_kv_get() {
   IFS= read -r -d '' "$2" < "$1" || :
 }
 
+# (a session being created, _FZX_SESSION_NEW, has no reader yet: a new key is written in place, without mv's fork)
 fzx::_kv_set() {
+  if [[ -n "${_FZX_SESSION_NEW:-}" && ! -e "$1" ]]; then
+    printf '%s' "$2" > "$1"
+    return
+  fi
   local tmp="$1.$BASHPID"
   printf '%s' "$2" > "$tmp" && mv -f -- "$tmp" "$1"
 }

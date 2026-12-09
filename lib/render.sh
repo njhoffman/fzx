@@ -153,7 +153,7 @@ fzx::nvcat_stamp_save() {
   return 0
 }
 
-# fzx::_render_nvcat <columns> <filetype> <file>: the whole file through nvcat, without its pager or its
+# fzx::_render_nvcat <columns> <filetype> <file> [sum]: the whole file through nvcat, without its pager or its
 # own bat fallback (the callers fall back, and name what drew the preview)
 fzx::_render_nvcat() {
   local cols="$1" ft="$2" file="$3" path st stamp="" key="" cache rc
@@ -163,7 +163,11 @@ fzx::_render_nvcat() {
     fzx::_render_nvcat_run "$cols" "$ft" "$file"
     return
   fi
-  [[ "$file" == /* ]] && path="$file" || path="$PWD/$file"
+  if [[ -n "${4:-}" ]]; then
+    path="" st="$4"
+  else
+    [[ "$file" == /* ]] && path="$file" || path="$PWD/$file"
+  fi
   if [[ -n "${FZX_SESSION_DIR:-}" && -r "$FZX_SESSION_DIR/meta/nvcat_stamp" ]]; then
     IFS= read -r stamp < "$FZX_SESSION_DIR/meta/nvcat_stamp"
   elif [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/meta" ]]; then
@@ -196,13 +200,11 @@ fzx::_render_nvcat() {
 }
 
 # fzx::_render_nvcat_cached <columns> <filetype> <file> <spool>: a spooled stdin (a new temporary file each
-# time) is not worth keeping
+# time) is known by its text
 fzx::_render_nvcat_cached() {
-  if [[ -n "$4" ]]; then
-    FZX_PREVIEW_NVCAT_CACHE=0 fzx::_render_nvcat "$1" "$2" "$3"
-  else
-    fzx::_render_nvcat "$1" "$2" "$3"
-  fi
+  local sum=""
+  if [[ -n "$4" ]]; then sum="$(md5sum < "$3" 2> /dev/null)" || sum=""; fi
+  fzx::_render_nvcat "$1" "$2" "$3" "${sum%% *}"
 }
 
 fzx::_render_nvcat_run() {
