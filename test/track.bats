@@ -44,6 +44,14 @@ act() { # act <id nth> <mode> [moved]
   [[ "$output" == *"reload("* && "$output" != *track-current* ]]
 }
 
+@test "esc ends the wait for a tracked item where it is a callback, in modules that name one" {
+  stub_fzf
+  "$FZX" --keep -m ps
+  [ "$(fzf_bind esc)" = "esc:untrack-current+transform:$FZX _cb nav escape" ]
+  "$FZX" -m ps
+  [ "$(fzf_bind esc)" = "esc:abort" ]
+}
+
 # the real fzf, in a tmux of its own: what the bind does to the cursor
 @test "live: a reload keeps the item, the first row stays first, a gone item leaves the row" {
   command -v tmux > /dev/null && command -v curl > /dev/null && command -v jq > /dev/null || skip "needs tmux, curl and jq"

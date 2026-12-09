@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.153.2] - 2026-12-09
+
+### Fixed
+- esc on a screen opened from another (or the root of a kept tree) did nothing while fzf waited to find the item
+  under the cursor again after a reload; it goes back, as it does otherwise.
+- The cursor could land on another row after a reload where two shared an id: an image's tags in docker, a song
+  queued twice in music, a mode's refresh rates in displays.
+
 ## [0.153.1] - 2026-12-09
 
 ### Fixed

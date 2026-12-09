@@ -90,7 +90,7 @@ fzx::id_nth() {
 # fzx::reload_action <command> <var> [moved]: reload(command), switching the prompt to its loading form first
 # (the load event switches it back). A module that names its items (fzx::id_nth) keeps the cursor on the item it
 # is on, except on the first row, which stays the first; "moved" does not (another list, or another place in it).
-# fzf takes no typing until it has found the item again or read everything (esc cancels), and an item that is
+# fzf takes no typing until it has found the item again or read everything (esc ends the wait; where esc goes back, it goes back), and an item that is
 # gone leaves the cursor on its row.
 fzx::reload_action() {
   local _p _id="" _track=""
@@ -432,7 +432,11 @@ fzx::opts_build() {
     if ! fzx::meta_get parent _parent && ! { fzx::meta_get keep _keep && [[ "$_keep" == 1 ]]; }; then
       fzx::bind "${FZX_KEYS[escape]}" abort "quit"
     else
-      fzx::bind "${FZX_KEYS[escape]}" "transform:$(fzx::cb nav escape)" "back to the previous screen; quit at the root"
+      # while fzf waits for a tracked item (fzx::reload_action) it drops every key's action but a few, so a transform
+      # alone would be dead until the list is read: untrack-current ends the wait
+      local _esc=""
+      fzx::id_nth _esc
+      fzx::bind "${FZX_KEYS[escape]}" "${_esc:+untrack-current+}transform:$(fzx::cb nav escape)" "back to the previous screen; quit at the root"
     fi
     fzx::bind "${FZX_KEYS[popout]}" "transform:$(fzx::cb nav placement next)" "next placement: ${FZX_PLACEMENTS[*]}"
     [[ -n "${FZX_KEYS[popup_toggle]:-}" ]] &&
