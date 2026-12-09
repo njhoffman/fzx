@@ -158,6 +158,9 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   rm -f "$CALLS"
   TMUX=/tmp/t,1,0 FZX_ORIGIN_PANE=%3 run action tests::action follow "$B1"
   [ "$(cat "$CALLS")" = "tmux split-window -h -l 45% -t %3 -c $BETA -- test-progress watch --follow beta" ]
+  rm -f "$CALLS"
+  TMUX=/tmp/t,1,0 FZX_ORIGIN_PANE=%3 FZX_SIDE_PANE=float run action tests::action follow "$B1"
+  [ "$(tail -1 "$CALLS")" = "tmux new-pane -A -x 45% -y 100% -X 55% -Y 0 -t %3 -c $BETA -- test-progress watch --follow beta" ]
   # a root that is gone says so
   TMUX=/tmp/t,1,0 run action tests::action rerun "$C1"
   [ "$status" -eq 1 ]

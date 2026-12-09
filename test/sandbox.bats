@@ -17,7 +17,7 @@ setup() {
 #!/usr/bin/env bash
 echo "tmux $*" >> "$CALLS"
 case "$1" in
-  split-window) echo %9 ;;
+  split-window | new-pane) echo %9 ;;
   display-message) [[ -f "$BATS_TEST_TMPDIR/pane-alive" ]] && cat "$BATS_TEST_TMPDIR/pane-alive" ;;
 esac
 exit 0
@@ -192,7 +192,12 @@ target_up() {
 @test "relaunch: a split beside this pane when there is none; refused outside tmux; reset, input, export" {
   run sb 'sandbox::relaunch'
   [ "$status" -eq 0 ]
-  [[ "$(cat "$CALLS")" == *"tmux split-window -h -d -P -F #{pane_id} -l 50% -t %5 -- bash $DIR/target.sh" ]]
+  [[ "$(cat "$CALLS")" == *"tmux split-window -h -l 50% -t %5 -d -P -F #{pane_id} -- bash $DIR/target.sh" ]]
+  [ "$(cat "$DIR/pane")" = %9 ]
+  # FZX_SIDE_PANE=float: a floating pane over the same side (the stub's tmux has new-pane)
+  rm -f "$DIR/pane" "$CALLS"
+  FZX_SIDE_PANE=float run sb 'sandbox::relaunch'
+  [[ "$(cat "$CALLS")" == *"tmux new-pane -A -x 50% -y 100% -X 50% -Y 0 -t %5 -d -P -F #{pane_id} -- bash $DIR/target.sh" ]]
   [ "$(cat "$DIR/pane")" = %9 ]
   TMUX="" run sb 'sandbox::relaunch'
   [ "$status" -eq 1 ]

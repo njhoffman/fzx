@@ -32,6 +32,6 @@ action  next-session  -  switch to the next session matching the prefix        b
 action  prev-session  -  switch to the previous session matching the prefix    become
 action  theme-main    -  apply the main theme to the selected session           foreground,reload
 action  theme-float   -  apply the floating theme to the selected session       foreground,reload
-action  scratch       -  open the scratch popup shell                          foreground
+action  scratch       -  open the scratch shell (a floating pane, or a popup)  foreground
 action  nvim-layout   -  open the nvim editor and log layout                     foreground
 action  nvim          -  reference lists: open the whole list in nvim (ft=tmux)   foreground

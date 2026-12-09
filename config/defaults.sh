@@ -259,6 +259,10 @@ FZX_FZF_COLORS=""
 # 0 leaves fzf's history alone
 FZX_HISTORY="${FZX_HISTORY:-1}"
 
+# the pane a module opens beside fzx for a tool of its own (sandbox's target, tests' watch, colors' sample):
+# split, or float (a floating pane over the same side, tmux next-3.9's new-pane; a split where tmux has none)
+FZX_SIDE_PANE="${FZX_SIDE_PANE:-split}"
+
 # go (enter on a screen of paths) opens files in an nvim already running: window, one in a pane of the tmux
 # window fzx was started from (the one fzx runs in, by $NVIM, before any); session, anywhere in that session;
 # off, never: $EDITOR always starts, as it does when there is none

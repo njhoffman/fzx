@@ -303,8 +303,8 @@ sandbox::relaunch() {
     command tmux respawn-pane -k -t "$pane" -- bash "$dir/target.sh"
   else
     base="${FZX_ORIGIN_PANE:-${TMUX_PANE:-}}"
-    pane="$(command tmux split-window -h -d -P -F '#{pane_id}' -l "${FZX_SANDBOX_WIDTH:-50%}" ${base:+-t "$base"} \
-      -- bash "$dir/target.sh")" || return
+    fzx::require sidepane
+    pane="$(fzx::side_pane "$base" "${FZX_SANDBOX_WIDTH:-50%}" -d -P -F '#{pane_id}' -- bash "$dir/target.sh")" || return
     printf '%s' "$pane" > "$dir/pane"
   fi
 }

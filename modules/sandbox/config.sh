@@ -14,7 +14,7 @@ FZX_COLORS[sandbox_live]="38;5;180"
 FZX_COLORS[sandbox_event]="38;5;110"
 FZX_COLORS[sandbox_sent]="38;5;223"
 
-# the target's split beside this pane (tmux split-window -l)
+# the target's pane beside this one: its width (cells or N%), a split or, with FZX_SIDE_PANE=float, a float
 FZX_SANDBOX_WIDTH="${FZX_SANDBOX_WIDTH:-50%}"
 # how often the events list looks for new lines while it is open (seconds)
 FZX_SANDBOX_INTERVAL="${FZX_SANDBOX_INTERVAL:-1}"

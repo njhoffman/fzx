@@ -249,9 +249,33 @@ HELPER
   done
   act sessions theme-float -- "$SECOND"
   [ "$(cat "$HELPER_LOG")" = $'apply-theme.sh\n'"$SECOND"$'\nfloat' ]
-  act sessions scratch --
   act sessions nvim-layout --
-  [[ "$(cat "$HELPER_LOG")" == *'popup-shell.sh'*'nvim-layout.sh'* ]]
+  [[ "$(cat "$HELPER_LOG")" == *'nvim-layout.sh'* ]]
+}
+
+@test "tmux: scratch attaches the float-scratch session in a floating pane where tmux has new-pane, else the popup helper" {
+  export FZX_TMUX_HELPERS="$BATS_TEST_TMPDIR/helpers" HELPER_LOG="$BATS_TEST_TMPDIR/helper.log"
+  mkdir -p "$FZX_TMUX_HELPERS"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${0##*/}" >> "$HELPER_LOG"\n' > "$FZX_TMUX_HELPERS/popup-shell.sh"
+  chmod +x "$FZX_TMUX_HELPERS/popup-shell.sh"
+  if ! tmux list-commands new-pane > /dev/null 2>&1; then
+    act sessions scratch --
+    [ "$(cat "$HELPER_LOG")" = popup-shell.sh ]
+    return
+  fi
+  act sessions scratch --
+  [ ! -e "$HELPER_LOG" ]
+  tmux has-session -t '=float-scratch:'
+  [ "$(tmux show-options -v -t '=float-scratch:' status)" = off ]
+  run tmux list-panes -t first -F '#{pane_floating_flag} #{pane_modal_flag} #{pane_title}'
+  [[ "$output" == *"1 0  scratch "* ]]
+  # the pane mode lists it as floating
+  run src panes
+  [[ "$output" == *"  floating  "* && "$output" != *"  modal  "* ]]
+  # a modal pane (a floating one too) says modal
+  tmux new-pane -O -t first 'sleep 60'
+  run src panes
+  [[ "$output" == *"  modal  "* ]]
 }
 
 @test "tmux: file-backed format samples and variables work without a live server" {

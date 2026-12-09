@@ -98,8 +98,8 @@ tests::action() {
           command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" -n "tests:$project" \
             -- "$cmd" -C "$root" || rc=1
         else
-          command tmux split-window -h -l 45% ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" \
-            -- "$cmd" watch --follow "$project" || rc=1
+          fzx::require sidepane
+          fzx::side_pane "${FZX_ORIGIN_PANE:-}" 45% -c "$root" -- "$cmd" watch --follow "$project" || rc=1
         fi
       done
       ;;

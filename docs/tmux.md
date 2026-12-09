@@ -132,6 +132,13 @@ tmux new-pane -O -A -x50% -y50% -X25% -Y25% -B rounded -T ' zsh ' zsh
 The tmux config's notes and a prototype of its shell popups as floats are in
 `~/.shell/docs/reference/tmux/floating-panes.md`.
 
+Modules use them too. The panes a module opens beside fzx (sandbox's target, tests' watch, colors' sample)
+are splits, or with `FZX_SIDE_PANE=float` floats over the same right-hand side, full height
+(`fzx::side_pane`, lib/sidepane.sh: `new-pane -A`, a split where tmux has no `new-pane`). The tmux module's
+scratch action attaches the `float-scratch` session in a centered float (90% by 85%, not modal: it is a shell
+to work in), falling back to popup-shell.sh's popup, and its panes mode marks floating and modal panes.
+`-O` stays for one-shot tools: a window holds one modal pane, and fzx's own float may be it.
+
 ## Alias functionality
 
 | Shell helper | Module equivalent |

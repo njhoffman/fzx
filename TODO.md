@@ -322,7 +322,7 @@ Reviewed: 2026-12-02
 - [ ] **menu/actions.sh has no runnable guard** (p3) [chore] (added 2026-12-02): the only module source/preview/actions script
       without the `[[ "${BASH_SOURCE[0]}" == "$0" ]]` block CLAUDE.md asks for; add one dispatching
       `menu::transform "$@"`.
-- [ ] **Modules: floating panes where they open tmux panes** (p3) [module] (added 2026-12-03): sandbox (source.sh:306), tests
+- [x] **Modules: floating panes where they open tmux panes** (p3) [module] (added 2026-12-03) (done 2026-12-08 21:20): sandbox (source.sh:306), tests
       (actions.sh:101) and colors (actions.sh:142) open their side panes with `split-window`, and the tmux
       module's scratch action runs the tmux config's popup-shell.sh (`display-popup`, which tmux next-3.9 no
       longer documents). Offer a floating pane there (`new-pane`, probed as the float placement probes it:
@@ -723,7 +723,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02): junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
-- [ ] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03): the `fzf-tmux` script (fzf's
+- [~] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
       for `--popup` (floating panes on tmux with `new-pane`, junegunn/fzf#4927) and has no split mode, so it

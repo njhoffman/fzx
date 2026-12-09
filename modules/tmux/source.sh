@@ -95,7 +95,7 @@ tmux::_source() {
         tmux::sorted
       ;;
     panes)
-      command tmux list-panes -a -F $'#{pane_id}\t#{window_activity}\t#{session_name}:#{window_index}.#{pane_index} #{window_name}  #{pane_current_command}  #{pane_current_path}  #{pane_title}' |
+      command tmux list-panes -a -F $'#{pane_id}\t#{window_activity}\t#{session_name}:#{window_index}.#{pane_index} #{window_name}  #{pane_current_command}  #{pane_current_path}#{?pane_modal_flag,  modal,#{?pane_floating_flag,  floating,}}  #{pane_title}' |
         tmux::sorted
       ;;
     buffers)

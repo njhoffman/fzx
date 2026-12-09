@@ -137,9 +137,8 @@ colors::theme_sample() {
   if [[ -n "$pane" ]]; then
     tmux respawn-pane -k "${env[@]}" -t "$pane" "$cmd"
   else
-    local at=()
-    [[ -n "${TMUX_PANE:-}" ]] && at=(-t "$TMUX_PANE")
-    pane="$(tmux split-window -d -h -l 45% "${env[@]}" "${at[@]}" -P -F '#{pane_id}' "$cmd")" || return 1
+    fzx::require sidepane
+    pane="$(fzx::side_pane "${TMUX_PANE:-}" 45% -d "${env[@]}" -P -F '#{pane_id}' "$cmd")" || return 1
     fzx::_kv_set "$dir/state/theme_sample" "$pane"
   fi
 }

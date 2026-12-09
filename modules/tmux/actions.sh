@@ -25,6 +25,24 @@ tmux::helper() {
   "$path" "$@"
 }
 
+# tmux::scratch: the persistent float-scratch session (the tmux config's popup-shell.sh's), made in the target
+# pane's directory, attached in a floating pane centered over the window (new-pane -A: above a zoomed pane;
+# not modal, it is a shell to work in); a tmux without new-pane gets popup-shell.sh's popup
+tmux::scratch() {
+  local session=float-scratch dir socket at=()
+  command tmux list-commands new-pane > /dev/null 2>&1 || { tmux::helper popup-shell.sh; return; }
+  [[ -z "$TMUX_TARGET_PANE" ]] || at=(-t "$TMUX_TARGET_PANE")
+  dir="$(command tmux display-message -p "${at[@]}" '#{pane_current_path}')" || return
+  if ! command tmux has-session -t "=$session:" 2> /dev/null; then
+    command tmux new-session -d -s "$session" -c "$dir" || return
+    command tmux set-option -t "=$session:" status off > /dev/null
+  fi
+  socket="$(command tmux display-message -p '#{socket_path}')" || return
+  # a client started in a pane sees $TMUX and refuses to nest: it attaches without it, the socket named
+  command tmux new-pane -A -x 90% -y 85% -X 5% -Y 7% -T ' scratch ' -c "$dir" "${at[@]}" \
+    env -u TMUX tmux -S "$socket" attach-session -t "=$session:"
+}
+
 tmux::cycle_session() {
   local direction="$1" current id name index=-1 i sessions=() rows
   local prefix="${TMUX_SESSION_PREFIX:-${TMUX_PREFIX:-}}"
@@ -114,7 +132,7 @@ tmux::action() {
   tmux::args "$@" || return
   case "$action" in
     next-session | prev-session) tmux::cycle_session "$action"; return ;;
-    scratch) tmux::helper popup-shell.sh; return ;;
+    scratch) tmux::scratch; return ;;
     nvim-layout) tmux::helper nvim-layout.sh; return ;;
     nvim) tmux::reference_nvim "$mode"; return ;;
     run)

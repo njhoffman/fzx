@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.152.0] - 2026-12-08
+
+### Added
+- `FZX_SIDE_PANE=float`: the panes sandbox, tests and colors open beside fzx (the target, the test watch,
+  the theme sample) become floating panes over the same right-hand side, on a tmux with `new-pane`
+  (next-3.9); elsewhere, and by default (`split`), they stay splits.
+- tmux: panes mode marks floating and modal panes.
+
+### Changed
+- tmux: the scratch action opens the `float-scratch` session in a centered floating pane, where tmux has
+  `new-pane`, instead of popup-shell.sh's `display-popup`; an older tmux still gets the popup.
+
 ## [0.151.0] - 2026-12-08
 
 ### Added
