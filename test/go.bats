@@ -152,3 +152,114 @@ go_log() {
   FZX_PRINT=1 run "$FZX" -m files --dry-run
   [[ "$output" != *"'enter:"* ]]
 }
+
+# nvim_setup: tmux knows the window's panes ($TMUX_PANES, with -s $TMUX_PANES_SESSION), ps the processes
+# ($PS_TABLE, "PID PPID"), and nvim (fake) records what it was sent; mksock makes nvim's socket for a pid
+nvim_setup() {
+  export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/run" FZX_GO_NVIM=window TMUX=x FZX_ORIGIN_PANE=%7 TMUX_INFO=$'zsh\t'
+  mkdir -p "$XDG_RUNTIME_DIR"
+  cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'EOF'
+#!/bin/sh
+echo "tmux $*" >> "$GO_LOG"
+case "$1" in
+  display-message) printf '%s\n' "$TMUX_INFO" ;;
+  list-panes) if [ "$2" = -s ]; then printf '%s\n' "$TMUX_PANES_SESSION"; else printf '%s\n' "$TMUX_PANES"; fi ;;
+esac
+exit 0
+EOF
+  printf '#!/bin/sh\nprintf "%%s\\n" "$PS_TABLE"\n' > "$BATS_TEST_TMPDIR/bin/ps"
+  printf '#!/bin/sh\necho "nvim $*" >> "$GO_LOG"\n[ -z "$NVIM_FAIL" ]\n' > "$BATS_TEST_TMPDIR/bin/nvim"
+  chmod +x "$BATS_TEST_TMPDIR/bin/"*
+  # %7 (the origin, a zsh), %8 (the window's last pane) and %9 (its active one) in @1
+  export TMUX_PANES=$'%7 4001 @1 0 0\n%8 4002 @1 0 1\n%9 4003 @1 1 0'
+  export TMUX_PANES_SESSION=$'%7 4001 @1 0 0\n%8 4002 @1 0 1\n%9 4003 @1 1 0\n%10 4004 @2 1 0'
+  # %8's nvim is a child of its shell
+  export PS_TABLE=$'4001 1\n4002 1\n4003 1\n4004 1\n5002 4002'
+  unset NVIM NVIM_FAIL
+}
+
+mksock() {
+  python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$XDG_RUNTIME_DIR/nvim.$1.0"
+}
+
+@test "nvim: the window's running nvim gets the file at its line and the focus; the active pane's before the last one's" {
+  nvim_setup
+  mksock 5002
+  mksock 4003
+  run "$FZX" builtin go notes.txt:3
+  [ "$status" -eq 0 ]
+  run go_log
+  [ "${lines[0]}" = "tmux list-panes -t %7 -F #{pane_id} #{pane_pid} #{window_id} #{pane_active} #{pane_last}" ]
+  [ "${lines[1]}" = "nvim --server $XDG_RUNTIME_DIR/nvim.4003.0 --remote-send <C-\\><C-n>:exe 'edit +3 '.fnameescape('$W/notes.txt')<CR>" ]
+  [ "${lines[2]}" = "tmux select-window -t %9 ; select-pane -t %9" ]
+  [ "${#lines[@]}" -eq 3 ]
+  # without it, the last pane's: found through its shell
+  rm "$XDG_RUNTIME_DIR/nvim.4003.0"
+  : > "$GO_LOG"
+  run "$FZX" builtin go notes.txt
+  [[ "$(go_log)" == *"nvim --server $XDG_RUNTIME_DIR/nvim.5002.0 --remote-send <C-\\><C-n>:exe 'edit '.fnameescape('$W/notes.txt')<CR>"* ]]
+  [[ "$(go_log)" == *"select-pane -t %8" ]]
+  # the origin pane's own comes first
+  mksock 4001
+  : > "$GO_LOG"
+  run "$FZX" builtin go notes.txt
+  [[ "$(go_log)" == *"nvim.4001.0"*"select-pane -t %7" ]]
+}
+
+@test "nvim: several files: the rest added as buffers, the first shown; quotes and < survive the keys" {
+  nvim_setup
+  mksock 4003
+  printf 'x\n' > "$W/it's <b>.txt"
+  run "$FZX" builtin go notes.txt:2 "it's <b>.txt"
+  [ "$status" -eq 0 ]
+  [[ "$(go_log)" == *"--remote-send <C-\\><C-n>:exe 'badd '.fnameescape('$W/it''s <lt>b>.txt') | exe 'edit +2 '.fnameescape('$W/notes.txt')<CR>"* ]]
+  ! go_log | grep -q '^edit '
+}
+
+@test "nvim: window scope stops at the window, session goes on to the others; none or off: the editor as before" {
+  nvim_setup
+  mksock 4004
+  run "$FZX" builtin go notes.txt:3
+  [ "$status" -eq 0 ]
+  run go_log
+  [[ "$output" != *"nvim --server"* ]]
+  [ "${lines[-1]}" = "tmux new-window -a -t %7 -c $W fake-editor +3 -- $W/notes.txt" ]
+  : > "$GO_LOG"
+  FZX_GO_NVIM=session run "$FZX" builtin go notes.txt:3
+  [[ "$(go_log)" == *"tmux list-panes -s -t %7 "*"nvim --server $XDG_RUNTIME_DIR/nvim.4004.0 "*"select-window -t %10 ; select-pane -t %10" ]]
+  : > "$GO_LOG"
+  mksock 4003
+  FZX_GO_NVIM=off run "$FZX" builtin go notes.txt:3
+  [[ "$(go_log)" != *"list-panes"* && "$(go_log)" != *"nvim --server"* ]]
+  [ "$(go_log | tail -1)" = "tmux new-window -a -t %7 -c $W fake-editor +3 -- $W/notes.txt" ]
+}
+
+@test "nvim: one that does not take the keys leaves it to the editor; a directory still goes to the shell" {
+  nvim_setup
+  mksock 4003
+  NVIM_FAIL=1 run "$FZX" builtin go notes.txt:3
+  [ "$status" -eq 0 ]
+  [[ "$(go_log)" == *"nvim --server"* ]]
+  [ "$(go_log | tail -1)" = "tmux new-window -a -t %7 -c $W fake-editor +3 -- $W/notes.txt" ]
+  grep -q 'did not take the keys' "$LOG"
+  # the file to nvim, the directory to the pane's shell
+  : > "$GO_LOG"
+  TMUX_INFO=$'zsh\t1b 5b 7e' run "$FZX" builtin go dir notes.txt
+  run go_log
+  [[ "$output" == *"nvim --server"* ]]
+  [[ "$output" == *"tmux set-option -p -t %7 @fzx_go builtin cd -- $W/dir"$'\n'* ]]
+}
+
+@test "nvim: in nvim's own :terminal (\$NVIM) the file opens there, in the window before the terminal's" {
+  nvim_setup
+  mksock 7777
+  unset TMUX FZX_ORIGIN_PANE
+  NVIM="$XDG_RUNTIME_DIR/nvim.7777.0" run "$FZX" builtin go notes.txt:3
+  [ "$status" -eq 0 ]
+  run go_log
+  [ "$output" = "nvim --server $XDG_RUNTIME_DIR/nvim.7777.0 --remote-send <C-\\><C-n>:wincmd p | exe 'edit +3 '.fnameescape('$W/notes.txt')<CR>" ]
+  # not a socket: the editor on the terminal
+  : > "$GO_LOG"
+  NVIM="$W/notes.txt" run "$FZX" builtin go notes.txt:3
+  [ "$(go_log)" = "edit +3 -- $W/notes.txt" ]
+}

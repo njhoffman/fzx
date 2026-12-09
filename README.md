@@ -48,7 +48,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | Key | Does |
 |---|---|
 | f1 | help: the keys in use, the module's components |
-| enter / ctrl-] | the module's default action (open, launch, run; on paths: go there, a file in `$EDITOR`, a directory as the shell's), else print the selection / always print it and close; `--print` (`FZX_PRINT=1`, the zsh widgets) makes enter print too; `--to PANE` pastes it into a tmux pane instead (`--submit`: and presses Enter); `--loop` keeps the list open after enter, reloaded; with either, alt-K picks another pane (tmux's pane numbers) and alt-J turns the loop on or off |
+| enter / ctrl-] | the module's default action (open, launch, run; on paths: go there, a file in the nvim running in the tmux window (`FZX_GO_NVIM`) or else `$EDITOR`, a directory as the shell's), else print the selection / always print it and close; `--print` (`FZX_PRINT=1`, the zsh widgets) makes enter print too; `--to PANE` pastes it into a tmux pane instead (`--submit`: and presses Enter); `--loop` keeps the list open after enter, reloaded; with either, alt-K picks another pane (tmux's pane numbers) and alt-J turns the loop on or off |
 | ctrl-\ | the actions menu |
 | ctrl-o / alt-left | into the row where a module has a level below (a branch's log, a directory) / back |
 | alt-9 / alt-0 | previous / next mode |

@@ -38,6 +38,9 @@ setup_fzx() {
   export COUNTER_FILE="$BATS_TEST_TMPDIR/counter"
   # the keys page reads no tmux, i3 or terminal config of the host (test/keys_outside.bats sets its own)
   export FZX_KEYS_OUTSIDE=""
+  # go opens files in a running nvim; a test asks for it (test/go.bats), never the nvim it runs beside
+  export FZX_GO_NVIM=off
+  unset NVIM
   LOG="$FZX_STATE_DIR/fzx.log"
   # renderers that start Neovim or draw by the user's own config (lib/render.sh) fail, so previews go to
   # bat or cat whatever is installed; a test's own stubs, put on PATH later, come first

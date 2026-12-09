@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.151.0] - 2026-12-08
+
+### Added
+- go (enter on a screen of paths: files and grep, recent, dirs, repos, todos) opens files in the nvim already running in the
+  tmux window fzx was started from, instead of starting a second editor: the first file at its line, the
+  rest added as buffers, and that nvim's pane gets the focus. `FZX_GO_NVIM`: `window` (the default),
+  `session` (any window of the session) or `off`. Run inside nvim's `:terminal`, fzx opens the file in that
+  nvim's previous window. Without a running nvim, enter starts `$EDITOR` as before.
+
 ## [0.150.2] - 2026-12-08
 
 ### Added

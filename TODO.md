@@ -134,7 +134,7 @@ Reviewed: 2026-12-02
       (fzx::reload_action) and the output loop's clear-selection+reload; since 0.74.5 (junegunn/fzf#4931)
       focus then fires only when the item changes. Only todos and tests keep their item today. For modules
       whose first field is an id, launch with --id-nth=1 and put track-current before those reloads.
-- [~] **Open in the running nvim** (p2) [feature] (added 2026-12-02): go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
+- [x] **Open in the running nvim** (p2) [feature] (added 2026-12-02) (done 2026-12-08 19:46): go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
       enter from a popup starts a second editor beside the one open in the window. Find an nvim server in
       this tmux window (pane_pids matched to $XDG_RUNTIME_DIR/nvim.<pid>.* sockets, or $NVIM), send
       `nvim --server S --remote-send ':e +LINE FILE<CR>'`, focus its pane and close fzx; FZX_GO_NVIM=

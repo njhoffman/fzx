@@ -21,6 +21,10 @@
 #     directory: shell/fzx.zsh's fzx function passes FZX_GO_FILE and goes where fzx writes there; without
 #     it the directory is printed, as enter printed it before.
 # Several directories: the first one. Several files: all of them, at the first one's line.
+#
+# Files go to an nvim already running near fzx first (fzx::go_nvim, FZX_GO_NVIM): the one fzx runs in
+# ($NVIM, its :terminal), else one in a pane of the tmux window fzx was started from (session: anywhere in its
+# session), found through its socket ($XDG_RUNTIME_DIR/nvim.PID.N); its pane gets the focus. None: as above.
 
 # fzx::go [args...]: the built-in action
 fzx::go() {
@@ -132,6 +136,118 @@ fzx::go_editor() {
   ((${#_ge_out[@]})) && type -P "${_ge_out[0]}" > /dev/null || _ge_out=("$(type -P nvim || echo vi)")
 }
 
+# fzx::go_nvim <line> <file>...: open the files in an nvim already running (FZX_GO_NVIM: window, the default:
+# one in the tmux window fzx was started from; session: anywhere in its session; off: never), the first at
+# LINE, the rest added to its buffer list; its pane gets the focus. Fails, sending nothing, when there is none
+# or it does not take the keys: the editor runs as without it.
+fzx::go_nvim() {
+  local line="$1" scope="${FZX_GO_NVIM:-window}" server="" pane="" prev=0 f keys cmds=()
+  shift
+  [[ "$scope" == window || "$scope" == session ]] || return 1
+  command -v nvim > /dev/null || return 1
+  # fzx in nvim's own :terminal: that nvim, in the window before the terminal's
+  if [[ -n "${NVIM:-}" && -S "$NVIM" ]]; then
+    server="$NVIM"
+    prev=1
+  elif [[ -n "${TMUX:-}" ]]; then
+    fzx::_go_nvim_find server pane "$scope" || return 1
+  else
+    return 1
+  fi
+  for f in "$@"; do
+    # a newline cannot go through the keys; nor can the file then
+    [[ "$f" != *$'\n'* ]] || return 1
+  done
+  ((prev)) && cmds+=("wincmd p")
+  for f in "${@:2}"; do
+    fzx::_go_nvim_fname f
+    cmds+=("exe 'badd '.fnameescape('$f')")
+  done
+  f="$1"
+  fzx::_go_nvim_fname f
+  cmds+=("exe 'edit ${line:++$line }'.fnameescape('$f')")
+  # out of insert, terminal or command-line mode first; the commands joined by a bar
+  keys='<C-\><C-n>:'
+  for f in "${!cmds[@]}"; do
+    ((f)) && keys+=" | "
+    keys+="${cmds[f]}"
+  done
+  keys+="<CR>"
+  nvim --server "$server" --remote-send "$keys" > /dev/null 2>&1 < /dev/null || {
+    fzx::log warn "go: nvim at $server did not take the keys"
+    return 1
+  }
+  fzx::log info "go: nvim at $server${pane:+ in $pane}: $*"
+  [[ -z "$pane" ]] || tmux select-window -t "$pane" \; select-pane -t "$pane" 2> /dev/null || :
+  return 0
+}
+
+# fzx::_go_nvim_fname <var>: the file name as it goes inside a Vim single-quoted string sent as keys: a quote
+# doubled, a < as <lt> (--remote-send reads key notation)
+fzx::_go_nvim_fname() {
+  local -n _gnf="$1"
+  _gnf="${_gnf//\'/\'\'}"
+  _gnf="${_gnf//</<lt>}"
+}
+
+# fzx::_go_nvim_find <server var> <pane var> <window|session>: an nvim server running in a pane of the
+# window (or session) of the pane fzx was started from (FZX_ORIGIN_PANE, else TMUX_PANE): its socket
+# ($XDG_RUNTIME_DIR/nvim.PID.N, nvim's default) and its pane. Several: that pane's own, then the window's
+# active pane, then its last one, then the rest in tmux's order (with session, that window's before the others').
+fzx::_go_nvim_find() {
+  local -n _gnf_server="$1" _gnf_pane="$2"
+  local scope="$3" ref="${FZX_ORIGIN_PANE:-${TMUX_PANE:-}}" panes sock pid best=""
+  local -A _sock=()
+  [[ -n "$ref" ]] || return 1
+  for sock in "${XDG_RUNTIME_DIR:-/nonexistent}"/nvim.*.* "${TMPDIR:-/tmp}/nvim.$USER"/*/nvim.*.*; do
+    [[ -S "$sock" ]] || continue
+    pid="${sock##*/nvim.}"
+    pid="${pid%%.*}"
+    [[ "$pid" =~ ^[0-9]+$ && -z "${_sock[$pid]:-}" ]] && _sock[$pid]="$sock"
+  done
+  ((${#_sock[@]})) || return 1
+  local -a fmt=(-F '#{pane_id} #{pane_pid} #{window_id} #{pane_active} #{pane_last}')
+  if [[ "$scope" == session ]]; then
+    panes="$(tmux list-panes -s -t "$ref" "${fmt[@]}" 2> /dev/null)" || return 1
+  else
+    panes="$(tmux list-panes -t "$ref" "${fmt[@]}" 2> /dev/null)" || return 1
+  fi
+  [[ -n "$panes" ]] || return 1
+  # each socket's process up through its parents to a pane's process; the best ranked pane wins
+  best="$(
+    {
+      printf 'P %s\n' "$ref"
+      printf '%s\n' "$panes" | sed 's/^/W /'
+      for pid in "${!_sock[@]}"; do printf 'S %s %s\n' "$pid" "${_sock[$pid]}"; done
+      ps -e -o pid=,ppid= | sed 's/^ */T /'
+    } | awk '
+      $1 == "P" { ref = $2; next }
+      $1 == "W" { n++; id[n] = $2; ppid[$3] = n; win[n] = $4; pa[n] = $5; pl[n] = $6; if ($2 == ref) rw = $4; next }
+      $1 == "S" { s[$2] = $3; next }
+      $1 == "T" { par[$2] = $3; next }
+      END {
+        for (p in s) {
+          q = p
+          for (k = 0; k < 64 && q != "" && q > 1; k++) {
+            if (q in ppid) {
+              i = ppid[q]
+              w = win[i] == rw
+              r = id[i] == ref ? 0 : (w && pa[i] == 1) ? 1 : (w && pl[i] == 1) ? 2 : (w ? 3 : 4)
+              r = r * 1000 + i
+              if (best == "" || r < best) { best = r; bs = s[p]; bp = id[i] }
+              break
+            }
+            q = par[q]
+          }
+        }
+        if (best != "") print bp " " bs
+      }'
+  )"
+  [[ -n "$best" ]] || return 1
+  _gnf_pane="${best%% *}"
+  _gnf_server="${best#* }"
+}
+
 # fzx::go_pending: the owner, once fzf is gone: carry out the go requests of its tree (or of the tree it
 # adopted, which the sessions list resumed here)
 fzx::go_pending() {
@@ -159,6 +275,8 @@ fzx::go_dispatch() {
         ;;
     esac
   done
+  # files: to the nvim already running nearby, when there is one
+  ((${#files[@]})) && fzx::go_nvim "$first_line" "${files[@]}" && files=()
   [[ -n "$dir" ]] || ((${#files[@]})) || return 0
   local editor=() cmd=()
   if ((${#files[@]})); then

@@ -259,6 +259,11 @@ FZX_FZF_COLORS=""
 # 0 leaves fzf's history alone
 FZX_HISTORY="${FZX_HISTORY:-1}"
 
+# go (enter on a screen of paths) opens files in an nvim already running: window, one in a pane of the tmux
+# window fzx was started from (the one fzx runs in, by $NVIM, before any); session, anywhere in that session;
+# off, never: $EDITOR always starts, as it does when there is none
+FZX_GO_NVIM="${FZX_GO_NVIM:-window}"
+
 # base fzf options for every module
 FZX_FZF_OPTS=(
   --ansi
