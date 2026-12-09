@@ -6,6 +6,32 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.154.0] - 2026-12-09
+
+### Added
+- `fzx git` (or `fzx git:branches`) runs the module; a word that names no module, or an option fzx does not have, is an
+  error that names the nearest module instead of opening the menu.
+- A toggle, a sort and the reload key keep the marked items marked.
+- A click on the footer's modes, toggles, sort or scope changes them.
+- docs/settings.md: every setting with its default.
+
+### Changed
+- Switching to a mode with another header row (git's branches, docker's images) no longer restarts fzf.
+- A launch is faster (ps: about a third), as are the todos preview (what it drew once is read back) and completing
+  `fzx -m` (kept until a module changes).
+
+### Fixed
+- firewall: delete and insert, and cron: disable and run, refuse when the rule or line is another by now.
+- docker: compose actions read the project's own files, not the ones of the directory you are in.
+- Without XDG_RUNTIME_DIR, a runtime directory under /tmp that another user made is refused.
+- kdeconnect: the text of a message is not logged at debug; switching to sms binds enter.
+- The cursor stays on its row after a reload in git's reflog, among todos of one title and in tmux's panes.
+- git: clean lists names with quotes and backslashes.
+- The preview of a large compressed file is its text, not a hex dump.
+- A preview that fits the list keeps the wrap you turned on, and fits at once when the window is resized.
+- Temporary files of a source fzf killed (browser's copy of the history) are removed.
+- tests: the timeline takes a third of the time.
+
 ## [0.153.4] - 2026-12-09
 
 ### Added

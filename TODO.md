@@ -743,149 +743,6 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
       is unchanged (test/placement.bats "FZF_TMUX").
 
-## 9. Deep scan (2026-12-09)
-
-Found by reading and by running the code in scratch directories; "not reproduced" marks what was only read.
-
-### Acts on the wrong thing
-
-- [x] **git: drop expands file names as globs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): paths go to git as pathspecs, so drop on
-      `[id].tsx` in status also discards `i.tsx` and `d.tsx`, and dropping an untracked `*` in clean mode deletes every
-      untracked file (reproduced). Stage, unstage, stash push and restore_at pass them the same way. Fix:
-      `--literal-pathspecs` in git::g (modules/git/source.sh:63), off for a call that needs globs.
-- [x] **files and git grep: a path with a colon is cut there** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a match in `notes:old.txt` is a row
-      for `notes`, which trash, edit and preview then act on when it exists (reproduced). modules/files/source.sh:608,
-      modules/git/source.sh:245. Fix: `rg --field-match-separator`, `grep -Z`, `git grep -z`.
-- [x] **files: replace ignores the rg flags its rows were listed with** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): with `-w`, `foo` to BAR lists
-      `BAR fooled BAR` and writes `BAR BARled BAR`; `-F x.y` also rewrites `xzy`. modules/files/actions.sh:62,
-      preview.sh:62. Fix: the saved flags (files::flags_add rg) on both rg calls.
-- [x] **git: stash drop and pop act by position** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a stash pushed elsewhere since the list was read
-      shifts `stash@{0}`, so drop loses the new one (reproduced; pop only read). modules/git/actions.sh:203, 324, 329.
-      Fix: the stash's hash in the row, checked first, and its subject in the question.
-- [x] **network: killing a connection can kill the port's server** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a connection whose process is
-      not visible runs `sudo fuser -k -TERM 22/tcp`: sshd and every session on it (checked with a stub sudo).
-      modules/network/actions.sh:20. Fix: in connections mode `ss -K` for that one, or refuse.
-- [x] **docker: removing one tag removes every tag of the image** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `docker rmi -f ID`
-      (modules/docker/actions.sh:98); pull takes the first tag too (:150). Fix: the row's repo:tag, the ID for `<none>`.
-- [x] **pass: alt-x on a field removes the whole entry** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `remove` is not limited to the entries mode
-      (modules/pass/components.tsv:14, actions.sh:156; checked with a stub pass). Fix: scope it.
-- [ ] **firewall and cron: act by rule or line number unchecked** (p2) [bug] (added 2026-12-09): `ufw --force delete N` with the
-      number from when the list was read; cron disable and run by FILE:LINE likewise (modules/firewall/actions.sh:95,
-      modules/cron/actions.sh:68, :115). Fix: read it again and compare before acting. Not reproduced.
-- [x] **tests: stop can interrupt an unrelated process** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): a killed run whose pid was reused counts as
-      running (reproduced). modules/tests/actions.sh:15, :121. Fix: check /proc/PID/cmdline or the start time.
-- [ ] **docker: compose up and pull read the current directory's file** (p2) [bug] (added 2026-12-09): no `-f`, so
-      `compose -p web up -d` from another repo starts that repo's services as `web` (modules/docker/actions.sh:91, :156).
-      Fix: ConfigFiles from `docker compose ls --format json`.
-- [x] **todos: tick through a symlinked TODO.md replaces the link** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the real file stays unticked
-      (reproduced). modules/todos/actions.sh:38. Fix: realpath first.
-- [x] **snippets: a rename onto a name in use overwrites it** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced; new and save look the same
-      (modules/snippets/actions.sh:67, :73, :82). Fix: ask first.
-
-### Secrets and logs
-
-- [x] **ps: strace's output goes to fzx.log** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `_cb action` sends stderr to the log
-      (lib/callback.sh:25), so alt-t shows nothing and the traced process's reads and writes, passwords included, are
-      kept there. modules/ps/actions.sh:48. Fix: `strace -o /dev/tty`. Not reproduced.
-- [x] **Foreground actions hide their errors** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:43): the same redirect hides compose, cargo and sudo output
-      and the reason behind "press a key" (docker, firewall, cron, network, aws, packages). Fix: the terminal's stderr
-      for actions flagged `foreground`, as kdeconnect::_on_terminal does for its own. Not reproduced.
-- [ ] **The /tmp runtime directory is not checked** (p3) [bug] (added 2026-12-09): without XDG_RUNTIME_DIR, sessions live in
-      /tmp/fzx-UID whoever made it, and a session names the script to source: another local user could run code as
-      you. lib/core.sh. Fix: mode 700, and refuse one you do not own. Not reproduced.
-- [ ] **kdeconnect: message text is logged at debug** (p3) [bug] (added 2026-12-09): in the returned change-header action, even with
-      FZX_LOG_ARGS=0. Not reproduced.
-
-### Wrong or missing rows
-
-- [x] **A screen opened from another inherits its toggles and sort** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): fzf's environment carries
-      FZX_TOGGLES and FZX_SORT to the child, whose own defaults are then off: files opened from the menu hides dotfiles
-      (reproduced). lib/components.sh:165. Fix: unset both in fzx::_launch before comp_current.
-- [x] **git: log and grep fail when a ref is also a path** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): branch `docs` and `docs/`: "ambiguous
-      argument", no rows (reproduced). modules/git/source.sh:126, :234. Fix: end both with `--`.
-- [x] **cron: every next run is "never" on a UTC machine** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): systemd-analyze leaves out the `(in UTC)`
-      line there (reproduced). modules/cron/source.sh:246. Fix: fall back to `Next elapse:`.
-- [x] **systemd: timers and sockets with escaped names keep the doubled backslash** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54):
-      `x\x2dy.timer` gets an id systemctl cannot find. modules/systemd/source.sh:65. Fix: unescape the JSON.
-- [x] **pass: a symlinked store lists nothing** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced. modules/pass/source.sh:49,
-      manifest.sh:15. Fix: `find -H`.
-- [x] **tasks: a location under a path with spaces breaks** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): edit and preview split it (reproduced).
-      modules/tasks/actions.sh:153, preview.sh:75. Fix: a tab between file and line.
-- [x] **repos: alt-O is bound twice** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the files goto and the workspace action (the dry run shows
-      both); the later one hides the other. modules/repos/config.sh:14, components.tsv:25. Fix: another key.
-- [ ] **FZX_ID_NTH not unique: git reflog, todos, tmux panes** (p3) [bug] (added 2026-12-09): the cursor goes to the first row with
-      the same id after a reload. Reflog entries of one commit, two todos of one title, a linked window's panes.
-- [ ] **git clean: quoted names have wrong ids** (p3) [bug] (added 2026-12-09): `a"b.txt` is listed C-quoted, and the parsing needs
-      git's English. modules/git/source.sh:259. Fix: LC_ALL=C and unquoting.
-- [ ] **A large compressed file's preview ends in a hex dump** (p3) [bug] (added 2026-12-09): over 1 MiB, gzip's SIGPIPE fails the
-      pipeline and the binary view follows (reproduced). lib/preview.sh:253. Fix: accept 141 from the decompressor.
-- [ ] **Preview fit: drops the alt-w wrap, misses a breakpoint change** (p3) [bug] (added 2026-12-09): a new height resets the wrap,
-      and a resize into a `~` entry waits for the next query to fit (the second not reproduced). lib/layout.sh.
-
-### Left running or left behind
-
-- [x] **todos and transcript: the watcher leaves inotifywait running** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): until the next event in a
-      directory that may have none (todos reproduced). modules/todos/source.sh:409, transcript/source.sh:134. Fix: keep
-      its pid and kill it on return.
-- [x] **aws and docker: merged log followers survive ctrl-c** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): `$!` is the awk's, so `aws logs tail
-      --follow` keeps polling (a stub docker did). modules/aws/actions.sh:39, docker/actions.sh:74. Fix:
-      `cmd > >(awk ...) &`.
-- [ ] **Temp files stay when fzf kills a reload** (p2) [bug] (added 2026-12-09): browser's copies of the history database stay in
-      /tmp; also packages search, systemd, cron. Fix: make them under $FZX_SESSION_DIR, which gc sweeps. Not reproduced.
-
-### Speed
-
-- [ ] **tests: the timeline runs a `date` per row** (p3) [perf] (added 2026-12-09): 201 rows take 4.6s against 1.5s for runs, again
-      every 2s during a run. modules/tests/source.sh:118. Fix: gawk's strftime.
-- [x] **history takes 8s to load: sed -u** (p1) [perf] (added 2026-12-09) (done 2026-12-09 15:54): fzx::glyphs_plain (lib/core.sh:148) has GNU sed read a
-      byte per syscall: 15 MB of history took 7.9s (13 MB of test lines: 9.0s with `-u`, 0.04s without). Every toggle,
-      sort and ctrl-r pays it. `-u` shows a slow source's rows as they come, so try `stdbuf -oL sed` before dropping it.
-- [ ] **A launch forks an mv per session key** (p2) [perf] (added 2026-12-09): fzx::_kv_set (lib/session.sh), 16-24 a launch;
-      written directly, menu's dry run went 323 to 259ms, ps 420 to 309ms. Fix: write directly while the session is
-      being created, keep the rename for `state/`.
-- [ ] **todos' preview starts Neovim on every move** (p2) [perf] (added 2026-12-09): the nvcat cache is off for stdin
-      (lib/render.sh, modules/todos/preview.sh:84): 205 of 300ms. Fix: key it on a hash of the text.
-- [ ] **Completing `fzx -m` takes 3s** (p2) [perf] (added 2026-12-09): `fzx _complete targets` reads every module's components.tsv,
-      running the executable ones. Fix: cache by their mtimes.
-
-### Features
-
-- [ ] **Keep the marks across a reload** (p2) [feature] (added 2026-12-09): with `--id-nth`, fzf keeps the selection over
-      `reload-sync` but not `reload`, so a toggle or ctrl-r loses it. fzx::reload_action could use it when
-      FZF_SELECT_COUNT > 0; the old rows then stay until the new list is complete. An action that reloads must not
-      act twice on what stays marked. Not tried.
-- [ ] **`fzx git` and mistyped options open the menu** (p2) [feature] (added 2026-12-09): a bare module name should run it;
-      anything else unknown should be an error, with "did you mean" for modules.
-- [ ] **Change the header lines without restarting fzf** (p2) [feature] (added 2026-12-09): 0.75 has `change-header-lines`;
-      lib/nav.sh:41 and docs/design.md:412 say fzf cannot, so switching to a mode with another header count restarts it.
-      Not tried.
-- [ ] **Click the footer's modes, toggles and sort** (p3) [feature] (added 2026-12-09): `click-footer` and FZF_CLICK_FOOTER_WORD,
-      with `FZX_HEADER_POSITION=footer`.
-- [x] **repos: a key to a repository's todos** (p3) [feature] (added 2026-12-09) (done 2026-12-09 15:54): it counts them but only claude has the key
-      (alt-t): `nav goto todos --dir {1}`.
-
-### Log, tests, docs, CI
-
-- [x] **The log has no bound while a session runs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `~/.local/state/fzx/fzx.log.1` was 38 GB
-      (last written 2026-12-08 20:46; what wrote it is not known), as fzx::_gc_log_rotate (lib/gc.sh:57) checks only at launch
-      and renames whatever size it is. Find the writer (a stderr redirect, as `_cb action`'s for strace, is one
-      way), cut the file to its tail on rotation, and check the size in the long-lived watchers.
-      Done: emptied in place, its last 1 MB kept, checked every FZX_LOG_CHECK (15) seconds by each running fzx. The
-      writer stays unknown: something in a todos session (open 19:30 to 20:46) that stopped reloading at 19:59.
-- [x] **77 assertions in the tests cannot fail** (p1) [test] (added 2026-12-09) (done 2026-12-09 15:54): under bats a `! cmd` that is not a test's last line
-      is ignored by errexit (126 such lines, 77 not last, in 27 files; counted by pattern). Fix: `run ! cmd` or
-      `! cmd || false`, then lint `.bats` for SC2314 and SC2315. Some may fail once they count.
-      Done: `|| false` on all of them; three failed (a secret in the shell dump, a link in the presets, a test's own
-      process). The .bats files are still not linted.
-- [ ] **CI runs one test at a time and unbounded** (p3) [chore] (added 2026-12-09): no GNU parallel, `timeout-minutes` or
-      `concurrency`, and a release runs twice (main and the tag).
-- [ ] **just lint passes what CI's shellcheck rejects** (p3) [chore] (added 2026-12-09): 0.153.0's CI stopped at an SC2015 the local
-      one does not report, with its tests skipped. Fix: the same shellcheck version in both.
-- [ ] **Docs behind the code** (p3) [docs] (added 2026-12-09): about 70 settings documented nowhere (FZX_GIT_LOG_LIMIT,
-      FZX_REPOS_DEPTH, FZX_CAPTURE_LINES...); README's module table lacks transcript; docs/tmux.md:79 names settings its
-      line 2 says are gone; docs/design.md gives alt-y where the tables bind alt-Y and numbers two config layers 5. A
-      test could hold the settings and the module tables.
-
 ## Completed
 
 ### 2. Menu and presentation (completed 2026-12-02)
@@ -916,3 +773,124 @@ Found by reading and by running the code in scratch directories; "not reproduced
       column through fzx::pretty and join the result back by path with awk. With prettypath 0.2.0+ (level
       `current`), `--field=N` decorates that column in place and keeps the others, in order; the join (and its
       "a path prettypath does not return keeps a plain display" case) would go away for current versions.
+
+### Deep scan (2026-12-09) (completed 2026-12-09)
+
+- [x] **git: drop expands file names as globs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): paths go to git as pathspecs, so drop on
+      `[id].tsx` in status also discards `i.tsx` and `d.tsx`, and dropping an untracked `*` in clean mode deletes every
+      untracked file (reproduced). Stage, unstage, stash push and restore_at pass them the same way. Fix:
+      `--literal-pathspecs` in git::g (modules/git/source.sh:63), off for a call that needs globs.
+- [x] **files and git grep: a path with a colon is cut there** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a match in `notes:old.txt` is a row
+      for `notes`, which trash, edit and preview then act on when it exists (reproduced). modules/files/source.sh:608,
+      modules/git/source.sh:245. Fix: `rg --field-match-separator`, `grep -Z`, `git grep -z`.
+- [x] **files: replace ignores the rg flags its rows were listed with** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): with `-w`, `foo` to BAR lists
+      `BAR fooled BAR` and writes `BAR BARled BAR`; `-F x.y` also rewrites `xzy`. modules/files/actions.sh:62,
+      preview.sh:62. Fix: the saved flags (files::flags_add rg) on both rg calls.
+- [x] **git: stash drop and pop act by position** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a stash pushed elsewhere since the list was read
+      shifts `stash@{0}`, so drop loses the new one (reproduced; pop only read). modules/git/actions.sh:203, 324, 329.
+      Fix: the stash's hash in the row, checked first, and its subject in the question.
+- [x] **network: killing a connection can kill the port's server** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a connection whose process is
+      not visible runs `sudo fuser -k -TERM 22/tcp`: sshd and every session on it (checked with a stub sudo).
+      modules/network/actions.sh:20. Fix: in connections mode `ss -K` for that one, or refuse.
+- [x] **docker: removing one tag removes every tag of the image** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `docker rmi -f ID`
+      (modules/docker/actions.sh:98); pull takes the first tag too (:150). Fix: the row's repo:tag, the ID for `<none>`.
+- [x] **pass: alt-x on a field removes the whole entry** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `remove` is not limited to the entries mode
+      (modules/pass/components.tsv:14, actions.sh:156; checked with a stub pass). Fix: scope it.
+- [x] **firewall and cron: act by rule or line number unchecked** (p2) [bug] (added 2026-12-09) (done 2026-12-09 16:22): `ufw --force delete N` with the
+      number from when the list was read; cron disable and run by FILE:LINE likewise (modules/firewall/actions.sh:95,
+      modules/cron/actions.sh:68, :115). Fix: read it again and compare before acting. Not reproduced.
+- [x] **tests: stop can interrupt an unrelated process** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): a killed run whose pid was reused counts as
+      running (reproduced). modules/tests/actions.sh:15, :121. Fix: check /proc/PID/cmdline or the start time.
+- [x] **docker: compose up and pull read the current directory's file** (p2) [bug] (added 2026-12-09) (done 2026-12-09 16:22): no `-f`, so
+      `compose -p web up -d` from another repo starts that repo's services as `web` (modules/docker/actions.sh:91, :156).
+      Fix: ConfigFiles from `docker compose ls --format json`.
+- [x] **todos: tick through a symlinked TODO.md replaces the link** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the real file stays unticked
+      (reproduced). modules/todos/actions.sh:38. Fix: realpath first.
+- [x] **snippets: a rename onto a name in use overwrites it** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced; new and save look the same
+      (modules/snippets/actions.sh:67, :73, :82). Fix: ask first.
+- [x] **ps: strace's output goes to fzx.log** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `_cb action` sends stderr to the log
+      (lib/callback.sh:25), so alt-t shows nothing and the traced process's reads and writes, passwords included, are
+      kept there. modules/ps/actions.sh:48. Fix: `strace -o /dev/tty`. Not reproduced.
+- [x] **Foreground actions hide their errors** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:43): the same redirect hides compose, cargo and sudo output
+      and the reason behind "press a key" (docker, firewall, cron, network, aws, packages). Fix: the terminal's stderr
+      for actions flagged `foreground`, as kdeconnect::_on_terminal does for its own. Not reproduced.
+- [x] **The /tmp runtime directory is not checked** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): without XDG_RUNTIME_DIR, sessions live in
+      /tmp/fzx-UID whoever made it, and a session names the script to source: another local user could run code as
+      you. lib/core.sh. Fix: mode 700, and refuse one you do not own. Not reproduced.
+- [x] **kdeconnect: message text is logged at debug** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): in the returned change-header action, even with
+      FZX_LOG_ARGS=0. Not reproduced.
+- [x] **A screen opened from another inherits its toggles and sort** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): fzf's environment carries
+      FZX_TOGGLES and FZX_SORT to the child, whose own defaults are then off: files opened from the menu hides dotfiles
+      (reproduced). lib/components.sh:165. Fix: unset both in fzx::_launch before comp_current.
+- [x] **git: log and grep fail when a ref is also a path** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): branch `docs` and `docs/`: "ambiguous
+      argument", no rows (reproduced). modules/git/source.sh:126, :234. Fix: end both with `--`.
+- [x] **cron: every next run is "never" on a UTC machine** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): systemd-analyze leaves out the `(in UTC)`
+      line there (reproduced). modules/cron/source.sh:246. Fix: fall back to `Next elapse:`.
+- [x] **systemd: timers and sockets with escaped names keep the doubled backslash** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54):
+      `x\x2dy.timer` gets an id systemctl cannot find. modules/systemd/source.sh:65. Fix: unescape the JSON.
+- [x] **pass: a symlinked store lists nothing** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced. modules/pass/source.sh:49,
+      manifest.sh:15. Fix: `find -H`.
+- [x] **tasks: a location under a path with spaces breaks** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): edit and preview split it (reproduced).
+      modules/tasks/actions.sh:153, preview.sh:75. Fix: a tab between file and line.
+- [x] **repos: alt-O is bound twice** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the files goto and the workspace action (the dry run shows
+      both); the later one hides the other. modules/repos/config.sh:14, components.tsv:25. Fix: another key.
+- [x] **FZX_ID_NTH not unique: git reflog, todos, tmux panes** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): the cursor goes to the first row with
+      the same id after a reload. Reflog entries of one commit, two todos of one title, a linked window's panes.
+- [x] **git clean: quoted names have wrong ids** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): `a"b.txt` is listed C-quoted, and the parsing needs
+      git's English. modules/git/source.sh:259. Fix: LC_ALL=C and unquoting.
+- [x] **A large compressed file's preview ends in a hex dump** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): over 1 MiB, gzip's SIGPIPE fails the
+      pipeline and the binary view follows (reproduced). lib/preview.sh:253. Fix: accept 141 from the decompressor.
+- [x] **Preview fit: drops the alt-w wrap, misses a breakpoint change** (p3) [bug] (added 2026-12-09) (done 2026-12-09 16:22): a new height resets the wrap,
+      and a resize into a `~` entry waits for the next query to fit (the second not reproduced). lib/layout.sh.
+- [x] **todos and transcript: the watcher leaves inotifywait running** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): until the next event in a
+      directory that may have none (todos reproduced). modules/todos/source.sh:409, transcript/source.sh:134. Fix: keep
+      its pid and kill it on return.
+- [x] **aws and docker: merged log followers survive ctrl-c** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): `$!` is the awk's, so `aws logs tail
+      --follow` keeps polling (a stub docker did). modules/aws/actions.sh:39, docker/actions.sh:74. Fix:
+      `cmd > >(awk ...) &`.
+- [x] **Temp files stay when fzf kills a reload** (p2) [bug] (added 2026-12-09) (done 2026-12-09 16:22): browser's copies of the history database stay in
+      /tmp; also packages search, systemd, cron. Fix: make them under $FZX_SESSION_DIR, which gc sweeps. Not reproduced.
+- [x] **tests: the timeline runs a `date` per row** (p3) [perf] (added 2026-12-09) (done 2026-12-09 16:22): 201 rows take 4.6s against 1.5s for runs, again
+      every 2s during a run. modules/tests/source.sh:118. Fix: gawk's strftime.
+- [x] **history takes 8s to load: sed -u** (p1) [perf] (added 2026-12-09) (done 2026-12-09 15:54): fzx::glyphs_plain (lib/core.sh:148) has GNU sed read a
+      byte per syscall: 15 MB of history took 7.9s (13 MB of test lines: 9.0s with `-u`, 0.04s without). Every toggle,
+      sort and ctrl-r pays it. `-u` shows a slow source's rows as they come, so try `stdbuf -oL sed` before dropping it.
+- [x] **A launch forks an mv per session key** (p2) [perf] (added 2026-12-09) (done 2026-12-09 16:22): fzx::_kv_set (lib/session.sh), 16-24 a launch;
+      written directly, menu's dry run went 323 to 259ms, ps 420 to 309ms. Fix: write directly while the session is
+      being created, keep the rename for `state/`.
+- [x] **todos' preview starts Neovim on every move** (p2) [perf] (added 2026-12-09) (done 2026-12-09 16:22): the nvcat cache is off for stdin
+      (lib/render.sh, modules/todos/preview.sh:84): 205 of 300ms. Fix: key it on a hash of the text.
+- [x] **Completing `fzx -m` takes 3s** (p2) [perf] (added 2026-12-09) (done 2026-12-09 16:22): `fzx _complete targets` reads every module's components.tsv,
+      running the executable ones. Fix: cache by their mtimes.
+- [x] **Keep the marks across a reload** (p2) [feature] (added 2026-12-09) (done 2026-12-09 16:22): with `--id-nth`, fzf keeps the selection over
+      `reload-sync` but not `reload`, so a toggle or ctrl-r loses it. fzx::reload_action could use it when
+      FZF_SELECT_COUNT > 0; the old rows then stay until the new list is complete. An action that reloads must not
+      act twice on what stays marked. Not tried.
+- [x] **`fzx git` and mistyped options open the menu** (p2) [feature] (added 2026-12-09) (done 2026-12-09 16:22): a bare module name should run it;
+      anything else unknown should be an error, with "did you mean" for modules.
+- [x] **Change the header lines without restarting fzf** (p2) [feature] (added 2026-12-09) (done 2026-12-09 16:22): 0.75 has `change-header-lines`;
+      lib/nav.sh:41 and docs/design.md:412 say fzf cannot, so switching to a mode with another header count restarts it.
+      Not tried.
+- [x] **Click the footer's modes, toggles and sort** (p3) [feature] (added 2026-12-09) (done 2026-12-09 16:22): `click-footer` and FZF_CLICK_FOOTER_WORD,
+      with `FZX_HEADER_POSITION=footer`.
+- [x] **repos: a key to a repository's todos** (p3) [feature] (added 2026-12-09) (done 2026-12-09 15:54): it counts them but only claude has the key
+      (alt-t): `nav goto todos --dir {1}`.
+- [x] **The log has no bound while a session runs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `~/.local/state/fzx/fzx.log.1` was 38 GB
+      (last written 2026-12-08 20:46; what wrote it is not known), as fzx::_gc_log_rotate (lib/gc.sh:57) checks only at launch
+      and renames whatever size it is. Find the writer (a stderr redirect, as `_cb action`'s for strace, is one
+      way), cut the file to its tail on rotation, and check the size in the long-lived watchers.
+      Done: emptied in place, its last 1 MB kept, checked every FZX_LOG_CHECK (15) seconds by each running fzx. The
+      writer stays unknown: something in a todos session (open 19:30 to 20:46) that stopped reloading at 19:59.
+- [x] **77 assertions in the tests cannot fail** (p1) [test] (added 2026-12-09) (done 2026-12-09 15:54): under bats a `! cmd` that is not a test's last line
+      is ignored by errexit (126 such lines, 77 not last, in 27 files; counted by pattern). Fix: `run ! cmd` or
+      `! cmd || false`, then lint `.bats` for SC2314 and SC2315. Some may fail once they count.
+      Done: `|| false` on all of them; three failed (a secret in the shell dump, a link in the presets, a test's own
+      process). The .bats files are still not linted.
+- [x] **CI runs one test at a time and unbounded** (p3) [chore] (added 2026-12-09) (done 2026-12-09 16:22): no GNU parallel, `timeout-minutes` or
+      `concurrency`, and a release runs twice (main and the tag).
+- [x] **just lint passes what CI's shellcheck rejects** (p3) [chore] (added 2026-12-09) (done 2026-12-09 16:22): 0.153.0's CI stopped at an SC2015 the local
+      one does not report, with its tests skipped. Fix: the same shellcheck version in both.
+- [x] **Docs behind the code** (p3) [docs] (added 2026-12-09) (done 2026-12-09 16:22): about 70 settings documented nowhere (FZX_GIT_LOG_LIMIT,
+      FZX_REPOS_DEPTH, FZX_CAPTURE_LINES...); README's module table lacks transcript; docs/tmux.md:79 names settings its
+      line 2 says are gone; docs/design.md gives alt-y where the tables bind alt-Y and numbers two config layers 5. A
+      test could hold the settings and the module tables.
