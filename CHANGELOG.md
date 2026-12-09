@@ -6,6 +6,22 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.153.3] - 2026-12-09
+
+### Fixed
+- The log could grow without limit while fzx stayed open (one reached 38 GB). It is now checked every
+  `FZX_LOG_CHECK` (15) seconds while fzx runs and emptied past `FZX_LOG_MAX_KB`, its end kept as fzx.log.1.
+- Actions that have the terminal show their errors there instead of only in the log; ps's strace shows its trace
+  again, and what the traced process reads and writes no longer ends up in the log.
+- git: stage, unstage, stash, drop and clean take file names as they are: dropping `[id].tsx` also discarded the
+  changes of `i.tsx`, and removing a file named `*` in clean removed everything.
+- git: pop, apply and drop act on the stash that was listed, wherever a newer one has moved it; drop names its subject.
+- files and git grep: a match in a file with a colon in its name led to the wrong file.
+- files: replace follows the flags its matches were found with (`-w`, `-F`, `-s`, ...).
+- network: killing a connection without a visible process ended everything on its port, sshd included; it is refused.
+- docker: removing an image's tag removed all its tags; pull takes the tag of the row.
+- pass: alt-x on a field removed the whole entry; it is refused.
+
 ## [0.153.2] - 2026-12-09
 
 ### Fixed

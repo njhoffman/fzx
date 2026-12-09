@@ -749,25 +749,25 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 ### Acts on the wrong thing
 
-- [ ] **git: drop expands file names as globs** (p1) [bug] (added 2026-12-09): paths go to git as pathspecs, so drop on
+- [x] **git: drop expands file names as globs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): paths go to git as pathspecs, so drop on
       `[id].tsx` in status also discards `i.tsx` and `d.tsx`, and dropping an untracked `*` in clean mode deletes every
       untracked file (reproduced). Stage, unstage, stash push and restore_at pass them the same way. Fix:
       `--literal-pathspecs` in git::g (modules/git/source.sh:63), off for a call that needs globs.
-- [ ] **files and git grep: a path with a colon is cut there** (p1) [bug] (added 2026-12-09): a match in `notes:old.txt` is a row
+- [x] **files and git grep: a path with a colon is cut there** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a match in `notes:old.txt` is a row
       for `notes`, which trash, edit and preview then act on when it exists (reproduced). modules/files/source.sh:608,
       modules/git/source.sh:245. Fix: `rg --field-match-separator`, `grep -Z`, `git grep -z`.
-- [ ] **files: replace ignores the rg flags its rows were listed with** (p1) [bug] (added 2026-12-09): with `-w`, `foo` to BAR lists
+- [x] **files: replace ignores the rg flags its rows were listed with** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): with `-w`, `foo` to BAR lists
       `BAR fooled BAR` and writes `BAR BARled BAR`; `-F x.y` also rewrites `xzy`. modules/files/actions.sh:62,
       preview.sh:62. Fix: the saved flags (files::flags_add rg) on both rg calls.
-- [ ] **git: stash drop and pop act by position** (p1) [bug] (added 2026-12-09): a stash pushed elsewhere since the list was read
+- [x] **git: stash drop and pop act by position** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a stash pushed elsewhere since the list was read
       shifts `stash@{0}`, so drop loses the new one (reproduced; pop only read). modules/git/actions.sh:203, 324, 329.
       Fix: the stash's hash in the row, checked first, and its subject in the question.
-- [ ] **network: killing a connection can kill the port's server** (p1) [bug] (added 2026-12-09): a connection whose process is
+- [x] **network: killing a connection can kill the port's server** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): a connection whose process is
       not visible runs `sudo fuser -k -TERM 22/tcp`: sshd and every session on it (checked with a stub sudo).
       modules/network/actions.sh:20. Fix: in connections mode `ss -K` for that one, or refuse.
-- [ ] **docker: removing one tag removes every tag of the image** (p1) [bug] (added 2026-12-09): `docker rmi -f ID`
+- [x] **docker: removing one tag removes every tag of the image** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `docker rmi -f ID`
       (modules/docker/actions.sh:98); pull takes the first tag too (:150). Fix: the row's repo:tag, the ID for `<none>`.
-- [ ] **pass: alt-x on a field removes the whole entry** (p1) [bug] (added 2026-12-09): `remove` is not limited to the entries mode
+- [x] **pass: alt-x on a field removes the whole entry** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `remove` is not limited to the entries mode
       (modules/pass/components.tsv:14, actions.sh:156; checked with a stub pass). Fix: scope it.
 - [ ] **firewall and cron: act by rule or line number unchecked** (p2) [bug] (added 2026-12-09): `ufw --force delete N` with the
       number from when the list was read; cron disable and run by FILE:LINE likewise (modules/firewall/actions.sh:95,
@@ -784,10 +784,10 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 ### Secrets and logs
 
-- [ ] **ps: strace's output goes to fzx.log** (p1) [bug] (added 2026-12-09): `_cb action` sends stderr to the log
+- [x] **ps: strace's output goes to fzx.log** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `_cb action` sends stderr to the log
       (lib/callback.sh:25), so alt-t shows nothing and the traced process's reads and writes, passwords included, are
       kept there. modules/ps/actions.sh:48. Fix: `strace -o /dev/tty`. Not reproduced.
-- [ ] **Foreground actions hide their errors** (p2) [bug] (added 2026-12-09): the same redirect hides compose, cargo and sudo output
+- [x] **Foreground actions hide their errors** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:43): the same redirect hides compose, cargo and sudo output
       and the reason behind "press a key" (docker, firewall, cron, network, aws, packages). Fix: the terminal's stderr
       for actions flagged `foreground`, as kdeconnect::_on_terminal does for its own. Not reproduced.
 - [ ] **The /tmp runtime directory is not checked** (p3) [bug] (added 2026-12-09): without XDG_RUNTIME_DIR, sessions live in
@@ -866,10 +866,12 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 ### Log, tests, docs, CI
 
-- [ ] **The log has no bound while a session runs** (p1) [bug] (added 2026-12-09): `~/.local/state/fzx/fzx.log.1` was 38 GB
+- [x] **The log has no bound while a session runs** (p1) [bug] (added 2026-12-09) (done 2026-12-09 15:43): `~/.local/state/fzx/fzx.log.1` was 38 GB
       (last written 2026-12-08 20:46; what wrote it is not known), as fzx::_gc_log_rotate (lib/gc.sh:57) checks only at launch
       and renames whatever size it is. Find the writer (a stderr redirect, as `_cb action`'s for strace, is one
       way), cut the file to its tail on rotation, and check the size in the long-lived watchers.
+      Done: emptied in place, its last 1 MB kept, checked every FZX_LOG_CHECK (15) seconds by each running fzx. The
+      writer stays unknown: something in a todos session (open 19:30 to 20:46) that stopped reloading at 19:59.
 - [ ] **77 assertions in the tests cannot fail** (p1) [test] (added 2026-12-09): under bats a `! cmd` that is not a test's last line
       is ignored by errexit (126 such lines, 77 not last, in 27 files; counted by pattern). Fix: `run ! cmd` or
       `! cmd || false`, then lint `.bats` for SC2314 and SC2315. Some may fail once they count.
