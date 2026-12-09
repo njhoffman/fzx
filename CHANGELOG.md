@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.152.1] - 2026-12-08
+
+### Fixed
+- A tmux without floating panes (3.4, Ubuntu's) answers `list-commands new-pane` with nothing and success,
+  so the float placement, `FZX_SIDE_PANE=float` and the tmux module's scratch took it for one that has
+  `new-pane` and failed ("unknown command: new-pane"); `fzx::tmux_has_new_pane` reads new-pane's usage line
+  instead. CI's tmux showed it in the scratch test.
+
 ## [0.152.0] - 2026-12-08
 
 ### Added

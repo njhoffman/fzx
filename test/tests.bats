@@ -65,6 +65,7 @@ STUB
 #!/usr/bin/env bash
 echo "tmux $*" >> "$CALLS"
 [[ "$1" == display-message ]] && echo "%9"
+[[ "$1" == list-commands ]] && echo "new-pane (newp) [-AbCDdEfhIkKLMOPvWZ]"
 exit 0
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/"*

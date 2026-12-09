@@ -244,7 +244,7 @@ fzx::placement_ok() {
     inline) return 0 ;;
     popup | popup:*) [[ -n "${TMUX:-}" || -n "${ZELLIJ:-}" ]] ;;
     split:*) [[ -n "${TMUX:-}" ]] && command -v tmux > /dev/null ;;
-    float | float:*) [[ -n "${TMUX:-}" ]] && tmux list-commands new-pane > /dev/null 2>&1 ;;
+    float | float:*) [[ -n "${TMUX:-}" ]] && fzx::tmux_has_new_pane ;;
     *) return 1 ;;
   esac
 }

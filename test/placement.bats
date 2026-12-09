@@ -16,13 +16,14 @@ setup() {
 # list-panes lists that pane while the command runs and has-session finds it (never, with
 # $BATS_TEST_TMPDIR/closed); wait-for -S CHAN marks the channel, wait-for CHAN waits for the mark and takes it (a
 # mark made first is kept, as tmux keeps it); the window is 200x50 ($STUB_TMUX_SIZE "W H" for another);
-# list-commands fails with $STUB_TMUX_OLD (a tmux without new-pane). Calls go to tmux.calls.
+# list-commands answers with new-pane's usage line, or with $STUB_TMUX_OLD (a tmux without new-pane) nothing,
+# successfully, as tmux 3.4 answers for a command it does not know. Calls go to tmux.calls.
 stub_tmux() {
   cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/tmux.calls"
 case "$1" in
-  list-commands) [[ -z "${STUB_TMUX_OLD:-}" ]] || exit 1 ;;
+  list-commands) [[ -n "${STUB_TMUX_OLD:-}" ]] || echo "new-pane (newp) [-AbCDdEfhIkKLMOPvWZ]" ;;
   display-message) echo "${STUB_TMUX_SIZE:-200 50}" ;;
   split-window | new-pane)
     sh -c "${!#}" > /dev/null 2>&1 < /dev/null &

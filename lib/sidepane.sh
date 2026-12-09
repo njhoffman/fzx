@@ -5,7 +5,7 @@
 
 # fzx::side_pane_float: FZX_SIDE_PANE asks for a float and this tmux can make one
 fzx::side_pane_float() {
-  [[ "${FZX_SIDE_PANE:-split}" == float ]] && command tmux list-commands new-pane > /dev/null 2>&1
+  [[ "${FZX_SIDE_PANE:-split}" == float ]] && fzx::tmux_has_new_pane
 }
 
 # fzx::side_pane <target|""> <size> [split-window options...] [-- command...]: a pane on the right of

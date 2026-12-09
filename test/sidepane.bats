@@ -13,7 +13,8 @@ setup() {
   cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
 #!/usr/bin/env bash
 case "$1" in
-  list-commands) [[ -z "${STUB_NO_NEW_PANE:-}" ]] ;;
+  # as tmux 3.4 answers for a command it does not know: nothing, successfully
+  list-commands) [[ -n "${STUB_NO_NEW_PANE:-}" ]] || echo "new-pane (newp) [-AbCDdEfhIkKLMOPvWZ]" ;;
   display-message) echo 200 ;;
   *) echo "tmux $*" >> "$CALLS" ;;
 esac

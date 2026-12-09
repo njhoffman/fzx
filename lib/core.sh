@@ -186,6 +186,10 @@ fzx::comp_all() { [[ "${FZX_COMPONENTS_ALL:-}" == 1 ]]; }
 # true when running under fzx (with a session), false when a module runs standalone
 fzx::in_session() { [[ -z "${FZX_STANDALONE:-}" ]]; }
 
+# fzx::tmux_has_new_pane: this tmux makes floating panes (new-pane, tmux next-3.9). An older one's
+# list-commands prints nothing and succeeds for a command it does not know (3.4), so the usage line answers
+fzx::tmux_has_new_pane() { [[ "$(command tmux list-commands new-pane 2> /dev/null)" == new-pane* ]]; }
+
 # called at the end of every module.sh; runs the module standalone when module.sh is executed directly
 fzx::module_main() {
   [[ "${BASH_SOURCE[1]}" == "$0" ]] || return 0

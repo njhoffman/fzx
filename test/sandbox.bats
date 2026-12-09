@@ -18,6 +18,7 @@ setup() {
 echo "tmux $*" >> "$CALLS"
 case "$1" in
   split-window | new-pane) echo %9 ;;
+  list-commands) echo "new-pane (newp) [-AbCDdEfhIkKLMOPvWZ]" ;;
   display-message) [[ -f "$BATS_TEST_TMPDIR/pane-alive" ]] && cat "$BATS_TEST_TMPDIR/pane-alive" ;;
 esac
 exit 0

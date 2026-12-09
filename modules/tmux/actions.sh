@@ -30,7 +30,7 @@ tmux::helper() {
 # not modal, it is a shell to work in); a tmux without new-pane gets popup-shell.sh's popup
 tmux::scratch() {
   local session=float-scratch dir socket at=()
-  command tmux list-commands new-pane > /dev/null 2>&1 || { tmux::helper popup-shell.sh; return; }
+  fzx::tmux_has_new_pane || { tmux::helper popup-shell.sh; return; }
   [[ -z "$TMUX_TARGET_PANE" ]] || at=(-t "$TMUX_TARGET_PANE")
   dir="$(command tmux display-message -p "${at[@]}" '#{pane_current_path}')" || return
   if ! command tmux has-session -t "=$session:" 2> /dev/null; then

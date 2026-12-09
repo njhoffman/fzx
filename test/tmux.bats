@@ -258,7 +258,8 @@ HELPER
   mkdir -p "$FZX_TMUX_HELPERS"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${0##*/}" >> "$HELPER_LOG"\n' > "$FZX_TMUX_HELPERS/popup-shell.sh"
   chmod +x "$FZX_TMUX_HELPERS/popup-shell.sh"
-  if ! tmux list-commands new-pane > /dev/null 2>&1; then
+  # tmux 3.4 answers list-commands for an unknown command with nothing, successfully
+  if [[ "$(tmux list-commands new-pane 2> /dev/null)" != new-pane* ]]; then
     act sessions scratch --
     [ "$(cat "$HELPER_LOG")" = popup-shell.sh ]
     return
