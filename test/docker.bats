@@ -219,3 +219,16 @@ STUB
   FZX_MODE=images run "$DOCKER/source.sh"
   [[ "$output" == *$'\tnginx:1'* && "${lines[-1]}" == *$'\ti2' ]]
 }
+
+@test "logs of several containers: ctrl-c leaves no follower behind" {
+  printf '#!/usr/bin/env bash\n[[ "$1" == inspect ]] && { echo "/n"; exit; }\ntrap "" INT\necho $$ >> "%s/pids"\nexec sleep 47\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/docker"
+  set -m
+  FZX_MODE=containers "$DOCKER/actions.sh" logs c1 c2 > /dev/null 2>&1 3>&- &
+  local job=$! i
+  set +m
+  for ((i = 0; i < 100; i++)); do [ "$(cat "$BATS_TEST_TMPDIR/pids" 2> /dev/null | wc -l)" -eq 2 ] && break; sleep 0.1; done
+  kill -INT -- "-$job"
+  wait "$job" || :
+  sleep 0.3
+  for i in $(cat "$BATS_TEST_TMPDIR/pids"); do run kill -0 "$i"; [ "$status" -ne 0 ]; done
+}

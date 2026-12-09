@@ -99,7 +99,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 @test "devices: by name; the battery of an away device is not asked for" {
   FZX_SORT=name run src devices
   [[ "${lines[0]}" == phone1$'\t'* && "${lines[1]}" == away1$'\t'* && "${lines[2]}" == new1$'\t'* ]]
-  ! grep -q '/away1/battery' "$CALLS"
+  ! grep -q '/away1/battery' "$CALLS" || false
 }
 
 @test "devices: charging is named, a low battery marked, unless it is charging" {
@@ -146,7 +146,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 
 @test "notifications: only connected devices are asked; empty and nobody connected say so" {
   run src notifications
-  ! grep -q '/away1/notifications' "$CALLS"
+  ! grep -q '/away1/notifications' "$CALLS" || false
   STUB_QUIET=1 run src notifications
   [[ "$output" == $'\tno notifications\t'* ]]
   STUB_NONE=1 run src notifications
@@ -173,7 +173,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 @test "commands: only devices with the plugin are asked; a colon in the command line stays; none says so" {
   run src commands
   [[ "$output" == $'\tno connected device offers commands\t'* ]]
-  ! grep -q -- '--list-commands' "$CALLS"
+  ! grep -q -- '--list-commands' "$CALLS" || false
   export STUB_PLUGIN='"kdeconnect_remotecommands"'
   run src commands
   [[ "${lines[0]}" == phone1/k1$'\t'*Lights*'lights --on'$'\t'Lights$'\t''lights --on' ]]
@@ -238,7 +238,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 @test "sms: only a connected device with the plugin; asked once; nothing yet and nobody connected say so" {
   run src sms
   grep -q requestAllConversationThreads "$CALLS"
-  ! grep -q '/away1' <(grep -E 'activeConversations|requestAll' "$CALLS")
+  ! grep -q '/away1' <(grep -E 'activeConversations|requestAll' "$CALLS") || false
   FZX_KDECONNECT_SMS_WAIT=0 STUB_QUIET=1 run src sms
   [[ "$output" == $'\tno conversations yet'* ]]
   STUB_NONE=1 run src sms
@@ -269,7 +269,7 @@ JSON
   run prev sms phone1/13 'Sam Lee, Pat'
   [[ "$output" == *'2026-01-01 00:00  Sam Lee'* && "$output" == *hi* ]]
   sleep 0.2
-  ! kill -0 "$(cat "$STUB_MONITOR.pid")" 2> /dev/null
+  ! kill -0 "$(cat "$STUB_MONITOR.pid")" 2> /dev/null || false
   STUB_SILENT=1 run prev sms phone1/13 'Sam Lee, Pat'
   [ "$status" -eq 0 ]
   [[ "$output" == *'no messages came back'* ]]
@@ -430,7 +430,7 @@ chat_watch_until() {
   FZX_SESSION="$sid" run "$FZX" _cb nav escape
   local i
   for i in $(seq 30); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 -- "-$pgid" 2> /dev/null
+  ! kill -0 -- "-$pgid" 2> /dev/null || false
   # FZX_KDECONNECT_CHAT_LIVE=0: none
   rm -f "$dir/state/bg_pgid"
   FZX_KDECONNECT_CHAT_LIVE=0 FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
@@ -490,7 +490,7 @@ chat_watch_until() {
   [ "$(kdeconnect::summary kdeconnect:sms)" = "4 conversations, 1 unread" ]
   STUB_QUIET=1 run kdeconnect::summary kdeconnect:sms
   [ -z "$output" ]
-  ! grep -q requestAll "$CALLS"
+  ! grep -q requestAll "$CALLS" || false
 }
 
 @test "FZX_LOG_ARGS: other modules still name their arguments" {
@@ -516,14 +516,14 @@ chat_watch_until() {
   [ "$status" -eq 1 ]
   [[ "$output" == *'Old Tablet is not connected'* ]]
   grep -qx 'cli -d phone1 --ping' "$CALLS"
-  ! grep -q 'cli -d away1' "$CALLS"
+  ! grep -q 'cli -d away1' "$CALLS" || false
 }
 
 @test "lock and unlock need the plugin: a phone without it is told so" {
   run act devices lock phone1
   [ "$status" -eq 1 ]
   [[ "$output" == *'Fold does not support this (no lockdevice plugin)'* ]]
-  ! grep -q -- '--lock' "$CALLS"
+  ! grep -q -- '--lock' "$CALLS" || false
   export STUB_PLUGIN='"kdeconnect_lockdevice"'
   act devices lock phone1
   grep -qx 'cli -d phone1 --lock' "$CALLS"
@@ -575,7 +575,7 @@ chat_watch_until() {
   run act devices sms phone1
   [ "$status" -eq 0 ]
   grep -qF 'send from Fold to +15551234567: "see you soon"' "$FZX_TTY"
-  ! grep -q -- '--send-sms' "$CALLS"
+  ! grep -q -- '--send-sms' "$CALLS" || false
   printf 'y' > "$FZX_TTY"
   act devices sms phone1
   grep -qxF 'cli -d phone1 --destination +15551234567 --send-sms=see you soon' "$CALLS"
@@ -585,11 +585,11 @@ chat_watch_until() {
   run act devices sms phone1
   [ "$status" -eq 1 ]
   [[ "$output" == *'not a phone number'* ]]
-  ! grep -q -- '--send-sms' "$CALLS"
+  ! grep -q -- '--send-sms' "$CALLS" || false
   typed '5551234' ''
   run act devices sms phone1
   [ "$status" -eq 0 ]
-  ! grep -q -- '--send-sms' "$CALLS"
+  ! grep -q -- '--send-sms' "$CALLS" || false
 }
 
 @test "on a terminal, a foreground action's errors reach it and not fzx's log, where stderr goes" {
@@ -681,7 +681,7 @@ chat_watch_until() {
   : > "$CALLS"
   for t in "${FZX_ENTRY_TARGETS[@]}"; do kdeconnect::applicable "$t"; done
   [ "$(grep -c 'status org.kde.kdeconnect' "$CALLS")" -eq 1 ]
-  ! grep -q '^cli' "$CALLS"
+  ! grep -q '^cli' "$CALLS" || false
   _KDECONNECT_UP=""
   STUB_DOWN=1 run kdeconnect::applicable kdeconnect
   [ "$status" -ne 0 ]

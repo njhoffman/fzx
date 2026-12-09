@@ -269,8 +269,8 @@ CFG
   printf '{"current":{"text":"file\\t/var/log/other\\tother"}}' > "$focus"
   local i
   for ((i = 0; i < 30; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$pid" 2> /dev/null
-  ! pgrep -f "tail -n 200 -F -- $log"
+  ! kill -0 "$pid" 2> /dev/null || false
+  ! pgrep -f "tail -n 200 -F -- $log" || false
   [[ "$(plain < "$BATS_TEST_TMPDIR/out")" == first* ]]
   # fzf gone (become, exit): the socket stops answering
   printf '{"current":{"text":"file\\t%s\\tquiet"}}' "$log" > "$focus"
@@ -279,8 +279,8 @@ CFG
   sleep 0.6
   rm "$focus"
   for ((i = 0; i < 30; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$pid" 2> /dev/null
-  ! pgrep -f "tail -n 200 -F -- $log"
+  ! kill -0 "$pid" 2> /dev/null || false
+  ! pgrep -f "tail -n 200 -F -- $log" || false
   # the follow action (execute: fzf cannot answer meanwhile) is never stopped by the watcher
   "$MODS/logs/actions.sh" follow file "$log" > /dev/null &
   pid=$!

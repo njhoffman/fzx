@@ -181,14 +181,14 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* ]]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform enter {1} {2}" ]
-  ! fzf_bind change
+  ! fzf_bind change || false
   [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2} {3} {4} {5} {6}" ]
   [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+1})" ]
   [ "$(fzf_bind alt-L)" = "alt-L:execute($FZX _cb action library {+1})" ]
   [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
   run "$YT_DIR/module.sh"
   [ "$(fzf_bind change)" = "change:reload:sleep 0.5; $YT_DIR/source.sh" ]
-  ! fzf_bind enter
+  ! fzf_bind enter || false
 }
 
 @test "actions: play and audio get only the urls; mp3 extracts with yt-dlp into the audio dir" {
@@ -259,8 +259,8 @@ FORMATS_JSON='{"title":"First video","formats":[
     youtube::video_id "$u" id
     [ "$id" = dQw4w9WgXcQ ]
   done
-  ! youtube::video_id "https://www.youtube.com/@channel" id
-  ! youtube::video_id "https://www.youtube.com/watch?v=short" id
+  ! youtube::video_id "https://www.youtube.com/@channel" id || false
+  ! youtube::video_id "https://www.youtube.com/watch?v=short" id || false
 }
 
 @test "preview: a video's thumbnail above its fields, fetched once; none on failure or when turned off" {
@@ -285,7 +285,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   [ -z "$(ls "$FZX_CACHE_DIR/youtube/thumbs" | grep bbbb)" ]
   FZX_YOUTUBE_THUMBS=0 run "$YT_DIR/preview.sh" https://www.youtube.com/watch?v=ccccccccccc "C" Chan 1:00 5 ""
   [[ "$output" != *thumb* ]]
-  ! grep -q cccc "$BATS_TEST_TMPDIR/curl.calls"
+  ! grep -q cccc "$BATS_TEST_TMPDIR/curl.calls" || false
 }
 
 @test "formats: best first, storyboards left out, kinds and sizes; cached per video; bad arguments fail" {

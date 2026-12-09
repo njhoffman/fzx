@@ -30,7 +30,7 @@ tasks::command() {
   printf -v "$4" '%s' "$_run"
 }
 
-# tasks::locate <dir> <kind> <name>: "file line" of the task's definition
+# tasks::locate <dir> <kind> <name>: "file<TAB>line" of the task's definition
 tasks::locate() {
   local dir="$1" kind="$2" name="$3" file="" pattern=""
   case "$kind" in
@@ -49,7 +49,7 @@ tasks::locate() {
     # package.json: a script of that name, not a dependency of the same name
     kind == "npm" && /"scripts"[ \t]*:/ { inside = 1 }
     kind == "npm" && !inside { next }
-    $0 ~ pat { print file, NR; found = 1; exit }
+    $0 ~ pat { print file "\t" NR; found = 1; exit }
     END { exit !found }' "$file"
 }
 
@@ -150,7 +150,7 @@ tasks::action() {
       ;;
     edit)
       IFS='|' read -r dir kind name <<< "${1:-}"
-      read -r file line < <(tasks::locate "$dir" "$kind" "$name") || { file="$dir"; line=1; }
+      IFS=$'\t' read -r file line < <(tasks::locate "$dir" "$kind" "$name") || { file="$dir"; line=1; }
       "${EDITOR:-vi}" "+$line" "$file"
       ;;
     *)

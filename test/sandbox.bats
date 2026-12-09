@@ -108,7 +108,7 @@ target_up() {
   [ "$(grep -o -- '--bind=focus:' "$t" | wc -l)" -eq 1 ]
   grep -qF 'transform\(bash' "$t"
   grep -q '^unset \${!FZX_@}$' "$t"
-  ! grep -q 'FZF_DEFAULT_OPTS' "$t"
+  ! grep -q 'FZF_DEFAULT_OPTS' "$t" || false
   : > "$DIR/bare"
   sb 'sandbox::write_target'
   grep -q '^unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE$' "$t"

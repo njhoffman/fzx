@@ -393,7 +393,7 @@ todos::watch_start() {
 # their directories, since editors replace a file rather than write it (FZX_TODOS_WATCH_INOTIFY=0: skip it);
 # without it, their size, inode and modification time every FZX_TODOS_WATCH_POLL seconds
 todos::watch() {
-  local sock="$1" list="$2" act f path fd sig now dirs=() files=()
+  local sock="$1" list="$2" act f path fd inotify sig now dirs=() files=()
   local -A watched=()
   mapfile -t files < "$list" 2> /dev/null
   ((${#files[@]})) || return 0
@@ -407,6 +407,7 @@ todos::watch() {
   act="track-current+$act"
   if [[ "${FZX_TODOS_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
     exec {fd}< <(exec inotifywait -m -q -e close_write -e moved_to -e create -e delete --format '%w%f' -- "${dirs[@]}" 2> /dev/null)
+    inotify=$!
     while [[ -S "$sock" ]]; do
       if read -r -t 10 -u "$fd" path; then
         [[ -n "${watched[$path]:-}" ]] || continue
@@ -417,6 +418,9 @@ todos::watch() {
         break
       fi
     done
+    # it ends by itself only when it next has something to say
+    kill "$inotify" 2> /dev/null
+    exec {fd}<&-
   else
     sig="$(todos::_stamps "${files[@]}")"
     while [[ -S "$sock" ]]; do

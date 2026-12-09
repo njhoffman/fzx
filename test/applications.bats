@@ -124,9 +124,9 @@ setup() {
   applications::icon_file browser v && [ "$v" = "$I/hicolor/256x256/apps/browser.png" ]
   applications::icon_file helper v && [ "$v" = "$BATS_TEST_TMPDIR/sys/pixmaps/helper.svg" ]
   applications::icon_file "$BATS_TEST_TMPDIR/abs.png" v && [ "$v" = "$BATS_TEST_TMPDIR/abs.png" ]
-  ! applications::icon_file nothing v
+  ! applications::icon_file nothing v || false
   [ -z "$v" ]
-  ! applications::icon_file "" v
+  ! applications::icon_file "" v || false
 }
 
 @test "preview: name, generic name, comment, the fields, the entry's actions and its file" {

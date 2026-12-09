@@ -16,7 +16,9 @@ tests::active() {
   local pid
   [[ "$(command tail -n1 -- "$1/events.jsonl" 2> /dev/null)" != *'"t": "end"'* ]] || return 1
   pid="$(tests::start "$1" .pid)"
-  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2> /dev/null
+  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2> /dev/null || return 1
+  # a run that was killed left no end record, and its pid may be another process's by now
+  [[ ! -r "/proc/$pid/cmdline" ]] || grep -qa test-progress "/proc/$pid/cmdline"
 }
 
 # tests::_test_line <run dir> <n> <var>: where test n is, "PATH<TAB>LINE" (PATH absolute): bats' "(in test file

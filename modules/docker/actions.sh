@@ -73,12 +73,17 @@ docker::logs_merged() {
     name="${name#/}"
     command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$id" 2>&1 |
       sed -u "s/^/$(printf '\e[38;5;%sm' "${colors[i % 6]}")[${name//\//_}]$(printf '\e[0m') /" &
-    pids+=("$!")
     i=$((i + 1))
   done
   printf '\e[2mfollowing %s containers (ctrl-c returns)\e[0m\n' "$#"
-  wait "${pids[@]}" 2> /dev/null
-  kill "${pids[@]}" 2> /dev/null
+  # the followers, not what colors their lines ($!): that would leave a quiet one following for good
+  # shellcheck disable=SC2207
+  pids=($(jobs -p))
+  wait 2> /dev/null
+  for id in "${pids[@]}"; do
+    pkill -TERM -P "$id" 2> /dev/null
+    kill "$id" 2> /dev/null
+  done
 }
 
 # docker::action <action> <id...>

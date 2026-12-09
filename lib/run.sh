@@ -193,6 +193,8 @@ fzx::_launch() {
   printf '%s\0' "${FZX_MODES[@]}" > "$FZX_SESSION_DIR/meta/modes"
   fzx::state_set mode "$mode"
   export FZX_MODE="$mode"
+  # a screen opened from another has that one's in its environment, through fzf: only a standalone run takes them
+  unset FZX_TOGGLES FZX_SORT
   fzx::comp_current
   fzx::comp_has toggle && fzx::state_set toggles "$FZX_TOGGLES"
   [[ -n "$FZX_SORT" ]] && fzx::state_set sort "$FZX_SORT"

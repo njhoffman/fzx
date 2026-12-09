@@ -71,7 +71,7 @@ setup_file() {
   rm -rf "$dir"
   setup_file
   for i in $(seq 30); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$pid" 2> /dev/null
+  ! kill -0 "$pid" 2> /dev/null || false
   # a server whose socket is still there is a running test's
   kill -0 "$other"
   "$TEST_TMUX_BIN" -S "$keep/tmux.sock" kill-server
@@ -101,7 +101,7 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
 @test "tmux: sessions, windows and panes sort by tmux's order, last activity or name; the age shows, the sorted column underlined" {
   run src sessions
   [[ "${lines[0]}" =~ $'\t'.*\ \ [0-9]+[smhd]$'\t' ]] || { printf '%s\n' "$output"; return 1; }
-  ! grep -q $'\e\[4m' "$BATS_TEST_TMPDIR/src.out"
+  ! grep -q $'\e\[4m' "$BATS_TEST_TMPDIR/src.out" || false
   tmux rename-session -t '$0' zeta
   FZX_SORT=name run src sessions
   [[ "${lines[0]}" == *$'\tsecond '* && "${lines[1]}" == *$'\tzeta '* ]]
@@ -115,7 +115,7 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_SORTED_ARROWS='^ v' run src sessions
   [[ "${lines[0]}" == $'\tSESSION^'*'DETAILS'*'ACTIVITY'$'\t{}\t' ]]
   grep -q $'^\t\e\[1;38;2;0;215;255mSESSION^\e\[0m' "$BATS_TEST_TMPDIR/src.out"
-  ! grep -q $'\e\[4m' "$BATS_TEST_TMPDIR/src.out"
+  ! grep -q $'\e\[4m' "$BATS_TEST_TMPDIR/src.out" || false
   # the details start under DETAILS on every row
   local head="${lines[0]#$'\t'}" i col
   col="${head%%DETAILS*}"
@@ -126,7 +126,7 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
   # order: nothing marked
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=order run src windows
   [[ "${lines[0]}" == $'\tWINDOW '*DETAILS*'ACTIVITY'$'\t{}\t' ]]
-  ! grep -q '38;2;0;215;255' "$BATS_TEST_TMPDIR/src.out"
+  ! grep -q '38;2;0;215;255' "$BATS_TEST_TMPDIR/src.out" || false
 }
 
 @test "tmux: reference modes read installed commands, bindings, options and variables" {
@@ -622,7 +622,7 @@ NVIM
   run act commands nvim --
   [ "$status" -eq 0 ]
   grep -q '^split-window ' "$NVIM_COPY"
-  ! grep -q $'\e' "$NVIM_COPY"
+  ! grep -q $'\e' "$NVIM_COPY" || false
   grep -qx 'setlocal buftype=nofile filetype=tmux' "$NVIM_COPY.args"
   run act sessions nvim --
   [ "$status" -eq 2 ]

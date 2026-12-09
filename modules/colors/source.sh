@@ -156,7 +156,7 @@ colors::presets() {
   awk -F'\t' -v D=$'\e[38;5;244m' -v R=$'\e[0m' '
     /^#/ || NF < 19 { next }
     {
-      a = $3; gsub(/ *[(<][^)>]*[)>]/, "", a)
+      a = $3; gsub(/ *[(<][^)>]*[)>]/, "", a); gsub(/ *https?:[^ ]*/, "", a)
       s = ""
       for (i = 4; i <= 19; i++) s = s sprintf("\033[48;2;%d;%d;%dm  ", hex(substr($i, 1, 2)), hex(substr($i, 3, 2)), hex(substr($i, 5, 2)))
       printf "%s\t%-28s %s%s %s%s%s\t\t\n", $1, substr($2, 1, 28), s, R, D, a, R

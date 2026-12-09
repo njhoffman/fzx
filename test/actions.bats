@@ -235,7 +235,7 @@ fake_clipboard() {
   kept
   FZX_SESSION="$SID" run "$FZX" _cb action ask a < /dev/null
   [ "$(< "$COUNTER_FILE.actions")" = "ask a" ]
-  ! grep -q "not confirmed" "$LOG"
+  ! grep -q "not confirmed" "$LOG" || false
   local out
   out="$(FZX_SESSION="$SID" "$FZX" _cb nav goto actions mark,ask a --fzx--)"
   CHILD="${out#become:"$FZX" --resume }"
@@ -250,7 +250,7 @@ fake_clipboard() {
   printf 'yn' > "$BATS_TEST_TMPDIR/tty"
   FZX_TTY="$BATS_TEST_TMPDIR/tty"
   fzx::confirm "first?" a
-  ! fzx::confirm "second?" b
+  ! fzx::confirm "second?" b || false
   grep -q "second?" "$FZX_TTY"
 }
 
@@ -469,7 +469,7 @@ SCRIPT
   kept
   [ "$(fzf_bind_last ctrl-r)" = "ctrl-r:execute-silent($FZX _cb action mark {+1})+reload($FZX _cb source)" ]
   grep -q $'^action\tmark\tctrl-r\tmark the items\tsilent,reload,reload-key$' "$DIR/meta/components"
-  ! grep -q "ctrl-r is bound twice" "$LOG"
+  ! grep -q "ctrl-r is bound twice" "$LOG" || false
   # the user's reload key goes with it
   "$FZX" gc --all > /dev/null
   echo 'FZX_KEYS[reload_hard]=f5' > "$FZX_CONFIG_DIR/config.sh"

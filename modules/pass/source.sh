@@ -46,7 +46,7 @@ pass::entries() {
   local dir
   dir="$(pass::dir)"
   [[ -d "$dir" ]] || { printf 'pass: no password-store at %s (FZX_PASS_DIR, PASSWORD_STORE_DIR)\n' "$dir" >&2; return 2; }
-  command find "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -printf '%T@\t%P\n' 2> /dev/null |
+  command find -H "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -printf '%T@\t%P\n' 2> /dev/null |
     sed 's/\.gpg$//'
 }
 

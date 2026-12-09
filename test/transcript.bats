@@ -156,7 +156,7 @@ posts_reach() {
   rm "$SOCK"
   local i
   for ((i = 0; i < 50; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$WATCH_PID" 2> /dev/null
+  ! kill -0 "$WATCH_PID" 2> /dev/null || false
 }
 
 @test "watcher under fzx: started by a load in a session, kept across reloads, stopped in sessions mode" {
@@ -176,7 +176,7 @@ posts_reach() {
   FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
   [ ! -e "$dir/state/bg_pgid" ]
   for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 -- "-$pgid" 2> /dev/null
+  ! kill -0 -- "-$pgid" 2> /dev/null || false
 }
 
 @test "menu: applicable with claude-log; summary counts sessions whose Claude is alive" {

@@ -185,7 +185,7 @@ run_with_load() {
   run "$FZX" gc
   # the end of it, no more than the limit
   [ "$(wc -c < "$LOG.1")" -eq 2048 ]
-  ! grep -q previous "$LOG.1"
+  ! grep -q previous "$LOG.1" || false
   grep -q 'log rotated at' "$LOG"
   [ "$(wc -l < "$LOG")" -le 3 ]
 }

@@ -252,3 +252,11 @@ wait_for() {
   [ "$(tmux -S "$sock" list-buffers -F '#{buffer_sample}')" = older ]
   tmux -S "$sock" kill-server
 }
+
+@test "entries: a store that is a link" {
+  ln -s "$STORE" "$BATS_TEST_TMPDIR/linked"
+  local want
+  want="$(FZX_MODE=entries "$FZX_REPO/modules/pass/source.sh" | cut -f1)"
+  [ -n "$want" ]
+  [ "$(FZX_PASS_DIR="$BATS_TEST_TMPDIR/linked" FZX_MODE=entries "$FZX_REPO/modules/pass/source.sh" | cut -f1)" = "$want" ]
+}

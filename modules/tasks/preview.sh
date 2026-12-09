@@ -72,7 +72,7 @@ tasks::preview() {
   elif [[ "$kind" == task ]] && gotask="$(tasks::gotask)"; then
     printf '\n'
     command "$gotask" --dir "$dir" --summary "$name" 2> /dev/null
-  elif read -r file line < <(tasks::locate "$dir" "$kind" "$name"); then
+  elif IFS=$'\t' read -r file line < <(tasks::locate "$dir" "$kind" "$name"); then
     printf '\n%s%s:%s%s\n' "$d" "${file#"$dir"/}" "$line" "$r"
     tasks::definition "$file" "$line" "$kind" | tasks::highlight "$kind"
   fi

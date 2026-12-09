@@ -169,7 +169,7 @@ STUB
   grep -qxF "workspace claude $P/beta" "$BATS_TEST_TMPDIR/calls"
   TMUX=1 run --separate-stderr "$CLAUDE/actions.sh" resume "$P/alpha"
   grep -qxF "workspace claude --continue $P/alpha" "$BATS_TEST_TMPDIR/calls"
-  ! grep -q '^tmux new-window' "$BATS_TEST_TMPDIR/calls"
+  ! grep -q '^tmux new-window' "$BATS_TEST_TMPDIR/calls" || false
   # a failing workspace stops there, with its status
   printf '#!/bin/sh\nexit 3\n' > "$BATS_TEST_TMPDIR/workspace"
   TMUX=1 run "$CLAUDE/actions.sh" claude "$P/alpha"

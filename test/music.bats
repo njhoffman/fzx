@@ -330,7 +330,7 @@ music_fn() {
   [ "$status" -eq 1 ] && [[ "$output" == *'not a rating'* ]]
   ANSWER=6 FZX_MODE=queue run music_fn music::action rate -- ms/she/01.mp3
   [ "$status" -eq 1 ]
-  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls"
+  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls" || false
   # an empty answer changes nothing; albums are not songs
   ANSWER= FZX_MODE=queue run music_fn music::action rate -- ms/she/01.mp3
   [ "$status" -eq 0 ] && [ ! -s "$BATS_TEST_TMPDIR/musicman.calls" ]
@@ -362,7 +362,7 @@ music_fn() {
   grep -qxF -- '--bind' "$BATS_TEST_TMPDIR/fzf.opts"
   grep -qxF 'load:pos(2)+toggle+first' "$BATS_TEST_TMPDIR/fzf.opts"
   # nothing changed: Mellow kept, Sunny (some songs) left alone
-  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls"
+  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls" || false
 }
 
 @test "tags: selected values are added to every song, deselected shared ones removed, alt-enter adds the query" {
@@ -382,7 +382,7 @@ music_fn() {
   : > "$BATS_TEST_TMPDIR/musicman.calls"
   STUB_PICK=$'QUERY=genre:Rock\nKEY=alt-enter' FZX_MODE=queue run music_fn music::action tags -- ms/she/01.mp3
   [ "$status" -eq 1 ] && [[ "$output" == *'field:value'* ]]
-  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls"
+  ! grep -q '^edit' "$BATS_TEST_TMPDIR/musicman.calls" || false
 }
 
 @test "under fzx: rate and tags get the songs' files, not queue positions" {

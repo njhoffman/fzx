@@ -192,11 +192,11 @@ EOF2
   load_libs log
   source "$TASKS/actions.sh"
   run tasks::locate "$A" make build
-  [ "$output" = "$A/Makefile 6" ]
+  [ "$output" = "$A/Makefile"$'\t'"6" ]
   run tasks::locate "$A" npm build
-  [ "$output" = "$A/package.json 5" ]
+  [ "$output" = "$A/package.json"$'\t'"5" ]
   run tasks::locate "$B" poe check
-  [ "$output" = "$B/pyproject.toml 6" ]
+  [ "$output" = "$B/pyproject.toml"$'\t'"6" ]
   run env NO_COLOR=1 FZX_MODE=all "$TASKS/preview.sh" "$A|make|build"
   [ "${lines[0]}" = "alpha:build  make" ]
   [ "${lines[2]}" = '$ make build' ]
@@ -314,4 +314,12 @@ EOF2
   local cmd
   tasks::command "$B" task up cmd
   [ "$cmd" = "go-task up" ]
+}
+
+@test "edit: a project under a path with spaces" {
+  mkdir -p "$BATS_TEST_TMPDIR/my repo" && printf 'x:\n\ttrue\nall:\n\ttrue\n' > "$BATS_TEST_TMPDIR/my repo/Makefile"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "%s"\n' "$CALLS" > "$STUBS/ed"
+  chmod +x "$STUBS/ed"
+  EDITOR=ed "$FZX_REPO/modules/tasks/actions.sh" edit "$BATS_TEST_TMPDIR/my repo|make|all"
+  [ "$(cat "$CALLS")" = "+3"$'\n'"$BATS_TEST_TMPDIR/my repo/Makefile" ]
 }

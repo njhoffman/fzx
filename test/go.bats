@@ -213,7 +213,7 @@ mksock() {
   run "$FZX" builtin go notes.txt:2 "it's <b>.txt"
   [ "$status" -eq 0 ]
   [[ "$(go_log)" == *"--remote-send <C-\\><C-n>:exe 'badd '.fnameescape('$W/it''s <lt>b>.txt') | exe 'edit +2 '.fnameescape('$W/notes.txt')<CR>"* ]]
-  ! go_log | grep -q '^edit '
+  ! go_log | grep -q '^edit ' || false
 }
 
 @test "nvim: window scope stops at the window, session goes on to the others; none or off: the editor as before" {

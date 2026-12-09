@@ -102,7 +102,7 @@ src() {
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT_DESC=1 FZX_SORTED_ARROWS='^ v' run src branches
   [[ "${lines[0]}" == $'\t  BRANCH '*'UPSTREAM '*'COMMITTEDv '*SUBJECT ]]
   grep -q $'\e\[1;38;2;0;215;255mCOMMITTEDv' "$BATS_TEST_TMPDIR/src.out"
-  ! grep -q ';4m' "$BATS_TEST_TMPDIR/src.out"
+  ! grep -q ';4m' "$BATS_TEST_TMPDIR/src.out" || false
   header_aligned 1 "${lines[0]}" UPSTREAM "$(printf '%s\n' "${lines[@]}" | grep $'^main\t')" '[ahead'
 }
 
@@ -400,7 +400,7 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
 @test "switch: log, reflog and tags check out detached; branches still switch" {
   git stash -q -u
   act log switch -- "$(git rev-parse HEAD~1)"
-  ! git symbolic-ref -q HEAD
+  ! git symbolic-ref -q HEAD || false
   [ "$(git rev-parse HEAD)" = "$(git rev-parse main~1)" ]
   git tag v1 main
   act tags switch -- v1
@@ -650,7 +650,7 @@ answers() { printf '%s' "$1" > "$BATS_TEST_TMPDIR/tty"; export FZX_TTY="$BATS_TE
   # yes to the local ones, no to the remote ones
   answers yn
   FZX_GIT_DESTRUCTIVE=1 act branches drop -- feature origin/feature
-  ! git show-ref --verify --quiet refs/heads/feature
+  ! git show-ref --verify --quiet refs/heads/feature || false
   git show-ref --verify --quiet refs/remotes/origin/feature
   git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/feature
   grep -q "delete the local branches:.* feature" "$FZX_TTY"
@@ -658,12 +658,12 @@ answers() { printf '%s' "$1" > "$BATS_TEST_TMPDIR/tty"; export FZX_TTY="$BATS_TE
   # remote ones only: one question; one push for both; the tracking refs go with it
   answers y
   FZX_GIT_DESTRUCTIVE=1 act branches drop -- origin/feature origin/other
-  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/feature
-  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/other
+  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/feature || false
+  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/other || false
   git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/keep
-  ! git show-ref --verify --quiet refs/remotes/origin/feature
+  ! git show-ref --verify --quiet refs/remotes/origin/feature || false
   [ "$(grep -c '\[y/N\]' "$FZX_TTY")" -eq 1 ]
-  ! grep -q "local branches" "$FZX_TTY"
+  ! grep -q "local branches" "$FZX_TTY" || false
 }
 
 @test "drop: a remote whose name holds a slash keeps it; other names are skipped" {
@@ -671,7 +671,7 @@ answers() { printf '%s' "$1" > "$BATS_TEST_TMPDIR/tty"; export FZX_TTY="$BATS_TE
   git fetch -q team/a
   answers y
   FZX_GIT_DESTRUCTIVE=1 act branches drop -- team/a/feature
-  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/feature
+  ! git --git-dir="$REMOTE" show-ref --verify --quiet refs/heads/feature || false
   answers y
   FZX_GIT_DESTRUCTIVE=1 run act branches drop -- nothing/here
   [ "$status" -ne 0 ]
@@ -870,4 +870,13 @@ dotbare_fixture() {
   [[ "${lines[0]}" == "$REAL/n:1:x.txt"$'\t1\t'"n:1:x.txt:1: findme" ]]
   FZF_QUERY=findme run src grep --rev HEAD
   [[ "${lines[0]}" == "$REAL/n:1:x.txt"$'\t1\t'* ]]
+}
+
+@test "a branch named as a directory: its log and its grep" {
+  git switch -qc docs && mkdir docs && echo inside > docs/x && git add docs && git commit -qm "docs work" -- docs
+  run src log --rev docs
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == *"docs work" ]]
+  FZF_QUERY=inside run src grep --rev docs
+  [[ "${lines[0]}" == "$REAL/docs/x"$'\t1\t'* ]]
 }

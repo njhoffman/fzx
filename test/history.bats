@@ -379,7 +379,7 @@ l6');
   [[ "$(plain <<< "${items[3]}")" == *$'\techo one\n'*'echo two' ]]
   FZX_HISTORY_MULTILINE=1 FZX_HISTORY_MAX_LINES=6 FZX_MODE=host "$HIST/source.sh" | head -c 2000 | tr '\0' '\n' > "$BATS_TEST_TMPDIR/out6"
   grep -q 'l6' "$BATS_TEST_TMPDIR/out6"
-  ! grep -q 'more\|+0 lines' "$BATS_TEST_TMPDIR/out6"
+  ! grep -q 'more\|+0 lines' "$BATS_TEST_TMPDIR/out6" || false
 }
 
 @test "multi-line: fzf reads NUL-terminated items, and the callbacks count them by NUL" {

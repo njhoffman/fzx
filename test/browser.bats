@@ -265,5 +265,5 @@ google-chrome|--profile-directory=Profile 2|https://w/|https://w2/|" ]
   browser::applicable
   [ "$(browser::summary browser)" = "chrome, firefox" ]
   FZX_BROWSER_CHROMIUM_DIRS=() FZX_BROWSER_FIREFOX_DIR="$BATS_TEST_TMPDIR/none"
-  ! browser::applicable
+  ! browser::applicable || false
 }

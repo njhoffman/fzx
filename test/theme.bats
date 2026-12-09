@@ -142,13 +142,13 @@ row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
   FZX_TOGGLES="underline" colors::pick_value fzf:fg "" "" "red" v && [ "$v" = "red:underline" ]
   # fzf's own syntax, as typed
   colors::pick_value fzf:fg "" "" "bright-red:bold:dim" v && [ "$v" = "bright-red:bold:dim" ]
-  ! colors::pick_value fzf:fg "" "" "nope" v
-  ! colors::pick_value fzf:fg "" "" "300" v
+  ! colors::pick_value fzf:fg "" "" "nope" v || false
+  ! colors::pick_value fzf:fg "" "" "300" v || false
   colors::pick_value fzf:fg "" - "" v && [ "$v" = "-" ]
   FZX_TOGGLES="bold" colors::pick_value fzx:dim "38;5;244;48;5;236" 81 "" v && [ "$v" = "1;38;5;81;48;5;236" ]
   FZX_TOGGLES="" colors::pick_value fzx:dim "" "" "#ff0000" v && [ "$v" = "38;2;255;0;0" ]
   FZX_TOGGLES="" colors::pick_value fzx:dim "" "" "1;4;38;5;9" v && [ "$v" = "1;4;38;5;9" ]
-  ! colors::pick_value fzx:dim "" "" "#ff00" v
+  ! colors::pick_value fzx:dim "" "" "#ff00" v || false
 }
 
 @test "picker toggles from a value: fzf's attribute names, SGR codes but not a color's numbers" {
@@ -286,7 +286,7 @@ EOF2
   colors::theme_preset nord
   [ "$(row fzf:bg | cut -f2)" = "#2e3440" ]
   [ "$(grep -c '^fzf:bg	' "$FZX_SESSION_DIR/state/theme_pending")" -eq 1 ]
-  ! colors::theme_preset no-such-scheme 2> /dev/null
+  ! colors::theme_preset no-such-scheme 2> /dev/null || false
 }
 
 @test "presets screen: rows of name, swatches, author; the transforms open it and apply one, then go back" {
@@ -295,7 +295,7 @@ EOF2
   [ "${#lines[@]}" -eq 182 ]
   [[ "${lines[0]}" == "3024"$'\t'"3024 "*$'\e[48;2;9;3;0m  '*"Jan T. Sott"$'\e[0m\t\t' ]]
   # the links and addresses are left out of the author
-  ! printf '%s\n' "${lines[@]}" | grep -q 'http'
+  ! printf '%s\n' "${lines[@]}" | grep -q 'http' || false
   local parent="$FZX_SESSION_DIR" act child
   act="$(colors::transform presets)"
   [[ "$act" == "become:"*" --resume "*" -m :presets" ]]

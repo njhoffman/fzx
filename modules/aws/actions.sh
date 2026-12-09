@@ -38,12 +38,17 @@ aws::logs_merged() {
     printf -v prefix '\e[38;5;%sm[%s]\e[0m ' "${colors[i % 6]}" "$id"
     aws::cli logs tail "$id" --follow --format short --since "${FZX_AWS_TAIL_SINCE:-1h}" 2>&1 |
       awk -v p="$prefix" '{ print p $0; fflush() }' &
-    pids+=("$!")
     i=$((i + 1))
   done
   printf '\e[2mfollowing %s log groups (ctrl-c returns)\e[0m\n' "$#"
-  wait "${pids[@]}" 2> /dev/null
-  kill "${pids[@]}" 2> /dev/null
+  # the followers, not what colors their lines ($!): that would leave a quiet one following for good
+  # shellcheck disable=SC2207
+  pids=($(jobs -p))
+  wait 2> /dev/null
+  for id in "${pids[@]}"; do
+    pkill -TERM -P "$id" 2> /dev/null
+    kill "$id" 2> /dev/null
+  done
 }
 
 # aws::json: stdin colored when jq is there, into the pager

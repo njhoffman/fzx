@@ -6,6 +6,28 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.153.4] - 2026-12-09
+
+### Added
+- repos: alt-t opens the repository's todos.
+
+### Changed
+- repos: alt-d opens the repository's files (as in claude); alt-O, which was bound twice, opens it as a tmux workspace.
+
+### Fixed
+- history takes a fraction of a second to load instead of 8 on a large one.
+- A screen opened from another started with that one's toggles and sort (files from the menu hid dotfiles).
+- git: the log and grep of a branch with the name of a file or directory.
+- cron: next runs said "never" on a machine in UTC.
+- systemd: timers and sockets with escaped names (`x\x2dy.timer`) can be acted on.
+- pass: a store that is a link lists its entries. tasks: edit and preview under a path with spaces.
+- todos: ticking an item in a linked TODO.md changes the file instead of replacing the link.
+- snippets: naming one as another that exists asks before replacing it.
+- tests: stop leaves a process alone that has the pid of a run that was killed.
+- todos and transcript leave no inotifywait behind; aws' and docker's merged logs no follower.
+- shell: the text of a `zsh -c` is not kept among the parameters, where it could hold a secret.
+- colors: a preset whose author is only a link shows none.
+
 ## [0.153.3] - 2026-12-09
 
 ### Fixed

@@ -232,7 +232,7 @@ STUB
   FZX_MODE=all FZX_TOGGLES=scan bluetooth::scan_control
   scanning
   FZX_MODE=paired FZX_TOGGLES=scan bluetooth::scan_control
-  ! scanning
+  ! scanning || false
 }
 
 @test "scan: it ends by itself when fzf's socket stops answering; nothing outside a session or without the socket" {
@@ -245,9 +245,9 @@ STUB
   wait_for eval '! bt_alive'
   touch "$BATS_TEST_TMPDIR/alive"
   FZF_SOCK="" FZX_MODE=all FZX_TOGGLES=scan bluetooth::scan_control
-  ! scanning
+  ! scanning || false
   FZX_SESSION_DIR="" FZX_MODE=all FZX_TOGGLES=scan bluetooth::scan_control
-  ! scanning
+  ! scanning || false
 }
 
 @test "under fzx: the header row, addresses accepted, action keys and their flags" {
@@ -271,5 +271,5 @@ STUB
   sed -i 's/"Powered":{"type":"b","data":true}/"Powered":{"type":"b","data":false}/' "$BATS_TEST_TMPDIR/objects.json"
   [ "$(bluetooth::summary bluetooth)" = "powered off" ]
   touch "$BATS_TEST_TMPDIR/nobluez"
-  ! bluetooth::applicable bluetooth
+  ! bluetooth::applicable bluetooth || false
 }

@@ -125,13 +125,14 @@ transcript::_follow() {
 # it), a burst of writes (a turn streams several records) collapsed into one reload; without it, the file's
 # size every FZX_TRANSCRIPT_WATCH_POLL seconds
 transcript::watch() {
-  local sock="$1" path reload act fd size now
+  local sock="$1" path reload act fd inotify size now
   path="$(command head -n1 -- "$2" 2> /dev/null)"
   [[ -f "$path" ]] || return 0
   fzx::require opts
   reload="reload-sync($(fzx::cb source))"
   if [[ "${FZX_TRANSCRIPT_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
     exec {fd}< <(exec inotifywait -m -q -e modify -e close_write --format '%e' -- "$path" 2> /dev/null)
+    inotify=$!
     while [[ -S "$sock" ]]; do
       if read -r -t 10 -u "$fd" _; then
         while read -r -t 0.5 -u "$fd" _; do :; done
@@ -141,6 +142,9 @@ transcript::watch() {
         break
       fi
     done
+    # it ends by itself only when it next has something to say
+    kill "$inotify" 2> /dev/null
+    exec {fd}<&-
   else
     size="$(command stat -c %s -- "$path" 2> /dev/null)"
     while [[ -S "$sock" ]]; do

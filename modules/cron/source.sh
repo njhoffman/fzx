@@ -242,8 +242,8 @@ cron::_next() {
       done
     fi
   fi
-  # per expression, in order: its UTC time, or "never"
-  times="$(awk '/Normalized form:/ { if (n++) print t; t = "never" } /\(in UTC\):/ { sub(/.*\(in UTC\): /, ""); t = $0 } END { if (n) print t }' <<< "$out" |
+  # per expression, in order: its UTC time, or "never"; where the local time is UTC there is no line of its own for it
+  times="$(awk '/Normalized form:/ { if (n++) print t; t = "never" } /Next elapse: [^n]/ { sub(/.*Next elapse: /, ""); t = $0 } /\(in UTC\):/ { sub(/.*\(in UTC\): /, ""); t = $0 } END { if (n) print t }' <<< "$out" |
     while IFS= read -r t; do
       if [[ "$t" == never ]]; then echo never; else command date -d "$t" +%s 2> /dev/null || echo never; fi
     done)"

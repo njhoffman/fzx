@@ -157,7 +157,7 @@ kept() {
   [ "$(fzf_bind 'alt-^')" = "alt-^:transform:$FZX _cb nav placement popup-toggle" ]
   echo 'FZX_KEYS[popup_toggle]=""' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m counter
-  ! fzf_bind 'alt-^'
+  ! fzf_bind 'alt-^' || false
 }
 
 @test "split and float ask fzf for the whole pane; inline and popups leave --height to the user and fzf" {
@@ -257,7 +257,7 @@ kept() {
 @test "resize hook: a popup launch in tmux sets it once per tree, records the geometry; the owner removes it" {
   rm -f "$BATS_TEST_TMPDIR/tmux.calls"
   TMUX_PANE=%3 run "$FZX" -m counter --popup --dry-run
-  ! grep -q set-hook "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q set-hook "$BATS_TEST_TMPDIR/tmux.calls" || false
   # the stub fzf goes to a child and back, both popup launches: one hook
   STUB_FZF_RUN='[[ -f $BATS_TEST_TMPDIR/again ]] || { touch $BATS_TEST_TMPDIR/again; cp $FZX_SESSION_DIR/state/popup_geometry $BATS_TEST_TMPDIR/geo; cp $FZX_SESSION_DIR/state/resize_hook $BATS_TEST_TMPDIR/hook; }' \
     TMUX_PANE=%3 run "$FZX" -m counter --popup
@@ -272,7 +272,7 @@ kept() {
   # inline: no hook
   rm -f "$BATS_TEST_TMPDIR/tmux.calls"
   TMUX_PANE=%3 run "$FZX" -m counter
-  ! grep -q set-hook "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q set-hook "$BATS_TEST_TMPDIR/tmux.calls" || false
 }
 
 @test "relayout: a float is resized and moved in place for the window's new size, nothing otherwise" {
@@ -287,7 +287,7 @@ kept() {
   rm "$BATS_TEST_TMPDIR/tmux.calls"
   FZX_SESSION="$SID" run "$FZX" _cb nav relayout
   [ -z "$output" ]
-  ! grep -q "resize-pane" "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q "resize-pane" "$BATS_TEST_TMPDIR/tmux.calls" || false
   # a smaller window: the 0 entry of FZX_POPUP_LAYOUTS (center,100%), the pane resized and moved, no restart
   STUB_TMUX_SIZE="100 30" FZX_SESSION="$SID" run "$FZX" _cb nav relayout
   [ -z "$output" ]
@@ -303,7 +303,7 @@ kept() {
   rm "$BATS_TEST_TMPDIR/tmux.calls"
   STUB_TMUX_SIZE="120 30" FZX_SESSION="$SID" run "$FZX" _cb nav relayout
   [ -z "$output" ]
-  ! grep -q "resize-pane" "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q "resize-pane" "$BATS_TEST_TMPDIR/tmux.calls" || false
 }
 
 @test "relayout: a popup restarts when the window's size or the spec changed, nothing otherwise" {
@@ -358,7 +358,7 @@ EOF2
   STUB_TMUX_SIZE="x y" COLUMNS=91 LINES=33 fzx::window_size w h && [ "$w $h" = "91 33" ]
   printf '#!/bin/sh\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/tput"
   chmod +x "$BATS_TEST_TMPDIR/bin/tput"
-  ! TMUX="" COLUMNS="" LINES="" fzx::window_size w h
+  ! TMUX="" COLUMNS="" LINES="" fzx::window_size w h || false
 }
 
 @test "float geometry: positions and sizes like fzf's --popup, the border added outside" {
@@ -370,7 +370,7 @@ EOF2
   fzx::float_geometry left,30 200 50 g && [ "$g" = "-x 32 -y 50 -X 0 -Y 0" ]
   fzx::float_geometry top,80%,40% 200 50 g && [ "$g" = "-x 162 -y 22 -X 19 -Y 0" ]
   fzx::float_geometry center,300,90%,border-native 200 50 g && [ "$g" = "-x 200 -y 47 -X 0 -Y 1" ]
-  ! fzx::float_geometry middle,50% 200 50 g
+  ! fzx::float_geometry middle,50% 200 50 g || false
 }
 
 @test "FZF_TMUX: FZF_TMUX_OPTS in fzf-tmux syntax picks the starting placement" {
@@ -389,9 +389,9 @@ EOF2
   _fzf_tmux "-l25%" && [ "$p" = split:left,25% ]
   _fzf_tmux "--bogus" && [ "$p" = popup ]
   # off, or outside tmux
-  ! FZF_TMUX=0 fzx::placement_from_fzf_tmux p
-  ! FZF_TMUX="" fzx::placement_from_fzf_tmux p
-  ! TMUX="" FZF_TMUX=1 fzx::placement_from_fzf_tmux p
+  ! FZF_TMUX=0 fzx::placement_from_fzf_tmux p || false
+  ! FZF_TMUX="" fzx::placement_from_fzf_tmux p || false
+  ! TMUX="" FZF_TMUX=1 fzx::placement_from_fzf_tmux p || false
 }
 
 @test "FZF_TMUX: a new run starts there; a placement flag wins; resumes are untouched" {
@@ -423,7 +423,7 @@ EOF2
   [ "$status" -eq 1 ]
   # the owner waits on the channel the pane signals on its way out, not by polling the pane
   grep -q '^wait-for -S fzx-' "$BATS_TEST_TMPDIR/tmux.calls"
-  ! grep -q '^list-panes' "$BATS_TEST_TMPDIR/tmux.calls"
+  ! grep -q '^list-panes' "$BATS_TEST_TMPDIR/tmux.calls" || false
   # killed (tmux hangs up all that runs in the pane): the shell's trap signals, no result
   : > "$BATS_TEST_TMPDIR/tmux.calls"
   rm -f "$BATS_TEST_TMPDIR/fzf.session"

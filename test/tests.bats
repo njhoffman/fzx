@@ -29,7 +29,8 @@ setup() {
   git -c init.defaultBranch=main init -q "$BETA"
   printf '#!/usr/bin/env bats\n\n@test "first" {\n  true\n}\n\n@test "second breaks" {\n  false\n}\n' > "$BETA/test/x.bats"
   # a live process for the running run's test-progress
-  sleep 300 &
+  # (that SIGINT ends: the parallel runner starts the tests with it ignored)
+  python3 -c 'import signal, time; signal.signal(signal.SIGINT, signal.SIG_DFL); time.sleep(300)' test-progress 3>&- &
   LIVE=$!
   export LIVE
   # 2026-12-02 12:00 UTC, the runs before it
@@ -176,10 +177,20 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   [ "$status" -eq 0 ]
   local i
   for ((i = 0; i < 30; i++)); do kill -0 "$LIVE" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$LIVE" 2> /dev/null
+  ! kill -0 "$LIVE" 2> /dev/null || false
   run action tests::action stop "$B1"
   [ "$status" -eq 1 ]
   [[ "$output" == *"beta/20261202T110000Z-3 is not running"* ]]
+}
+
+@test "stop: a pid that is another process's now is left alone" {
+  sleep 60 3>&- &
+  local other=$! dir
+  dir="$(run_dir alpha 20261202T115900Z-9 '"root": "/x", "cwd": "/x", "pid": '"$other")"
+  run action tests::action stop "$dir"
+  [ "$status" -eq 1 ]
+  kill -0 "$other"
+  kill "$other"
 }
 
 @test "log and dashboard" {
@@ -218,7 +229,7 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
   [ ! -e "$dir/state/bg_pgid" ]
   for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 -- "-$pgid" 2> /dev/null
+  ! kill -0 -- "-$pgid" 2> /dev/null || false
 }
 
 @test "menu: applicable with test-progress; summary counts runs going and failed today" {

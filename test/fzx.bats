@@ -131,7 +131,7 @@ setup() {
   # no readlink or dirname on the callback path
   local trace="$BATS_TEST_TMPDIR/trace"
   FZX_ROOT="$FZX_REPO" PS4='+ ' bash -x "$FZX_REPO/bin/fzx" --version 2> "$trace" > /dev/null
-  ! grep -q 'readlink\|dirname' "$trace"
+  ! grep -q 'readlink\|dirname' "$trace" || false
 }
 
 @test "core binds: start loads, reload key reruns the source, soft reload resumes, back" {
@@ -142,7 +142,7 @@ setup() {
   [ "$(fzf_bind alt-left)" = "alt-left:transform:$FZX _cb nav back" ]
   # the root of a tree that is not kept: escape quits without a callback
   [ "$(fzf_bind esc)" = "esc:abort" ]
-  ! fzf_bind ctrl-c
+  ! fzf_bind ctrl-c || false
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --listen=$FZX_RUNTIME_DIR/sessions/"*"/fzf.sock "* ]]
   [[ " ${FZF_ARGS[*]} " == *" --with-shell=bash -c "* ]]
@@ -188,11 +188,11 @@ setup() {
   run "$FZX" -m ps
   [ "$status" -eq 0 ]
   [ "$(fzf_bind ctrl-q)" = "ctrl-q:abort" ]
-  ! fzf_bind esc
+  ! fzf_bind esc || false
   run "$FZX_REPO/modules/ps/module.sh"
   [ "$status" -eq 0 ]
-  ! fzf_bind ctrl-q
-  ! fzf_bind esc
+  ! fzf_bind ctrl-q || false
+  ! fzf_bind esc || false
 }
 
 @test "module opts are appended after the core opts" {
@@ -215,7 +215,7 @@ setup() {
   printf 'FZX_KEYS[ps.children]=ctrl-f\nFZX_KEYS[back]=ctrl-b\n' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m ps
   [ "$status" -eq 0 ]
-  ! fzf_bind ctrl-f
+  ! fzf_bind ctrl-f || false
   [ "$(fzf_bind ctrl-b)" = "ctrl-b:transform:$FZX _cb nav back" ]
   grep -q "key ctrl-f is reserved (FZX_RESERVED_KEYS); not bound for ps" "$LOG"
   # emptied, modules may take it

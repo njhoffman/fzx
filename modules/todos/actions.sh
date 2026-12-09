@@ -17,6 +17,8 @@ todos::_mark() {
     printf 'todos: %s:%s is no longer the %s item "%s" (the file changed; reload)\n' "$file" "$start" "$4" "$title" >&2
     return 1
   fi
+  # a linked TODO.md: the file itself is replaced, not the link
+  file="$(readlink -f -- "$file")" || return
   tmp="$(mktemp "${file%/*}/.todos-mark.XXXXXX")" || return
   if ! awk -v n="$start" -v to="$to" -v tag="$tag" '
     function place(t,  at, kind, rest, off) {

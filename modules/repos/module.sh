@@ -23,6 +23,7 @@ repos::opts() {
   if fzx::in_session; then
     fzx::bind "${FZX_KEYS[repos.git]}" "transform:$(fzx::cb nav goto git '{1}')" "the git module on the repository"
     fzx::bind "${FZX_KEYS[repos.files]}" "transform:$(fzx::cb nav goto files '{1}')" "browse the repository's files"
+    fzx::bind "${FZX_KEYS[repos.todos]}" "transform:$(fzx::cb nav goto todos --dir '{1}')" "the repository's open todos"
     # the scan runs after the list shows, and reloads it when anything changed
     FZX_OPTS+=(--bind "start:+bg-transform:$(fzx::cb transform refresh)")
   fi

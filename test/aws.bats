@@ -106,7 +106,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
 
 @test "ec2: the running toggle filters on the server; off it asks for everything" {
   run src ec2
-  ! grep -q 'instance-state-name' "$CALLS"
+  ! grep -q 'instance-state-name' "$CALLS" || false
   FZX_TOGGLES=running run src ec2
   grep -q 'Name=instance-state-name,Values=running' "$CALLS"
 }
@@ -160,7 +160,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   export STUB_AWS_EMPTY=1 AWS_REGION=eu-north-1
   run src logs
   [[ "$output" == *'in eu-north-1'* ]]
-  ! grep -q 'configure get region' "$CALLS"
+  ! grep -q 'configure get region' "$CALLS" || false
 }
 
 @test "a failed read is a row with the message, a hint for credentials, and a failing status" {
@@ -246,7 +246,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   [[ "$output" == *'no events'* && "$output" == *'30 days'* ]]
   run prev logs /app/idle /app/idle $'0\x1f1\x1f1767225600000\x1fSTANDARD'
   [[ "$output" == *'1 day'* && "$output" != *'1 days'* ]]
-  ! grep -q get-log-events "$CALLS"
+  ! grep -q get-log-events "$CALLS" || false
 }
 
 @test "preview of a row without an id shows its message" {
@@ -417,7 +417,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   run src logs
   [[ "$output" == *'no log groups in eu-north-1'* ]]
   grep -q -- '--profile work logs describe-log-groups' "$CALLS"
-  ! grep -q 'configure get region' "$CALLS"
+  ! grep -q 'configure get region' "$CALLS" || false
   AWS_REGION=us-east-2 run src logs
   [[ "$output" == *'in us-east-2'* ]]
 }
@@ -442,7 +442,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   : > "$CALLS"
   run prev profiles - environment environment
   [[ "$output" == *'what the CLI resolves'* && "$output" == *'arn:aws:iam'* ]]
-  ! grep -q -- '--profile' "$CALLS"
+  ! grep -q -- '--profile' "$CALLS" || false
 }
 
 @test "aws-vault: its profiles are listed, a chosen one runs through exec, login opens it; off hides them" {
@@ -467,7 +467,7 @@ STUB
   [ "$status" -eq 0 ]
   grep -q 'vault exec vaulted -- aws .*vault_env=\[unset\]' "$CALLS"
   grep -q 'ec2 describe-vpcs' "$CALLS"
-  ! grep -q -- '--profile' "$CALLS"
+  ! grep -q -- '--profile' "$CALLS" || false
   act profiles login vaulted
   grep -q 'vault login vaulted' "$CALLS"
   run act profiles login -
@@ -538,7 +538,7 @@ STUB
   run prev ecs many many $'ACTIVE\x1f12\x1f0\x1f0\x1f0\x1farn:c'
   [[ "$output" == *'and 2 more'* ]]
   grep -q 'ecs describe-services --cluster many --services arn:s1 .* arn:s10 --output' "$CALLS"
-  ! grep -q 'arn:s11' <(grep 'describe-services' "$CALLS")
+  ! grep -q 'arn:s11' <(grep 'describe-services' "$CALLS") || false
   run prev ecs empty empty $'ACTIVE\x1f0\x1f0\x1f0\x1f0\x1farn:c'
   [[ "$output" == *'no services'* ]]
 }

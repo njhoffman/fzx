@@ -207,7 +207,7 @@ repos_fn() {
   wait "$holder"
   # done once it is released, without a scan of its own
   for ((i = 0; i < 100; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$pid" 2> /dev/null
+  ! kill -0 "$pid" 2> /dev/null || false
   wait "$pid"
   [ ! -f "$FZX_CACHE_DIR/repos/status" ]
   # no scan running: it scans
@@ -252,5 +252,5 @@ repos_fn() {
   run repos_fn repos::refresh force
   [ "$status" -eq 0 ]
   [ "$(wc -l < "$FZX_CACHE_DIR/repos/status")" -eq 3 ]
-  ! compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*"
+  ! compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" || false
 }

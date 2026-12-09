@@ -103,9 +103,9 @@ setup() {
 @test "owner loop: a relaunch the adopted tree asks for launches its current screen; its own relaunch first" {
   load_libs log session run
   _FZX_ROOT_SESSION="$OWN"
-  ! fzx::_relaunch_root rr
+  ! fzx::_relaunch_root rr || false
   printf '%s' "$KEPT" > "$FZX_RUNTIME_DIR/sessions/$OWN/state/adopt"
-  ! fzx::_relaunch_root rr
+  ! fzx::_relaunch_root rr || false
   touch "$FZX_RUNTIME_DIR/sessions/$KEPT/state/relaunch"
   fzx::_relaunch_root rr
   [ "$rr" = "$KEPT" ]

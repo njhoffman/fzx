@@ -427,7 +427,7 @@ posts_reach() {
   rm -f "$SOCK"
   local i
   for ((i = 0; i < 50; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$WATCH_PID" 2> /dev/null
+  ! kill -0 "$WATCH_PID" 2> /dev/null || false
   wait "$WATCH_PID" 2> /dev/null || :
 }
 
@@ -452,12 +452,12 @@ posts_reach() {
   [ "$(cat "$dir/state/bg_pgid")" != "$pgid" ]
   local i
   for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 -- "-$pgid" 2> /dev/null
+  ! kill -0 -- "-$pgid" 2> /dev/null || false
   # leaving the screen ends it
   pgid="$(cat "$dir/state/bg_pgid")"
   FZX_SESSION="$sid" run "$FZX" _cb nav escape
   for ((i = 0; i < 30; i++)); do kill -0 -- "-$pgid" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 -- "-$pgid" 2> /dev/null
+  ! kill -0 -- "-$pgid" 2> /dev/null || false
   # FZX_TODOS_WATCH=0: none
   rm -f "$dir/state/bg_pgid"
   FZX_TODOS_WATCH=0 FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
@@ -586,4 +586,27 @@ just now" ]
   [[ "$output" == *'added yesterday'* ]]
   run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$R/TODO.md${sep}5${sep}Week"
   [[ "$output" == *'added 7 days ago'* ]]
+}
+
+@test "done: a linked TODO.md stays a link, its file ticked" {
+  mv "$P/TODO.md" "$BATS_TEST_TMPDIR/real.md" && ln -s "$BATS_TEST_TMPDIR/real.md" "$P/TODO.md"
+  source "$TODOS/source.sh" || :
+  local n title
+  IFS=$'\t' read -r n _ _ title _ < <(todos::parse "$P/TODO.md" | grep Urgent)
+  "$TODOS/actions.sh" done "$P/TODO.md"$'\x1f'"$n"$'\x1f'"$title"
+  [ -L "$P/TODO.md" ]
+  grep -q '^- \[x\] \*\*Urgent bug' "$BATS_TEST_TMPDIR/real.md"
+}
+
+@test "watcher: leaves no inotifywait once the socket is gone" {
+  command -v inotifywait > /dev/null || skip "inotifywait not installed"
+  watch_setup
+  source "$TODOS/source.sh" || :
+  load_libs log
+  # two seconds of it instead of ten: the loop reads with -t 10, so an event ends its wait
+  ( sleep 0.7; rm -f "$SOCK"; echo >> "$P/TODO.md" ) 3>&- &
+  todos::watch "$SOCK" "$BATS_TEST_TMPDIR/list" 3>&-
+  sleep 0.2
+  run pgrep -f "inotifywait .*$P\$"
+  [ "$status" -eq 1 ]
 }

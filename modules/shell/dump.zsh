@@ -37,6 +37,8 @@ fzx-shell-dump() {
     # zsh/parameter's tables (and mapfile, which would read files) are hidden associations: left out,
     # as are this function's own locals
     [[ "$t" == *hideval* || "$t" == *local* ]] && continue
+    # nor the text of a zsh -c, which may hold anything
+    [[ "$n" == ZSH_EXECUTION_STRING ]] && continue
     # the positional and punctuation parameters ($0, $#, $-, ...) and the call stack describe this function,
     # not the shell
     [[ "$n" != [[:alpha:]_]* || "$n" == (argv|ARGC|funcstack|funcfiletrace|funcsourcetrace|functrace) ]] && continue

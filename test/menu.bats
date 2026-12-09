@@ -201,7 +201,7 @@ EOF2
   fzx::state_set bg_pgid "$other"
   run "$FZX" _cb nav escape
   for i in $(seq 30); do kill -0 "$other" 2> /dev/null || break; sleep 0.1; done
-  ! kill -0 "$other" 2> /dev/null
+  ! kill -0 "$other" 2> /dev/null || false
 }
 
 @test "refresh: summaries older than FZX_SUMMARY_TTL are recomputed" {
@@ -384,7 +384,7 @@ EOF2
   [ "$output" = "reload:$FZX _cb source" ]
   [ "$(wc -l < "$POOL_DIR/seen")" -eq 8 ]
   [ "$(sort -n "$POOL_DIR/seen" | tail -1)" -le 2 ]
-  ! grep -q 'failed or timed out' "$LOG"
+  ! grep -q 'failed or timed out' "$LOG" || false
   run plain_lines
   [ "$(printf '%s\n' "${lines[@]}" | grep -c 'done pool:m')" -eq 8 ]
 }
@@ -802,5 +802,5 @@ EOF2
   FZX_ICONS=nerd run plain_lines
   [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#1|')" == *"Z "* ]]
   [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#0|')" == *"Y "* ]]
-  ! grep -q 'bad array subscript' "$LOG"
+  ! grep -q 'bad array subscript' "$LOG" || false
 }

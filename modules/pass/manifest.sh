@@ -12,7 +12,7 @@ pass::applicable() {
 # pass::summary <target>: how many entries
 pass::summary() {
   local dir="${FZX_PASS_DIR:-${PASSWORD_STORE_DIR:-$HOME/.password-store}}"
-  fzx::plural "$(command find "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -print 2> /dev/null |
+  fzx::plural "$(command find -H "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -print 2> /dev/null |
     wc -l)" entry entries
 }
 

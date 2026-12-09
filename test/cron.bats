@@ -317,7 +317,7 @@ id2	" ]
   [[ "$output" == *$'\n'"$home"$'\n'* ]]
   [[ "$output" == *"HOME=$home"*"LOGNAME=$(id -un)"*"MAILTO=me"*"PATH=/opt/x:/usr/bin:/bin"*"SHELL=/bin/sh"* ]]
   [[ "$output" != *BATS_TEST_TMPDIR* ]]
-  ! grep -q '^sudo' "$BATS_TEST_TMPDIR/calls" 2> /dev/null
+  ! grep -q '^sudo' "$BATS_TEST_TMPDIR/calls" 2> /dev/null || false
   source "$CRON/source.sh" || :
   source "$CRON/actions.sh" || :
   { IFS= read -r -d '' c; IFS= read -r -d '' i; } < <(cron::_command 'cat%a\%b%c'; printf '\0')
@@ -368,4 +368,19 @@ sudoedit -- $BATS_TEST_TMPDIR/etc/cron.daily/logrotate SUDO_EDITOR=nvim +1" ]
   [ "$(cron::summary cron:user)" = "6 entries" ]
   rm "$BATS_TEST_TMPDIR/crontab"
   [ "$(cron::summary cron:user)" = "no crontab" ]
+}
+
+@test "next run: where the local time is UTC, systemd-analyze names it once" {
+  cat > "$STUBS/systemd-analyze" << 'STUB'
+#!/usr/bin/env bash
+shift 2
+for e; do
+  printf 'Normalized form: %s\n' "$e"
+  if [[ "$e" == x ]]; then echo '    Next elapse: never'; else printf '    Next elapse: Thu 2026-12-10 05:00:00 UTC\n       From now: 7h left\n'; fi
+done
+STUB
+  source "$FZX_REPO/modules/cron/source.sh" || :
+  printf 'a\tb\tc\td\te\tx\t\t\nf\tg\th\ti\tj\ty\t\t\n' > "$BATS_TEST_TMPDIR/rec"
+  run cron::_next "$BATS_TEST_TMPDIR/rec"
+  [[ "${lines[0]}" != *1796878800* && "${lines[1]}" == *$'\t'"$(date -u -d '2026-12-10 05:00:00 UTC' +%s)" ]]
 }

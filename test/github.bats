@@ -326,7 +326,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   github::parse_url "https://github.com/o/r/blob/main/a/b.sh?plain=1#L3"
   [ "$GH_KIND" = blob ] && [ "$GH_REST" = main/a/b.sh ]
   github::parse_url https://raw.githubusercontent.com/o/r/main/x.md && [ "$GH_KIND" = blob ] && [ "$GH_REST" = main/x.md ]
-  ! github::parse_url https://example.com/x
+  ! github::parse_url https://example.com/x || false
   github::split_ref o/r feat/x/lib/a.sh
   [ "$GH_REF" = feat/x ] && [ "$GH_PATH" = lib/a.sh ]
   github::split_ref o/r "$SHA/lib/a.sh"
@@ -618,7 +618,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   fzx::session_create ps "$FZX_REPO/modules/ps"
   run bash -c '"$0" _cb debug | sed "s/\x1b\[[0-9;:]*m//g"' "$FZX"
   [[ "$output" == *"state/"* && "$output" != *"::debug)"* ]]
-  ! grep -q "not defined" "$LOG"
+  ! grep -q "not defined" "$LOG" || false
 }
 
 @test "menu: seven entries; summaries for repos (parts in parallel), code, mine (from its list) and starred" {
@@ -663,7 +663,7 @@ STUB
   STUB_GHQ_HAVE="github.com/me/priv" run "$GH_DIR/actions.sh" clone-missing --dry-run
   [ "${lines[0]}" = "would clone me/forked" ]
   [ "${lines[-1]}" = "dry run: 1 of your repositories to clone" ]
-  ! grep -q '^get' "$BATS_TEST_TMPDIR/ghq.calls"
+  ! grep -q '^get' "$BATS_TEST_TMPDIR/ghq.calls" || false
   STUB_GHQ_HAVE="github.com/me/priv" run "$GH_DIR/actions.sh" clone-missing
   grep -qx 'get -p -- github.com/me/forked' "$BATS_TEST_TMPDIR/ghq.calls"
   [ "${lines[-1]}" = "1 of your repositories cloned" ]
@@ -727,7 +727,7 @@ clone_here() {
   clone_here
   FZX_TOGGLES="everywhere closed" src issues "" > /dev/null
   [ "$(cat "$BATS_TEST_TMPDIR/gh.issuesearch")" = "search/issues?q=involves%3Ame%20is%3Aissue&sort=updated&order=desc&per_page=100" ]
-  ! grep -q '^issue list' "$BATS_TEST_TMPDIR/gh.calls"
+  ! grep -q '^issue list' "$BATS_TEST_TMPDIR/gh.calls" || false
 }
 
 @test "issue rows: colored state icons and label chips in their GitHub colors" {
@@ -955,7 +955,7 @@ clone_here() {
   run env FZX_PREVIEW_VIEWERS=markdown=cat "$GH_DIR/preview.sh" https://github.com/o/r/actions notification o/r "$f" 2
   [ "${lines[0]}" = "o/r  check suite  unread" ]
   [ "${lines[-1]}" = "url     https://github.com/o/r/actions" ]
-  ! grep -q '^issue view\|^pr view.*actions' "$BATS_TEST_TMPDIR/gh.calls"
+  ! grep -q '^issue view\|^pr view.*actions' "$BATS_TEST_TMPDIR/gh.calls" || false
 }
 
 @test "under fzx: notifications accept on enter; header and keys; menu summary from the last list" {

@@ -145,7 +145,10 @@ fzx::glyphs_plain() {
   if [[ "${FZX_GLYPHS_PLAIN:-1}" == 0 ]]; then
     command cat
   elif [[ "${1:-}" == -z || $# -eq 0 ]]; then
-    LC_ALL=C sed -u ${1:+-z} -e 's/\xef\xb8[\x8e\x8f]//g; s/\xe2\x80\x8d//g; s/\xf0\x9f\x8f[\xbb-\xbf]//g; s/\xe2\x83\xa3//g' 2> /dev/null
+    # lines as they come, for a source that takes its time; not sed -u, which reads a byte at a time (history: 8s)
+    local _lines=()
+    [[ -z "${1:-}" ]] && command -v stdbuf > /dev/null && _lines=(stdbuf -oL)
+    LC_ALL=C "${_lines[@]}" sed ${1:+-z} -e 's/\xef\xb8[\x8e\x8f]//g; s/\xe2\x80\x8d//g; s/\xf0\x9f\x8f[\xbb-\xbf]//g; s/\xe2\x83\xa3//g' 2> /dev/null
   else
     local IFS=,
     LC_ALL=C awk -F'\t' -v OFS='\t' -v fields="$*" 'BEGIN { n = split(fields, f, ",") }

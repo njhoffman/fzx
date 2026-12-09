@@ -152,3 +152,22 @@ STUB
   bad="$(grep -v '^#' "$SNP/components.tsv" | awk -F'  +|\t' 'NF != 5')"
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
 }
+
+@test "rename and save onto a name in use ask first" {
+  load_libs log snippets ask builtin
+  source "$SNP/actions.sh" || :
+  fzx::snippet_save a one && fzx::snippet_save b two
+  local ida idb
+  fzx::snippet_id a ida && fzx::snippet_id b idb
+  fzx::ask() { printf -v "$3" '%s' b; }
+  printf n > "$FZX_TTY"
+  FZX_MODE=saved snippets::action rename "$ida"
+  [ "$(cat "$FZX_STATE_DIR/snippets/saved/$idb/value")" = two ]
+  [ -e "$FZX_STATE_DIR/snippets/saved/$ida" ]
+  grep -q 'replace the snippet: b\|replace the snippet:.*b' "$FZX_TTY"
+  unset _FZX_CONFIRM_FD
+  printf y > "$FZX_TTY"
+  FZX_MODE=saved snippets::action rename "$ida"
+  [ "$(cat "$FZX_STATE_DIR/snippets/saved/$idb/value")" = one ]
+  [ ! -e "$FZX_STATE_DIR/snippets/saved/$ida" ]
+}

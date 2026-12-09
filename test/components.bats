@@ -66,7 +66,7 @@ load_own() {
   [ "$out" = "cherry-pick (oldest: first)" ]
   fzx::mode_desc "$d" status out status log reflog
   [ "$out" = "stage the files" ]
-  ! fzx::mode_desc "$d" stash out status log reflog stash
+  ! fzx::mode_desc "$d" stash out status log reflog stash || false
   fzx::mode_desc "$d" "" out status log reflog
   [ "$out" = "$d" ]
   fzx::mode_desc "note: plain text" log out status log
@@ -87,7 +87,7 @@ load_own() {
   [ "$out" = "unstage; the index only" ]
   fzx::mode_desc "status: x; and some prose" status out status log
   [ "$out" = "x; and some prose" ]
-  ! fzx::mode_desc "status: x; and some prose" log out status log
+  ! fzx::mode_desc "status: x; and some prose" log out status log || false
 }
 
 @test "every module's scoped descriptions name only modes its table has" {
@@ -176,4 +176,10 @@ load_own() {
     done
     ((${#bad[@]} == 0)) || { printf "%s\n" "${bad[@]}"; exit 1; }' _ "$FZX_REPO"
   [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+}
+
+@test "a screen opened from another has its own toggles and sort, not the environment's" {
+  stub_fzf
+  FZX_TOGGLES="" FZX_SORT=name "$FZX" --keep -m files "$BATS_TEST_TMPDIR"
+  [[ " $(cat "$FZX_RUNTIME_DIR"/sessions/*/state/toggles) " == *" hidden "* ]]
 }

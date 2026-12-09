@@ -772,14 +772,14 @@ Found by reading and by running the code in scratch directories; "not reproduced
 - [ ] **firewall and cron: act by rule or line number unchecked** (p2) [bug] (added 2026-12-09): `ufw --force delete N` with the
       number from when the list was read; cron disable and run by FILE:LINE likewise (modules/firewall/actions.sh:95,
       modules/cron/actions.sh:68, :115). Fix: read it again and compare before acting. Not reproduced.
-- [ ] **tests: stop can interrupt an unrelated process** (p2) [bug] (added 2026-12-09): a killed run whose pid was reused counts as
+- [x] **tests: stop can interrupt an unrelated process** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): a killed run whose pid was reused counts as
       running (reproduced). modules/tests/actions.sh:15, :121. Fix: check /proc/PID/cmdline or the start time.
 - [ ] **docker: compose up and pull read the current directory's file** (p2) [bug] (added 2026-12-09): no `-f`, so
       `compose -p web up -d` from another repo starts that repo's services as `web` (modules/docker/actions.sh:91, :156).
       Fix: ConfigFiles from `docker compose ls --format json`.
-- [ ] **todos: tick through a symlinked TODO.md replaces the link** (p2) [bug] (added 2026-12-09): the real file stays unticked
+- [x] **todos: tick through a symlinked TODO.md replaces the link** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the real file stays unticked
       (reproduced). modules/todos/actions.sh:38. Fix: realpath first.
-- [ ] **snippets: a rename onto a name in use overwrites it** (p2) [bug] (added 2026-12-09): reproduced; new and save look the same
+- [x] **snippets: a rename onto a name in use overwrites it** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced; new and save look the same
       (modules/snippets/actions.sh:67, :73, :82). Fix: ask first.
 
 ### Secrets and logs
@@ -798,20 +798,20 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 ### Wrong or missing rows
 
-- [ ] **A screen opened from another inherits its toggles and sort** (p2) [bug] (added 2026-12-09): fzf's environment carries
+- [x] **A screen opened from another inherits its toggles and sort** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): fzf's environment carries
       FZX_TOGGLES and FZX_SORT to the child, whose own defaults are then off: files opened from the menu hides dotfiles
       (reproduced). lib/components.sh:165. Fix: unset both in fzx::_launch before comp_current.
-- [ ] **git: log and grep fail when a ref is also a path** (p2) [bug] (added 2026-12-09): branch `docs` and `docs/`: "ambiguous
+- [x] **git: log and grep fail when a ref is also a path** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): branch `docs` and `docs/`: "ambiguous
       argument", no rows (reproduced). modules/git/source.sh:126, :234. Fix: end both with `--`.
-- [ ] **cron: every next run is "never" on a UTC machine** (p2) [bug] (added 2026-12-09): systemd-analyze leaves out the `(in UTC)`
+- [x] **cron: every next run is "never" on a UTC machine** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): systemd-analyze leaves out the `(in UTC)`
       line there (reproduced). modules/cron/source.sh:246. Fix: fall back to `Next elapse:`.
-- [ ] **systemd: timers and sockets with escaped names keep the doubled backslash** (p2) [bug] (added 2026-12-09):
+- [x] **systemd: timers and sockets with escaped names keep the doubled backslash** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54):
       `x\x2dy.timer` gets an id systemctl cannot find. modules/systemd/source.sh:65. Fix: unescape the JSON.
-- [ ] **pass: a symlinked store lists nothing** (p2) [bug] (added 2026-12-09): reproduced. modules/pass/source.sh:49,
+- [x] **pass: a symlinked store lists nothing** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): reproduced. modules/pass/source.sh:49,
       manifest.sh:15. Fix: `find -H`.
-- [ ] **tasks: a location under a path with spaces breaks** (p2) [bug] (added 2026-12-09): edit and preview split it (reproduced).
+- [x] **tasks: a location under a path with spaces breaks** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): edit and preview split it (reproduced).
       modules/tasks/actions.sh:153, preview.sh:75. Fix: a tab between file and line.
-- [ ] **repos: alt-O is bound twice** (p2) [bug] (added 2026-12-09): the files goto and the workspace action (the dry run shows
+- [x] **repos: alt-O is bound twice** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): the files goto and the workspace action (the dry run shows
       both); the later one hides the other. modules/repos/config.sh:14, components.tsv:25. Fix: another key.
 - [ ] **FZX_ID_NTH not unique: git reflog, todos, tmux panes** (p3) [bug] (added 2026-12-09): the cursor goes to the first row with
       the same id after a reload. Reflog entries of one commit, two todos of one title, a linked window's panes.
@@ -824,10 +824,10 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 ### Left running or left behind
 
-- [ ] **todos and transcript: the watcher leaves inotifywait running** (p2) [bug] (added 2026-12-09): until the next event in a
+- [x] **todos and transcript: the watcher leaves inotifywait running** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): until the next event in a
       directory that may have none (todos reproduced). modules/todos/source.sh:409, transcript/source.sh:134. Fix: keep
       its pid and kill it on return.
-- [ ] **aws and docker: merged log followers survive ctrl-c** (p2) [bug] (added 2026-12-09): `$!` is the awk's, so `aws logs tail
+- [x] **aws and docker: merged log followers survive ctrl-c** (p2) [bug] (added 2026-12-09) (done 2026-12-09 15:54): `$!` is the awk's, so `aws logs tail
       --follow` keeps polling (a stub docker did). modules/aws/actions.sh:39, docker/actions.sh:74. Fix:
       `cmd > >(awk ...) &`.
 - [ ] **Temp files stay when fzf kills a reload** (p2) [bug] (added 2026-12-09): browser's copies of the history database stay in
@@ -837,7 +837,7 @@ Found by reading and by running the code in scratch directories; "not reproduced
 
 - [ ] **tests: the timeline runs a `date` per row** (p3) [perf] (added 2026-12-09): 201 rows take 4.6s against 1.5s for runs, again
       every 2s during a run. modules/tests/source.sh:118. Fix: gawk's strftime.
-- [ ] **history takes 8s to load: sed -u** (p1) [perf] (added 2026-12-09): fzx::glyphs_plain (lib/core.sh:148) has GNU sed read a
+- [x] **history takes 8s to load: sed -u** (p1) [perf] (added 2026-12-09) (done 2026-12-09 15:54): fzx::glyphs_plain (lib/core.sh:148) has GNU sed read a
       byte per syscall: 15 MB of history took 7.9s (13 MB of test lines: 9.0s with `-u`, 0.04s without). Every toggle,
       sort and ctrl-r pays it. `-u` shows a slow source's rows as they come, so try `stdbuf -oL sed` before dropping it.
 - [ ] **A launch forks an mv per session key** (p2) [perf] (added 2026-12-09): fzx::_kv_set (lib/session.sh), 16-24 a launch;
@@ -861,7 +861,7 @@ Found by reading and by running the code in scratch directories; "not reproduced
       Not tried.
 - [ ] **Click the footer's modes, toggles and sort** (p3) [feature] (added 2026-12-09): `click-footer` and FZF_CLICK_FOOTER_WORD,
       with `FZX_HEADER_POSITION=footer`.
-- [ ] **repos: a key to a repository's todos** (p3) [feature] (added 2026-12-09): it counts them but only claude has the key
+- [x] **repos: a key to a repository's todos** (p3) [feature] (added 2026-12-09) (done 2026-12-09 15:54): it counts them but only claude has the key
       (alt-t): `nav goto todos --dir {1}`.
 
 ### Log, tests, docs, CI
@@ -872,9 +872,11 @@ Found by reading and by running the code in scratch directories; "not reproduced
       way), cut the file to its tail on rotation, and check the size in the long-lived watchers.
       Done: emptied in place, its last 1 MB kept, checked every FZX_LOG_CHECK (15) seconds by each running fzx. The
       writer stays unknown: something in a todos session (open 19:30 to 20:46) that stopped reloading at 19:59.
-- [ ] **77 assertions in the tests cannot fail** (p1) [test] (added 2026-12-09): under bats a `! cmd` that is not a test's last line
+- [x] **77 assertions in the tests cannot fail** (p1) [test] (added 2026-12-09) (done 2026-12-09 15:54): under bats a `! cmd` that is not a test's last line
       is ignored by errexit (126 such lines, 77 not last, in 27 files; counted by pattern). Fix: `run ! cmd` or
       `! cmd || false`, then lint `.bats` for SC2314 and SC2315. Some may fail once they count.
+      Done: `|| false` on all of them; three failed (a secret in the shell dump, a link in the presets, a test's own
+      process). The .bats files are still not linted.
 - [ ] **CI runs one test at a time and unbounded** (p3) [chore] (added 2026-12-09): no GNU parallel, `timeout-minutes` or
       `concurrency`, and a release runs twice (main and the tag).
 - [ ] **just lint passes what CI's shellcheck rejects** (p3) [chore] (added 2026-12-09): 0.153.0's CI stopped at an SC2015 the local

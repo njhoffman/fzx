@@ -68,7 +68,7 @@ STUB
 @test "pretty_on: auto follows whether prettypath is installed; 0 turns it off" {
   load_libs log pretty
   FZX_PRETTY=auto fzx::pretty_on
-  ! FZX_PRETTY=0 fzx::pretty_on
+  ! FZX_PRETTY=0 fzx::pretty_on || false
   rm "$BATS_TEST_TMPDIR/bin/prettypath"
   PATH="$BATS_TEST_TMPDIR/bin:/usr/bin:/bin" FZX_PRETTY=auto run fzx::pretty_on
   [ "$status" -eq 1 ]
@@ -83,7 +83,7 @@ STUB
   run fzx::pretty --dirs "$TREE" <<< "$TREE/sub"
   [ "$output" = "$TREE/sub"$'\t'"[D] sub" ]
   # prettypath 0.1.0 stats only for size and date tokens, so fzx passes no --stat_file
-  ! grep -q -- "--stat_file" "$BATS_TEST_TMPDIR/pp.args"
+  ! grep -q -- "--stat_file" "$BATS_TEST_TMPDIR/pp.args" || false
 }
 
 @test "files: the listing goes through prettypath unless FZX_PRETTY=0" {
@@ -137,13 +137,13 @@ STUB
 @test "pretty_on: a prettypath older than 0.2.0 counts as absent, logged once; the lists keep plain displays" {
   load_libs log pretty
   export PP_VERSION=0.1.0
-  ! fzx::pretty_on
-  ! fzx::pretty_on
+  ! fzx::pretty_on || false
+  ! fzx::pretty_on || false
   [ "$(grep -c 'prettypath 0.1.0 at .* is older than 0.2.0' "$LOG")" -eq 1 ]
   command -v fd > /dev/null || command -v fdfind > /dev/null || skip "fd not installed"
   FZX_MODE=files run "$MODS/files/source.sh" "$TREE"
   [[ "$output" == "$TREE/sub/a.txt"$'\t'*"sub/"*"a.txt" && "$output" != *"[I]"* ]]
-  ! grep -q -- "--format" "$BATS_TEST_TMPDIR/pp.args"
+  ! grep -q -- "--format" "$BATS_TEST_TMPDIR/pp.args" || false
 }
 
 @test "pretty: prettypath gets --base and --dirs" {

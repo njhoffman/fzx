@@ -144,7 +144,7 @@ libs() {
   FZX_OUTPUT_NEWLINE=0 fzx::output_send_pane %2 0 'make test'
   run cat "$CALLS"
   [ "${lines[2]}" = 'make test<END>' ]
-  ! grep -q send-keys "$CALLS"
+  ! grep -q send-keys "$CALLS" || false
 }
 
 @test "send: a pane that is gone, or not an id, fails; nothing selected sends nothing" {
@@ -192,7 +192,7 @@ libs() {
   [ "$(fzf_bind enter)" = "enter:transform($FZX _cb output loop items {+n} -- {+})" ]
   [ "$(fzf_binds 'ctrl-]' | tail -1)" = "ctrl-]:become($FZX _cb output once items {+n} -- {+})" ]
   [ "$(fzf_binds enter | wc -l)" -eq 1 ] || [[ "$(fzf_binds enter | tail -1)" == *"output loop"* ]]
-  ! grep -q 'bound twice' "$LOG"
+  ! grep -q 'bound twice' "$LOG" || false
 }
 
 @test "binds: --to sends on enter and closes; --submit needs --to; the module's own enter is kept, and the footer says so" {
@@ -213,7 +213,7 @@ libs() {
   [[ "$(fzf_binds start | grep 'binds enter')" == "start:+change-footer("*"m--loop: counter binds enter itself"* ]]
   # a module that sends its picks has no such note
   "$FZX" -m counter --loop > /dev/null
-  ! fzf_binds start | grep -q 'binds enter'
+  ! fzf_binds start | grep -q 'binds enter' || false
 }
 
 @test "binds: the target check on focus is unbound at start without a target, kept with one or under FZX_TRACE=focus" {
@@ -221,9 +221,9 @@ libs() {
   fzf_binds focus | grep -q '_cb output check'
   fzf_binds start | grep -qx 'start:+unbind(focus)'
   "$FZX" -m counter --to right > /dev/null
-  ! fzf_binds start | grep -q 'unbind(focus)'
+  ! fzf_binds start | grep -q 'unbind(focus)' || false
   FZX_TRACE=load,focus "$FZX" -m counter --loop > /dev/null
-  ! fzf_binds start | grep -q 'unbind(focus)'
+  ! fzf_binds start | grep -q 'unbind(focus)' || false
 }
 
 @test "--to= with an empty value fails as --to '' does" {
@@ -269,7 +269,7 @@ libs() {
   fzx::session_create counter "$COUNTER_DIR"
   FZX_LOG_LEVEL=info FZX_OUTPUT_PANE=%2 run "$FZX" _cb output check
   [ "$status" -eq 0 ] && [ -z "$output" ]
-  ! grep -q 'cb output check' "$LOG"
+  ! grep -q 'cb output check' "$LOG" || false
   # a server that does not answer is not a pane gone
   STUB_TMUX_DOWN=1 FZX_OUTPUT_PANE=%9 run "$FZX" _cb output check
   [ -z "$output" ]
@@ -358,7 +358,7 @@ libs() {
   fzx::_kv_set "$d/state/output_pane" ""
   FZX_OPTS=()
   fzx::output_binds counter 0
-  ! printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- '--info-command'
+  ! printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- '--info-command' || false
   printf '%s\n' "${FZX_OPTS[@]}" | grep -qx -- 'start:+unbind(focus)'
 }
 
@@ -428,5 +428,5 @@ libs() {
   "$FZX" -m counter > /dev/null
   read_fzf_args
   printf '%s\n' "${FZF_ARGS[@]}" | grep -qx -- '--border-label= counter:one '
-  ! printf '%s\n' "${FZF_ARGS[@]}" | grep -q -- '--info-command'
+  ! printf '%s\n' "${FZF_ARGS[@]}" | grep -q -- '--info-command' || false
 }

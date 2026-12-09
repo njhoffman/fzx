@@ -63,15 +63,15 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   grep -qxF $'param\ts\tscalar\t$\'x\\ty\\nz\'\t0' "$d/dump.tsv"
   grep -qxF $'param\tMY_TOKEN\tscalar-export\t\t1' "$d/dump.tsv"
   grep -qxF $'param\tNOTE_PASSWORD\tscalar\t\t1' "$d/dump.tsv"
-  ! grep -q s3cret "$d/dump.tsv"
+  ! grep -q s3cret "$d/dump.tsv" || false
   # zsh/parameter's tables are left out; builtins and reserved words are listed
-  ! grep -qP '^param\t(parameters|functions|aliases|commands)\t' "$d/dump.tsv"
+  ! grep -qP '^param\t(parameters|functions|aliases|commands)\t' "$d/dump.tsv" || false
   # nor the dump function's own context: positional and punctuation parameters, the call stack
-  ! grep -qP '^param\t([^A-Za-z_][^\t]*|argv|ARGC|funcstack)\t' "$d/dump.tsv"
+  ! grep -qP '^param\t([^A-Za-z_][^\t]*|argv|ARGC|funcstack)\t' "$d/dump.tsv" || false
   grep -qxF $'builtin\techo' "$d/dump.tsv" && grep -qxF $'reserved\tif' "$d/dump.tsv"
   # definitions: loaded, non-completion functions only
   grep -qx 'greet () {' "$d/functions.zsh"
-  ! grep -q '_comp_x\|lazyfn' "$d/functions.zsh"
+  ! grep -q '_comp_x\|lazyfn' "$d/functions.zsh" || false
 }
 
 @test "commands: the first of each name on PATH (not plain files), then zsh's builtins and reserved words" {
@@ -79,9 +79,9 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   run src commands
   [ "$status" -eq 0 ]
   [[ "$output" == *$'tool\tcommand\ttool'*"$BIN1/tool"* ]]
-  ! grep -q "$BIN2/tool" <<< "$output"
+  ! grep -q "$BIN2/tool" <<< "$output" || false
   grep -q $'^linked\tcommand\t' <<< "$output" && grep -q $'^bin\tcommand\t' <<< "$output"
-  ! grep -q $'^plain\t' <<< "$output"
+  ! grep -q $'^plain\t' <<< "$output" || false
   [[ "$output" == *$'\necho\tbuiltin\techo'*builtin* && "$output" == *$'\nif\treserved\tif'* ]]
 }
 
@@ -94,7 +94,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   [[ "$output" == *$'txt\tsalias\t'*"suffix less"* ]]
   run src functions
   [[ "$output" == *$'greet\tfunction\tgreet'* && "$output" == *$'lazyfn\tfunction\tlazyfn'*"autoload "*"/fn/lazyfn"* ]]
-  ! grep -q '^_comp_x' <<< "$output"
+  ! grep -q '^_comp_x' <<< "$output" || false
   FZX_TOGGLES=completion run src functions
   grep -q $'^_comp_x\tfunction' <<< "$output"
 }
@@ -108,7 +108,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   source "$SH/source.sh" || :
   shell::save_env "$FZX_SESSION_DIR/data/env"
   [ "$(stat -c %a "$FZX_SESSION_DIR/data/env")" = 600 ]
-  ! tr '\0' '\n' < "$FZX_SESSION_DIR/data/env" | grep -q '^FZX_\(SESSION\|MODE\|STATE_DIR\)='
+  ! tr '\0' '\n' < "$FZX_SESSION_DIR/data/env" | grep -q '^FZX_\(SESSION\|MODE\|STATE_DIR\)=' || false
   unset ENV_ONLY
   run src params
   # the type: an icon before the name, or with icons off the word after it
@@ -124,7 +124,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   FZX_TOGGLES=reveal run src params
   [[ "$output" == *$'MY_TOKEN\tparam\t'*"fromenv"* && "$output" == *$'NOTE_PASSWORD\tparam\t'*"(masked)"* ]]
   FZX_TOGGLES=exported run src params
-  ! grep -q $'^arr\t' <<< "$output"
+  ! grep -q $'^arr\t' <<< "$output" || false
   grep -q $'^ENV_ONLY\t' <<< "$output" && grep -q $'^DUMPONLY_EXPORT\t' <<< "$output"
 }
 

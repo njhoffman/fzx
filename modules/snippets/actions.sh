@@ -31,6 +31,16 @@ snippets::texts() {
   done
 }
 
+# snippets::_free <name>: no saved snippet has the name, or the one that has it may be replaced (asks)
+snippets::_free() {
+  local _dir _id
+  fzx::snippets_dir _dir
+  fzx::snippet_id "$1" _id
+  [[ -e "$_dir/saved/$_id" ]] || return 0
+  fzx::require builtin
+  fzx::confirm "replace the snippet:" "$1"
+}
+
 # snippets::action <name> [ids...]
 snippets::action() {
   local action="${1:-}" id f text name dir
@@ -63,6 +73,7 @@ snippets::action() {
     new)
       fzx::require ask builtin
       fzx::ask "$FZX_STATE_DIR/snippets/.names" "a new snippet's name:" name || return 0
+      snippets::_free "$name" || return 0
       fzx::edit_text text < /dev/null || return 0
       fzx::snippet_save "$name" "$text"
       ;;
@@ -70,6 +81,7 @@ snippets::action() {
       snippets::_file "${1:-}" f || return
       fzx::require ask
       fzx::ask "$FZX_STATE_DIR/snippets/.names" "keep it as the snippet named:" name || return 0
+      snippets::_free "$name" || return 0
       fzx::snippet_save "$name" < "$f"
       ;;
     rename)
@@ -79,6 +91,7 @@ snippets::action() {
       fzx::ask "$FZX_STATE_DIR/snippets/.names" "rename $(< "${f%/value}/name") to:" name || return 0
       fzx::snippet_id "$name" id
       [[ "$id" == "$1" ]] && return 0
+      snippets::_free "$name" || return 0
       fzx::snippet_save "$name" < "$f" && rm -rf -- "${f%/value}"
       ;;
     remove)

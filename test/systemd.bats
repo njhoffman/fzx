@@ -260,3 +260,10 @@ stub_systemctl() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
 }
+
+@test "timers: a unit name's escapes are the unit's, not JSON's" {
+  source "$FZX_REPO/modules/systemd/source.sh" || :
+  local out
+  out="$(printf '%s' '[{"unit":"b@home-nick\\x2ddata.timer","next":5},{"unit":"b","next":null}]' | systemd::_json_rows unit next)"
+  [ "$out" = 'b@home-nick\x2ddata.timer'$'\t5\nb\t' ]
+}

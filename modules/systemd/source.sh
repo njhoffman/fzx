@@ -69,10 +69,12 @@ systemd::_json_rows() {
       line = ""
       for (i = 1; i <= nk; i++) {
         v = ""
-        if (match($0, "\"" k[i] "\":(\"[^\"]*\"|[^,}]*)")) {
+        if (match($0, "\"" k[i] "\":(\"([^\"\\\\]|\\\\.)*\"|[^,}]*)")) {
           v = substr($0, RSTART + length(k[i]) + 3, RLENGTH - length(k[i]) - 3)
           if (v == "null") v = ""
           gsub(/^"|"$/, "", v)
+          # a unit name holds backslashes (\x2d)
+          gsub(/\\"/, "\"", v); gsub(/\\\\/, "\\", v)
         }
         line = line (i > 1 ? "\t" : "") v
       }
