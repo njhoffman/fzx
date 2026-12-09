@@ -55,3 +55,9 @@ FZX_SORTED_COLUMNS=0
 
 # --freeze-left (config/defaults.sh): the icon (or a grep row's path and line) stays; --keep-right keeps the name at the end of the path
 FZX_FREEZE_COL=word
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1
+declare -gA FZX_ID_NTHS
+FZX_ID_NTHS[grep]=1,2
+FZX_ID_NTHS[replace]=1,2

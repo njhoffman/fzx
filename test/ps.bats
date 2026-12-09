@@ -215,7 +215,7 @@ stub() {
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = user ]
   [ "$(fzf_bind start)" = "start:reload:$dir/source.sh --ppid 1" ]
   [ "$(fzf_flag --preview)" = "$dir/preview.sh {1}" ]
-  [[ "$(fzf_bind ctrl-x)" == "ctrl-x:execute-silent($dir/actions.sh term {+1})+change-prompt("*")+reload($dir/source.sh --ppid 1)" ]]
+  [[ "$(fzf_bind ctrl-x)" == "ctrl-x:execute-silent($dir/actions.sh term {+1})+transform("*")+change-prompt("*")+reload($dir/source.sh --ppid 1)" ]]
   for key in alt-r alt-left alt-0 ctrl-o; do
     run fzf_bind "$key"
     [ "$status" -eq 1 ]
@@ -241,7 +241,7 @@ stub() {
   run "$FZX" -m ps
   [ "$status" -eq 0 ]
   [ "$(fzf_flag --preview)" = "$FZX _cb preview {1}" ]
-  [[ "$(fzf_bind ctrl-x)" == "ctrl-x:transform($FZX _cb notify term {+1})+change-prompt("*")+reload($FZX _cb source)" ]]
+  [[ "$(fzf_bind ctrl-x)" == "ctrl-x:transform($FZX _cb notify term {+1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
   [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb nav goto ps --ppid {1}" ]
   [ "$(fzf_bind alt-O)" = "alt-O:transform:$FZX _cb nav goto network:files --pid {1}" ]
   [ "$(fzf_bind alt-t)" = "alt-t:execute($FZX _cb action trace {+1})" ]
@@ -265,7 +265,7 @@ stub() {
   [ "$status" -eq 0 ]
   [ "$(fzf_bind 'every(2)')" = "every(2):reload-sync($FZX _cb source)" ]
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --track --id-nth=1 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --track "* && " ${FZF_ARGS[*]} " == *" --id-nth=1 "* ]]
   mkdir -p "$FZX_CONFIG_DIR/modules/ps"
   echo 'FZX_PS_TOP_INTERVAL=0.5' > "$FZX_CONFIG_DIR/modules/ps/config.sh"
   run "$FZX" -m ps:top

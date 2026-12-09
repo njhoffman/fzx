@@ -25,3 +25,6 @@ FZX_COLORS[actions_confirm]='38;5;203'
 FZX_COLORS[actions_reload]='38;5;66'
 FZX_COLORS[actions_label]='38;5;244'
 FZX_COLORS[actions_arg]='38;5;152'
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

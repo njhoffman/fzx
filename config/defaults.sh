@@ -195,6 +195,12 @@ FZX_FREEZE_LEFT="${FZX_FREEZE_LEFT-1}"
 FZX_FREEZE_COL=gap
 declare -gA FZX_FREEZE_COLS=()
 
+# the fields that name a row's item (--id-nth: 1, "1,2"), per module or per mode: a toggle, sort, reload or action
+# that loads the list again keeps the cursor on its item, unless it is on the first row. Empty: the cursor stays
+# on its row. The modules that have an id set it; only a mode flagged restart can have its own
+FZX_ID_NTH=""
+declare -gA FZX_ID_NTHS=()
+
 # the border title, the path of screens ("menu:list > glyphs:nerd"): the color of where you came from and of
 # the screen you are on (#rrggbb, a 256-color number, or "" for fzf's label color). The current one is also
 # bold. FZX_COLORS[title] and [title_current] (raw SGR parameters) override them

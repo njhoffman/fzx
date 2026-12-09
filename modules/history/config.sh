@@ -36,3 +36,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=shell
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

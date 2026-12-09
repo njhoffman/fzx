@@ -54,14 +54,14 @@ fzx::nav_mode() {
   export FZX_MODE="$mode"
   fzx::log info "mode $current -> $mode"
   _FZX_STAT=(mode - "$current>$mode" "$current")
-  fzx::_nav_refresh
+  fzx::_nav_refresh moved
 }
 
 # in place after a mode, toggle or sort change: new label and component line, the module's refresh hook
 # (header, search on or off), reload from the cache of the new view (or the source when that view was
-# never loaded)
+# never loaded). "moved": a new mode, whose items are others (lib/opts.sh: fzx::reload_action)
 fzx::_nav_refresh() {
-  local label line place reload extra=""
+  local moved="${1:-}" label line place reload extra=""
   # (a mode switch has loaded it already)
   [[ -n "${_FZX_NAV_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   fzx::comp_current
@@ -77,7 +77,7 @@ fzx::_nav_refresh() {
   else
     place="change-footer($line)"
   fi
-  fzx::reload_action "$(fzx::cb load)" reload
+  fzx::reload_action "$(fzx::cb load)" reload "$moved"
   printf 'change-border-label( %s )+%s%s+%s' "$label" "$place" "$extra" "$reload"
 }
 

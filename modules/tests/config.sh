@@ -30,3 +30,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "150:right,50%")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=development
+
+# a run is its directory (a failure: with its number), kept under the cursor across the timed reload
+FZX_ID_NTH=1

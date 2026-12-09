@@ -40,8 +40,6 @@ todos::opts() {
     --accept-nth=3
     --multi
     --tiebreak=index
-    # an item is its title and file (fields 4 and 5), so a reload keeps it focused as lines move
-    "--id-nth=4,5"
     --preview "$(fzx::cb preview '{1}')"
     "--preview-window=down,40%,nohidden"
   )

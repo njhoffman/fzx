@@ -129,7 +129,7 @@ Reviewed: 2026-12-02
       instead of restarting. Fix the docs; then try it, keeping fzx::_freeze_opts' --with-nth rewrite.
       Done (0.143.1): design.md corrected. files:grep stays a restart: the path modes' `--scheme=path` and
       `--keep-right` have no runtime action, and grep's line field changes every action's baked-in arguments.
-- [ ] **Keep the focused item across reloads** (p3) [feature] (added 2026-12-02): `--id-nth=1` (fzf 0.71.0) with `track-current`
+- [x] **Keep the focused item across reloads** (p3) [feature] (added 2026-12-02) (done 2026-12-09 15:04): `--id-nth=1` (fzf 0.71.0) with `track-current`
       keeps focus on the item, not the row index, through toggle, sort and refresh reloads
       (fzx::reload_action) and the output loop's clear-selection+reload; since 0.74.5 (junegunn/fzf#4931)
       focus then fires only when the item changes. Only todos and tests keep their item today. For modules
@@ -140,16 +140,16 @@ Reviewed: 2026-12-02
       `nvim --server S --remote-send ':e +LINE FILE<CR>'`, focus its pane and close fzx; FZX_GO_NVIM=
       window|session|off picks the scope. Covers files, grep, git, recent, todos and tasks at once. From
       resources/fzf-tmux-vim.sh:5-50 (socket discovery, nvr).
-- [ ] **Cycle the search scope** (p3) [feature] (added 2026-12-02): one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
+- [~] **Cycle the search scope** (p3) [feature] (added 2026-12-02): one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
       the query matches with change-nth, named in the prompt or label; components.tsv gains `scope` rows
       (`scope command 4..`, `scope host 3`), listed in f1 and kept through reloads like toggles. Fits history
       (command, directory, host), git log (subject, author), ps (command, user). change-nth is used only by
       the sandbox today. From resources/fzf/core/actions.sh:22,33.
-- [ ] **Click a column header to sort** (p3) [feature] (added 2026-12-02): one core bind, `click-header:transform(fzx _cb ...)`,
+- [~] **Click a column header to sort** (p3) [feature] (added 2026-12-02): one core bind, `click-header:transform(fzx _cb ...)`,
       maps FZF_CLICK_HEADER_WORD / _NTH to the module's sort row for that column (a second click reverses
       where the module offers it). Modules with header rows (ssh, history, ps, packages) sort by keys only.
       From resources/fzf/.fzfrc:128 (a stub never filled in).
-- [ ] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02): an opt-in `~` suffix on a
+- [~] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02): an opt-in `~` suffix on a
       FZX_PREVIEW_LAYOUTS entry (`0:down,50%~`) binds result to a layout callback that sizes an up/down
       preview by FZF_LINES - FZF_MATCH_COUNT, clamped, skipped when unchanged; menu groups, todos:here and
       narrow popups show a few rows over half a screen of empty list. lib/layout.sh sizes by width only

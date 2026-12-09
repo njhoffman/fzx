@@ -80,3 +80,6 @@ declare -gA FZX_FREEZE_COLS
 FZX_FREEZE_COLS[repos]=43
 FZX_FREEZE_COLS[mine]=43
 FZX_FREEZE_COLS[starred]=43
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1,2,3

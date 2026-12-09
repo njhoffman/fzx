@@ -63,3 +63,6 @@ FZX_MENU_GROUP=development
 
 # sorts without a column to mark: no header row under FZX_SORTED_SHOW=header or both
 FZX_SORTED_COLUMNS=0
+
+# an item is its title and file (fields 4 and 5), kept under the cursor across reloads as lines move
+FZX_ID_NTH=4,5

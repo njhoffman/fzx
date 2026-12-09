@@ -51,3 +51,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "100:right,45%")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=other
+
+# a song is its file (its place in the queue moves), kept under the cursor across reloads
+FZX_ID_NTH=3

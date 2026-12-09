@@ -30,3 +30,6 @@ FZX_MENU_GROUP=system
 
 # displayd (~/git/displayd), for the profiles mode, monitor names and the header; empty or missing: xrandr alone
 FZX_DISPLAYS_DISPLAYD="${FZX_DISPLAYS_DISPLAYD-displayd}"
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

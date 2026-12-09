@@ -24,3 +24,6 @@ FZX_MENU_GROUP=system
 declare -gA FZX_FREEZE_COLS
 FZX_FREEZE_COLS[timers]=gap2
 FZX_FREEZE_COLS[sockets]=gap2
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

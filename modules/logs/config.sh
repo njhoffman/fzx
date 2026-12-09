@@ -59,3 +59,6 @@ FZX_MENU_GROUP=system
 # --freeze-left (config/defaults.sh): files: the age, the marks and the name stay
 declare -gA FZX_FREEZE_COLS
 FZX_FREEZE_COLS[files]=38
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1,2

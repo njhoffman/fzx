@@ -32,3 +32,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,60%,border-top,wrap" "150:right,55%,wrap")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=development
+
+# an entry is its place in the transcript, kept under the cursor across reloads as the session writes
+FZX_ID_NTH=1

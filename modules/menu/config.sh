@@ -18,3 +18,6 @@ FZX_MENU_STATS_DAYS=90
 
 # --freeze-left (config/defaults.sh): the icon and the entry stay
 FZX_FREEZE_COL=26
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

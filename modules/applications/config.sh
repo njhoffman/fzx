@@ -33,3 +33,6 @@ FZX_MENU_GROUP=system
 declare -gA FZX_KEYS
 # the entry's own actions (New Window, ...)
 FZX_KEYS[applications.actions]=alt-a
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

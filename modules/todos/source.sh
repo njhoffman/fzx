@@ -403,7 +403,7 @@ todos::watch() {
   done
   mapfile -t dirs < <(printf '%s\n' "${dirs[@]}" | sort -u)
   fzx::require opts
-  fzx::reload_action "$(fzx::cb source)" act
+  fzx::reload_action "$(fzx::cb source)" act moved
   act="track-current+$act"
   if [[ "${FZX_TODOS_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
     exec {fd}< <(exec inotifywait -m -q -e close_write -e moved_to -e create -e delete --format '%w%f' -- "${dirs[@]}" 2> /dev/null)

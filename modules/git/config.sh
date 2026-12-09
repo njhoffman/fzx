@@ -50,3 +50,8 @@ FZX_FREEZE_COLS[reflog]=word
 FZX_FREEZE_COLS[commit]=word
 FZX_FREEZE_COLS[grep]=word
 FZX_FREEZE_COLS[clean]=word
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1
+declare -gA FZX_ID_NTHS
+FZX_ID_NTHS[grep]=1,2

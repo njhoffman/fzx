@@ -18,8 +18,6 @@ tests::opts() {
     --with-nth=2
     --accept-nth=3
     --tiebreak=index
-    # a run is its directory (a failure: with its number), so the timed reload keeps the focus on it
-    "--id-nth=1"
     --preview "$(fzx::cb preview '{1}')"
     "--preview-window=right,50%,nohidden"
   )

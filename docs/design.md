@@ -238,6 +238,7 @@ What a module ships with, beyond the scripts above:
   other silent actions whose effect is not visible get the `notify` flag (the copy built-ins have it).
 - **Preview**: `preview.sh` draws from the item's fields, colors through `FZX_COLORS` (no hard-coded
   escapes, nothing that reads as bright yellow), icons through `fzx::icon` / `fzx::icon_label`.
+- **The item**: `FZX_ID_NTH` in `config.sh`, the fields whose value is unique to a row (its id).
 - **Preview layouts**: `FZX_PREVIEW_LAYOUTS` in `config.sh`, tuned to the content: long lines (logs,
   diffs, man pages) want the preview below on narrow terminals and wide on the right; short details
   (colors, tasks, keybindings) fit a right preview early, unless the rows themselves are what is read (ps
@@ -347,6 +348,14 @@ fzf or the cache, then cuts field K at the space `FZX_FREEZE_COLS[mode]` or `FZX
 `gap2`, `word`, a column, `none`) and appends what follows as a new last field. The tab takes the replaced
 space's column, so nothing shifts, and every field a binding reads keeps its number. The display is whole again
 for what needs it: copy-line rejoins it and tmux's preview takes `{-1}`. The cache key gets `~K`.
+
+Reloads keep the cursor on its item: `FZX_ID_NTH` in a module's `config.sh` (`FZX_ID_NTHS[mode]` for a mode
+flagged restart) names the fields that identify a row, opts_build passes them as `--id-nth`, and
+`fzx::reload_action` puts `transform([[ ${FZF_POS:-1} -gt 1 ]] && echo track-current)` before the reload, so the
+first row stays the first. A caller whose reload brings another list passes `moved` (a mode switch, a search),
+as do the watchers that post `track-current` themselves. fzf blocks typing until the item is found again or the
+list is read. The ids must be unique among the rows, since fzf takes the first match; capture, whose rows are
+text off a screen, sets none.
 
 A toggle row's description may be scoped by mode too (`params: exported ones only`; `fzx::comp_toggle_names`): it shows in
 the footer only in the modes it names, its key does nothing elsewhere (fzf keeps its bindings across modes,
@@ -876,7 +885,7 @@ The list follows its files while it is open (`FZX_TODOS_WATCH`, on by default): 
 files it read, kept while a reload reads the same files and replaced when they differ (a mode switch). It runs
 inotifywait on their directories, since editors rename a temporary file over the original, and collapses a
 save's burst of events into one `track-current+reload` through `fzf.sock`; without inotifywait it compares
-size, inode and mtime every `FZX_TODOS_WATCH_POLL` seconds. `--id-nth=4,5` (title and file, the last field)
+size, inode and mtime every `FZX_TODOS_WATCH_POLL` seconds. `FZX_ID_NTH=4,5` (title and file, the last field)
 keeps the focused item across that reload as lines shift; one-off `track-current` rather than `--track`, so
 typing a query still moves the cursor to the best match.
 The here mode picks the nearest TODO.md in that format (a `## ` heading and a checkbox item) from the

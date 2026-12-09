@@ -29,3 +29,6 @@ FZX_MENU_GROUP=system
 
 # send and fetch copy with rsync (-a, with its progress) when this is installed, else scp -r; empty: scp
 FZX_SSH_RSYNC="${FZX_SSH_RSYNC-rsync}"
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

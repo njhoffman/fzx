@@ -269,7 +269,7 @@ trash_stub() {
   command -v trash-put > /dev/null || command -v gio > /dev/null || skip "no trash tool installed"
   stub_fzf
   run "$FZX" -m files "$B"
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+1})+change-prompt("*")+reload($FZX _cb source)" ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
   command -v rg > /dev/null || skip "rg not installed"
   run "$FZX" -m files:grep "$B"
   [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+1})+"* ]]

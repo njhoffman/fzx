@@ -435,7 +435,7 @@ github::transform() {
       fzx::state_get "github_query_$mode" last || last=""
       fzx::state_get "github_filter_$mode" filter 2> /dev/null || filter=""
       fzx::require opts
-      fzx::reload_action "$(fzx::cb source)" reload
+      fzx::reload_action "$(fzx::cb source)" reload moved
       if [[ -n "$filter" ]]; then
         # filtering: a row is accepted; a recent search is searched again, back in search mode
         if [[ "$kind" == search && -n "$text" ]]; then
@@ -482,7 +482,7 @@ github::transform() {
         # any repo: qualifier gives way to this one
         q="$(printf '%s' "$query" | sed -E 's/(^| )repo:[^ ]+//g; s/  +/ /g; s/^ +//')"
         q="${q:+$q }repo:$repo"
-        fzx::reload_action "$(fzx::cb source)" reload
+        fzx::reload_action "$(fzx::cb source)" reload moved
         github::search_header h
         github::_arg change-query "$q" q || return 0
         printf 'disable-search+%s+%s+%s' "$q" "$(github::_arg change-header "$h")" "$reload"
@@ -516,7 +516,7 @@ github::transform() {
         github::_arg change-query "$last" q || q="change-query()"
         # fzf keeps the filtered matches when search is turned off: the list again, from the session's cache
         fzx::require opts
-        fzx::reload_action "$(fzx::cb load)" reload
+        fzx::reload_action "$(fzx::cb load)" reload moved
         printf 'disable-search+%s+%s+%s' "$q" "$(github::_arg change-header "$h")" "$reload"
       fi
       ;;

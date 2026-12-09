@@ -158,7 +158,7 @@ youtube::transform() {
       youtube::trim "${FZF_QUERY:-}" query
       fzx::state_get youtube_query last || last=""
       fzx::require opts
-      fzx::reload_action "$(fzx::cb source)" reload
+      fzx::reload_action "$(fzx::cb source)" reload moved
       if [[ "$kind" == search && "$query" == "$last" && -n "$text" ]]; then
         youtube::_arg change-query "$text" q || return 0
         printf '%s+%s' "$q" "$reload"

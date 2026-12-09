@@ -51,3 +51,6 @@ FZX_MENU_GROUP=other
 
 # --freeze-left (config/defaults.sh): the duration and the title stay
 FZX_FREEZE_COL=gap2
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1,2

@@ -22,8 +22,6 @@ transcript::opts() {
     --accept-nth=1
     --tiebreak=index
     --multi
-    # an entry is its place in the transcript, so a reload as the session writes keeps the focus on it
-    "--id-nth=1"
     --preview "$(fzx::cb preview '{1}' '{2}')"
   )
   FZX_ENTER_DESC="read the entry in the pager; sessions: open the session"

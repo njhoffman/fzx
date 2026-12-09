@@ -289,7 +289,7 @@ files::transform() {
     fzx::state_set files_grep_filter ""
     fzx::action_arg change-query "$term" q || q="change-query()"
     files::_header "$text" header
-    fzx::reload_action "$(fzx::cb source)" reload
+    fzx::reload_action "$(fzx::cb source)" reload moved
     printf 'rebind(change)+disable-search+%s+%s+%s' "$q" "$header" "$reload"
   fi
 }

@@ -56,3 +56,6 @@ FZX_POPUP_LAYOUTS=("0:center,100%" "140:center,95%,90%" "220:center,90%,85%")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=system
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

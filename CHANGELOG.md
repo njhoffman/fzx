@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The cursor stays on its item when the list loads again (a toggle, a sort, ctrl-r, an action that reloads,
+  --loop's enter), in every module whose rows have an id, unless it is on the first row: that one stays the
+  first. An item that is gone leaves the cursor on its row. fzf takes no typing until it has found the item
+  again (esc cancels). `FZX_ID_NTH` (`FZX_ID_NTHS[mode]`) names the fields, "" turns it off.
+
 ## [0.152.1] - 2026-12-08
 
 ### Fixed

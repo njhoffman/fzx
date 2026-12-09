@@ -32,3 +32,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,45%,border-top" "130:right,40%")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=system
+
+# a rule is its text (its number moves), kept under the cursor across reloads
+FZX_ID_NTH=2

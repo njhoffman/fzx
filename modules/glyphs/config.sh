@@ -37,3 +37,6 @@ FZX_MENU_GROUP=terminal
 
 # --freeze-left (config/defaults.sh): the glyph and its name stay
 FZX_FREEZE_COL=gap2
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1,2

@@ -30,3 +30,6 @@ FZX_MENU_GROUP=files
 # --freeze-left (config/defaults.sh): all: the icon stays; --keep-right keeps the name at the end of the path
 declare -gA FZX_FREEZE_COLS
 FZX_FREEZE_COLS[all]=word
+
+# the item a row is (its id), kept under the cursor across reloads
+FZX_ID_NTH=1

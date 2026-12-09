@@ -79,12 +79,26 @@ fzx::action_arg() {
   return 1
 }
 
-# fzx::reload_action <command> <var>: reload(command), switching the prompt to its loading form first
-# (the load event switches it back)
+# fzx::id_nth <var>: the fields naming an item in this mode (FZX_ID_NTHS[mode], else FZX_ID_NTH), empty for none
+fzx::id_nth() {
+  local _m="${FZX_MODE:-}"
+  printf -v "$1" '%s' "${FZX_ID_NTH:-}"
+  [[ -n "$_m" && -n "${FZX_ID_NTHS[$_m]+set}" ]] && printf -v "$1" '%s' "${FZX_ID_NTHS[$_m]}"
+  return 0
+}
+
+# fzx::reload_action <command> <var> [moved]: reload(command), switching the prompt to its loading form first
+# (the load event switches it back). A module that names its items (fzx::id_nth) keeps the cursor on the item it
+# is on, except on the first row, which stays the first; "moved" does not (another list, or another place in it).
+# fzf takes no typing until it has found the item again or read everything (esc cancels), and an item that is
+# gone leaves the cursor on its row.
 fzx::reload_action() {
-  local _p
+  local _p _id="" _track=""
   fzx::prompt loading _p
-  printf -v "$2" '%sreload(%s)' "${_p:+change-prompt($_p)+}" "$1"
+  [[ "${3:-}" == moved ]] || fzx::id_nth _id
+  # shellcheck disable=SC2016  # expanded by the bash fzf runs
+  [[ -n "$_id" ]] && _track='transform([[ ${FZF_POS:-1} -gt 1 ]] && echo track-current)+'
+  printf -v "$2" '%s%sreload(%s)' "$_track" "${_p:+change-prompt($_p)+}" "$1"
 }
 
 # fzx::_trace_binds: FZX_TRACE events log through a bg-transform callback, appended to the event's own
@@ -487,6 +501,10 @@ fzx::opts_build() {
   if [[ "${FZX_SORT_HEADER:-0}" == 1 && " ${FZX_OPTS[*]} " != *" --header-lines="* ]]; then
     FZX_OPTS+=(--header-lines=1)
   fi
+  # what keeps the cursor on its item across reloads (fzx::reload_action)
+  local id_nth=""
+  fzx::id_nth id_nth
+  [[ -n "$id_nth" && " ${FZX_OPTS[*]} " != *" --id-nth="* ]] && FZX_OPTS+=("--id-nth=$id_nth")
   # FZX_READ0=1 (a module's opts hook may set it): items end with NUL and may span lines; the callbacks
   # count them by NUL (meta/read0)
   [[ "${FZX_READ0:-0}" == 1 ]] && FZX_OPTS+=(--read0 --highlight-line)
