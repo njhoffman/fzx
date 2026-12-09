@@ -247,3 +247,17 @@ set_modes() {
   run "$FZX" _cb nav sideways
   [ "$status" -eq 2 ]
 }
+
+@test "action: its errors go to the terminal when it has one, else to the log" {
+  command -v script > /dev/null || skip "script(1) is not installed"
+  mkdir -p "$BATS_TEST_TMPDIR/m"
+  printf 'errs::action() { printf "to-stderr\\n" >&2; }\n' > "$BATS_TEST_TMPDIR/m/actions.sh"
+  touch "$BATS_TEST_TMPDIR/m/config.sh"
+  printf errs > "$FZX_SESSION_DIR/meta/module"
+  printf %s "$BATS_TEST_TMPDIR/m" > "$FZX_SESSION_DIR/meta/module_dir"
+  run "$FZX" _cb action x a
+  grep -q to-stderr "$FZX_STATE_DIR/fzx.log"
+  run timeout 10 script -qec "'$FZX' _cb action x a" /dev/null
+  [[ "$output" == *to-stderr* ]]
+  [ "$(grep -c to-stderr "$FZX_STATE_DIR/fzx.log")" -eq 1 ]
+}

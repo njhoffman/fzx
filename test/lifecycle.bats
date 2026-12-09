@@ -183,10 +183,27 @@ run_with_load() {
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_LOG_MAX_KB=2' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" gc
-  [ "$(wc -c < "$LOG.1")" -ge 3000 ]
+  # the end of it, no more than the limit
+  [ "$(wc -c < "$LOG.1")" -eq 2048 ]
   ! grep -q previous "$LOG.1"
   grep -q 'log rotated at' "$LOG"
   [ "$(wc -l < "$LOG")" -le 3 ]
+}
+
+@test "log: a running fzx keeps it bounded under a writer that has it open" {
+  mkdir -p "$FZX_CONFIG_DIR" "$FZX_STATE_DIR"
+  printf 'FZX_LOG_MAX_KB=16\nFZX_LOG_CHECK=1\n' > "$FZX_CONFIG_DIR/config.sh"
+  # the stub fzf: something floods its stderr, opened on the log once, for 3 seconds
+  cat > "$BATS_TEST_TMPDIR/flood" << 'SH'
+timeout 2 yes 'a line of a runaway writer' 2> /dev/null | head -c 30000000 >> "$1"
+sleep 1.5
+SH
+  STUB_FZF_RUN="bash '$BATS_TEST_TMPDIR/flood' '$LOG'" run "$FZX" -m counter
+  [ "$(stat -c %s "$LOG")" -lt 16384 ]
+  [ "$(stat -c %s "$LOG.1")" -le 16384 ]
+  grep -q 'a line of a runaway writer' "$LOG.1"
+  # and the check ends with fzx
+  ! pgrep -f "$FZX -m counter" > /dev/null || false
 }
 
 @test "gc: unknown option fails with 2" {

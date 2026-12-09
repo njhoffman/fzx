@@ -22,7 +22,9 @@ fzx::callback() {
     search) fzx::_cb_source search ;;
     preview) fzx::_cb_call preview preview "$@" ;;
     action)
-      fzx::_cb_action "$@" 2>> "$FZX_LOG_FILE"
+      # with the terminal (foreground, become), errors belong there: the log hid why an action failed, and
+      # would take all a follower like strace prints
+      if [[ -t 1 ]]; then fzx::_cb_action "$@" 2>&1; else fzx::_cb_action "$@" 2>> "$FZX_LOG_FILE"; fi
       rc=$?
       _FZX_STAT=(action "$(($# > 0 ? $# - 1 : 0))" "${1:-}:$rc")
       (exit "$rc")

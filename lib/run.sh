@@ -37,6 +37,7 @@ fzx::run_new() {
     # again, and fzx-run in shell/fzx.zsh restores it for the widgets
     [[ -z "$placement" ]] && { printf '\e[?1004l' > /dev/tty; } 2> /dev/null
   fi
+  ((dry_run)) || fzx::log_guard_start
   fzx::_launch "$dry_run" "$mode"
   rc=$?
   # a placement change that fzf cannot make with become() (into or out of a tmux pane) ends the fzf on
@@ -99,6 +100,7 @@ fzx::_stat_exit() {
 
 # fzx::_owner_exit <rc> <keep>: the EXIT trap; an owner ended by a signal never got its exit row
 fzx::_owner_exit() {
+  fzx::log_guard_stop
   # only a run that got as far as its start row gets an exit row
   [[ -n "${_FZX_STARTED:-}" ]] && ((!_FZX_EXIT_STATED)) && fzx::_stat_exit "$1"
   fzx::_resize_hook_unset "$FZX_SESSIONS_DIR/$_FZX_ROOT_SESSION"

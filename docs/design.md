@@ -222,7 +222,7 @@ Each script defines namespaced functions and ends with a guard so it is both imp
 ```
 
 Callbacks source these scripts inside a function, so module scripts must declare globals with
-`declare -g` (plain `declare -A` would be local to the loader). Stderr from `source` and `action` goes to the
+`declare -g` (plain `declare -A` would be local to the loader). Stderr from `source`, and from an `action` without the terminal, goes to the
 log; stderr from `preview` shows in the preview window. A prompt therefore goes through `fzx::tty_read`: `read -p` and
 readline's echo write to stderr, so a bare one shows nothing and puts what is typed in the log.
 
@@ -947,9 +947,12 @@ from `list-timers`/`list-sockets -o json` (flat objects, read with awk), both ma
 
 - `fzx --dry-run -m ps` prints the fully resolved fzf command, one option per line.
 - Log: `$XDG_STATE_HOME/fzx/fzx.log`, one line per event tagged with session id and pid. Every callback
-  logs its verb, arguments, exit code and duration. Stderr of source/action scripts goes to the log.
+  logs its verb, arguments, exit code and duration. Stderr of sources, transforms and silent actions goes to the log.
   Kept outside the session dir so it survives cleanup. Level via `FZX_LOG_LEVEL` (debug|info|warn|error).
-  `fzx gc` moves it to `fzx.log.1` once it passes `FZX_LOG_MAX_KB` (1024), one old generation kept.
+  Once it passes `FZX_LOG_MAX_KB` (1024) its last `FZX_LOG_MAX_KB` are kept as `fzx.log.1` and it is emptied in place
+  (a rename would leave the sources and actions that have it open filling the old file): at launch, by `fzx gc`, and
+  every `FZX_LOG_CHECK` (15) seconds by a background process of each running fzx (`fzx::log_guard_start`).
+  An action that has the terminal (`foreground`, `become`) keeps its stderr there instead.
 - Callbacks that answer with fzf actions (`transform`, `mode`, `nav`) log what they print at debug level
   (`actions: become:...`), so what fzf was told to do is visible in `fzx debug tail`.
 - `FZX_TRACE=start,load,resize` (or `all`; also settable in the environment for one run) logs fzf events
