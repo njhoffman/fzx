@@ -137,3 +137,56 @@ start:+transform:$FZX _cb layout start" ]
   fzf_binds start | grep -qxF "start:+transform:$FZX _cb layout start"
   fzf_binds start | grep -qxF "start:+bg-transform:$FZX _cb trace start"
 }
+
+# fit <preview lines> <matches> [preview columns] [event]: a 40-line, 100-column window
+fit() {
+  FZX_SESSION="$SID" FZF_COLUMNS=100 FZF_LINES=40 FZF_PREVIEW_LINES="$1" FZF_MATCH_COUNT="$2" \
+    FZF_PREVIEW_COLUMNS="${3-96}" run "$FZX" _cb layout "${4:-fit}"
+}
+
+@test "fit: bound only with a ~ entry" {
+  run "$FZX" -m counter
+  [ -z "$(fzf_binds result)" ]
+  conf 'FZX_PREVIEW_LAYOUTS=("0:down,50%~" "120:")'
+  run "$FZX" -m counter
+  [ "$(fzf_binds result)" = "result:+bg-transform:$FZX _cb layout fit" ]
+}
+
+@test "fit: the preview takes what the list leaves, between its own size and a few rows for the list" {
+  conf 'FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top~")' 'FZX_PREVIEW_FIT_ROWS=8'
+  start_session
+  # the ~ is fzx's own: fzf gets the spec without it
+  lay start 100 96
+  [ "$output" = "change-preview-window(down,50%,border-top)" ]
+  fit 19 5
+  [ "$output" = "change-preview-window(down,27,border-top)" ]
+  # that height already (its border is one row of it)
+  fit 26 5
+  [ -z "$output" ]
+  # no matches: the list keeps three rows
+  fit 19 0
+  [ "$output" = "change-preview-window(down,29,border-top)" ]
+  # a full list: the spec's own size again, once
+  fit 26 500
+  [ "$output" = "change-preview-window(down,50%,border-top)" ]
+  fit 19 500
+  [ -z "$output" ]
+  # a resize within the entry fits again
+  fit 19 5 96 resize
+  [ "$output" = "change-preview-window(down,27,border-top)" ]
+}
+
+@test "fit: not hidden, not beside the list, not with items over several lines, not a spec without ~" {
+  conf 'FZX_PREVIEW_LAYOUTS=("0:down,50%~" "120:down,50%")'
+  start_session
+  fit "" 5 ""
+  [ -z "$output" ]
+  fit 38 5 45
+  [ -z "$output" ]
+  printf 1 > "$FZX_RUNTIME_DIR/sessions/$SID/meta/read0"
+  fit 19 5
+  [ -z "$output" ]
+  printf 0 > "$FZX_RUNTIME_DIR/sessions/$SID/meta/read0"
+  FZX_SESSION="$SID" FZF_COLUMNS=150 FZF_LINES=40 FZF_PREVIEW_LINES=19 FZF_MATCH_COUNT=2 FZF_PREVIEW_COLUMNS=146 run "$FZX" _cb layout fit
+  [ -z "$output" ]
+}

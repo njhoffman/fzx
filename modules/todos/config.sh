@@ -56,7 +56,7 @@ FZX_TODOS_WATCH="${FZX_TODOS_WATCH:-1}"
 FZX_TODOS_WATCH_POLL="${FZX_TODOS_WATCH_POLL:-2}"
 
 # the item's card under the list, as todo-fzf has it
-FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top")
+FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top~")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=development

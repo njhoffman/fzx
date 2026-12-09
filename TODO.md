@@ -152,7 +152,7 @@ Reviewed: 2026-12-02
       From resources/fzf/.fzfrc:128 (a stub never filled in).
       Done, by the click's place: in a list of one displayed field fzf names the whole row. No reversing: no
       module offers it.
-- [~] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02): an opt-in `~` suffix on a
+- [x] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02) (done 2026-12-09 15:13): an opt-in `~` suffix on a
       FZX_PREVIEW_LAYOUTS entry (`0:down,50%~`) binds result to a layout callback that sizes an up/down
       preview by FZF_LINES - FZF_MATCH_COUNT, clamped, skipped when unchanged; menu groups, todos:here and
       narrow popups show a few rows over half a screen of empty list. lib/layout.sh sizes by width only

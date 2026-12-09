@@ -37,12 +37,19 @@ fzx::layout_pick() {
 # now while the last entry applied shows it) stays hidden when the entry changes: the new spec is applied
 # with ",hidden", so toggling it back shows the new layout. One the user showed while the entry hides it
 # stays shown. Across become() the hidden state rides along in state/preview_hidden (fzx::layout_save).
+# fit: after a result, an entry ending in "~" has the preview take the rows the list leaves (fzx::_layout_fit).
 fzx::layout() {
-  local event="${1:-resize}" entry prev="" spec prev_spec user_hidden=0 flag=""
+  local event="${1:-resize}" entry prev="" spec prev_spec user_hidden=0 flag="" fit=0
   fzx::layout_pick "${FZF_COLUMNS:-0}" entry || return 0
   fzx::state_get layout prev || :
   spec="${entry#*:}"
+  [[ "$spec" == *"~" ]] && fit=1 spec="${spec%\~}"
   prev_spec="${prev#*:}"
+  prev_spec="${prev_spec%\~}"
+  if [[ "$event" == fit ]] || { ((fit)) && [[ "$event" == resize && "$entry" == "$prev" ]]; }; then
+    ((fit)) && fzx::_layout_fit "$spec"
+    return 0
+  fi
   if [[ "$event" == start ]]; then
     fzx::state_get preview_hidden flag || :
     [[ "$flag" == 1 ]] && user_hidden=1
@@ -64,6 +71,32 @@ fzx::layout() {
     # an empty spec is the module's own --preview-window, which a new fzf already has
     printf 'change-preview-window(%s)' "$spec"
   fi
+}
+
+# fzx::_layout_fit <spec>: change-preview-window(...) for an up or down preview as tall as the rows the list leaves
+# (FZF_LINES less the matches and FZX_PREVIEW_FIT_ROWS, meta/preview_fit_rows, what fzf draws around them), never
+# shorter than the spec's own size. Nothing when it has that height already, is hidden, or stands beside the list
+# (changed by hand), or when an item can span lines (--read0).
+fzx::_layout_fit() {
+  local _spec="$1" _read0=0 _rows=8 _lines="${FZF_LINES:-0}" _size _rest="" _base _want
+  [[ -n "${FZF_PREVIEW_LINES:-}" && "$_spec" =~ ^(up|down),([0-9]+)(%?)(,.*)?$ ]] || return 0
+  local _dir="${BASH_REMATCH[1]}" _pct="${BASH_REMATCH[3]}"
+  _size="${BASH_REMATCH[2]}" _rest="${BASH_REMATCH[4]}"
+  ((${FZF_PREVIEW_COLUMNS:-0} >= ${FZF_COLUMNS:-0} - 8)) || return 0
+  fzx::meta_get read0 _read0 2> /dev/null || :
+  [[ "$_read0" == 1 ]] && return 0
+  fzx::meta_get preview_fit_rows _rows 2> /dev/null || :
+  if [[ -n "$_pct" ]]; then _base=$((_lines * _size / 100)); else _base="$_size"; fi
+  _want=$((_lines - ${FZF_MATCH_COUNT:-0} - _rows))
+  # a few rows always stay to the list
+  ((_want > _lines - _rows - 3)) && _want=$((_lines - _rows - 3))
+  if ((_want <= _base)); then
+    # its own size, unless it has that; its border and rounding take a row or two
+    ((FZF_PREVIEW_LINES > _base + 1)) && printf 'change-preview-window(%s)' "$_spec"
+    return 0
+  fi
+  ((FZF_PREVIEW_LINES >= _want - 1 && FZF_PREVIEW_LINES <= _want)) && return 0
+  printf 'change-preview-window(%s,%s%s)' "$_dir" "$_want" "$_rest"
 }
 
 # fzx::layout_save: before become(), remember whether the user hid a preview the current entry shows

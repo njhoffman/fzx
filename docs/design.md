@@ -682,6 +682,12 @@ entries in `meta/preview_layouts` and appends `start:+transform(fzx _cb layout s
 native `<SIZE(ALT)` alternative is one breakpoint measured on the preview itself, so it cannot express a
 hidden tier plus two positions. Sessions only: standalone runs keep the module's layout.
 
+An up or down SPEC ending in `~` (`0:down,50%~`; fzx's own, stripped before fzf sees it) is as tall as the rows the
+list leaves: `result:+bg-transform(fzx _cb layout fit)`, bound only when an entry has one, sizes it by
+`FZF_LINES - FZF_MATCH_COUNT - FZX_PREVIEW_FIT_ROWS`, at least the SPEC's own size and leaving the list three rows. fzf
+exports no height for the list, hence the setting. It prints nothing for a preview that has the height, is hidden or
+was moved beside the list, and in lists whose items can span lines (`FZX_READ0`).
+
 A resize within the same entry prints nothing, so a manual toggle stays. When the entry changes and the
 preview is hidden (`FZF_PREVIEW_COLUMNS` is empty; fzf 0.74 exports it only while the preview shows) but the
 last entry showed it, the user hid it: the new SPEC is applied with `,hidden`, so toggling it back shows the

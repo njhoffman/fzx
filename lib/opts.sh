@@ -129,6 +129,11 @@ fzx::_layout_binds() {
     --bind "start:+transform:$(fzx::cb layout start)"
     --bind "resize:+transform:$(fzx::cb layout resize)"
   )
+  # a preview that takes what the list leaves, after each result
+  if [[ "${valid[*]} " == *"~ "* ]]; then
+    fzx::meta_set preview_fit_rows "${FZX_PREVIEW_FIT_ROWS:-8}"
+    FZX_OPTS+=(--bind "result:+bg-transform:$(fzx::cb layout fit)")
+  fi
 }
 
 # fzx::component_style <var>: FZX_COMPONENT_STYLE, else the older FZX_HEADER_STYLE, else minimal; bubble

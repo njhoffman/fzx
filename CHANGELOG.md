@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.153.0] - 2026-12-09
+
 ### Added
 - The cursor stays on its item when the list loads again (a toggle, a sort, ctrl-r, an action that reloads,
   --loop's enter), in every module whose rows have an id, unless it is on the first row: that one stays the
@@ -17,6 +19,9 @@ All notable changes to fzx are recorded here. The format follows
   as `scope` rows in `components.tsv`.
 - Clicking a column of the header row sorts by it, where the module has a sort for that column. A sort row's
   `column=NAME` flag names its column when the sort is called something else.
+- `~` at the end of an up or down `FZX_PREVIEW_LAYOUTS` entry (`0:down,50%~`): the preview takes the rows a short
+  list leaves empty, as the matches change, and its own size again under a long one. On in the menu and todos.
+  `FZX_PREVIEW_FIT_ROWS` (8) is what the window needs besides the list and the preview.
 
 ### Changed
 - git log keeps the author on screen too when a row scrolls to a match, not the hash alone.

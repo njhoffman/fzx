@@ -99,6 +99,8 @@ fzx::callback() {
   [[ "$verb" == preview || "$verb" == trace || "$verb" == prompt ]] && level=debug
   # the target check runs on every cursor move while there is a target
   [[ "$verb" == output && "${1:-}" == check ]] && level=debug
+  # and the fit on every query
+  [[ "$verb" == layout && "${1:-}" == fit ]] && level=debug
   ((rc == 0)) || level=error
   # FZX_LOG_ARGS=0: a module whose rows hold private text keeps them out of the log
   if [[ "${FZX_LOG_ARGS:-1}" == 0 ]]; then
