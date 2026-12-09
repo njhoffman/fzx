@@ -349,6 +349,13 @@ fzf or the cache, then cuts field K at the space `FZX_FREEZE_COLS[mode]` or `FZX
 space's column, so nothing shifts, and every field a binding reads keeps its number. The display is whole again
 for what needs it: copy-line rejoins it and tmux's preview takes `{-1}`. The cache key gets `~K`.
 
+A click on a column of the header row sorts by it: `click-header` runs `fzx _cb sort click`, and
+`fzx::_nav_clicked_sort` matches the word under the click, its arrow dropped, against the mode's sorts, by a sort
+row's flag `column=NAME[+NAME...]`, else by its name in capitals (`name`, NAME). fzf names the field clicked, and a
+display is one field, so the word comes from the place of the click in the header row: the first row of the view's
+data, or of `state/header_row`, which `fzx::_cb_header_row` keeps for a source that is not cached. The column the
+list is sorted by already does nothing.
+
 `scope` rows are the search scopes: which columns the query matches, as fzf's `--nth` in the flag `nth=N` (fields
 of the row as `--with-nth` shows it; several as `nth=1+3`; every column without one). `FZX_KEYS[scope]` (alt-q)
 cycles them where a mode has two or more, a row's key picks it, and the component line names the current one. It is

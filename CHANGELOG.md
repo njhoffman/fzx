@@ -15,6 +15,8 @@ All notable changes to fzx are recorded here. The format follows
   component line; the list and the query stay. history: the command (as before), the host or every column; git
   log: every column, the subject or the author; ps: every column, the command or the user. A module lists them
   as `scope` rows in `components.tsv`.
+- Clicking a column of the header row sorts by it, where the module has a sort for that column. A sort row's
+  `column=NAME` flag names its column when the sort is called something else.
 
 ### Changed
 - git log keeps the author on screen too when a row scrolls to a match, not the hash alone.

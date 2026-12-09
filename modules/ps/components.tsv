@@ -7,9 +7,9 @@ toggle  kernel  alt-k  all, top, tree: show kernel threads                      
 scope   all     -      every column                                  default
 scope   command  -     the command line                              nth=10..
 scope   user    -      the user                                      nth=3
-sort    cpu     -      user, all, top: busiest first                 default,desc
-sort    mem     -      user, all, top: most memory first             desc
-sort    age     -      user, all, top: newest first                  -
+sort    cpu     -      user, all, top: busiest first                 default,desc,column=%CPU
+sort    mem     -      user, all, top: most memory first             desc,column=%MEM
+sort    age     -      user, all, top: newest first                  column=ELAPSED
 sort    pid     -      user, all, top: by pid                        -
 action  term          ctrl-x  send SIGTERM to the selected processes (not yours: sudo -n)   notify,reload
 action  kill          -       send SIGKILL to the selected processes (not yours: sudo -n)   silent,reload,confirm

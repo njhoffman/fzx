@@ -11,8 +11,8 @@ mode    mine      -  repositories you own (FZX_REPOS_OWNERS)               -
 mode    changed   -  with uncommitted changes                              -
 mode    unsynced  -  ahead of or behind the upstream                       -
 mode    todos     -  with open TODO.md items                               -
-sort    recent    -  last commit, newest first                             default
-sort    name      -  by name                                               -
+sort    recent    -  last commit, newest first                             default,column=AGE
+sort    name      -  by name                                               column=REPOSITORY
 action  go        -       go there: the shell's directory (from the tmux M-o popup: the pane's, else a new window)  default,become,builtin
 action  edit      ctrl-e  open the repository in $EDITOR                   foreground
 action  fetch     -       git fetch the selected repositories              foreground,reload

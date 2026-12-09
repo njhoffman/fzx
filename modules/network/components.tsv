@@ -9,11 +9,11 @@ mode    wifi         -  wifi networks in range (nmcli)                          
 mode    services     -  mDNS services on the network (avahi; cached)            -
 mode    files        -  the open files of a process (--pid PID)                 hidden
 toggle  root     alt-u  ports, connections, files: ss and lsof through sudo -n: every process (needs a cached sudo: run sudo -v)  -
-sort    port     -      ports: by port                                         default
+sort    port     -      ports: by port                                         default,column=PORT
 sort    remote   -      connections: by remote address                         -
 sort    process  -      ports, connections: by process name                    -
 sort    signal   -      wifi: strongest first                                  desc
-sort    name     -      wifi, services: by name                                -
+sort    name     -      wifi, services: by name                                column=SSID+NAME
 action  kill        ctrl-x  ports, connections: SIGTERM to the process (sudo when it is not yours; a port without a visible process: fuser as root)  foreground,confirm,reload
 action  connect     alt-c   wifi: connect (a saved connection, else asks for the password)  foreground,reload
 action  disconnect  alt-d   wifi: disconnect the wifi device                               foreground,confirm,reload

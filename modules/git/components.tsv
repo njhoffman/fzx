@@ -17,8 +17,8 @@ mode  grep       -  search tracked files as you type (git grep; --rev REV: at a 
 mode  clean      -  what git clean would remove               -
 toggle  ignored  -  clean: ignored files too                  -
 mode  commit     -  the files a commit (--rev) changed       hidden
-sort  recent     -  branches: last commit first              default,desc
-sort  name       -  branches: by name                        -
+sort  recent     -  branches: last commit first              default,desc,column=COMMITTED
+sort  name       -  branches: by name                        column=BRANCH
 action  reset    alt-X   log, reflog: reset the branch to the selected commit (asks soft or mixed; hard with FZX_GIT_DESTRUCTIVE=1)  foreground,restart
 action  stage    alt-s   status: stage the selected files                                         foreground,reload
 action  unstage  alt-u   status: unstage the selected files                                       foreground,reload

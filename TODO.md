@@ -146,10 +146,12 @@ Reviewed: 2026-12-02
       (command, directory, host), git log (subject, author), ps (command, user). change-nth is used only by
       the sandbox today. From resources/fzf/core/actions.sh:22,33.
       Done: alt-q, since alt-/ is fzfrc's toggle-preview; history's directory is not a column, so not a scope.
-- [~] **Click a column header to sort** (p3) [feature] (added 2026-12-02): one core bind, `click-header:transform(fzx _cb ...)`,
+- [x] **Click a column header to sort** (p3) [feature] (added 2026-12-02) (done 2026-12-09 15:13): one core bind, `click-header:transform(fzx _cb ...)`,
       maps FZF_CLICK_HEADER_WORD / _NTH to the module's sort row for that column (a second click reverses
       where the module offers it). Modules with header rows (ssh, history, ps, packages) sort by keys only.
       From resources/fzf/.fzfrc:128 (a stub never filled in).
+      Done, by the click's place: in a list of one displayed field fzf names the whole row. No reversing: no
+      module offers it.
 - [~] **The preview takes what the list leaves** (p3) [feature] (added 2026-12-02): an opt-in `~` suffix on a
       FZX_PREVIEW_LAYOUTS entry (`0:down,50%~`) binds result to a layout callback that sizes an up/down
       preview by FZF_LINES - FZF_MATCH_COUNT, clamped, skipped when unchanged; menu groups, todos:here and

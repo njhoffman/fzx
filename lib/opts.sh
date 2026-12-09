@@ -474,6 +474,10 @@ fzx::opts_build() {
         _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb sort "$_n")" "sort: ${_desc:-$_n}"
       done < <(fzx::comp_rows sort)
     fi
+    # a click on a column of the header row sorts by it, where the module has sorts to pick from
+    if (($(fzx::comp_rows sort | wc -l) > 1)); then
+      FZX_OPTS+=(--bind "click-header:transform:$(fzx::cb sort click)")
+    fi
     # the search scope: which columns the query matches
     if fzx::comp_has scope && [[ -n "${FZX_KEYS[scope]:-}" ]]; then
       fzx::bind "${FZX_KEYS[scope]}" "transform:$(fzx::cb scope next)" "next search scope: the columns the query matches"

@@ -239,9 +239,76 @@ fzx::nav_toggle() {
   fzx::_nav_apply toggle "$name"
 }
 
-# fzx::nav_sort <next|prev|name>
+# fzx::_nav_header_row <var>: the list's first row as it shows (the header row, in a view that has one): the fields
+# of FZF_WITH_NTH, the tabs between them one column wide as --tabstop=1 draws them, no colors. From the view's
+# data, or what a source that is not cached left in state/header_row.
+fzx::_nav_header_row() {
+  local _file _view _row="" _read0=0 _d=$'\n' _part _out="" _i _a _b _fields=()
+  fzx::data_key _view
+  fzx::data_path _file "$_view"
+  [[ -f "$_file" ]] || _file="$FZX_SESSION_DIR/state/header_row"
+  fzx::meta_get read0 _read0 2> /dev/null || :
+  [[ "$_read0" == 1 ]] && _d=""
+  IFS= read -r -d "$_d" _row 2> /dev/null < "$_file" || [[ -n "$_row" ]] || return 1
+  while [[ "$_row" =~ $'\e['[0-9\;:]*m ]]; do _row="${_row//"${BASH_REMATCH[0]}"/}"; done
+  if [[ -z "${FZF_WITH_NTH:-}" ]]; then
+    printf -v "$1" '%s' "$_row"
+    return
+  fi
+  # by hand: read -a drops the empty fields
+  _part="$_row"
+  while [[ "$_part" == *$'\t'* ]]; do
+    _fields+=("${_part%%$'\t'*} ")
+    _part="${_part#*$'\t'}"
+  done
+  _fields+=("$_part")
+  local _n="${#_fields[@]}" _parts=()
+  IFS=, read -ra _parts <<< "$FZF_WITH_NTH"
+  for _part in "${_parts[@]}"; do
+    [[ "$_part" =~ ^(-?[0-9]+)?(\.\.)?(-?[0-9]+)?$ ]] || return 1
+    _a="${BASH_REMATCH[1]:-1}" _b="${BASH_REMATCH[3]:-}"
+    [[ -n "$_b" ]] || { if [[ -n "${BASH_REMATCH[2]}" ]]; then _b="$_n"; else _b="$_a"; fi; }
+    ((_a < 0)) && _a=$((_n + _a + 1))
+    ((_b < 0)) && _b=$((_n + _b + 1))
+    for ((_i = _a; _i <= _b && _i <= _n; _i++)); do ((_i > 0)) && _out+="${_fields[_i - 1]}"; done
+  done
+  printf -v "$1" '%s' "$_out"
+}
+
+# fzx::_nav_clicked_sort <var>: the sort of the column the click-header event was on. fzf gives the place
+# (FZF_CLICK_HEADER_COLUMN) and the field (FZF_CLICK_HEADER_WORD), which in a list of one displayed field is the
+# whole row; so the word at that place in the header row is looked up: a sort row's column=NAME[+NAME...] flag, else
+# its name. Fails off the header row (the module's own header text), between columns or on one nothing sorts by.
+fzx::_nav_clicked_sort() {
+  local LC_ALL=C.UTF-8
+  local _hrow _word="${FZF_CLICK_HEADER_WORD:-}" _col="${FZF_CLICK_HEADER_COLUMN:-0}" _left _right _list=() _n _f _a
+  [[ "$_col" =~ ^[0-9]+$ ]] && ((_col > 0)) || return 1
+  fzx::_nav_header_row _hrow || return 1
+  # tabs as the spaces they show as
+  _word="${_word//$'\t'/ }"
+  _word="${_word#"${_word%%[![:space:]]*}"}" _word="${_word%"${_word##*[![:space:]]}"}"
+  [[ -n "$_word" && "$_hrow" == *"$_word"* ]] || return 1
+  [[ "${_hrow:_col - 1:1}" == [![:space:]] ]] || return 1
+  _left="${_hrow:0:_col}" _right="${_hrow:_col}"
+  _word="${_left##*[[:space:]]}${_right%%[[:space:]]*}"
+  # the sorted column's arrow
+  read -ra _list <<< "${FZX_SORTED_ARROWS-↑ ↓}"
+  for _a in "${_list[@]}"; do _word="${_word%"$_a"}"; done
+  fzx::comp_sort_names _list
+  for _n in "${_list[@]}"; do
+    _f=""
+    fzx::comp_field sort "$_n" flags _f || :
+    if [[ ",$_f," =~ ,column=([^,]+), ]]; then _f="+${BASH_REMATCH[1]}+"; else _f="+${_n^^}+"; fi
+    [[ "$_f" == *"+$_word+"* ]] || continue
+    printf -v "$1" '%s' "$_n"
+    return 0
+  done
+  return 1
+}
+
+# fzx::nav_sort <next|prev|click|name>
 fzx::nav_sort() {
-  local target="${1:-next}" names=() i n idx=0 sort
+  local target="${1:-next}" names=() i n idx=0 sort clicked=""
   fzx::require config opts components
   fzx::comp_load_session
   fzx::session_modes
@@ -250,6 +317,12 @@ fzx::nav_sort() {
   fzx::comp_sort_names names
   n="${#names[@]}"
   ((n > 0)) || return 0
+  if [[ "$target" == click ]]; then
+    # the arrows are config
+    fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+    fzx::_nav_clicked_sort clicked && [[ "$clicked" != "$FZX_SORT" ]] || return 0
+    target="$clicked"
+  fi
   # one sort in this mode: next and previous have nowhere to go
   ((n > 1)) || [[ "$target" != next && "$target" != prev ]] || return 0
   for ((i = 0; i < n; i++)); do

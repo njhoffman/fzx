@@ -21,7 +21,7 @@ toggle  missing  alt-5  repos, mine, starred: only repositories not cloned here 
 toggle  closed      alt-6  issues, prs: closed (and merged) ones too                            -
 toggle  everywhere  alt-7  issues, prs: the ones involving you anywhere, not the repository's   -
 toggle  read        alt-8  notifications: read ones too                                         -
-sort    listed   -      mine: last push first; starred: most recently starred first          default
+sort    listed   -      mine: last push first; starred: most recently starred first          default,column=AGE
 sort    stars    -      mine, starred: most stars first                                       desc
 sort    name     -      mine, starred: by name                                                -
 action  browser   alt-O   open in the browser                                                    silent

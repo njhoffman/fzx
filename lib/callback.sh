@@ -207,6 +207,17 @@ fzx::_cb_count() {
   fi
 }
 
+# fzx::_cb_header_row: the first item on stdin into state/header_row, for a click on a column (fzx::_nav_header_row);
+# the rest is read too, so the tee writing to it lives on
+fzx::_cb_header_row() {
+  local _r=0 _row="" _d=$'\n'
+  fzx::meta_get read0 _r 2> /dev/null || _r=0
+  [[ "$_r" == 1 ]] && _d=""
+  IFS= read -r -d "$_d" _row || :
+  [[ -n "$_row" ]] && fzx::state_set header_row "$_row"
+  command cat > /dev/null
+}
+
 # item count of a file for stats; skipped (and not forked) when stats are off
 fzx::_cb_lines() {
   local n=-
@@ -303,7 +314,7 @@ fzx::_cb_source() {
     # runs without fd 3: a watcher it leaves running (todos, sandbox, bluetooth) would otherwise hold fzf's
     # pipe open, so the reload never ends and load (the loaded prompt) never comes
     local count="$FZX_SESSION_DIR/count.$BASHPID"
-    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" 3>&- | fzx::freeze_rows | tee /dev/fd/3 | fzx::_cb_count > "$count"; } 3>&1
+    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     rc="${PIPESTATUS[0]}"
     lines=-
     [[ -s "$count" ]] && read -r lines < "$count"

@@ -12,8 +12,8 @@ mode  formats    -  format templates with rendered samples  -
 mode  status     -  rendered status-left and status-right   -
 mode  hooks      -  hooks by scope                         -
 sort  order   -  sessions, windows, panes: tmux's order               default
-sort  recent  -  sessions, windows, panes: last active first         -
-sort  name    -  sessions, windows, panes: by name                   -
+sort  recent  -  sessions, windows, panes: last active first         column=ACTIVITY
+sort  name    -  sessions, windows, panes: by name                   column=SESSION+WINDOW+PANE
 toggle  changed  alt-d  keys, options, styles, formats, status, hooks: only changes and local overrides    -
 toggle  unassigned  alt-u  keys: show free keys in the selected table           -
 toggle  empty    alt-e  variables, hooks: include empty values               -

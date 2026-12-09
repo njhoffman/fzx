@@ -2,8 +2,8 @@
 mode    all     -  every project: yours with a CLAUDE.md, and where Claude has run   default
 mode    own     -  your projects with a CLAUDE.md                                    -
 mode    active  -  uncommitted, unpushed, or a session in FZX_CLAUDE_ACTIVE_DAYS days  -
-sort    recent  -  last session, newest first                                        default
-sort    name    -  by name                                                           -
+sort    recent  -  last session, newest first                                        default,column=AGE
+sort    name    -  by name                                                           column=PROJECT
 action  claude  -       go to Claude Code there, or start it (tmux: its main-<name> session), then close  default,become
 action  resume  alt-enter  the same, starting with claude --continue                  become
 action  edit    ctrl-e  open the project in $EDITOR                                  foreground

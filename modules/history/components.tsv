@@ -9,8 +9,8 @@ toggle  runs       alt-a  every run, not one row per command (newest first)   -
 scope   command    -  the command                                            default,nth=3
 scope   host       -  global: the host it ran on                             nth=2
 scope   all        -  every column                                           -
-sort    recent     -  most recently run first                                default
-sort    frequent   -  most often run first                                   desc
+sort    recent     -  most recently run first                                default,column=AGE
+sort    frequent   -  most often run first                                   desc,column=RUNS
 sort    frecent    -  often and lately: each run counts less as it ages      -
 action  insert     -          put the command on the command line               default,print
 action  run        alt-enter  run the command (the zsh widget accepts the line)  print

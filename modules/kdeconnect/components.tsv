@@ -6,7 +6,7 @@ mode    commands       -       the commands the connected devices offer to run  
 mode    sms            -       SMS conversations on the connected devices                 -
 mode    chat           -       one SMS conversation (--thread DEVICE/THREAD): what you type is the reply  hidden,nopersist
 sort    state          -       devices: connected first                                   default
-sort    recent         -       sms: newest first                                          default,desc
+sort    recent         -       sms: newest first                                          default,desc,column=DATE
 sort    name           -       devices, sms: by name                                      -
 action  ping       alt-p   devices: send a ping                                           notify
 action  ring       alt-i   devices: ring it, to find it                                   notify
