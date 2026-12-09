@@ -257,9 +257,8 @@ libs() {
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- a
   [[ "$output" == "change-footer"*"pane %9 is gone: enter prints now (alt-K picks another)"* ]]
   [[ "$output" != *clear-selection* ]]
-  [ -z "$(< "$FZX_SESSION_DIR/meta/output_target")" ]
   [ -f "$FZX_SESSION_DIR/state/output_pane" ] && [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
-  [[ "$output" == *"+toggle+toggle" ]]
+  [[ "$output" == *"+change-info-command()" && "$output" != *toggle* ]]
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- b
   [[ "$output" == *"printed"* ]]
   [ "$(< "$FZX_SESSION_DIR/out")" = b ]
@@ -276,7 +275,7 @@ libs() {
   [ -z "$output" ]
   [ ! -e "$FZX_SESSION_DIR/state/output_pane" ]
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output check
-  [[ "$output" == "change-footer"*"pane %9 is gone"*"+unbind(focus)+toggle+toggle" ]]
+  [[ "$output" == "change-footer"*"pane %9 is gone"*"+unbind(focus)+change-info-command()" ]]
   [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
   grep -q 'cb output check' "$LOG"
 }
@@ -285,7 +284,8 @@ libs() {
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"
   STUB_TMUX_PICK=%2 run "$FZX" _cb output target
-  [[ "$output" == "change-footer"*"enter sends to %2"*"+rebind(focus)+toggle+toggle" ]]
+  # the info line gets the new target's mark, written into the command
+  [[ "$output" == "change-footer"*"enter sends to %2"*"+rebind(focus)+change-info-command(printf %s \"\$FZF_INFO\"'  "*"%2"*"')" ]]
   [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
   # escape picks nothing: no action
   run "$FZX" _cb output target
@@ -324,13 +324,14 @@ libs() {
   run grep '^--border-label=' < <(printf '%s\n' "${FZF_ARGS[@]}")
   [ "$output" = "--border-label= counter:one ∞ " ]
   run grep '^--info-command=' < <(printf '%s\n' "${FZF_ARGS[@]}")
-  [[ "$output" == "--info-command=IFS= read -r m < "*"/meta/output_target; printf %s \"\$FZF_INFO\${m:+  \$m}\"" ]]
-  # the command, as fzf runs it, over the file the launch wrote; an empty one (no target) adds nothing
-  local f="$BATS_TEST_TMPDIR/target"
-  printf '▸ %%2\n' > "$f"
-  [ "$(FZF_INFO='2/2 (0)' bash -c "IFS= read -r m < $f; printf %s \"\$FZF_INFO\${m:+  \$m}\"")" = '2/2 (0)  ▸ %2' ]
-  : > "$f"
-  [ "$(FZF_INFO='2/2 (0)' bash -c "IFS= read -r m < $f; printf %s \"\$FZF_INFO\${m:+  \$m}\"")" = '2/2 (0)' ]
+  [[ "$output" == "--info-command=printf %s \"\$FZF_INFO\"'  ▸ %"[0-9]*"'" ]]
+  # the command, as fzf runs it (sh -c), with the mark written in; a quote in it stays one
+  local p="${output##*▸ }"
+  [ "$(FZF_INFO='2/2 (0)' sh -c "${output#--info-command=}")" = "2/2 (0)  ▸ ${p%\'}" ]
+  libs
+  local c
+  FZX_ICONS=none FZX_OUTPUT_PANE="%2'x" fzx::_output_info_cmd c
+  [ "$(FZF_INFO='2/2 (0)' sh -c "$c")" = "2/2 (0)  to %2'x (gone)" ]
   # an in-place refresh (lib/nav.sh) makes the title again from the session: the mark comes with it
   libs
   local m

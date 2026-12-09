@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.150.1] - 2026-12-08
+
+### Changed
+- `--to`: picking a target pane (alt-K), or one found gone, redraws the info line's mark with fzf's
+  `change-info-command` instead of toggling the selection twice; without a target the screen launches
+  with no `--info-command` at all, so fzf no longer runs one on every info update for nothing.
+
 ## [0.150.0] - 2026-12-08
 
 ### Added

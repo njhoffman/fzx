@@ -143,16 +143,14 @@ fzx::_output_focus_traced() {
 }
 
 # fzx::_output_pane_set <pane|""> <message> <color> <var>: the tree's target is PANE now (empty: none): kept
-# on the root, the info line's mark made again; the actions that say so (a footer note) and redraw the info
-# line (a selection change does; fzf has no action for it) into VAR. The focus check is bound while there is
-# a pane to check, and unbound without one (unless FZX_TRACE logs focus).
+# on the root; the actions that say so (a footer note) and put the info line's mark in (change-info-command)
+# into VAR. The focus check is bound while there is a pane to check, and unbound without one (unless
+# FZX_TRACE logs focus).
 fzx::_output_pane_set() {
-  local _d _target __ops_act
+  local _d __ops_act __ops_info
   fzx::_output_root_dir _d
   fzx::_kv_set "$_d/state/output_pane" "$1"
   export FZX_OUTPUT_PANE="$1"
-  fzx::output_target _target
-  fzx::meta_set output_target "$_target"
   fzx::log info "output: target ${1:-none}"
   fzx::require callback
   fzx::footer_note "$2" "$3" __ops_act
@@ -161,7 +159,27 @@ fzx::_output_pane_set() {
   elif ! fzx::_output_focus_traced; then
     __ops_act+="+unbind(focus)"
   fi
-  printf -v "$4" '%s+toggle+toggle' "$__ops_act"
+  fzx::_output_info_action __ops_info
+  printf -v "$4" '%s+%s' "$__ops_act" "$__ops_info"
+}
+
+# fzx::_output_info_cmd <var>: the info command that puts the target's mark (fzx::output_target) after fzf's
+# info, the mark written in, single-quoted; empty without a target. fzf runs it on every info update, and it
+# starts nothing but the shell.
+fzx::_output_info_cmd() {
+  local _m _q="'\\''"
+  fzx::output_target _m
+  [[ -n "$_m" ]] || { printf -v "$1" '%s' "" && return 0; }
+  # shellcheck disable=SC2016  # $FZF_INFO is the info command's, expanded when fzf runs it
+  printf -v "$1" 'printf %%s "$FZF_INFO"'"'  %s'" "${_m//\'/$_q}"
+}
+
+# fzx::_output_info_action <var>: change-info-command with the target's info command; without a target
+# change-info-command(), which gives fzf's own info line back
+fzx::_output_info_action() {
+  local _c
+  fzx::_output_info_cmd _c
+  fzx::action_arg change-info-command "$_c" "$1" || printf -v "$1" '%s' "change-info-command()"
 }
 
 # fzx::output_check: on focus (a bg-transform, bound only while there is a target), the target pane still
@@ -435,22 +453,18 @@ fzx::output_target() {
 
 # fzx::_output_title_set: the loop mark into meta/title_marks (fzx::session_title appends it, here and on
 # the in-place refreshes after a mode or toggle change) and the launch's --border-label made again with it;
-# the target into meta/output_target and an --info-command that puts it after fzf's info. The command runs
-# on every info update, so it reads the file with builtins only: a failed send rewrites it (fzx::output_cb)
+# with a target, an --info-command that puts its mark after fzf's info (the target key and a pane found gone
+# change it while fzf runs: fzx::_output_pane_set)
 fzx::_output_title_set() {
-  local _marks _label _i _target _cmd
+  local _marks _label _i _cmd
   fzx::output_title _marks
   fzx::meta_set title_marks "$_marks"
   fzx::session_title _label
   for ((_i = 0; _i < ${#FZX_OPTS[@]}; _i++)); do
     [[ "${FZX_OPTS[_i]}" == --border-label=* ]] && FZX_OPTS[_i]="--border-label= $_label "
   done
-  fzx::output_target _target
-  fzx::meta_set output_target "$_target"
-  # always, even without a target now: FZX_KEYS[output_target] can pick one while fzf runs
-  # shellcheck disable=SC2016  # $FZF_INFO and $m are the info command's, expanded when fzf runs it
-  printf -v _cmd 'IFS= read -r m < %q; printf %%s "$FZF_INFO${m:+  $m}"' "$FZX_SESSION_DIR/meta/output_target"
-  FZX_OPTS+=("--info-command=$_cmd")
+  fzx::_output_info_cmd _cmd
+  [[ -z "$_cmd" ]] || FZX_OPTS+=("--info-command=$_cmd")
 }
 
 # fzx::output_cb <loop|once> <items TEMPLATE-ARGS... | action NAME ARGS...>: the callback behind those keys.
@@ -514,13 +528,9 @@ fzx::output_cb() {
     fzx::reload_action "$(fzx::cb source)" reload
     act+="+clear-selection+$reload"
   elif [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
-    if fzx::output_pane_gone "$FZX_OUTPUT_PANE"; then
-      # gone: dropped, as the focus check does; the selection stays, and enter prints it from now on
+    # gone: dropped, as the focus check does; the selection stays, and enter prints it from now on
+    fzx::output_pane_gone "$FZX_OUTPUT_PANE" &&
       fzx::_output_pane_set "" "$msg: enter prints now (${FZX_KEYS[output_target]:-the target key} picks another)" "$color" act
-    else
-      # fzf has no action that redraws the info line; a selection change does, and toggling twice leaves it
-      act+="+toggle+toggle"
-    fi
   fi
   printf '%s' "$act"
 }

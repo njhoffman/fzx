@@ -96,14 +96,14 @@ Reviewed: 2026-12-02
       example is shown first and runs in the sandbox's target split only on enter (it is code from the
       network). Starts from the installed version and goes back.
 
-- [ ] **change-info-command instead of the double toggle** (p2) [refactor] (added 2026-12-02): fzf 0.75.0 (installed) has
+- [x] **change-info-command instead of the double toggle** (p2) [refactor] (added 2026-12-02) (done 2026-12-08 19:29): fzf 0.75.0 (installed) has
       `change-info-command` / `transform-info-command` (junegunn/fzf#4951; checked live over fzf.sock: it
       redraws the info line at once, `change-info-command()` restores the plain one). lib/output.sh redraws
       the --to mark with `+toggle+toggle` (fzx::_output_pane_set, output_cb) and launches an `--info-command`
       that reads meta/output_target on every info update. Print `change-info-command(printf %s "$FZF_INFO
       <target>")` with the target written in (fzf redraws only when the string changes), launch without
       --info-command when there is no target, drop the meta file and design.md's "no action for that".
-- [ ] **--to/--loop runtime keys are untested** (p2) [test] (added 2026-12-02): 0.141.0's fzx::output_pick (pane picked, esc,
+- [~] **--to/--loop runtime keys are untested** (p2) [test] (added 2026-12-02): 0.141.0's fzx::output_pick (pane picked, esc,
       own pane refused inline, no tmux), fzx::output_loop_toggle (state/output_loop, title marks, border
       label), fzx::output_check (gone pane emptied with a footer note), fzx::output_state applied in a child
       screen, and output_owner_end printing the out file after a dropped target have no tests; only
@@ -133,7 +133,7 @@ Reviewed: 2026-12-02
       (fzx::reload_action) and the output loop's clear-selection+reload; since 0.74.5 (junegunn/fzf#4931)
       focus then fires only when the item changes. Only todos and tests keep their item today. For modules
       whose first field is an id, launch with --id-nth=1 and put track-current before those reloads.
-- [ ] **Open in the running nvim** (p2) [feature] (added 2026-12-02): go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
+- [~] **Open in the running nvim** (p2) [feature] (added 2026-12-02): go/edit always exec $EDITOR (lib/go.sh fzx::go_editor), so
       enter from a popup starts a second editor beside the one open in the window. Find an nvim server in
       this tmux window (pane_pids matched to $XDG_RUNTIME_DIR/nvim.<pid>.* sockets, or $NVIM), send
       `nvim --server S --remote-send ':e +LINE FILE<CR>'`, focus its pane and close fzx; FZX_GO_NVIM=

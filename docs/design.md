@@ -463,11 +463,11 @@ The screen says so: with `--loop` the border title ends in the `loop` icon (nf-m
 `FZX_COLORS[title_loop]`, kept in `meta/title_marks` so the in-place refreshes after a mode or toggle change
 (`fzx::session_title`) keep it; with `--to` the info line ends in the `output` icon (nf-md-console_line) in
 `FZX_COLORS[output_target]` and the pane id, subdued in `FZX_COLORS[output_pane]` (`(gone)` after it when it
-is not there), through an `--info-command` that appends `meta/output_target` to `$FZF_INFO` (nothing when
-it is empty: no target now, the command is there for alt-K).
-fzf runs that command on every info update and waits for it, so it reads the file with builtins only; tmux is
-asked once per launch, and again when the target changes (picked, or dropped as gone), which then toggles
-twice to have fzf redraw the line (it has no action for that). Screens that send nothing (the menus, a module's own enter) show neither; on a
+is not there), through an `--info-command` that prints `$FZF_INFO` and the mark, written into the command
+(launched only with a target). fzf runs it on every info update and waits for it, so it starts nothing but
+the shell; tmux is asked once per launch, and again when the target changes (picked, or dropped as gone),
+whose callback answers with `change-info-command(...)` holding the new mark (fzf redraws the line at once),
+or `change-info-command()` for fzf's own line when there is no target now. Screens that send nothing (the menus, a module's own enter) show neither; on a
 module's own enter a `start` bind says in the footer that the flags do nothing there.
 
 What goes out is what accept would print: the `--accept-nth` fields, its template included (`{1}:{2}`), or
