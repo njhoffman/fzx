@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.153.1] - 2026-12-09
+
+### Fixed
+- The lint step in CI, whose older shellcheck flags a line 0.153.0 added, so its tests never ran.
+
 ## [0.153.0] - 2026-12-09
 
 ### Added

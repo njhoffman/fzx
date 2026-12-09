@@ -200,7 +200,9 @@ fzx::_comp_current_scope() {
   fzx::comp_has scope || return 0
   fzx::comp_scope_names _scopes
   ((${#_scopes[@]})) || return 0
-  [[ -n "${FZX_SESSION_DIR:-}" ]] && fzx::_kv_get "$FZX_SESSION_DIR/state/scope" _saved 2> /dev/null || :
+  if [[ -n "${FZX_SESSION_DIR:-}" ]]; then
+    fzx::_kv_get "$FZX_SESSION_DIR/state/scope" _saved 2> /dev/null || _saved=""
+  fi
   FZX_SCOPE="${_scopes[0]}"
   for _n in "${_scopes[@]}"; do
     [[ "$_n" == "$_saved" ]] && { FZX_SCOPE="$_n"; return 0; }
