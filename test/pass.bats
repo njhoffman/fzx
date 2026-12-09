@@ -192,10 +192,13 @@ wait_for() {
   [ ! -e "$CALLS" ]
 }
 
-@test "edit and remove go to pass; a field's id is its entry's" {
+@test "edit and remove go to pass; edit takes a field for its entry, remove refuses it" {
   action edit "web/mail"$'\x1f'3
-  action remove bank "web/mail"$'\x1f'1
-  [ "$(cat "$CALLS")" = $'pass edit -- web/mail\npass rm --force -- bank\npass rm --force -- web/mail' ]
+  action remove bank
+  # a field is not its entry: nothing is removed
+  run action remove "web/mail"$'\x1f'1
+  [ "$status" -eq 1 ]
+  [ "$(cat "$CALLS")" = $'pass edit -- web/mail\npass rm --force -- bank' ]
   run action bogus x
   [ "$status" -eq 2 ]
 }

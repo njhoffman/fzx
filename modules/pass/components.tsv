@@ -11,5 +11,5 @@ action  type      alt-t   type the password (fields: the field) into the window 
 action  edit      ctrl-e  pass edit on the terminal                                                       foreground,reload
 action  generate  alt-n   a new entry named by the query: pass generate, then copied (an existing name is refused)  confirm,reload
 action  rename    alt-m   pass mv: asks for the new name                                                  asks,reload
-action  remove    alt-x   pass rm the entries                                                             confirm,silent,notify,reload
+action  remove    alt-x   entries: pass rm the entries                                                    confirm,silent,notify,reload
 action  copy      ctrl-y  copy the entries' names (never a secret)                                        silent,builtin

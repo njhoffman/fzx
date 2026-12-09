@@ -154,7 +154,12 @@ pass::action() {
       ;;
     remove)
       for id; do
-        entry="${id%%$'\x1f'*}"
+        # a field's row: pass removes entries, and this would take the whole one
+        if [[ "$id" == *$'\x1f'* ]]; then
+          printf 'pass: a field is not removed here (ctrl-e edits the entry)\n' >&2
+          return 1
+        fi
+        entry="$id"
         "$cmd" rm --force -- "$entry" > /dev/null || rc=1
       done
       ;;
