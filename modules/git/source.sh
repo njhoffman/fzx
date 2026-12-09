@@ -59,12 +59,20 @@ git::args() {
   }
 }
 
+# between the ids and the rows' third fields in the arguments of actions that act on stashes
+# shellcheck disable=SC2034  # read by module.sh and actions.sh
+GIT_STASH_SEP=--stash-commits--
+
 # git::g <args...>: git in the work tree, with FZX_GIT_COLOR_CONFIG's color settings over the user's
 git::g() {
   local cfg=() kv
   for kv in "${FZX_GIT_COLOR_CONFIG[@]}"; do cfg+=(-c "$kv"); done
   command git -C "$GIT_TOP" "${GIT_REPO_ARGS[@]}" "${cfg[@]}" "$@"
 }
+
+# git::paths <args...>: git::g with the paths taken as they are: a pathspec is a glob, and `[id].tsx` would match
+# i.tsx too. Not for every call: git passes the setting on to hooks, whose globs it would break
+git::paths() { git::g --literal-pathspecs "$@"; }
 
 # git::split [module args...] -- [ids...]: callbacks get the module args explicitly (they are not in the
 # environment, and a standalone run has no session to read them from); ids into GIT_IDS
@@ -150,8 +158,9 @@ git::source_branches() {
           cell("38;5;244", $5, 16, sort == "recent"), $6 }'
 }
 
+# stashes: the third field is the commit, which the actions find again wherever the stash has moved to
 git::source_stash() {
-  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e[38;5;244m%cr\e[0m %s'
+  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e[38;5;244m%cr\e[0m %s\t%H'
 }
 
 git::source_tags() {
@@ -233,17 +242,18 @@ git::source_commit() {
 # git::source_grep: tracked files holding $FZF_QUERY (fzf exports it to the reload it runs as you type): "absolute
 # path<TAB>line<TAB>display", at --rev when given. An uppercase letter in it makes it case-sensitive
 git::source_grep() {
-  local term="${FZF_QUERY:-}" args=(grep -n -I -E --full-name --color=never) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
+  local term="${FZF_QUERY:-}" args=(grep -z -n -I -E --full-name --color=never) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
   [[ -n "$term" ]] || return 0
   [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
   [[ "$term" == *[[:upper:]]* ]] || args+=(-i)
   args+=(-e "$term")
   [[ -n "$GIT_REV" ]] && args+=("$GIT_REV")
   # a term that is not a regular expression yet (as you type), or no match: nothing to list
-  git::g "${args[@]}" 2> /dev/null | awk -v top="$GIT_TOP/" -v rev="${GIT_REV:+$GIT_REV:}" -v dim="$dim" -v rst="$rst" '
+  # -z: NUL after the path and the line, since a path may hold a colon
+  git::g "${args[@]}" 2> /dev/null | tr '\0' '\037' | awk -v top="$GIT_TOP/" -v rev="${GIT_REV:+$GIT_REV:}" -v dim="$dim" -v rst="$rst" '
     { if (rev != "" && index($0, rev) == 1) $0 = substr($0, length(rev) + 1)
-      i = index($0, ":"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
-      j = index(rest, ":"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1); gsub(/\t/, " ", text)
+      i = index($0, "\037"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
+      j = index(rest, "\037"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1); gsub(/\t/, " ", text)
       printf "%s%s\t%s\t%s%s:%s:%s %s\n", top, path, line, dim, path, line, rst, text }'
   return 0
 }

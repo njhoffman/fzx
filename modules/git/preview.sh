@@ -40,11 +40,11 @@ git::blame() {
 
 git::preview_status() {
   local id="$1" view="$2"
-  if git::g ls-files --error-unmatch -- "$id" > /dev/null 2>&1; then
+  if git::paths ls-files --error-unmatch -- "$id" > /dev/null 2>&1; then
     if [[ "$view" == blame ]]; then
       git::blame -- "$id"
     else
-      { git::g diff --color=always --cached -- "$id"; git::g diff --color=always -- "$id"; } | git::diff_filter
+      { git::paths diff --color=always --cached -- "$id"; git::paths diff --color=always -- "$id"; } | git::diff_filter
     fi
   elif [[ -f "$id" ]]; then
     printf '\e[31muntracked\e[0m\n\n'
@@ -65,9 +65,9 @@ git::preview_commit() {
       printf 'deleted in %s: %s\n' "$GIT_REV" "$rel"
     fi
   elif [[ -n "$base" ]]; then
-    git::g diff --color=always -M "$base" "$GIT_REV" -- ${orig:+"$orig"} "$rel" | git::diff_filter
+    git::paths diff --color=always -M "$base" "$GIT_REV" -- ${orig:+"$orig"} "$rel" | git::diff_filter
   else
-    git::g show --color=always --format= "$GIT_REV" -- "$rel" | git::diff_filter
+    git::paths show --color=always --format= "$GIT_REV" -- "$rel" | git::diff_filter
   fi
 }
 

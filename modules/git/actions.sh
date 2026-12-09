@@ -50,7 +50,7 @@ git::restore_at() {
   local f rel rc=0 ok=()
   for f; do
     rel="${f#"$GIT_TOP"/}"
-    if [[ -n "$(git::g status --porcelain -- "$rel")" ]]; then
+    if [[ -n "$(git::paths status --porcelain -- "$rel")" ]]; then
       printf 'skipped, it has local changes: %s\n' "$rel" >&2
       rc=1
     elif ! git::g cat-file -e "$GIT_REV:$rel" 2> /dev/null; then
@@ -61,7 +61,7 @@ git::restore_at() {
     fi
   done
   if ((${#ok[@]})); then
-    git::g restore --source="$GIT_REV" --staged --worktree -- "${ok[@]}" || rc=$?
+    git::paths restore --source="$GIT_REV" --staged --worktree -- "${ok[@]}" || rc=$?
   fi
   return "$rc"
 }
@@ -74,7 +74,7 @@ git::ignore() {
     grep -qxF -- "$line" "$file" 2> /dev/null && continue
     [[ -s "$file" && -n "$(tail -c 1 "$file")" ]] && printf '\n' >> "$file"
     printf '%s\n' "$line" >> "$file"
-    git::g ls-files --error-unmatch -- "$f" > /dev/null 2>&1 &&
+    git::paths ls-files --error-unmatch -- "$f" > /dev/null 2>&1 &&
       printf 'note: %s is tracked; ignoring it does not untrack it (git rm --cached)\n' "$line" >&2
   done
   return 0
@@ -103,7 +103,7 @@ git::clean() {
   for p; do rels+=("${p#"$GIT_TOP"/}"); done
   [[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] && args+=(-x)
   git::confirm "remove (git clean):" "${rels[@]}" || return 0
-  git::g "${args[@]}" -- "${rels[@]}"
+  git::paths "${args[@]}" -- "${rels[@]}"
 }
 
 # git::reset_to <commit>: reset the current branch there, asking how; hard only with FZX_GIT_DESTRUCTIVE=1, and
@@ -135,13 +135,13 @@ git::reset_to() {
 git::discard() {
   local f tracked=() untracked=() rc=0
   for f; do
-    if git::g ls-files --error-unmatch -- "$f" > /dev/null 2>&1; then tracked+=("$f"); else untracked+=("$f"); fi
+    if git::paths ls-files --error-unmatch -- "$f" > /dev/null 2>&1; then tracked+=("$f"); else untracked+=("$f"); fi
   done
   if ((${#tracked[@]})); then
-    git::g restore --worktree -- "${tracked[@]}" || rc=$?
+    git::paths restore --worktree -- "${tracked[@]}" || rc=$?
   fi
   if ((${#untracked[@]})); then
-    git::g clean -f -d -- "${untracked[@]}" || rc=$?
+    git::paths clean -f -d -- "${untracked[@]}" || rc=$?
   fi
   return "$rc"
 }
@@ -199,14 +199,55 @@ git::delete_branches() {
   return "$rc"
 }
 
-# drop in stash: highest index first, so the others keep their names until their turn
-git::drop_stashes() {
-  local s rc=0
-  while IFS= read -r s; do
-    git::g stash drop "$s" || rc=$?
-  done < <(printf '%s\n' "$@" | sort -t'{' -k2 -rn)
+# git::_stash_commits: GIT_IDS cut at GIT_STASH_SEP, what follows (the rows' commits) into GIT_STASH_COMMITS
+git::_stash_commits() {
+  local i
+  GIT_STASH_COMMITS=()
+  for ((i = 0; i < ${#GIT_IDS[@]}; i++)); do
+    [[ "${GIT_IDS[i]}" == "$GIT_STASH_SEP" ]] || continue
+    GIT_STASH_COMMITS=("${GIT_IDS[@]:i+1}")
+    GIT_IDS=("${GIT_IDS[@]:0:i}")
+    return 0
+  done
+}
+
+# git::_stashes <stash@{n}...>: their names now, into GIT_STASHES: one made or dropped since the list was read
+# shifts the others, so each is looked up by its row's commit (GIT_STASH_COMMITS, when given). Fails, naming
+# it, when one is gone: nothing is done then
+git::_stashes() {
+  local i want now rc=0
+  local -A at=()
+  GIT_STASHES=()
+  while read -r now want; do [[ -n "${at[$want]:-}" ]] || at[$want]="$now"; done < <(git::g stash list --format='%gd %H')
+  for ((i = 1; i <= $#; i++)); do
+    want="${GIT_STASH_COMMITS[i - 1]:-}"
+    if [[ -z "$want" ]]; then
+      GIT_STASHES+=("${!i}")
+    elif [[ -n "${at[$want]:-}" ]]; then
+      GIT_STASHES+=("${at[$want]}")
+    else
+      printf 'git: %s is no longer there\n' "${!i}" >&2
+      rc=1
+    fi
+  done
   return "$rc"
 }
+
+# drop in stash: asks, naming each by its subject; highest index first, so the others keep their names until
+# their turn
+git::drop_stashes() {
+  local s rc=0 shown=()
+  git::_stashes "$@" || return
+  for s in "${GIT_STASHES[@]}"; do shown+=("$(git::g log -1 --format="$s %s" "$s" --)"); done
+  git::confirm "drop the stashes:" "${shown[@]}" || return 0
+  while IFS= read -r s; do
+    git::g stash drop "$s" || rc=$?
+  done < <(printf '%s\n' "${GIT_STASHES[@]}" | sort -t'{' -k2 -rn)
+  return "$rc"
+}
+
+# git::stash_one <pop|apply> <stash@{n}>
+git::stash_one() { git::_stashes "$2" && git::g stash "$1" "${GIT_STASHES[0]}"; }
 
 # git::rewritable <commit>: the commit is in HEAD's history and no merge follows it (rebase would
 # flatten the merge)
@@ -277,6 +318,7 @@ git::action() {
   local action="${1:-}" refs=()
   shift
   git::split "$@" || return
+  git::_stash_commits
   set -- "${GIT_IDS[@]}"
   case "$action" in
     commit) git::g commit; git::_report $?; return ;;
@@ -295,9 +337,9 @@ git::action() {
   esac
   (($#)) || return 0
   case "$action:${FZX_MODE:-status}" in
-    stage:status) git::g add -- "$@" ;;
-    unstage:status) git::g restore --staged -- "$@" ;;
-    patch:status) git::g add -p -- "$@" ;;
+    stage:status) git::paths add -- "$@" ;;
+    unstage:status) git::paths restore --staged -- "$@" ;;
+    patch:status) git::paths add -p -- "$@" ;;
     edit:status | edit:commit | edit:grep) "${EDITOR:-vi}" -- "$@" ;;
     reset:log | reset:reflog) git::reset_to "$@" ;;
     drop:clean) git::clean "$@" ;;
@@ -314,19 +356,19 @@ git::action() {
       mapfile -t refs < <(git::ordered oldest "$@")
       git::g cherry-pick "${refs[@]}"
       ;;
-    pick:stash) git::g stash apply "$1" ;;
+    pick:stash) git::stash_one apply "$1" ;;
     revert:log | revert:reflog)
       mapfile -t refs < <(git::ordered newest "$@")
       git::g revert --no-edit "${refs[@]}"
       ;;
     branch:branches | branch:tags | branch:log | branch:reflog) git::new_branch "$1" ;;
-    stash:status) git::g stash push --include-untracked -- "$@" ;;
-    stash:stash) git::g stash pop "$1" ;;
+    stash:status) git::paths stash push --include-untracked -- "$@" ;;
+    stash:stash) git::stash_one pop "$1" ;;
     ignore:status) git::ignore "$@" ;;
     # a no is not a failure
     drop:status) ! git::confirm "discard the unstaged changes, delete the untracked files:" "$@" || git::discard "$@" ;;
     drop:branches) git::delete_branches "$@" ;;
-    drop:stash) ! git::confirm "drop the stashes:" "$@" || git::drop_stashes "$@" ;;
+    drop:stash) git::drop_stashes "$@" ;;
     fixup:log | squash:log | reword:log | rebase:log) git::rewrite "$action" "$1" ;;
     *) return 0 ;;
   esac

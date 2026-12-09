@@ -47,6 +47,9 @@ git::opts() {
   )
   # the actions (components.tsv) get the module args too
   FZX_ACTION_ARGS="$a {+1}"
+  # these act on stashes too: the commits as well (git::_stash_commits)
+  local name
+  for name in drop stash pick; do FZX_ACTION_ARGS_FOR["$name"]="$a {+1} $GIT_STASH_SEP {+3}"; done
   # grep follows the query, as files:grep does: path, line, display
   if [[ "$FZX_MODE" == grep ]]; then
     FZX_OPTS+=(

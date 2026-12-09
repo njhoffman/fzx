@@ -815,3 +815,59 @@ dotbare_fixture() {
   [[ " ${FZF_ARGS[*]} " == *" --header=dotfiles  main "* ]]
   [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage --dotfiles -- {+1})"* ]]
 }
+
+@test "paths are taken as they are, not as globs: drop, stage, stash and clean leave what merely matches" {
+  export FZX_GIT_DESTRUCTIVE=1 FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  local f
+  for f in '[id].tsx' i.tsx d.tsx; do echo a > "$f"; done
+  git add -- ':(literal)[id].tsx' i.tsx d.tsx && git commit -qm tsx
+  for f in '[id].tsx' i.tsx d.tsx; do echo b >> "$f"; done
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" stage -- "$REAL/[id].tsx"
+  [ "$(git diff --cached --name-only -- ':(glob)*.tsx')" = '[id].tsx' ]
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" unstage -- "$REAL/[id].tsx"
+  printf y > "$FZX_TTY"
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" drop -- "$REAL/[id].tsx"
+  [ "$(cat '[id].tsx')" = a ]
+  [ "$(tail -1 i.tsx)" = b ]
+  [ "$(tail -1 d.tsx)" = b ]
+  echo b >> '[id].tsx'
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" stash -- "$REAL/[id].tsx"
+  [ "$(git stash show --name-only 'stash@{0}')" = '[id].tsx' ]
+  [ "$(tail -1 i.tsx)" = b ]
+  touch '*' keep.me
+  printf y > "$FZX_TTY"
+  FZX_MODE=clean run "$GIT_DIR_MOD/actions.sh" drop -- "$REAL/*"
+  [ ! -e '*' ]
+  [ -e keep.me ]
+}
+
+@test "stash: pop, apply and drop follow the listed stash when another shifts it; a gone one stops them" {
+  export FZX_GIT_DESTRUCTIVE=1 FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  git stash -q -u -m old
+  local old
+  old="$(git rev-parse 'stash@{0}')"
+  run src stash
+  [ "${lines[0]##*$'\t'}" = "$old" ]
+  echo newer >> a.txt && git stash -q -m newer
+  printf y > "$FZX_TTY"
+  FZX_MODE=stash run "$GIT_DIR_MOD/actions.sh" drop -- 'stash@{0}' --stash-commits-- "$old"
+  [ "$(git stash list | wc -l)" -eq 1 ]
+  [[ "$(git stash list)" == *newer* ]]
+  grep -q 'stash@{1} On main: old' "$FZX_TTY"
+  FZX_MODE=stash run "$GIT_DIR_MOD/actions.sh" drop -- 'stash@{0}' --stash-commits-- "$old" < /dev/null
+  [[ "$output" == *"stash@{0} is no longer there"* ]]
+  [ "$(git stash list | wc -l)" -eq 1 ]
+  FZX_MODE=stash run "$GIT_DIR_MOD/actions.sh" stash -- 'stash@{0}' --stash-commits-- "$old" < /dev/null
+  [ "$(git stash list | wc -l)" -eq 1 ]
+  # the separator is not an item elsewhere
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" stash -- "$REAL/a.txt" --stash-commits-- ''
+  [[ "$output" != *"stash-commits"* ]]
+}
+
+@test "grep: a path with colons is whole" {
+  echo findme > 'n:1:x.txt' && git add . && git commit -qm colon
+  FZF_QUERY=findme run src grep
+  [[ "${lines[0]}" == "$REAL/n:1:x.txt"$'\t1\t'"n:1:x.txt:1: findme" ]]
+  FZF_QUERY=findme run src grep --rev HEAD
+  [[ "${lines[0]}" == "$REAL/n:1:x.txt"$'\t1\t'* ]]
+}
