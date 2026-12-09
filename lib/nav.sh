@@ -61,24 +61,70 @@ fzx::nav_mode() {
 # (header, search on or off), reload from the cache of the new view (or the source when that view was
 # never loaded). "moved": a new mode, whose items are others (lib/opts.sh: fzx::reload_action)
 fzx::_nav_refresh() {
-  local moved="${1:-}" label line place reload extra=""
+  local moved="${1:-}" label place reload extra="" nth=""
   # (a mode switch has loaded it already)
   [[ -n "${_FZX_NAV_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   fzx::comp_current
   fzx::session_title label
-  fzx::component_line line
   # before the header: in the header position the hook's text goes to meta/header, which the header
   # callback below draws under the component line
   fzx::_nav_module_refresh extra
-  # in the header the line sits above the module's header, which may hold any text: fetch it through a
-  # callback instead of quoting it into change-header(...)
-  if [[ "${FZX_HEADER_POSITION:-footer}" == header ]]; then
-    place="transform-header($(fzx::cb header))"
-  else
-    place="change-footer($line)"
+  fzx::_nav_place place
+  # another mode may have other search scopes, or none
+  if [[ -n "$moved" ]] && fzx::comp_has scope; then
+    fzx::comp_scope_nth "$FZX_SCOPE" nth
+    nth="+change-nth($nth)"
   fi
   fzx::reload_action "$(fzx::cb load)" reload "$moved"
-  printf 'change-border-label( %s )+%s%s+%s' "$label" "$place" "$extra" "$reload"
+  printf 'change-border-label( %s )+%s%s%s+%s' "$label" "$place" "$nth" "$extra" "$reload"
+}
+
+# fzx::_nav_place <var>: the fzf action that draws the component line again. In the header the line sits above the
+# module's header, which may hold any text: fetched through a callback instead of quoted into change-header(...)
+fzx::_nav_place() {
+  local __np_line
+  if [[ "${FZX_HEADER_POSITION:-footer}" == header ]]; then
+    printf -v "$1" '%s' "transform-header($(fzx::cb header))"
+  else
+    fzx::component_line __np_line
+    printf -v "$1" '%s' "change-footer($__np_line)"
+  fi
+}
+
+# fzx::nav_scope <next|prev|NAME>: the columns the query matches (change-nth); the list stays, only its matches change
+fzx::nav_scope() {
+  local target="${1:-next}" names=() i n idx=0 scope nth place
+  fzx::require config opts components
+  fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  fzx::comp_load_session
+  fzx::session_modes
+  fzx::session_mode FZX_MODE
+  fzx::comp_current
+  if ! [[ "$target" == next || "$target" == prev ]] && ! fzx::comp_field scope "$target" key _; then
+    fzx::log error "unknown scope for $FZX_MODULE: $target"
+    printf 'fzx: unknown scope: %s\n' "$target" >&2
+    return 2
+  fi
+  fzx::comp_scope_names names
+  n="${#names[@]}"
+  # a mode without scopes, or a scope of another mode: the key does nothing
+  if ((n < 2)) || { [[ "$target" != next && "$target" != prev ]] && [[ " ${names[*]} " != *" $target "* ]]; }; then
+    printf 'ignore'
+    return 0
+  fi
+  for ((i = 0; i < n; i++)); do [[ "${names[i]}" == "$FZX_SCOPE" ]] && idx="$i"; done
+  case "$target" in
+    next) scope="${names[(idx + 1) % n]}" ;;
+    prev) scope="${names[(idx - 1 + n) % n]}" ;;
+    *) scope="$target" ;;
+  esac
+  fzx::state_set scope "$scope"
+  fzx::log info "scope $FZX_SCOPE -> $scope"
+  _FZX_STAT=(scope - "$FZX_SCOPE>$scope" "$FZX_MODE")
+  FZX_SCOPE="$scope"
+  fzx::comp_scope_nth "$scope" nth
+  fzx::_nav_place place
+  printf 'change-nth(%s)+%s' "$nth" "$place"
 }
 
 # fzx::_nav_module_refresh <var>: the module's <module>::refresh hook (in its module.sh, which callbacks

@@ -14,6 +14,8 @@ declare -gA FZX_KEYS=(
   # ctrl-_ is what ctrl-shift-_ (and ctrl-/) send; it takes ctrl-/ from fzf's toggle-wrap-word
   [sort_next]="f12,ctrl-_"
   [sort_prev]=f11
+  # the columns the query matches, in modules that list search scopes (history, git's log, ps)
+  [scope]=alt-q
   # wrapping: the list's rows, and the preview. fzf has no ctrl-shift-w (a terminal sends it as ctrl-w unless
   # told otherwise): alacritty.toml sends it as alt-w, which is the key to name here
   [wrap]=ctrl-w
@@ -190,7 +192,7 @@ FZX_SORTED_COLUMNS=1
 # new last field (no field a binding reads moves). Where it ends, per module or per mode:
 #   gap   the first run of two or more spaces (the default)   gap2  the second such run
 #   word  the first space                                     N     the first space from column N on
-#   none  nowhere
+#   nbsp  the first no-break space (a source's own mark)      none  nowhere
 FZX_FREEZE_LEFT="${FZX_FREEZE_LEFT-1}"
 FZX_FREEZE_COL=gap
 declare -gA FZX_FREEZE_COLS=()

@@ -140,11 +140,12 @@ Reviewed: 2026-12-02
       `nvim --server S --remote-send ':e +LINE FILE<CR>'`, focus its pane and close fzx; FZX_GO_NVIM=
       window|session|off picks the scope. Covers files, grep, git, recent, todos and tasks at once. From
       resources/fzf-tmux-vim.sh:5-50 (socket discovery, nvr).
-- [~] **Cycle the search scope** (p3) [feature] (added 2026-12-02): one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
+- [x] **Cycle the search scope** (p3) [feature] (added 2026-12-02) (done 2026-12-09 15:06): one key (FZX_KEYS[scope], e.g. alt-/) switches the columns
       the query matches with change-nth, named in the prompt or label; components.tsv gains `scope` rows
       (`scope command 4..`, `scope host 3`), listed in f1 and kept through reloads like toggles. Fits history
       (command, directory, host), git log (subject, author), ps (command, user). change-nth is used only by
       the sandbox today. From resources/fzf/core/actions.sh:22,33.
+      Done: alt-q, since alt-/ is fzfrc's toggle-preview; history's directory is not a column, so not a scope.
 - [~] **Click a column header to sort** (p3) [feature] (added 2026-12-02): one core bind, `click-header:transform(fzx _cb ...)`,
       maps FZF_CLICK_HEADER_WORD / _NTH to the module's sort row for that column (a second click reverses
       where the module offers it). Modules with header rows (ssh, history, ps, packages) sort by keys only.

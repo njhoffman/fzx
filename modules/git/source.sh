@@ -127,7 +127,7 @@ git::source_log() {
   ((GIT_ALL)) && scope=(--all)
   [[ -n "$GIT_REV" ]] && scope+=("$GIT_REV")
   git::g log "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
-    --format=$'%H\t%C(white)%h%C(reset) %C(green)%ad%C(reset) %C(blue)%<(14,trunc)%an%C(reset)%C(auto)%d%C(reset) %s'
+    --format=$'%H\t%C(white)%h%C(reset) %C(green)%ad%C(reset) %C(blue)%<(14,trunc)%an%C(reset)\xc2\xa0%C(auto)%d%C(reset) %s'
 }
 
 # FZX_SORT: recent (last commit first, default) or name; the sorted column is drawn in FZX_COLORS[sorted] too,

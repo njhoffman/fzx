@@ -139,7 +139,7 @@ fzx::component_style() {
   printf -v "$1" '%s' "$_s"
 }
 
-# fzx::component_line <var>: modes (when there is more than one), toggles and the sort key as one line in
+# fzx::component_line <var>: modes (when there is more than one), toggles, the sort key and the search scope as one line in
 # the component style, active ones highlighted; empty when the module has none of them or the style is none
 # (locals _-prefixed: they would shadow the caller's variable)
 fzx::component_line() {
@@ -170,6 +170,13 @@ fzx::component_line() {
     if fzx::comp_on "$_n"; then _items+=($'2\ton\ttoggle\t'"${_on:+$_on }$_n"); else _items+=($'2\toff\ttoggle\t'"${_off:+$_off }$_n"); fi
   done
   [[ -n "${FZX_SORT:-}" ]] && _items+=($'3\ton\tsort\t'"${_sort:-↓} $FZX_SORT")
+  # the columns the query matches, where there is a choice
+  local _scopes=() _scope=""
+  fzx::comp_has scope && fzx::comp_scope_names _scopes
+  if ((${#_scopes[@]} > 1)); then
+    fzx::icon scope _scope
+    _items+=($'4\ton\tscope\t'"${_scope:-/} $FZX_SCOPE")
+  fi
   ((${#_items[@]})) || { printf -v "$1" '%s' ""; return; }
   case "$_style" in
     round | triangle) fzx::_component_pills _line "$_style" "${_items[@]}" ;;
@@ -189,7 +196,7 @@ fzx::_component_minimal() {
       mode:on) _c="${FZX_COLORS[mode_active]}" ;;
       toggle:on) _c="${FZX_COLORS[toggle_on]}" ;;
       toggle:off) _c="${FZX_COLORS[toggle_off]}" ;;
-      sort:*) _c="${FZX_COLORS[sort]}" ;;
+      sort:* | scope:*) _c="${FZX_COLORS[sort]}" ;;
       *) _c="${FZX_COLORS[mode_inactive]}" ;;
     esac
     if [[ -z "$_prev" ]]; then :
@@ -287,6 +294,7 @@ fzx::_help_bind() {
   while IFS=$'\t' read -r _k _n _key _desc _fl; do
     args+=("c:$_k"$'\t'"$_n"$'\t'"$_key"$'\t'"${_desc#-}")
   done < <(fzx::comp_rows mode 2> /dev/null; fzx::comp_rows toggle 2> /dev/null; fzx::comp_rows sort 2> /dev/null
+    fzx::comp_rows scope 2> /dev/null
     fzx::comp_rows action 2> /dev/null)
   # pressed again while the page shows, the grid (`fzx keys --toggle` picks; lib/keys.sh)
   printf -v keys '%q ' "$FZX_BIN" keys --toggle "s:${FZX_KEY_STYLE:-full}" "${args[@]}"
@@ -466,6 +474,14 @@ fzx::opts_build() {
         _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb sort "$_n")" "sort: ${_desc:-$_n}"
       done < <(fzx::comp_rows sort)
     fi
+    # the search scope: which columns the query matches
+    if fzx::comp_has scope && [[ -n "${FZX_KEYS[scope]:-}" ]]; then
+      fzx::bind "${FZX_KEYS[scope]}" "transform:$(fzx::cb scope next)" "next search scope: the columns the query matches"
+      while IFS=$'\t' read -r _k _n _key _desc _flags; do
+        [[ -n "$_key" && "$_key" != - ]] || continue
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb scope "$_n")" "scope: ${_desc:-$_n}"
+      done < <(fzx::comp_rows scope)
+    fi
     # restore what the previous interface of this session saved before become()
     fzx::state_get query query && [[ -n "$query" ]] && FZX_OPTS+=("--query=$query")
     # result-final: once the list is complete (load is the prompt's); then it unbinds itself
@@ -510,6 +526,12 @@ fzx::opts_build() {
   [[ "${FZX_READ0:-0}" == 1 ]] && FZX_OPTS+=(--read0 --highlight-line)
   fzx::in_session && fzx::meta_set read0 "${FZX_READ0:-0}"
   fzx::_freeze_opts
+  # the search scope, over the module's own --nth (fields as they are after the split above)
+  if fzx::in_session && [[ -n "${FZX_SCOPE:-}" ]]; then
+    local scope_nth
+    fzx::comp_scope_nth "$FZX_SCOPE" scope_nth
+    FZX_OPTS+=("--nth=$scope_nth")
+  fi
   fzx::require actions
   fzx::actions_bind "$module"
   # the menus have no actions, but the yank keys still report in the footer rather than reach fzfrc's, which

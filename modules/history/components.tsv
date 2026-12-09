@@ -6,6 +6,9 @@ mode    session    -  this shell session (histdb session from the zsh widget)  -
 toggle  failed     alt-e  only commands whose last run failed                 -
 toggle  succeeded  alt-s  only commands whose last run succeeded              -
 toggle  runs       alt-a  every run, not one row per command (newest first)   -
+scope   command    -  the command                                            default,nth=3
+scope   host       -  global: the host it ran on                             nth=2
+scope   all        -  every column                                           -
 sort    recent     -  most recently run first                                default
 sort    frequent   -  most often run first                                   desc
 sort    frecent    -  often and lately: each run counts less as it ages      -

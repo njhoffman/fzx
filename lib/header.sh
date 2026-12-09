@@ -62,8 +62,8 @@ fzx::header_cell() {
 # fzx::header_print [-z] <hidden fields> <sorted name> [<name> <width> <right 0|1>]...: the header row, when the
 # view has one (FZX_SORT_HEADER): that many empty tab-separated fields (the rows' ids), then the cells, one
 # space apart, the one named <sorted> marked (the last cell's width is usually 0: unpadded; an empty cell of
-# width 0 makes a two-space gap). A cell named "\t" (width and alignment ignored) is a field break after the
-# previous cell's space. -z ends it with NUL, for a list read with --read0
+# width 0 makes a two-space gap). A cell named "\t" (alignment ignored) is a field break after the
+# previous cell's space, in its place with width -1. -z ends it with NUL, for a list read with --read0
 fzx::header_print() {
   [[ "${FZX_SORT_HEADER:-0}" == 1 ]] || return 0
   local nul=0
@@ -73,6 +73,7 @@ fzx::header_print() {
   for ((i = 0; i < fields; i++)); do line+=$'\t'; done
   while (($# >= 3)); do
     if [[ "$1" == $'\t' ]]; then
+      [[ "$2" == -1 ]] && line="${line% }"
       line+=$'\t'
       shift 3
       continue

@@ -54,6 +54,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | alt-9 / alt-0 | previous / next mode |
 | alt-1 .. alt-8 | the module's toggles, in table order (also alt-! .. alt-*, the shifted digits: Ctrl+Shift+N where the terminal sends that as Alt+symbol, and Ctrl+N where tmux turns it into alt-N) |
 | f11 / f12 | previous / next sort order |
+| alt-q | next search scope: the columns the query matches (history, git log, ps) |
 | alt-o | the main menu, from anywhere (`FZX_KEYS[menu]`) |
 | ctrl-y / alt-y | copy the selection's value (what the module calls it) / the whole line as it shows |
 | ctrl-w / alt-w | wrap the list's rows / the preview (ctrl-shift-w in alacritty sends alt-w) |

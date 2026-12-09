@@ -4,6 +4,9 @@ mode  all   -  all processes, busiest first                 -
 mode  top   -  all processes, refreshed every few seconds   restart
 mode  tree  -  process tree (input order: sorting off)      restart
 toggle  kernel  alt-k  all, top, tree: show kernel threads                      -
+scope   all     -      every column                                  default
+scope   command  -     the command line                              nth=10..
+scope   user    -      the user                                      nth=3
 sort    cpu     -      user, all, top: busiest first                 default,desc
 sort    mem     -      user, all, top: most memory first             desc
 sort    age     -      user, all, top: newest first                  -

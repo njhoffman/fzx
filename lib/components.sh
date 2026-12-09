@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# components: a module's modes, toggles, sort keys and actions, declared in one table.
+# components: a module's modes, toggles, search scopes, sort keys and actions, declared in one table.
 #
 # <module dir>/components.tsv, one row per component (columns split on tabs or on runs of 2+ spaces):
 #   kind    name    key     description              flags
 #   mode    user    f3      your processes           default
 #   toggle  threads alt-t   include threads          on
 #   action  term    ctrl-x  send SIGTERM             silent,reload
-# kind: mode | toggle | sort | action; key and flags may be "-". If the file is executable it is run
+# kind: mode | toggle | scope | sort | action; key and flags may be "-". If the file is executable it is run
 # and its output read as the table (rows can then depend on what is installed or configured).
 # ~/.config/fzx/modules/<module>/components.tsv replaces rows by kind+name: a field of "=" keeps the
 # module's value, the flag "off" removes the row, rows with new names are added.
@@ -18,7 +18,7 @@ fzx::_comp_parse() {
     /^[ \t]*(#|$)/ { next }
     { line = $0; sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line); gsub(/\t+/, "  ", line)
       n = split(line, f, /  +/)
-      if (n < 2 || f[1] !~ /^(mode|toggle|sort|action)$/ || f[2] !~ /^[A-Za-z0-9_-]+$/) {
+      if (n < 2 || f[1] !~ /^(mode|toggle|scope|sort|action)$/ || f[2] !~ /^[A-Za-z0-9_-]+$/) {
         printf "fzx: %s:%d: bad component row: %s\n", src, NR, $0 > "/dev/stderr"; next }
       for (i = n + 1; i <= 5; i++) f[i] = "-"
       print f[1], f[2], f[3], f[4], f[5] }'
@@ -29,7 +29,7 @@ fzx::_comp_read() {
   local file="$1"
   [[ -f "$file" ]] || return 0
   if [[ -x "$file" ]]; then
-    FZX_MODULE_DIR="$FZX_MODULE_DIR" FZX_MODULE="$FZX_MODULE" "$file" | fzx::_comp_parse "$file"
+    FZX_MODULE_DIR="$FZX_MODULE_DIR" FZX_MODULE="$FZX_MODULE" FZX_FREEZE_LEFT="${FZX_FREEZE_LEFT:-1}" "$file" | fzx::_comp_parse "$file"
   else
     # shellcheck disable=SC2094  # the name is only used in error messages
     fzx::_comp_parse "$file" < "$file"
@@ -183,10 +183,30 @@ fzx::comp_current() {
   # a sort name that is not (or no longer) in the table, or not for this mode, falls back to the default
   [[ -n "$_s" && " ${_sorts[*]} " != *" $_s "* ]] && _s=""
   [[ -n "$_s" ]] || _s="${_def_sort:-$_first_sort}"
+  fzx::_comp_current_scope
   FZX_TOGGLES="$_t" FZX_SORT="$_s" FZX_SORT_DESC=0 FZX_SORT_HEADER=0
   [[ -n "$_s" ]] && fzx::comp_flag sort "$_s" desc && FZX_SORT_DESC=1
   fzx::sort_header_on "$_s" && FZX_SORT_HEADER=1
   export FZX_TOGGLES FZX_SORT FZX_SORT_DESC FZX_SORT_HEADER
+}
+
+# fzx::_comp_current_scope: FZX_SCOPE, the search scope in this mode: the session's (state/scope) where the mode has
+# it, else the mode's one flagged "default", else its first; empty for a mode without scopes. Not exported: the
+# sources list the same rows whatever the query matches.
+# shellcheck disable=SC2034  # FZX_SCOPE: read by lib/opts.sh and lib/nav.sh
+fzx::_comp_current_scope() {
+  local _scopes=() _n _f _saved=""
+  FZX_SCOPE=""
+  fzx::comp_has scope || return 0
+  fzx::comp_scope_names _scopes
+  ((${#_scopes[@]})) || return 0
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && fzx::_kv_get "$FZX_SESSION_DIR/state/scope" _saved 2> /dev/null || :
+  FZX_SCOPE="${_scopes[0]}"
+  for _n in "${_scopes[@]}"; do
+    [[ "$_n" == "$_saved" ]] && { FZX_SCOPE="$_n"; return 0; }
+    fzx::comp_field scope "$_n" flags _f && [[ ",$_f," == *,default,* ]] && FZX_SCOPE="$_n"
+  done
+  return 0
 }
 
 # fzx::sort_header_on <sort>: a view sorted so (empty: none) has a header row (lib/header.sh): FZX_SORTED_SHOW
@@ -202,10 +222,10 @@ fzx::mode_has_header() {
   fzx::sort_header_on "${_sorts[0]:-}"
 }
 
-# fzx::comp_sort_names <array var>: the sort orders that apply in FZX_MODE, table order. A sort row whose
-# description is scoped by mode ("mine, starred: most stars first", as actions are) applies only in the
-# modes it names; ps's tree, whose order is the content, has none.
-fzx::comp_sort_names() {
+# fzx::_comp_mode_names <kind> <array var>: the rows of a kind that apply in FZX_MODE, table order. A row whose
+# description is scoped by mode ("mine, starred: most stars first", as actions are) applies only in the modes it
+# names.
+fzx::_comp_mode_names() {
   local _row _k _n _d _modes=() _names=()
   for _row in "${FZX_COMP[@]}"; do
     IFS=$'\t' read -r _k _n _ _ <<< "$_row"
@@ -213,28 +233,29 @@ fzx::comp_sort_names() {
   done
   for _row in "${FZX_COMP[@]}"; do
     IFS=$'\t' read -r _k _n _ _d _ <<< "$_row"
-    [[ "$_k" == sort ]] || continue
+    [[ "$_k" == "$1" ]] || continue
     ((${#_modes[@]})) && ! fzx::mode_desc "$_d" "${FZX_MODE:-}" _d "${_modes[@]}" && continue
     _names+=("$_n")
   done
-  eval "$1=(\"\${_names[@]}\")"
+  eval "$2=(\"\${_names[@]}\")"
 }
 
-# fzx::comp_toggle_names <array var>: the toggles that do something in FZX_MODE, table order. As with sort,
-# a description scoped by mode ("params: exported ones only") limits the row to the modes it names.
-fzx::comp_toggle_names() {
-  local _row _k _n _d _modes=() _names=()
-  for _row in "${FZX_COMP[@]}"; do
-    IFS=$'\t' read -r _k _n _ _ <<< "$_row"
-    [[ "$_k" == mode ]] && _modes+=("$_n")
-  done
-  for _row in "${FZX_COMP[@]}"; do
-    IFS=$'\t' read -r _k _n _ _d _ <<< "$_row"
-    [[ "$_k" == toggle ]] || continue
-    ((${#_modes[@]})) && ! fzx::mode_desc "$_d" "${FZX_MODE:-}" _d "${_modes[@]}" && continue
-    _names+=("$_n")
-  done
-  eval "$1=(\"\${_names[@]}\")"
+# fzx::comp_sort_names, comp_toggle_names, comp_scope_names <array var>: the sort orders (ps's tree, whose order is
+# the content, has none), the toggles and the search scopes that apply in FZX_MODE
+fzx::comp_sort_names() { fzx::_comp_mode_names sort "$1"; }
+fzx::comp_toggle_names() { fzx::_comp_mode_names toggle "$1"; }
+fzx::comp_scope_names() { fzx::_comp_mode_names scope "$1"; }
+
+# fzx::comp_scope_nth <scope> <var>: what the query matches under a search scope, as fzf's --nth: the row's flag
+# nth=N (the fields of the row as --with-nth shows it; several as nth=1+3); every field without one, or with no
+# scope ("")
+fzx::comp_scope_nth() {
+  local __sn_flags="" __sn_out=..
+  [[ -n "$1" ]] && fzx::comp_field scope "$1" flags __sn_flags
+  if [[ ",$__sn_flags," =~ ,nth=([0-9.+-]+), ]]; then
+    __sn_out="${BASH_REMATCH[1]//+/,}"
+  fi
+  printf -v "$2" '%s' "$__sn_out"
 }
 
 # fzx::comp_on <toggle>: the toggle is on (expects comp_current)

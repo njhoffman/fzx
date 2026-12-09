@@ -36,6 +36,13 @@ action  fetch    alt-F   fetch every remote, pruning deleted branches           
 action  copy     ctrl-y  copy the selection (paths, hashes, names)                                silent,builtin
 EOF
 
+# the log's rows are two fields, split after the author (config.sh: FZX_FREEZE_COLS); unsplit there is one
+if [[ "${FZX_FREEZE_LEFT:-1}" != 0 ]]; then
+  printf 'scope\tall\t-\tlog: every column\tdefault\n'
+  printf 'scope\tsubject\t-\tlog: the refs and the subject\tnth=2\n'
+  printf 'scope\tauthor\t-\tlog: the author (and the hash and date)\tnth=1\n'
+fi
+
 if [[ "${FZX_GIT_DESTRUCTIVE:-0}" != 1 ]]; then
   printf 'action\tdrop\talt-x\tclean: remove the selected files (asks, naming them)\tforeground,reload,asks\n'
   exit 0

@@ -345,9 +345,18 @@ displayed text, and a row's display is one field, so on its own it would do noth
 therefore, under a session and without `--read0`, turns `--with-nth=K` into `--with-nth=K,-1` (and `--nth=1`
 into `--nth=1,2`), adds `--tabstop=1` and records K in `meta/freeze`; `fzx::freeze_rows`, between the source and
 fzf or the cache, then cuts field K at the space `FZX_FREEZE_COLS[mode]` or `FZX_FREEZE_COL` names (`gap`,
-`gap2`, `word`, a column, `none`) and appends what follows as a new last field. The tab takes the replaced
+`gap2`, `word`, a column, `nbsp`, `none`) and appends what follows as a new last field. The tab takes the replaced
 space's column, so nothing shifts, and every field a binding reads keeps its number. The display is whole again
 for what needs it: copy-line rejoins it and tmux's preview takes `{-1}`. The cache key gets `~K`.
+
+`scope` rows are the search scopes: which columns the query matches, as fzf's `--nth` in the flag `nth=N` (fields
+of the row as `--with-nth` shows it; several as `nth=1+3`; every column without one). `FZX_KEYS[scope]` (alt-q)
+cycles them where a mode has two or more, a row's key picks it, and the component line names the current one. It is
+kept in `state/scope`; `fzx::nav_scope` answers `change-nth`, with no reload, and the sources never see it, so it is
+not part of the cache key. Rows may be scoped by mode as sorts are; a mode switch sets the new mode's columns
+(`..` where it has none). A row's columns must be fields to be told apart: history gives the host one, ps has fzf's
+whitespace fields, and git log's are the two that `FZX_FREEZE_COLS[log]=nbsp` splits at the no-break space its
+source draws after the author (so it lists none under `FZX_FREEZE_LEFT=0`).
 
 Reloads keep the cursor on its item: `FZX_ID_NTH` in a module's `config.sh` (`FZX_ID_NTHS[mode]` for a mode
 flagged restart) names the fields that identify a row, opts_build passes them as `--id-nth`, and

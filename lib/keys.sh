@@ -331,15 +331,15 @@ fzx::keys_page() {
   fi
   # the components: names, their keys in brackets; the action menu reaches actions without keys
   if ((${#comps[@]})); then
-    _keys_title help_module components "modes, toggles, sort orders, actions"
+    _keys_title help_module components "modes, toggles, search scopes, sort orders, actions"
     local kind line=""
-    for kind in mode toggle sort action; do
+    for kind in mode toggle scope sort action; do
       line=""
       for row in "${comps[@]}"; do
         IFS=$'\t' read -r k name a desc <<< "$row"
         [[ "$k" == "$kind" ]] || continue
-        # a sort order of other modes only (scoped like actions): not this screen's
-        [[ "$k" == sort ]] && ((${#modes[@]})) && ! fzx::mode_desc "$desc" "$cur_mode" scoped "${modes[@]}" && continue
+        # a sort order or scope of other modes only (scoped like actions): not this screen's
+        [[ "$k" == sort || "$k" == scope ]] && ((${#modes[@]})) && ! fzx::mode_desc "$desc" "$cur_mode" scoped "${modes[@]}" && continue
         line+="${line:+  }$name"
         if [[ -n "$a" && "$a" != - ]]; then
           local ks=() kl=() kk

@@ -11,6 +11,13 @@ All notable changes to fzx are recorded here. The format follows
   --loop's enter), in every module whose rows have an id, unless it is on the first row: that one stays the
   first. An item that is gone leaves the cursor on its row. fzf takes no typing until it has found the item
   again (esc cancels). `FZX_ID_NTH` (`FZX_ID_NTHS[mode]`) names the fields, "" turns it off.
+- Search scopes: alt-q (`FZX_KEYS[scope]`) switches the columns the query matches, named at the end of the
+  component line; the list and the query stay. history: the command (as before), the host or every column; git
+  log: every column, the subject or the author; ps: every column, the command or the user. A module lists them
+  as `scope` rows in `components.tsv`.
+
+### Changed
+- git log keeps the author on screen too when a row scrolls to a match, not the hash alone.
 
 ## [0.152.1] - 2026-12-08
 

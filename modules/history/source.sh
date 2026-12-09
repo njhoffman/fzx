@@ -175,6 +175,8 @@ history::header() {
   [[ -n "$1" ]] && cells+=("" 1 0)
   cells+=(TOOK 4 1)
   for h in $2; do ((${#h} > hw)) && hw=${#h}; done
+  # the host is a field of its own (a search scope), empty outside global
+  cells+=($'\t' -1 0)
   if ((hw)); then
     if ((hw >= 4)); then cells+=(HOST "$hw" 0); else cells+=("" "$hw" 0); fi
   fi
@@ -256,7 +258,7 @@ history::format() {
       split("110 151 180 216 146 174 109 186", pal, " ")
       nh = split(hosts, hl_, " "); hw = 0
       for (i = 1; i <= nh; i++) { hostc[hl_[i]] = hl_[i] == me ? dim : "38;5;" pal[(i - 1) % 8 + 1]; if (length(hl_[i]) > hw) hw = length(hl_[i]) }
-      # the columns before the command, and the tab (--tabstop=1): continuation lines start under it
+      # the columns before the command, and the tabs (--tabstop=1): continuation lines start under it
       pad = sprintf("%*s", 4 + 1 + 5 + 1 + (failed == "" ? 0 : 2) + 4 + 1 + (hw ? hw + 1 : 0) + 1, "")
       if (maxl < 1) maxl = 1
     }
@@ -272,9 +274,9 @@ history::format() {
       line = sprintf("%*s", 4 - length(a), "") (sort == "recent" ? c(agecolor(age) ";" hl, a) : c(agecolor(age), a))
       line = line " " sprintf("%*s", 5 - length(n), "") (sort == "frequent" && n != "" ? c(dim ";" hl, n) : c(dim, n))
       line = line " " (failed == "" ? "" : (bad ? c(red, failed) " " : cut ? c(ic, interrupted) " " : "  "))
-      line = line sprintf("%*s", 4 - length(d), "") c(durcolor($6 + 0), d) " "
+      line = line sprintf("%*s", 4 - length(d), "") c(durcolor($6 + 0), d) "\t"
       if (hw) line = line c(($7 in hostc) ? hostc[$7] : dim, $7) sprintf("%*s", hw - length($7), "") " "
-      # the command in a field of its own: the only one searched (--nth); a command over several lines
+      # the command in a field of its own, as the host is: the one searched (--nth) to begin with; a command over several lines
       # is an item over several lines (NUL-terminated, --read0), the lines under the first, up to maxl
       # of them; with multi-line off they are joined by ↵
       if (!ml) {

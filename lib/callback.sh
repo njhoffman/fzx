@@ -68,6 +68,10 @@ fzx::callback() {
       fzx::require nav
       fzx::_cb_actions fzx::nav_sort "$@"
       ;;
+    scope)
+      fzx::require nav
+      fzx::_cb_actions fzx::nav_scope "$@"
+      ;;
     nav)
       fzx::require nav
       fzx::_cb_actions fzx::nav "$@"
@@ -255,6 +259,8 @@ fzx::freeze_rows() {
         j = RSTART + RLENGTH - 1; tail = substr(p, j + 1)
         return match(tail, /[^ ]  +/) ? j + RSTART + RLENGTH - 1 : 0
       }
+      # a mark of the source: the no-break space it drew there (two bytes to an awk that counts bytes)
+      if (spec == "nbsp") return index(p, "\302\240")
       if (spec == "word") return match(p, /[^ ] /) ? RSTART + 1 : 0
       if (spec ~ /^[0-9]+$/) {
         tail = substr(p, spec + 1); j = index(tail, " ")
@@ -276,7 +282,7 @@ fzx::freeze_rows() {
       for (i = NF + 1; i <= k; i++) $i = ""
       s = $k; p = s; gsub(/\033\[[0-9;:]*[A-Za-z]/, "", p)
       rest = ""
-      if ((t = target(p))) { o = raw(s, t); $k = substr(s, 1, o - 1); rest = substr(s, o + 1) }
+      if ((t = target(p))) { o = raw(s, t); $k = substr(s, 1, o - 1); rest = substr(s, o + (spec == "nbsp" ? length("\302\240") : 1)) }
       print $0, rest
       fflush()
     }'

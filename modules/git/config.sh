@@ -44,7 +44,8 @@ FZX_MENU_GROUP=development
 # --freeze-left (config/defaults.sh): the status, hash or stash name stays (the other modes: their first column)
 declare -gA FZX_FREEZE_COLS
 FZX_FREEZE_COLS[status]=word
-FZX_FREEZE_COLS[log]=word
+# the hash, date and author (a search scope of their own), then the refs and subject
+FZX_FREEZE_COLS[log]=nbsp
 FZX_FREEZE_COLS[stash]=word
 FZX_FREEZE_COLS[reflog]=word
 FZX_FREEZE_COLS[commit]=word

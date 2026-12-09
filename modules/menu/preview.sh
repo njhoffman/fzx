@@ -64,12 +64,12 @@ menu::_components() {
     IFS=$'\t' read -r kind name key desc flags <<< "$row"
     [[ ",$flags," == *,hidden,* || ",$flags," == *,builtin,* ]] && continue
     [[ "$desc" == - ]] && desc=""
-    if [[ "$kind" == action || "$kind" == sort ]] && ((${#modes[@]} > 1)); then
+    if [[ "$kind" == action || "$kind" == sort || "$kind" == scope ]] && ((${#modes[@]} > 1)); then
       fzx::mode_desc "$desc" "$mode" desc "${modes[@]}" || continue
     fi
     if [[ "$kind" != "$last" ]]; then
       case "$kind" in
-        mode) title=modes ;; toggle) title=toggles ;; sort) title="sort (f11/f12)" ;; *) title=actions ;;
+        mode) title=modes ;; toggle) title=toggles ;; sort) title="sort (f11/f12)" ;; scope) title="search scope (alt-q)" ;; *) title=actions ;;
       esac
       printf '\n%s▌ %s%s\n' $'\e['"${FZX_COLORS[help_module]:-1}m" "$title" "$r"
       last="$kind"

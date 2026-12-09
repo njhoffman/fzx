@@ -61,8 +61,8 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
 @test "ages: seconds, minutes, days and years since the latest run; the latest run's duration" {
   run src host
   [[ "$(cut -f2 <<< "${lines[0]}")" =~ ^\ +3[0-9]s\  ]]
-  [[ "$(cut -f2 <<< "${lines[1]}")" =~ ^\ +1m\ +2x\ +6m\ $ ]]
-  [[ "$(cut -f2 <<< "${lines[2]}")" =~ ^\ +2m\ +1s\ $ ]]
+  [[ "$(cut -f2 <<< "${lines[1]}")" =~ ^\ +1m\ +2x\ +6m$ ]]
+  [[ "$(cut -f2 <<< "${lines[2]}")" =~ ^\ +2m\ +1s$ ]]
   [[ "$(cut -f2 <<< "${lines[3]}")" =~ ^\ +1y\  ]]
 }
 
@@ -75,7 +75,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   sqlite3 "$FZX_HISTDB_FILE" "insert into commands (argv) values ('sudo git log -n 3 \"\$HOME/a b\" | less; echo \$X');
     insert into history (session, command_id, place_id, exit_status, start_time, duration)
       values (2, 6, 1, 0, $(date +%s), 0)"
-  run bash -c "FZX_MODE=host '$HIST/source.sh' | sed '1!d' | cut -f3"
+  run bash -c "FZX_MODE=host '$HIST/source.sh' | sed '1!d' | cut -f4"
   local C=$'\e[1;38;5;255m' O=$'\e[38;5;110m' Q=$'\e[38;5;150m' P=$'\e[38;5;221m' A=$'\e[38;5;250m' V=$'\e[38;5;116m' E=$'\e[0m'
   [ "$output" = "${C}sudo$E ${C}git$E ${A}log$E ${O}-n$E ${A}3$E ${Q}\"\$HOME/a$E ${Q}b\"$E ${P}|$E ${C}less$E${P};$E ${C}echo$E ${V}\$X$E" ]
 }
@@ -83,8 +83,8 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
 @test "global (the default) includes other hosts, each row naming its host; session follows FZX_HISTDB_SESSION, else the host's latest" {
   run src global
   [[ "$output" == *'remote only'* ]]
-  [[ "$(grep 'remote only' <<< "$output" | cut -f2)" == *' there ' ]]
-  [[ "$(grep 'make test' <<< "$output" | cut -f2)" == *' here  ' ]]
+  [[ "$(grep 'remote only' <<< "$output" | cut -f3)" == 'there ' ]]
+  [[ "$(grep 'make test' <<< "$output" | cut -f3)" == 'here  ' ]]
   FZX_MODE='' run "$HIST/source.sh"
   [ "${#lines[@]}" -eq 5 ]
   FZX_HISTDB_SESSION=1 run src session
@@ -101,11 +101,11 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   local row
   row="$(grep 'remote only' <<< "$output")"
   header_aligned 1 "${lines[0]}" HOST "$row" there
-  # the fields: the command after the second tab in both
-  [ "$(cut -f3 <<< "${lines[0]}")" = COMMAND ] && [[ "$(cut -f3 <<< "$row")" == 'remote only'* ]]
+  # the fields: the command after the third tab in both
+  [ "$(cut -f4 <<< "${lines[0]}")" = COMMAND ] && [[ "$(cut -f4 <<< "$row")" == 'remote only'* ]]
   # host: no host column
   run src host
-  [[ "${lines[0]}" == *TOOK$' \t'COMMAND && "${lines[0]}" == *'AGE^'* ]]
+  [[ "${lines[0]}" == *TOOK$'\t\t'COMMAND && "${lines[0]}" == *'AGE^'* ]]
   FZX_HISTORY_MULTILINE=1 run bash -c "FZX_MODE=host '$HIST/source.sh' | head -c 300 | tr '\\0' '@'"
   [[ "$output" == $'\t'*$'\tCOMMAND@'* ]]
 }
@@ -169,14 +169,14 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   # what the cache holds is what a fresh read gives
   # (ids and commands: the ages move on)
   local cached
-  cached="$(cut -f1,3 <<< "$output")"
+  cached="$(cut -f1,4 <<< "$output")"
   rm -rf "$FZX_CACHE_DIR/history"
   run src global
-  [ "$(cut -f1,3 <<< "$output")" = "$cached" ]
+  [ "$(cut -f1,4 <<< "$output")" = "$cached" ]
   # a database with fewer runs than the cache knows (replaced) is read whole
   printf '99\n' > "$FZX_CACHE_DIR/history/global.v2.last"
   run src global
-  [ "$(cut -f1,3 <<< "$output")" = "$cached" ]
+  [ "$(cut -f1,4 <<< "$output")" = "$cached" ]
   # deleting forgets the cached rows too
   "$HIST/actions.sh" delete 7
   [ ! -e "$FZX_CACHE_DIR/history/global.v2.rows" ]
@@ -250,7 +250,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --query=git st "* && " ${FZF_ARGS[*]} " == *" --scheme=history "* ]]
   # only the command is searched
-  [[ " ${FZF_ARGS[*]} " == *" --with-nth=2.. --nth=2 --tabstop=1 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --with-nth=2.. --nth=3 --tabstop=1 "* ]]
   [[ " ${FZF_ARGS[*]} " != *" --read0 "* ]]
   [[ "$(fzf_bind alt-enter)" == *'_cb action run'* ]]
   [[ "$(fzf_bind alt-c)" == "alt-c:become($FZX _cb action cd {+1})" ]]
@@ -369,11 +369,12 @@ l6');
   # four lines, then the rest counted; each continuation line padded to the command column
   [ "$(wc -l <<< "$first")" -eq 5 ]
   plain_first="$(head -1 <<< "$first")"
+  # the columns (the tabs between them one wide, --tabstop=1) before the command
   pad="${plain_first#*$'\t'}"
-  pad="${pad%%$'\t'*}"
+  pad="${pad%l1}"
   [[ "$plain_first" == 7$'\t'*$'\tl1' ]]
-  [ "$(sed -n 2p <<< "$first")" = "$(printf '%*s' $((${#pad} + 1)) '')l2" ]
-  [ "$(sed -n 5p <<< "$first")" = "$(printf '%*s' $((${#pad} + 1)) '')… +2 lines" ]
+  [ "$(sed -n 2p <<< "$first")" = "$(printf '%*s' ${#pad} '')l2" ]
+  [ "$(sed -n 5p <<< "$first")" = "$(printf '%*s' ${#pad} '')… +2 lines" ]
   # the two-line echo: both lines
   [[ "$(plain <<< "${items[3]}")" == *$'\techo one\n'*'echo two' ]]
   FZX_HISTORY_MULTILINE=1 FZX_HISTORY_MAX_LINES=6 FZX_MODE=host "$HIST/source.sh" | head -c 2000 | tr '\0' '\n' > "$BATS_TEST_TMPDIR/out6"

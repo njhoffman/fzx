@@ -13,7 +13,7 @@ history::opts() {
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=2..
-    --nth=2
+    --nth=3
     --tabstop=1
     --scheme=history
     --preview "$(fzx::cb preview '{1}')"
