@@ -146,9 +146,9 @@ docker::action() {
       ;;
     pull:images)
       for id in "$@"; do
-        # by reference: pulling an image id means nothing
-        id="$(command docker image inspect --format '{{index .RepoTags 0}}' "$id" 2> /dev/null)" || continue
-        [[ -n "$id" ]] && { command docker pull "$id" || rc=$?; }
+        # the row's tag; an image without one has nothing to pull
+        [[ "$id" == *:* ]] || { printf 'docker: %s has no tag to pull\n' "$id" >&2; rc=1; continue; }
+        command docker pull "$id" || rc=$?
       done
       docker::wait
       ;;

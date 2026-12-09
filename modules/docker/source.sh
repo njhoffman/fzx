@@ -51,11 +51,13 @@ docker::source() {
           function bytes(s,  n, u) { n = s + 0; u = s; sub(/^[0-9.]+/, "", u)
             return n * (u == "kB" ? 1e3 : u == "MB" ? 1e6 : u == "GB" ? 1e9 : u == "TB" ? 1e12 : 1) }
           { ref = ($2 == "<none>") ? "<none>" : $2 ":" $3
+            # what remove and pull take: the tag, or the id of an image without one
+            target = ($2 == "<none>" || $3 == "<none>") ? $1 : ref
             # created: docker order (newest first); size: largest first; name: by repository and tag
             key = sort == "size" ? sprintf("%016d", 1e15 - bytes($5)) : sort == "name" ? (ref == "<none>" ? "~" : tolower(ref)) : sprintf("%08d", NR)
             c = index(dangling, " " $1 " ") ? dim : name
             printf "%s\t%s\t%s %s%-14s%s %s %s\t%s\n", key, $1, cell(c, ref, 48, sort == "name"), dim, $1, rst,
-              cell(dim, $4, 16, sort == "created"), cell(c == dim ? dim : "", $5, 0, sort == "size"), (ref == "<none>" ? $1 : ref) }' |
+              cell(dim, $4, 16, sort == "created"), cell(c == dim ? dim : "", $5, 0, sort == "size"), target }' |
         LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-
       ;;
     volumes)

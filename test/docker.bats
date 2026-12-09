@@ -206,3 +206,16 @@ STUB
   run docker::applicable docker
   [ "$status" -eq 1 ]
 }
+
+@test "images: remove and pull take the row's tag, the id without one" {
+  act images remove app:old
+  grep -qx 'rmi -f app:old' "$CALLS"
+  act images pull app:old < /dev/null || :
+  grep -qx 'pull app:old' "$CALLS"
+  run act images pull i2 < /dev/null
+  [[ "$output" == *"i2 has no tag to pull"* ]]
+  stub_fzf
+  "$FZX" --dry-run -m docker:images | grep -q "action remove {+3}"
+  FZX_MODE=images run "$DOCKER/source.sh"
+  [[ "$output" == *$'\tnginx:1'* && "${lines[-1]}" == *$'\ti2' ]]
+}

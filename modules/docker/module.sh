@@ -20,6 +20,9 @@ docker::opts() {
   # ctrl-y: the name, not the id the docker commands take
   # shellcheck disable=SC2034  # read by lib/actions.sh
   FZX_ACTION_ARGS_FOR['copy']='{+3}'
+  # and images by tag: by id, docker removes every tag and pull has none to go by
+  # shellcheck disable=SC2034
+  FZX_ACTION_ARGS_FOR['remove']='{+3}' FZX_ACTION_ARGS_FOR['pull']='{+3}'
 }
 
 fzx::module_main "$@"
