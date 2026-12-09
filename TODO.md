@@ -723,7 +723,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02): junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
-- [~] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03): the `fzf-tmux` script (fzf's
+- [x] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03) (done 2026-12-08 21:34): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
       for `--popup` (floating panes on tmux with `new-pane`, junegunn/fzf#4927) and has no split mode, so it
@@ -735,6 +735,10 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       `split-window`/`new-pane`, where the caller is an fzx list; or wait for fzf-tmux's `-p` to move to
       `new-pane` upstream. Check that fzx's placement from FZF_TMUX_OPTS (fzf-tmux syntax, docs/design.md
       "Placement") keeps its split forms either way.
+      Done (~/.shell 0.197.0): the wrapper, `~/.shell/scripts/fzf-tmux`, sends `-p`/`-w`/`-h` to `fzf --popup`
+      (a float with an attached client) and the rest to fzf-tmux v0.75.0, vendored in its scripts/tools, since
+      no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
+      is unchanged (test/placement.bats "FZF_TMUX").
 
 ## Completed
 
