@@ -14,7 +14,7 @@ category: `[bug]` `[feature]` `[refactor]` `[docs]` `[test]` `[chore]` `[perf]`,
 
 Categories: module
 
-Reviewed: 2026-12-09
+Reviewed: 2026-12-10
 
 ## 1. Next up
 
@@ -748,6 +748,165 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       (a float with an attached client) and the rest to fzf-tmux v0.75.0, vendored in its scripts/tools, since
       no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
       is unchanged (test/placement.bats "FZF_TMUX").
+
+## 9. Deep scan (2026-12-10)
+
+- [ ] **files: replace from the actions menu replaces every match** (p1) [bug] (added 2026-12-10): apply reads
+      FZF_SELECT_COUNT, which under ctrl-\ is the menu's own fzf's (0: "nothing selected"), so marking one match of
+      three rewrites all three (reproduced; the question's count is the only sign, undo works).
+      modules/files/actions.sh:86. github's `web` reads the menu's FZF_QUERY the same way (actions.sh:327, read
+      only). Fix: the menu keeps the parent's FZF_SELECT_COUNT and FZF_QUERY and exports them to the action.
+- [ ] **Actions lose a row's leading and trailing blanks** (p1) [bug] (added 2026-12-10): fzf trims `{+1}`, so with
+      `notes` and `notes ` marked, alt-x trashes `notes` alone (reproduced), and capture's paste, edit and copy drop
+      the indentation of lines. lib/actions.sh:36, lib/opts.sh:544, 584. Fix: `{+s1}` as the default, and in the
+      modules that name their own arguments.
+- [ ] **github: a mark-read that fails freezes fzx** (p1) [bug] (added 2026-12-10): alt-u is a silent action, and on
+      a gh failure github::_report waits for a key on /dev/tty while fzf waits for it: no key answers and nothing
+      says why (reproduced with a stub gh). modules/github/actions.sh:343. Fix: `notify,reload`, returning the
+      status without the report; check the other silent actions for it.
+- [ ] **go: a suspended nvim takes the file, or hangs** (p1) [bug] (added 2026-12-10): an nvim stopped with ctrl-z
+      still accepts on its socket and is ranked first, so enter closes fzx with the file opened in an editor not on
+      screen; the next `nvim --server` call waits for good (the send and the hang reproduced, fzx's own path read).
+      lib/go.sh:176. Fix: skip an nvim whose terminal process is stopped (state T), and a timeout on every `nvim
+      --server` call.
+- [ ] **Private rows reach the log with FZX_LOG_ARGS=0** (p1) [bug] (added 2026-12-10): ctrl-\ in kdeconnect logs
+      the selected messages (`session created module=actions args=...` and the `cb nav goto` line; reproduced),
+      since the actions session has not that module's setting; a one-row copy logs its text (read only).
+      lib/nav.sh:629, 638, lib/session.sh:17, 32, lib/callback.sh:454. Fix: the setting read before those lines and
+      kept by child sessions.
+- [ ] **todos: a save of a big TODO.md costs seconds** (p1) [perf] (added 2026-12-10): with the updated sort, or
+      done items shown, every save blames the whole file again: 482 of 874 reloads took over 1s, 238 over 2s; a list
+      of 485 items takes 4s, most of it the blame's textconv, which runs a sed per old version (284 commits), and
+      fzf takes no typing meanwhile. modules/todos/source.sh:208, 304. Fix: keep the committed file's blame by
+      commit and take only uncommitted lines from a diff; no blame when the sort is not updated and every done item
+      has its tag.
+- [ ] **ssh: a fetch overwrites local files without asking** (p2) [bug] (added 2026-12-10): every picked file goes
+      into one directory (the current one by default): `a/config` and `b/config` become one file, and a local
+      `config` is lost (reproduced with a stub rsync). modules/ssh/actions.sh:57. Fix: ask before replacing, and
+      refuse or rename names that collide.
+- [ ] **ssh: ctrl-d at the directory question starts the copy** (p2) [bug] (added 2026-12-10): fzx::ask fails alike
+      for a blank line (the default) and for end of input, and fetch and send read both as the default (reproduced
+      for fetch). lib/ask.sh:17, modules/ssh/actions.sh:50, 75, 86. Fix: another status for end of input.
+- [ ] **history: a command deleted from histdb stays listed** (p2) [bug] (added 2026-12-10): the cached rows are
+      made again only when the newest id goes down, so a typed secret forgotten with `histdb --forget` is still
+      listed, and kept on disk, after the next command (reproduced). modules/history/source.sh:119. Fix: the count
+      of rows kept beside the last id, the cache made again when they do not add up.
+- [ ] **A resumed session runs in the wrong directory** (p2) [bug] (added 2026-12-10): meta/cwd is stored but
+      run_resume never goes there: a list read from another directory is also cached under the first one's key, so a
+      new session there shows the wrong files (reproduced with callbacks; --resume itself read only).
+      lib/run.sh:115. Fix: cd to meta/cwd, and say when it is gone.
+- [ ] **gc removes a lock that is held** (p2) [bug] (added 2026-12-10): it deletes cache files not written for 6
+      days at every launch, and taking a lock does not touch its file, so a scan's lock can go while it is held
+      (reproduced) and a second scan start beside it. lib/gc.sh:50, lib/core.sh:127. Fix: leave `*.lock` out.
+- [ ] **A source's output cut short is cached as whole** (p2) [bug] (added 2026-12-10): only the source's own status
+      is checked: when tee or a later filter fails (the runtime tmpfs is full), the short list is kept, in the
+      persistent cache too (read only). lib/callback.sh:348. Fix: every status of the pipe 0 before the mv.
+- [ ] **A noisy source floods the log and erases it** (p2) [bug] (added 2026-12-10): sources' stderr goes to fzx.log
+      without a limit or a time: the wait loop wrote 53M, and the rotation then kept nothing else.
+      lib/callback.sh:152, 335, 348. Fix: at most 64K per callback, then how many lines were dropped.
+- [ ] **github: a preview can show another issue** (p2) [bug] (added 2026-12-10): rows point by index into a list
+      file that any other fzx rewrites: after a refetch #1 previews as #3, and after a close or comment elsewhere as
+      a jq error (reproduced); alt-u may then find nothing and say nothing (read only).
+      modules/github/{issues,runs,notifications,preview}.sh. Fix: look the item up by its URL, and age the files
+      rather than delete them.
+- [ ] **git: unstage and stash take half of a renamed file** (p2) [bug] (added 2026-12-10): only the new path goes
+      to git: after `git mv old new`, alt-z leaves `D old` staged and neither file in the tree, alt-u leaves `D old`
+      and `?? new` (reproduced). modules/git/actions.sh. Fix: the original path in status rows, as commit mode has,
+      and both passed.
+- [ ] **files: renaming a directory and one in it half applies** (p2) [bug] (added 2026-12-10): deepest first,
+      `foo/sub` to `bar/sub` makes `bar`, then `foo` to `bar` is refused, which is what `:%s/foo/bar/` in dirs mode
+      asks for (reproduced). modules/files/actions.sh, files::rename_pairs. Fix: the parent first and the child's
+      path made anew, else refuse before anything moves.
+- [ ] **files: replace spoils UTF-16 files** (p2) [bug] (added 2026-12-10): ripgrep's lines are UTF-8 and go between
+      the original's UTF-16 ones; a UTF-8 BOM is lost when line 1 matches (reproduced; undo restores).
+      modules/files/actions.sh, files::_replace_file. Fix: refuse a UTF-16 BOM, keep a UTF-8 one.
+- [ ] **capture: ctrl-r does not read the pane again** (p2) [bug] (added 2026-12-10): the origin's snapshot is taken
+      once a session, so a popup or split over a running build keeps showing the pane as it was at the start
+      (reproduced). modules/capture/source.sh, capture::snapshot. Fix: taken again on a reload, except when fzf runs
+      in that very pane.
+- [ ] **music: remove and play act on a stale position** (p2) [bug] (added 2026-12-10): the queue's rows hold
+      positions, so when the queue moves (consume, a temporary playlist, another client) alt-x removes another song,
+      unasked (read; a stub shows only the position is sent). modules/music/actions.sh:55, 81. Fix: MPD's song ids,
+      or the file checked first.
+- [ ] **cron: an entry ending in a blank cannot be run or disabled** (p2) [bug] (added 2026-12-10): its command
+      comes back trimmed and no longer matches the file, so both refuse ("reload the list") every time (reproduced).
+      modules/cron/actions.sh, cron::_unchanged. Fix: with the actions' blanks above, or trim when reading.
+- [ ] **git: the preview of an untracked file is a raw cat** (p2) [perf] (added 2026-12-10): 300M of binary went to
+      the preview whole, escape sequences included, and text has no highlighting; a nested repository previews as
+      "deleted" (reproduced). modules/git/preview.sh, git::preview_status. Fix: fzx::preview_body, as clean mode
+      does, and a listing for a directory.
+- [ ] **Callbacks: half the time is comp_current** (p2) [perf] (added 2026-12-10): 7 to 14ms of the 8 to 16ms every
+      preview and transform spends reading the mode (measured under load; github's table is the slowest).
+      lib/components.sh. Fix: read the mode list once, without subshells, or keep the result per mode in the
+      session.
+- [ ] **Keys tmux takes first in a split** (p2) [bug] (added 2026-12-10): alt-J and alt-K (loop and target, "free in
+      every module") resize panes in tmux's root table, so they do nothing in the todos split beside Claude; alt-C
+      (files: copy), alt-O, alt-t, alt-D and alt-E are taken too outside popups (from the configs, not pressed).
+      Fix: move the two core keys, and list such keys (`fzx keys --conflicts`).
+- [ ] **todos: add an item** (p2) [feature] (added 2026-12-10): the module used most has no way to add one: a key
+      that asks title, priority and category and writes `- [ ] **Title** (pN) [cat] (added DATE)` in the focused
+      item's section.
+- [ ] **docker: the ctrl-c test checks nothing in the suite** (p2) [test] (added 2026-12-10): it takes 48s, the
+      slowest of all: the suite's jobs ignore SIGINT, so the stubs just end by themselves (alone: 1.2s).
+      test/docker.bats:223. Fix: SIGINT's default restored for the job, and a failure past 10s.
+- [ ] **Watcher tests race under load** (p2) [test] (added 2026-12-10): test/transcript.bats:147 (failed at load 39
+      on 2026-12-10, passed alone) and test/todos.bats:416, 424 sleep, then write once: a watcher not yet ready
+      never sees it (cause read, not reproduced). Fix: the watcher says when it is ready, or write until the first
+      reload.
+- [ ] **CI: downloads are tried once** (p2) [chore] (added 2026-12-10): a 504 failed the 0.157.0 run before any
+      test. .github/workflows/ci.yml:37. Fix: `curl --retry 5 --retry-all-errors`, a retry around the clone, the
+      pinned tools cached by version.
+- [ ] **Actions run in modes they are not for** (p3) [bug] (added 2026-12-10): the f1 help hides them but the key
+      still fires: in i3's workspaces mode the window actions ran and showed a tick (reproduced with a stub).
+      lib/callback.sh:377. Fix: refused there, with a note, when the description has no part for the mode.
+- [ ] **A menu summary that times out leaves its command running** (p3) [bug] (added 2026-12-10): `sleep 41` lived
+      on after its 1s limit (reproduced); real ones are gh, docker and curl. lib/menu.sh:404. Fix: a process group
+      of its own, killed whole.
+- [ ] **firewall: an expired sudo is reported as a changed rule** (p3) [bug] (added 2026-12-10): the rules are read
+      again with `sudo -n`, whose failure counts as "no longer there", so delete and insert refuse (reproduced with
+      a stub). modules/firewall/actions.sh. Fix: `sudo -v` first, and wait on a failure.
+- [ ] **git: unstage with no commits, ignore's globs, a branch named as a tag** (p3) [bug] (added 2026-12-10): alt-u
+      fails before the first commit; alt-i on `[ab].log` writes a glob that ignores `a.log` and not that file; a
+      branch with a tag's name is listed as `heads/NAME` and cannot be switched to (all reproduced).
+      modules/git/{actions,source}.sh.
+- [ ] **ssh: a host on another port is dialled on 22** (p3) [bug] (added 2026-12-10): `[host]:2222` in known_hosts,
+      and `ssh -p` in the history, lose the port (reproduced for known_hosts). modules/ssh/source.sh:29, 62. Fix:
+      keep it with the target, for connect, copy and the preview.
+- [ ] **network: an IPv6 service opens a broken URL** (p3) [bug] (added 2026-12-10): `http://fe80::1:80`
+      (reproduced). modules/network/actions.sh:67. Fix: brackets around it.
+- [ ] **todos: a backslash in a left-behind item's title** (p3) [bug] (added 2026-12-10): claims go through `awk
+      -v`, which reads escapes, so the item is not shown as left behind (reproduced). modules/todos/source.sh:215,
+      preview.sh:30. Fix: through ENVIRON.
+- [ ] **repos and workspaces: items being worked on are not counted** (p3) [bug] (added 2026-12-10): both count `- [
+      ]` and leave out `- [~]`, which is open too (read only). modules/repos/{source,preview}.sh,
+      workspaces/preview.sh:50.
+- [ ] **$EDITOR with arguments** (p3) [bug] (added 2026-12-10): `EDITOR="code -w"` is run as one word in recent
+      (reproduced), tasks, shell, files, git and github; ssh and todos split it. Fix: fzx::go_editor everywhere.
+- [ ] **youtube: two videos with one title** (p3) [bug] (added 2026-12-10): the second is taken as downloaded
+      already, the file being named by title alone (read only). modules/youtube/actions.sh:66, 129. Fix: `[%(id)s]`
+      in the name.
+- [ ] **preview: broken JSON is drawn twice** (p3) [bug] (added 2026-12-10): what jq printed before the error, then
+      the whole file (reproduced). lib/preview.sh:284. Fix: jq's output kept until it succeeds.
+- [ ] **stats: medians and slow sources** (p3) [feature] (added 2026-12-10): `fzx stats` averages are swamped by
+      lists left open for days (a mean run of 7h30m, a 17-minute source): show the median and the 95th percentile,
+      and how many loads were slow.
+- [ ] **tests: a flaky mode** (p3) [feature] (added 2026-12-10): tests that passed in some of the last N runs and
+      failed in others, with the counts and the load, from test-progress's events; failures shows only the latest
+      run.
+- [ ] **dirs: the last list at once** (p3) [perf] (added 2026-12-10): 1.7 to 7.7s for 37,000 directories on every
+      open, though fd takes 0.3s. Fix: show the last list and refresh behind it, as repos and claude do.
+- [ ] **music: show the tags before musicman answers** (p3) [perf] (added 2026-12-10): a song not cached yet
+      previews as nothing until `musicman view` returns, and moving on drops the answer (read only).
+      modules/music/preview.sh:113. Fix: MPD's tags first, the rest from a process of its own.
+- [ ] **Launch: fewer forks** (p3) [perf] (added 2026-12-10): `fzx -m ps --dry-run` forks 96 times, much of it
+      `$(fzx::cb ...)`, one per bind. lib/opts.sh. Fix: fzx::cb into a variable.
+- [ ] **Destructive actions without a test** (p3) [test] (added 2026-12-10): i3's rename, pass's rename and docker's
+      restart are in no test (found by name): one each, against stubs.
+- [ ] **design.md: the shell section is behind** (p3) [docs] (added 2026-12-10): it says fzf's ctrl-r is left alone,
+      though shell/fzx.zsh binds it to history, and its key table lacks ctrl-r, alt-r and alt-s.
+- [ ] **File upstream: bash 5.3 spins in wait** (p3) [chore] (added 2026-12-10): `setsid sleep 5 & f() { sleep 0.1 &
+      wait; }; x="$(f)"` prints "pid N is not a child of this shell" until the sleep ends, a core busy (5.3.9). fzx
+      names its pids now (0.158.1). Check bash's newer patches first, then bug-bash.
 
 ## Completed
 
