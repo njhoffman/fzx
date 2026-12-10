@@ -8,6 +8,10 @@ capture::manifest() {
   fzx::entry capture:words "Words and identifiers in this pane"
   fzx::entry capture:hashes "Hexadecimal hashes in this pane"
   fzx::entry capture:ips "IP addresses (IPv4, IPv6) in this pane"
+  fzx::entry capture:quoted "Quoted strings in this pane"
+  fzx::entry capture:commands "Commands typed in this pane"
+  fzx::entry capture:emails "Email addresses in this pane"
+  fzx::entry capture:remotes "Git remotes in this pane"
 }
 
 capture::applicable() { [[ -n "${TMUX:-}" ]] && command -v tmux > /dev/null; }
@@ -30,6 +34,10 @@ capture::summary() {
     words) printf '%s\n' "$(fzx::plural "$n" word)" ;;
     hashes) printf '%s\n' "$(fzx::plural "$n" hash hashes)" ;;
     ips) printf '%s\n' "$(fzx::plural "$n" address addresses)" ;;
+    quoted) printf '%s\n' "$(fzx::plural "$n" string)" ;;
+    commands) printf '%s\n' "$(fzx::plural "$n" command)" ;;
+    emails) printf '%s\n' "$(fzx::plural "$n" address addresses)" ;;
+    remotes) printf '%s\n' "$(fzx::plural "$n" remote)" ;;
     *) printf '%s\n' "$n" ;;
   esac
 }

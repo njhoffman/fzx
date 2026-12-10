@@ -4,7 +4,7 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# capture::preview [--pane %N] -- <value> <y>
+# capture::preview [--pane %N] -- <value> <y> [pane]
 capture::preview() {
   local args=() value y top bottom from to where
   while (($#)) && [[ "$1" != -- ]]; do args+=("$1"); shift; done
@@ -12,6 +12,7 @@ capture::preview() {
   value="${1:-}" y="${2:-}"
   [[ "$y" =~ ^-?[0-9]+$ ]] || return 0
   capture::args "${args[@]}" || return
+  [[ "${3:-}" =~ ^%[0-9]+$ ]] && CAPTURE_PANE="$3"
   capture::geometry "$CAPTURE_PANE"
   top=$((-CAPTURE_SCROLL)) bottom=$((CAPTURE_HEIGHT - 1 - CAPTURE_SCROLL))
   if ((y < top)); then where="$((top - y)) lines above the screen"

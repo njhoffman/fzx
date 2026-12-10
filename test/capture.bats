@@ -234,3 +234,74 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   run "$CAP/preview.sh" -- before-fzf "$y"
   [[ "$output" == *"▶ before-fzf"* ]]
 }
+
+# extract <kind> <line...>: the values of a kind in the lines
+extract() {
+  printf '0\tvis\t%s\n' "${@:2}" | bash -c "source '$CAP/source.sh'; capture::extract '$1'" | cut -f1
+}
+
+@test "extraction: quoted strings, not the apostrophes of words" {
+  run extract quoted "say \"hello there\" and 'one two' or \`cmd -x\`" "don't say it isn't 'so'" 'empty "" x'
+  [ "$output" = $'hello there\none two\ncmd -x\nso' ]
+}
+
+@test "extraction: emails, not user@host:path; git remotes" {
+  run extract emails 'From: A B <a.b+c@mail.example.org>, x@y.co.' 'git@github.com:me/repo.git https://me@host.com/x'
+  [ "$output" = $'a.b+c@mail.example.org\nx@y.co' ]
+  run extract remotes 'origin git@github.com:me/repo.git (fetch)' 'up https://github.com/you/repo (push)' \
+    'see https://example.com/page and https://host/a/b.git.' 'ssh://git@host/x me@host:/tmp/file'
+  [ "$output" = $'git@github.com:me/repo.git\nhttps://github.com/you/repo\nhttps://host/a/b.git\nssh://git@host/x' ]
+}
+
+@test "commands: what follows a prompt, without the right-hand one; FZX_CAPTURE_PROMPT is the prompt" {
+  fill "printf '%s\n' '❯ git status' '╰─❯ ls -la                pts/19 ─╯' 'me@host:~/x\$ make  all' '❯ ' 'not a command'"
+  run bash -c "FZX_MODE=commands '$CAP/source.sh' | cut -f1"
+  [[ "$output" == *$'make  all\nls -la\ngit status'* && "$output" != *"not a command"* ]]
+  run bash -c "FZX_CAPTURE_PROMPT='^not a ' FZX_MODE=commands '$CAP/source.sh' | cut -f1"
+  [ "$output" = command ]
+}
+
+@test "patterns: a kind of the user's is a mode of its own" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/capture"
+  printf '%s\n' "FZX_CAPTURE_PATTERNS[tickets]='[A-Z]+-[0-9]+\\b?'" "FZX_CAPTURE_PATTERNS[lines]='x'" > "$FZX_CONFIG_DIR/modules/capture/config.sh"
+  sed -i 's/\\b?//' "$FZX_CONFIG_DIR/modules/capture/config.sh"
+  run "$CAP/components.tsv"
+  [[ "$output" == *$'mode\ttickets\t-\t'* ]]
+  [ "$(grep -c $'^mode *\t*lines' <<< "$output")" -eq 1 ]
+  fill "echo fixes ABC-12 and XY-7"
+  run bash -c "FZX_MODE=tickets '$CAP/source.sh' | cut -f1"
+  [[ "$output" == *ABC-12* && "$output" == *XY-7* ]]
+  FZX_MODE=nope run "$CAP/source.sh"
+  [ "$status" -eq 2 ]
+}
+
+@test "scope: alt-s reads the whole window, then the session, each row with its pane; paste stays with the origin" {
+  local other win
+  other="$(tmux split-window -d -t cap -P -F '#{pane_id}' 'bash --noprofile --norc')"
+  win="$(tmux new-window -d -t cap -P -F '#{pane_id}' 'bash --noprofile --norc')"
+  fill 'echo in-origin' && fill 'echo in-other' "$other" && fill 'echo in-window' "$win"
+  load_libs log session
+  fzx::session_create capture "$CAP"
+  run src lines
+  [[ "$output" == *$'in-origin\t'* && "$output" != *$'in-other\t'* ]]
+  run "$FZX" _cb transform scope --
+  [[ "$output" == 'transform-header('*'reload('* ]]
+  [ "$(cat "$FZX_SESSION_DIR/state/capture_scope")" = window ]
+  run src lines
+  [[ "$output" == *$'\nin-other\t'*'.1 bash'*$'\t'"$other"* && "$output" != *$'\nin-window\t'* ]]
+  # a value in both is listed once, at the pane read first
+  [ "$(grep -c '^cap-done'$'\t' <<< "$output")" -eq 1 ]
+  [[ "$(grep '^cap-done'$'\t' <<< "$output")" == *$'\t'"$PANE" ]]
+  run "$FZX" _cb transform header --
+  [[ "$output" == "every pane of the window (2)"* ]]
+  run "$FZX" _cb transform scope --
+  run src lines
+  [[ "$output" == *$'\nin-window\t'*$'\t'"$win"* && "$output" == *$'\nin-other\t'* ]]
+  # the preview reads the row's pane
+  local y
+  y="$(grep '^in-window'$'\t' <<< "$output" | cut -f3)"
+  run "$CAP/preview.sh" -- in-window "$y" "$win"
+  [[ "$output" == "$win in bash"*"▶ in-window"* ]]
+  run "$FZX" _cb transform scope --
+  [ "$(cat "$FZX_SESSION_DIR/state/capture_scope")" = pane ]
+}

@@ -7,13 +7,19 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 # capture::header <var>: which pane is read, its place among the window's panes, how much it holds and the
 # keys that move on: "pane 2/3  %14  nvim  ~/src  ·  1840 lines, 41 on screen  ·  alt-. alt-, other panes"
 capture::header() {
-  local _panes _n=0 _i=0 _p _cmd _path _keys=""
+  local _scope _panes _n=0 _i=0 _p _cmd _path _keys=""
   _panes="$(command tmux list-panes -t "$CAPTURE_PANE" -F '#{pane_id}' 2> /dev/null)"
   while IFS= read -r _p; do
     ((++_n))
     [[ "$_p" == "$CAPTURE_PANE" ]] && _i="$_n"
   done <<< "$_panes"
   IFS=$'\t' read -r _cmd _path < <(command tmux display-message -p -t "$CAPTURE_PANE" $'#{pane_current_command}\t#{pane_current_path}')
+  capture::scope _scope
+  if [[ "$_scope" != pane ]]; then
+    _n="$(capture::panes | wc -l)"
+    printf -v "$1" 'every pane of the %s (%s)  ·  %s changes what is read' "$_scope" "${_n// /}" "${FZX_KEYS[capture.scope]:-alt-s}"
+    return 0
+  fi
   capture::geometry "$CAPTURE_PANE"
   ((_n > 1)) && _keys="  ·  ${FZX_KEYS[capture.next]:-alt-.} ${FZX_KEYS[capture.prev]:-alt-,} other panes"
   printf -v "$1" 'pane %s/%s  %s  %s  %s  ·  %s lines, %s on screen%s' "$_i" "$_n" "$CAPTURE_PANE" "$_cmd" \
@@ -22,9 +28,10 @@ capture::header() {
 
 # capture::transform pane <next|prev> [args...] -- : read the window's next/previous pane (wrapping),
 # remembered for the session; then redraw the header and reload
+# capture::transform scope [args...] -- : the pane, every pane of its window, every pane of its session, in turn
 # capture::transform header [args...] -- : the header text (through transform-header)
 capture::transform() {
-  local verb="${1:-}" dir panes=() i n reload
+  local verb="${1:-}" dir panes=() i n reload scope
   shift
   case "$verb" in
     pane)
@@ -34,9 +41,20 @@ capture::transform() {
       mapfile -t panes < <(command tmux list-panes -t "$CAPTURE_PANE" -F '#{pane_id}')
       n="${#panes[@]}"
       ((n > 1)) || return 0
+      capture::scope scope
+      [[ "$scope" == pane ]] || return 0
       for ((i = 0; i < n; i++)); do [[ "${panes[i]}" == "$CAPTURE_PANE" ]] && break; done
       if [[ "$dir" == prev ]]; then i=$(((i - 1 + n) % n)); else i=$(((i + 1) % n)); fi
       fzx::state_set capture_pane "${panes[i]}"
+      fzx::require opts
+      fzx::reload_action "$(fzx::cb load)" reload
+      printf 'transform-header(%s)+%s' "$(fzx::cb transform header "$@")" "$reload"
+      ;;
+    scope)
+      capture::args "$@" || return
+      capture::scope scope
+      case "$scope" in pane) scope=window ;; window) scope=session ;; *) scope=pane ;; esac
+      fzx::state_set capture_scope "$scope"
       fzx::require opts
       fzx::reload_action "$(fzx::cb load)" reload
       printf 'transform-header(%s)+%s' "$(fzx::cb transform header "$@")" "$reload"

@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# capture source: text pulled out of a tmux pane. Rows are "text<TAB>display<TAB>y": the text is what enter
+# capture source: text pulled out of a tmux pane. Rows are "text<TAB>display<TAB>y<TAB>pane": the text is what enter
 # prints and paste sends, the display puts where it was in front ("vis" on the screen, "↑N" lines above it,
 # "↓N" below it when copy mode has scrolled up), y is its tmux line (0 the screen's top, negative in the
 # scrollback) for the preview. Order: the screen first, newest line first, then the scrollback nearest
 # first; a value found more than once keeps its nearest place.
-# Mode from $FZX_MODE: lines, urls, paths, words, hashes, ips. Toggle visible: the screen only.
+# Mode from $FZX_MODE: lines, urls, paths, words, hashes, ips, quoted, commands, emails, remotes, or a name in
+# FZX_CAPTURE_PATTERNS. Toggle visible: the screen only.
 # The pane: --pane %N (the one fzx was opened from), or the one alt-. / alt-, moved to (state/capture_pane).
+# state/capture_scope (alt-s): pane, or every pane of the window or session, that pane first, each row with its pane.
 # Under fzx the origin pane is read once, before fzf starts (state/capture_snapshot): fzf may draw over it.
+
+declare -gA FZX_CAPTURE_PATTERNS
 
 # capture::args [--pane %N] [--]: the origin pane into CAPTURE_ORIGIN, the pane to read into CAPTURE_PANE
 capture::args() {
@@ -36,6 +40,33 @@ capture::args() {
   else
     CAPTURE_PANE="$CAPTURE_ORIGIN"
   fi
+}
+
+# capture::scope <var>: pane, window or session: what alt-s chose
+capture::scope() {
+  local __s=""
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && declare -F fzx::state_get > /dev/null && { fzx::state_get capture_scope __s 2> /dev/null || __s=""; }
+  [[ "$__s" == window || "$__s" == session ]] || __s=pane
+  printf -v "$1" '%s' "$__s"
+}
+
+# capture::panes: the panes to read as "id<TAB>label", CAPTURE_PANE first, then its window's, then its session's. The
+# pane fzf itself runs in (a split or a float fzx opened) is left out
+capture::panes() {
+  local scope opts=() own=""
+  capture::scope scope
+  [[ "$scope" == pane ]] && { printf '%s\t\n' "$CAPTURE_PANE"; return; }
+  [[ "$scope" == session ]] && opts=(-s)
+  [[ -n "${FZX_TMUX_PANE:-}" && "${TMUX_PANE:-}" != "$FZX_TMUX_PANE" ]] && own="${TMUX_PANE:-}"
+  command tmux list-panes "${opts[@]}" -t "$CAPTURE_PANE" -F $'#{pane_id}\t#{window_index}.#{pane_index} #{pane_current_command}\t#{window_id}' |
+    awk -F'\t' -v first="$CAPTURE_PANE" -v own="$own" '
+      $1 == own && $1 != first { next }
+      { n++; id[n] = $1; label[n] = $2; win[n] = $3; if ($1 == first) w = $3 }
+      END {
+        for (i = 1; i <= n; i++) if (id[i] == first) print id[i] "\t" label[i]
+        for (i = 1; i <= n; i++) if (id[i] != first && win[i] == w) print id[i] "\t" label[i]
+        for (i = 1; i <= n; i++) if (win[i] != w) print id[i] "\t" label[i]
+      }'
 }
 
 # capture::geometry <pane>: "height scroll history" into CAPTURE_HEIGHT, CAPTURE_SCROLL (copy mode's lines
@@ -105,7 +136,9 @@ capture::read() {
 # capture::extract <mode>: "y<TAB>where<TAB>text" lines -> "value<TAB>where<TAB>y" per value, the first
 # (nearest) place of each. Plain text only: nothing is run or pasted. ips: IPv4, then IPv6 (see ipv6()).
 capture::extract() {
-  awk -F'\t' -v kind="$1" '
+  # a regex goes through the environment: -v would take its backslashes
+  CAPTURE_ERE="${FZX_CAPTURE_PATTERNS[$1]:-}" CAPTURE_PROMPT="${FZX_CAPTURE_PROMPT:-}" awk -F'\t' -v kind="$1" '
+    BEGIN { ere = ENVIRON["CAPTURE_ERE"]; prompt = ENVIRON["CAPTURE_PROMPT"] }
     function emit(s) { if (!seen[s]++) print s "\t" where "\t" y }
     # ipv6(s): s is an IPv6 address: one "::" at most, 1-4 hex digits a group, a dotted IPv4 last counts
     # as two; 8 groups without "::", fewer with it; a digit somewhere, which keeps "::" alone and code
@@ -149,6 +182,46 @@ capture::extract() {
         }
         next
       }
+      if (kind == "quoted") {
+        # a quote opens after a blank or punctuation and closes before one: the apostrophe of a word is neither
+        while (match(t, /"[^"]+"|\047[^\047]+\047|`[^`]+`/)) {
+          s = substr(t, RSTART + 1, RLENGTH - 2); before = RSTART > 1 ? substr(t, RSTART - 1, 1) : ""
+          after = substr(t, RSTART + RLENGTH, 1)
+          if (before ~ /[[:alnum:]]/ || (after ~ /[[:alnum:]]/)) { t = substr(t, RSTART + 1); continue }
+          t = substr(t, RSTART + RLENGTH)
+          if (s ~ /[^ ]/) emit(s)
+        }
+        next
+      }
+      if (kind == "commands") {
+        if (prompt == "" || !match(t, prompt) || RSTART != 1) next
+        s = substr(t, RLENGTH + 1); sub(/   .*/, "", s); sub(/ +$/, "", s)
+        if (s != "") emit(s)
+        next
+      }
+      if (kind == "emails") {
+        while (match(t, /[[:alnum:]._%+-]+@[[:alnum:]-]+(\.[[:alnum:]-]+)*\.[[:alpha:]][[:alpha:]]+/)) {
+          s = substr(t, RSTART, RLENGTH); t = substr(t, RSTART + RLENGTH)
+          # user@host:path and //user@host/path are places, not addresses
+          if (t ~ /^(:[^ ]|\/)/) continue
+          emit(s)
+        }
+        next
+      }
+      if (kind == "remotes") {
+        n = split(t, w, /[ \t]+/)
+        for (i = 1; i <= n; i++) {
+          s = w[i]; url = i < n && w[i + 1] ~ /^\((fetch|push)\)/
+          sub(/^[\047"(<\[]+/, "", s); sub(/[\047")>\],;.]+$/, "", s)
+          if (s ~ /^(git|ssh|git\+ssh):\/\/[^ ]+/ || s ~ /^https?:\/\/[^ ]+\.git$/ || s ~ /^git@[[:alnum:]._-]+:[^ ]+/ ||
+            s ~ /^[[:alnum:]._-]+@[[:alnum:]._-]+:[^ ]+\.git$/ || (url && s ~ /[:\/]/)) emit(s)
+        }
+        next
+      }
+      if (ere != "") {
+        while (match(t, ere) && RLENGTH > 0) { s = substr(t, RSTART, RLENGTH); t = substr(t, RSTART + RLENGTH); gsub(/\t/, " ", s); emit(s) }
+        next
+      }
       pattern = kind == "words" ? "[[:alnum:]_]+([.-][[:alnum:]_]+)*" : kind == "hashes" ? "[[:xdigit:]]+" : "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+"
       while (match(t, pattern)) {
         s = substr(t, RSTART, RLENGTH); t = substr(t, RSTART + RLENGTH)
@@ -184,15 +257,24 @@ capture::extract() {
 # capture::source [--pane %N] [--]
 capture::source() {
   local mode="${FZX_MODE:-lines}" vis off rst=$'\e[0m'
-  case "$mode" in lines | urls | paths | words | hashes | ips) ;; *) printf 'capture: unknown mode: %s\n' "$mode" >&2; return 2 ;; esac
+  case "$mode" in
+    lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes) ;;
+    *) [[ -n "${FZX_CAPTURE_PATTERNS[$mode]:-}" ]] || { printf 'capture: unknown mode: %s\n' "$mode" >&2; return 2; } ;;
+  esac
   capture::args "$@" || return
   vis=$'\e['"${FZX_COLORS[capture_visible]:-38;5;81}m" off=$'\e['"${FZX_COLORS[capture_offscreen]:-38;5;244}m"
   [[ -n "${NO_COLOR:+x}" ]] && vis="" off="" rst=""
-  capture::read "$CAPTURE_PANE" | capture::extract "$mode" |
+  # the values of each pane, the first place of each kept: a value in two panes is listed where it was nearest
+  local pane label
+  while IFS=$'\t' read -r pane label; do
+    capture::read "$pane" | capture::extract "$mode" | PANE_LABEL="$label" awk -v pane="$pane" '{ print $0 "\t" pane "\t" ENVIRON["PANE_LABEL"] }'
+  done < <(capture::panes) |
     awk -F'\t' -v vis="$vis" -v off="$off" -v rst="$rst" '
+      seen[$1]++ { next }
       # padded by hand: the arrow is one cell but several bytes, which some awks and locales count
       { w = $2; n = w; gsub(/↑|↓/, "x", n); pad = 6 - length(n); if (pad < 0) pad = 0
-        printf "%s\t%s%" (pad ? pad : "") "s%s%s  %s\t%s\n", $1, ($2 == "vis" ? vis : off), "", w, rst, $1, $3 }'
+        l = $5 == "" ? "" : sprintf("  %-12.12s", $5)
+        printf "%s\t%s%" (pad ? pad : "") "s%s%s%s  %s\t%s\t%s\n", $1, ($2 == "vis" ? vis : off), "", w, l, rst, $1, $3, $4 }'
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

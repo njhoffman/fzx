@@ -1,12 +1,35 @@
-# capture components: kind  name  key  description  flags (see lib/components.sh)
-mode  lines   -  nonempty lines                         default
-mode  urls    -  URLs                                   -
-mode  paths   -  paths (may include line numbers)       -
-mode  words   -  words and identifiers                  -
-mode  hashes  -  hexadecimal hashes                     -
-mode  ips     -  IP addresses (IPv4 and IPv6)            -
+#!/usr/bin/env bash
+# capture components: kind  name  key  description  flags (see lib/components.sh). Executable: a mode for each
+# of FZX_CAPTURE_PATTERNS (config.sh) comes after the module's own.
+
+command cat << 'EOF'
+mode  lines     -  nonempty lines                         default
+mode  urls      -  URLs                                   -
+mode  paths     -  paths (may include line numbers)       -
+mode  words     -  words and identifiers                  -
+mode  hashes    -  hexadecimal hashes                     -
+mode  ips       -  IP addresses (IPv4 and IPv6)            -
+mode  quoted    -  quoted strings, without their quotes   -
+mode  commands  -  commands typed at a prompt             -
+mode  emails    -  email addresses                        -
+mode  remotes   -  git remotes                            -
 toggle  visible  alt-v  only the visible screen (copy mode's view when scrolled)  -
 action  paste  alt-p  paste into the pane fzx was opened from (bracketed, no Enter)  silent
 action  edit   ctrl-e  edit in $EDITOR, then paste into the origin pane (emptied: nothing)  foreground
 action  open   alt-O  urls: open in the browser                                     silent
 action  copy   ctrl-y  copy the selection to the clipboard                       silent,builtin
+EOF
+
+# an associative array does not reach a child in the environment: read the config for it
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/core.sh
+source "$dir/../../lib/core.sh"
+fzx::require log config
+declare -gA FZX_CAPTURE_PATTERNS
+fzx::config_load "$dir" capture
+for name in "${!FZX_CAPTURE_PATTERNS[@]}"; do
+  case "$name" in
+    lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes | *[!A-Za-z0-9_-]*) continue ;;
+  esac
+  printf 'mode\t%s\t-\tmatches of FZX_CAPTURE_PATTERNS[%s]\t-\n' "$name" "$name"
+done | LC_ALL=C sort

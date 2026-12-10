@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# capture: URLs, paths, words, hashes, IPs or lines out of a tmux pane, the visible screen first, then the
+# capture: URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, the visible screen first, then the
 # scrollback, each row marked with where it was. `fzx -m capture[:mode] [--pane %N]`. alt-. / alt-, read
-# the window's next or previous pane; enter prints the values, alt-p pastes them into the origin pane.
+# the window's next or previous pane, alt-s the whole window or session; enter prints the values, alt-p pastes them into the origin pane.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
@@ -24,7 +24,7 @@ capture::opts() {
   capture::header header
   FZX_OPTS+=(
     --delimiter=$'\t' --with-nth=2 --accept-nth=1 --tiebreak=index --multi
-    --preview "$(fzx::cb preview "$cb_args" '{1}' '{3}')"
+    --preview "$(fzx::cb preview "$cb_args" '{1}' '{3}' '{4}')"
     '--preview-window=right,50%,nohidden'
     "--header=$header"
   )
@@ -33,6 +33,7 @@ capture::opts() {
   if fzx::in_session; then
     fzx::bind "${FZX_KEYS[capture.next]}" "transform:$(fzx::cb transform pane next "$cb_args")" "capture the window's next pane"
     fzx::bind "${FZX_KEYS[capture.prev]}" "transform:$(fzx::cb transform pane prev "$cb_args")" "capture the window's previous pane"
+    fzx::bind "${FZX_KEYS[capture.scope]}" "transform:$(fzx::cb transform scope "$cb_args")" "capture the pane, its whole window, or its session"
   fi
 }
 

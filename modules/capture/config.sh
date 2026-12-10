@@ -15,8 +15,19 @@ FZX_COLORS[capture_icon]="38;5;117"
 FZX_KEYS[capture.next]="alt-."
 FZX_KEYS[capture.prev]="alt-,"
 
+# what is read: one pane, every pane of its window, or every pane of its session
+FZX_KEYS[capture.scope]="alt-s"
+
 # how many lines of scrollback above the screen to read; "" reads all of it (the pane's history-limit)
 FZX_CAPTURE_LINES="${FZX_CAPTURE_LINES-}"
+
+# the commands mode: what comes before a command on its line, as an extended regex (tmux does not say where a
+# prompt ends). A right-hand prompt, three blanks or more after the command, is left out
+FZX_CAPTURE_PROMPT="${FZX_CAPTURE_PROMPT:-"^(.*─)?(❯|λ) +|^[^ ]+@[^ ]+[^\$#%]*[\$#%] +|^(bash|sh|zsh)-[0-9.]+[\$#%] +|^[\$%] +"}"
+
+# kinds of your own: a mode each, listing what its extended regex matches. In your config.sh:
+#   FZX_CAPTURE_PATTERNS[tickets]='[A-Z]+-[0-9]+'
+declare -gA FZX_CAPTURE_PATTERNS
 
 # the pane changes all the time: capture it on every open and reload
 FZX_PERSIST=none
