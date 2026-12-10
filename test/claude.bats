@@ -56,6 +56,15 @@ claude_fn() {
   [[ "${lines[2]}" == "$P/beta"$'\t''beta '*'dotbare'*'1.0.0'* ]]
 }
 
+@test "names are drawn without what misaligns a row; the path keeps them" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  printf '%s\t%s\tgit\t1.0.0\tmain\t0\t0\t0\t0\t0\t0\t0\t0\town\n' "$P/$vs$thumb" "n$vs$thumb" > "$BATS_TEST_TMPDIR/rows"
+  run src
+  [ "$(cut -f1 <<< "$output")" = "$P/$vs$thumb" ]
+  [[ "$(cut -f2 <<< "$output")" == "n$(printf '\u2764\U1F44D')"* ]]
+}
+
 @test "later opens serve the cache without scanning" {
   src > /dev/null
   src > /dev/null

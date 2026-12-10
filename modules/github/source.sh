@@ -444,6 +444,18 @@ github::recent() {
 
 # github::source [--repo OWNER/REPO] [--ref REF] [--]
 github::source() {
+  # a repository's tree, paths alone, can be 100k rows
+  if [[ "${FZX_MODE:-repos}" == tree ]]; then
+    github::_source "$@"
+    return
+  fi
+  github::_source "$@" | fzx::glyphs_plain 6
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (titles and descriptions are
+# other people's text)
+github::_source() {
   local mode="${FZX_MODE:-repos}" query file red=$'\e[31m' r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && red="" r=""
   case "$mode" in

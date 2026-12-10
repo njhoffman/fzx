@@ -113,6 +113,24 @@ src() {
   [[ "$output" == "stash@{0}"$'\t'"stash@{0} "* ]]
 }
 
+@test "subjects and names are drawn without what misaligns a row; a failure keeps its status" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  local plain="$(printf '\u2764') $(printf '\U1F44D')" m
+  git commit -qm "love $vs $thumb"
+  git stash -qm "kept $vs $thumb"
+  git tag -a v1 -m "tagged $vs $thumb"
+  echo "say $vs $thumb" > grep.txt && git add grep.txt
+  for m in log branches reflog stash tags; do
+    run -0 src "$m"
+    [[ "$output" == *"$plain"* ]]
+    [[ "$output" != *"$vs"* && "$output" != *"$thumb"* ]]
+  done
+  FZF_QUERY=say run -0 src grep
+  [[ "$output" == *"$plain"* && "$output" != *"$vs"* ]]
+  FZX_MODE=log run -2 "$GIT_DIR_MOD/source.sh" --bogus
+}
+
 @test "bad arguments fail with 2" {
   cd /
   run src status

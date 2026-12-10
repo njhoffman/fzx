@@ -97,6 +97,16 @@ src() { FZX_MODE="$1" "$MUSIC/source.sh" "${@:2}"; }
   [[ "${lines[1]}" == *$'\t    2  Mazzy Star - Halah'* ]]
 }
 
+@test "tags are drawn without what misaligns a row; the ids keep them" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  printf '%s\n' "A $vs $thumb"$'\tB\tx/1.mp3\t1\t1\tT\tA\t1:00\t2000' > "$BATS_TEST_TMPDIR/library.tsv"
+  FZX_MODE=artists run "$MUSIC/source.sh"
+  [ "$status" -eq 0 ]
+  [ "$(cut -f1 <<< "$output")" = "A $vs $thumb" ]
+  [[ "$(cut -f4 <<< "$output")" == "A $(printf '\u2764') $(printf '\U1F44D')  "* ]]
+}
+
 @test "artists: album artists with album and song counts, by name; the byartist toggle uses the artist tag" {
   run src artists
   [ "$status" -eq 0 ]

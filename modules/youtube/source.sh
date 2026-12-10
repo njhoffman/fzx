@@ -175,6 +175,12 @@ youtube::format() {
 # youtube::source: the recent searches for an empty query, else the search for $FZF_QUERY; formats mode:
 # a video's formats
 youtube::source() {
+  youtube::_source "$@" | fzx::glyphs_plain 7
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (titles and channels are other people's text)
+youtube::_source() {
   [[ "${FZX_MODE:-search}" == formats ]] && {
     youtube::source_formats "$@"
     return

@@ -261,6 +261,21 @@ src() {
 
 searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || echo 0; }
 
+@test "titles are drawn without what misaligns a row: issues, runs; a failure keeps its status" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  local plain="$(printf '\u2764') $(printf '\U1F44D')" f
+  for f in issues runs; do
+    command jq --arg t "T $vs $thumb" '.[0] |= (if has("title") then .title = $t else .displayTitle = $t end)' \
+      "$BATS_TEST_TMPDIR/$f.json" > "$BATS_TEST_TMPDIR/x" && mv "$BATS_TEST_TMPDIR/x" "$BATS_TEST_TMPDIR/$f.json"
+    FZX_MODE="$f" run -0 "$GH_DIR/source.sh" --repo o/r
+    [[ "$output" == *"T $plain"* && "$output" != *"$vs"* ]]
+  done
+  rm -rf "$FZX_CACHE_DIR/github"
+  FZX_MODE=issues STUB_GH_FAIL=1 run -1 --separate-stderr "$GH_DIR/source.sh" --repo o/r
+  [[ "$output" == *$'\terror\t'* ]]
+}
+
 @test "words: qualifiers stay separate arguments, a quoted phrase is one" {
   # || : the standalone guard, false when sourced, would stop the test
   source "$GH_DIR/source.sh" || :

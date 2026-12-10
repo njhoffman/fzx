@@ -83,6 +83,15 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   [ "$(cat "$FZX_STATE_DIR/youtube/history")" = $'three\na\\tb' ]
 }
 
+@test "search: the title is drawn without what misaligns a row, and kept whole in its field" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  STUB_YT_JSON='{"id":"aaa","url":"https://y/aaa","title":"V '"$vs $thumb"'","channel":"C","duration_string":"1:00","view_count":1,"description":"d"}'
+  run -0 src q
+  [ "$(cut -f2 <<< "$output")" = "V $vs $thumb" ]
+  [[ "$(cut -f7 <<< "$output")" == *"V $(printf '\u2764') $(printf '\U1F44D')"* ]]
+}
+
 @test "search: cached per query and results count until the ttl" {
   src "q" > /dev/null
   src "q" > /dev/null

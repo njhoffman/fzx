@@ -291,18 +291,25 @@ git::source_clean() {
     /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }'
 }
 
+# git::plain <field> <command...>: its rows with that field, the display, through fzx::glyphs_plain (subjects and
+# names are other people's text); the command's status
+git::plain() {
+  "${@:2}" | fzx::glyphs_plain "$1"
+  return "${PIPESTATUS[0]}"
+}
+
 # git::source [--all] [--rev REV] [DIR]
 git::source() {
   git::args "$@" || return
   case "${FZX_MODE:-status}" in
     status) git::source_status ;;
-    log) git::source_log ;;
-    branches) git::source_branches ;;
-    tags) git::source_tags ;;
-    stash) git::source_stash ;;
-    reflog) git::source_reflog ;;
-    worktrees) git::source_worktrees ;;
-    grep) git::source_grep ;;
+    log) git::plain 2 git::source_log ;;
+    branches) git::plain 2 git::source_branches ;;
+    tags) git::plain 2 git::source_tags ;;
+    stash) git::plain 2 git::source_stash ;;
+    reflog) git::plain 2 git::source_reflog ;;
+    worktrees) git::plain 2 git::source_worktrees ;;
+    grep) git::plain 3 git::source_grep ;;
     clean) git::source_clean ;;
     commit) git::source_commit ;;
     *)

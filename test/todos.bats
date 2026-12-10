@@ -172,6 +172,16 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$(plain <<< "$output")" == '☐  P2  feature   Roadmap                       Late  [due 2026-10-01, OVERDUE]' ]]
 }
 
+@test "display: a title is drawn without what misaligns a row; the id and the copied line keep it" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  printf '## A\n\n- [ ] **Hug %s %s.** (p1) [bug] x\n' "$vs" "$thumb" > "$P/TODO.md"
+  cd "$P"
+  FZX_MODE=here run "$TODOS/source.sh"
+  [[ "$(cut -f1 <<< "$output")" == *"Hug $vs $thumb"* && "$(cut -f3 <<< "$output")" == *"Hug $vs $thumb"* ]]
+  [[ "$(cut -f2 <<< "$output")" == *"Hug $(printf '\u2764') $(printf '\U1F44D')"* ]]
+}
+
 @test "preview: the card with the item's details" {
   local id
   id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"

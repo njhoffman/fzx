@@ -202,6 +202,12 @@ music::header() {
 }
 
 music::source() {
+  music::_source "$@" | fzx::glyphs_plain 4
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (tags are other people's text)
+music::_source() {
   music::args "$@" || return
   if [[ "${FZX_MODE:-queue}" == smart ]]; then
     music::mm_on || { printf 'music: smart playlists need musicman and jq\n' >&2; return 2; }

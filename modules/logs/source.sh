@@ -108,6 +108,12 @@ logs::source_docker() {
 }
 
 logs::source() {
+  logs::_source "$@" | fzx::glyphs_plain 3
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (names and descriptions are other people's text)
+logs::_source() {
   case "${FZX_MODE:-files}" in
     files) logs::source_files ;;
     units) logs::source_units ;;

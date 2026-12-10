@@ -183,6 +183,12 @@ todos::claims() {
 }
 
 todos::source() {
+  todos::_source "$@" | fzx::glyphs_plain 2
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (titles are other people's text)
+todos::_source() {
   local claims files=() showdone="" doneicon freshicon since sincestr
   todos::args "$@"
   mapfile -t files < <(todos::files)

@@ -52,6 +52,14 @@ CFG
   [[ "$(printf '%s' "${lines[1]}" | plain)" == *"system b.service"*"System thing"* ]]
 }
 
+@test "logs: a unit's description is drawn without what misaligns a row" {
+  local vs thumb
+  vs="$(printf '\u2764\ufe0f')" thumb="$(printf '\U1F44D\U1F3FB')"
+  stub_cmd systemctl 'echo "a.service loaded active running Love '"$vs $thumb"' it"'
+  FZX_MODE=units run "$MODS/logs/source.sh"
+  [[ "$output" == *"Love $(printf '\u2764') $(printf '\U1F44D') it"* ]]
+}
+
 @test "logs: docker mode, and nothing when docker is unavailable" {
   stub_cmd docker 'printf "abc123\tweb\tnginx:1\tUp 2 hours\n"'
   FZX_MODE=docker run "$MODS/logs/source.sh"

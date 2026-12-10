@@ -49,6 +49,12 @@ claude::refresh() {
 }
 
 claude::source() {
+  claude::_source "$@" | fzx::glyphs_plain 2
+  return "${PIPESTATUS[0]}"
+}
+
+# the rows as they are; the source drops what misaligns a row from their display (names and branches are other people's text)
+claude::_source() {
   local cache
   cache="$(claude::cache_file)"
   # the first open ever waits for the scan; later ones show the cache and refresh behind it

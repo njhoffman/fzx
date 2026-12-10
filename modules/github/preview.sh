@@ -310,7 +310,7 @@ github::preview_hub() {
         return 0
       fi
       printf '%s%s open %s%s\n\n' "$b" "$(command jq length -- "$file")" "$([[ "$2" == prs ]] && echo "pull requests" || echo issues)" "$r"
-      github::issue_rows "$file" "$repo" | head -n "${FZF_PREVIEW_LINES:-30}" | cut -f6
+      github::issue_rows "$file" "$repo" | head -n "${FZF_PREVIEW_LINES:-30}" | cut -f6 | fzx::glyphs_plain
       ;;
     runs)
       if ! github::runs "$repo" file; then
@@ -318,7 +318,7 @@ github::preview_hub() {
         return 0
       fi
       printf '%slatest workflow runs%s\n\n' "$b" "$r"
-      github::run_rows "$file" "$repo" | head -n "${FZF_PREVIEW_LINES:-30}" | cut -f6
+      github::run_rows "$file" "$repo" | head -n "${FZF_PREVIEW_LINES:-30}" | cut -f6 | fzx::glyphs_plain
       ;;
   esac
 }
