@@ -2,7 +2,7 @@
 # man defaults; override in ~/.config/fzx/config.sh or ~/.config/fzx/modules/man/config.sh
 
 # shellcheck disable=SC2034  # settings here are read by lib/ and the module
-declare -gA FZX_COLORS
+declare -gA FZX_KEYS FZX_COLORS
 
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰈙"
@@ -20,6 +20,16 @@ FZX_MAN_SECTIONS=(1 8)
 # tldr platforms listed after common, and tealdeer's pages directory ("" asks tealdeer)
 FZX_MAN_TLDR_PLATFORMS=(linux)
 FZX_MAN_TLDR_PAGES="${FZX_MAN_TLDR_PAGES-}"
+
+# the preview goes round the man page, the tldr page and the cheat sheet (cht.sh)
+FZX_KEYS[man.view]=alt-v
+
+# where cheat sheets come from (the page's name is sent there; "" leaves them out) and how long one is kept
+FZX_MAN_CHEAT_URL="${FZX_MAN_CHEAT_URL-https://cht.sh}"
+FZX_MAN_CHEAT_TTL="${FZX_MAN_CHEAT_TTL:-1d}"
+
+# content mode: the shortest query searched for (every page is read)
+FZX_MAN_CONTENT_MIN="${FZX_MAN_CONTENT_MIN:-3}"
 
 FZX_COLORS[man_name]='1;38;5;117'
 FZX_COLORS[man_section]='38;5;244'

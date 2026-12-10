@@ -4,6 +4,7 @@
 man::manifest() {
   fzx::entry man "Man pages of commands"
   fzx::entry man:all "Every man page"
+  fzx::entry man:content "Search the text of man pages"
   fzx::entry man:tldr "tldr pages"
   fzx::entry man:zsh "zsh manual: options, builtins, widgets"
 }

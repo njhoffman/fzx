@@ -30,6 +30,19 @@ man::zsh_pattern() {
   printf -v "$2" '^ {7}%s%s' "$_zp_out" "$_zp_end"
 }
 
+# man::transform view: alt-v: the preview's next view (man, tldr, cheat), of those there are
+man::transform() {
+  local view next
+  [[ "${1:-}" == view ]] || { printf 'man: unknown transform: %s\n' "${1:-}" >&2; return 2; }
+  [[ "${FZX_MODE:-commands}" == zsh ]] && { printf 'ignore'; return 0; }
+  man::view view
+  case "$view" in man) next=tldr ;; tldr) next=cheat ;; *) next="man" ;; esac
+  [[ "$next" == tldr ]] && ! command -v tldr > /dev/null && next=cheat
+  [[ "$next" == cheat ]] && { [[ -n "${FZX_MAN_CHEAT_URL:-}" ]] && command -v curl > /dev/null || next="man"; }
+  fzx::state_set man_view "$next"
+  printf 'change-preview-label( %s )+refresh-preview' "$next"
+}
+
 # man::action <open|nvim> <ids...>
 man::action() {
   local action="${1:-}" id name sec file
@@ -62,6 +75,17 @@ man::action() {
       vpat='^\s\{7}\V'"$vname"'\m'"$vend"
       # at VimEnter: the -c commands run before something at startup puts the cursor back on the first line
       command nvim -c "Man ${1%%:*}" -c only -c "autocmd VimEnter * ++once call search('$vpat')"
+      ;;
+    open:content)
+      # less searches for what was typed; -i as man -K, whatever the case
+      for id; do
+        man::split "$id" name sec
+        if [[ -n "${FZF_QUERY:-}" ]] && command -v less > /dev/null; then
+          MANWIDTH="$(tput cols 2> /dev/null < /dev/tty || printf 80)" man::page "$id" | command less -R -i -j3 -p "$FZF_QUERY"
+        else
+          command man ${sec:+"$sec"} -- "$name"
+        fi
+      done
       ;;
     open:*)
       for id; do

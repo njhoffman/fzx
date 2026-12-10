@@ -102,6 +102,66 @@ src() { FZX_MODE="$1" "$MAN/source.sh"; }
   [ "$status" -eq 2 ]
 }
 
+@test "content: man -K over the sections, a row per page with its description; short queries search nothing" {
+  cat > "$BATS_TEST_TMPDIR/bin/man" << 'STUB'
+#!/usr/bin/env bash
+printf 'man %s\n' "$*" >> "$CALLS"
+case "$1" in
+  -k) printf '%s\n' 'ls (1)               - list directory contents' ;;
+  -K) printf '%s\n' /usr/share/man/man1/ls.1.gz /usr/share/man/de/man1/ls.1.gz /usr/share/man/man8/git.x.8ssl.xz ;;
+  *) printf 'one\ntwo\nthree\nfour\nfive\nsix\nthe Needle is here\nafter\n' ;;
+esac
+STUB
+  FZX_MODE=content FZF_QUERY=nee.le run "$MAN/source.sh"
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "${lines[0]}" == $'ls(1)\tls '*'list directory contents' ]]
+  [[ "${lines[1]}" == $'git.x(8ssl)\tgit.x '* ]]
+  grep -qx 'man -K -w -s 1:8 --regex -- nee.le' "$CALLS"
+  : > "$CALLS"
+  FZX_MODE=content FZF_QUERY=ne run "$MAN/source.sh"
+  [ -z "$output" ] && ! grep -q -- -K "$CALLS"
+  # the preview starts just above the match
+  FZX_MODE=content FZF_QUERY=nee.le run "$MAN/preview.sh" 'ls(1)'
+  [[ "${lines[0]}" == "line 7, the first match" ]]
+  [[ "$output" == *"the Needle is here"* && "$output" == *three* && "$output" != *two* ]]
+  FZX_MODE=content FZF_QUERY=absent run "$MAN/preview.sh" 'ls(1)'
+  [[ "$output" == one* ]]
+}
+
+@test "alt-v: the preview goes man, tldr, cheat sheet and round; a cheat sheet is kept, an old one stands in" {
+  load_libs log session
+  fzx::session_create man "$MAN"
+  cat > "$BATS_TEST_TMPDIR/bin/curl" << 'STUB'
+#!/usr/bin/env bash
+printf 'curl %s\n' "${@: -1}" >> "$CALLS"
+[[ -e "$BATS_TEST_TMPDIR/offline" ]] && exit 6
+printf '# a cheat sheet\n'
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+  run "$FZX" _cb transform view
+  [ "$output" = 'change-preview-label( tldr )+refresh-preview' ]
+  run "$FZX" _cb preview 'ls(1)'
+  [[ "$output" == *"TLDR ls"* ]]
+  run "$FZX" _cb transform view
+  [[ "$output" == *"( cheat )"* ]]
+  run "$FZX" _cb preview 'ls(1)'
+  [[ "$output" == *"a cheat sheet"* ]]
+  run "$FZX" _cb preview 'ls(1)'
+  [ "$(grep -c 'curl https://cht.sh/ls?T' "$CALLS")" -eq 1 ]
+  # a name with a / or a blank stays one part of the path
+  run "$FZX" _cb preview '../x y(1)'
+  grep -qx 'curl https://cht.sh/%2E%2E%2F%78%20%79?T' "$CALLS"
+  touch "$BATS_TEST_TMPDIR/offline" && touch -d '3 days ago' "$FZX_CACHE_DIR/man/cheat/ls"
+  run "$FZX" _cb preview 'ls(1)'
+  [[ "$output" == *"a cheat sheet"* ]]
+  run "$FZX" _cb preview 'dd(1)'
+  [[ "$output" == *"no cheat sheet: dd"* ]]
+  run "$FZX" _cb transform view
+  [[ "$output" == *"( man )"* ]]
+  run "$FZX" _cb preview 'ls(1)'
+  [[ "$output" == *"PAGE 1 -- ls"* ]]
+}
+
 @test "under fzx: enter opens, alt-n nvim, names lead the ranking" {
   stub_fzf
   run "$FZX" -m man

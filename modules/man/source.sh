@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # man source. Lines are "id<TAB>display": the id is "name(section)" for man pages, the page name for tldr.
-# Mode from $FZX_MODE: commands (FZX_MAN_SECTIONS), all, tldr, zsh (the zsh manual's entries; the id is
+# Mode from $FZX_MODE: commands (FZX_MAN_SECTIONS), all, content (a search for $FZF_QUERY in their
+# text), tldr, zsh (the zsh manual's entries; the id is
 # "page:name", zshoptions:AUTO_CD).
 
 # man::pages: `man -k .` as "name<TAB>section<TAB>description", one line per name ("a, b (1) - x" lists
@@ -135,6 +136,25 @@ man::format() {
       printf "%s\t%s%-28s%s %s%-*s%s %s\n", id, n, $1, r, s, (kind == "zsh" ? 11 : 8), $2, r, $3 }'
 }
 
+# man::content: the pages of FZX_MAN_SECTIONS whose source matches $FZF_QUERY (an extended regular expression, any
+# case), as man -K finds them, with their descriptions; each listed as it is found
+man::content() {
+  local q="${FZF_QUERY:-}" n=$'\e['"${FZX_COLORS[man_name]:-1;38;5;117}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
+  ((${#q} >= ${FZX_MAN_CONTENT_MIN:-3})) || return 0
+  [[ -n "${NO_COLOR:+x}" ]] && n="" s="" r=""
+  local secs
+  printf -v secs '%s:' "${FZX_MAN_SECTIONS[@]}"
+  command man -K -w -s "${secs%:}" --regex -- "$q" 2> /dev/null |
+    awk -v n="$n" -v s="$s" -v r="$r" '
+      FNR == NR { split($0, f, "\t"); desc[f[1] "(" f[2] ")"] = f[3]; next }
+      { name = $0; sub(/.*\//, "", name); sub(/\.(gz|xz|bz2|zst|lzma|Z)$/, "", name)
+        if (!match(name, /\.[^.]+$/)) next
+        sec = substr(name, RSTART + 1); name = substr(name, 1, RSTART - 1); id = name "(" sec ")"
+        if (seen[id]++) next
+        printf "%s\t%s%-28s%s %s%-8s%s %s\n", id, n, name, r, s, sec, r, desc[id]; fflush() }' <(man::pages) -
+  return 0
+}
+
 # man::source
 man::source() {
   case "${FZX_MODE:-commands}" in
@@ -143,6 +163,7 @@ man::source() {
         { for (i = 1; i <= n; i++) if (index($2, want[i]) == 1) { print; next } }' | man::format man
       ;;
     all) man::pages | man::format man ;;
+    content) man::content ;;
     tldr) man::tldr | man::format tldr ;;
     zsh) man::zsh_cached | man::format zsh ;;
     *)

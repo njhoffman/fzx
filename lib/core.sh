@@ -102,6 +102,14 @@ fzx::parse_duration() {
   printf -v "$2" '%s' "$_n"
 }
 
+# fzx::file_fresh <file> <ttl>: the file exists and is younger than the duration
+fzx::file_fresh() {
+  local _ttl _mtime
+  [[ -f "$1" ]] && fzx::parse_duration "$2" _ttl || return 1
+  _mtime="$(stat -c %Y -- "$1" 2> /dev/null)" || return 1
+  (($(date +%s) - _mtime < _ttl))
+}
+
 # fzx::plural <n> <word> [plural]: prints "n word", or "n plural" (default: word plus "s") unless n is 1; no
 # newline, so it goes inside a summary's printf. Blanks (BSD wc -l pads its count) are dropped; empty is 0.
 fzx::plural() {

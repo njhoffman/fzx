@@ -62,12 +62,7 @@ github::args() {
 }
 
 # github::fresh <file> <ttl>: the file exists and is younger than the duration (90, 5m, 1h, 1d)
-github::fresh() {
-  local ttl mtime
-  [[ -f "$1" ]] && fzx::parse_duration "$2" ttl || return 1
-  mtime="$(stat -c %Y -- "$1")" || return 1
-  (($(date +%s) - mtime < ttl))
-}
+github::fresh() { fzx::file_fresh "$@"; }
 
 # github::api <path> [gh api args...]: gh api with the raw media type, so contents come back as they are
 github::api() {
