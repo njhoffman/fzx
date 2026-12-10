@@ -72,7 +72,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | bluetooth | paired and nearby devices: connect, pair, trust, remove |
 | browser | Chrome, Chromium, Brave, Vivaldi and Firefox history and bookmarks, opened in their own profile |
 | claude | Claude Code projects: git state, version, open TODOs and sessions; enter goes to Claude there (or starts it), alt-enter resumes |
-| capture | URLs, paths, words, hashes, IPs or lines out of a tmux pane |
+| capture | URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, its window or session |
 | colors | the 256-color palette, the terminal's 16 colors, X11 names and fzx's own colors; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
 | cron | crontab and system cron entries with their next runs, anacron jobs and cron scripts |
 | dirs | directories under ~, bookmarks, the directories above this one, zsh's directory stack and named directories |
@@ -90,7 +90,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | kdeconnect | KDE Connect devices and their battery: ping, ring, share, SMS, lock; their notifications, commands and SMS conversations |
 | keybindings | zsh and tmux key bindings, and fzf's own |
 | logs | log files, systemd journals and docker container logs |
-| man | man pages, tldr pages and the zsh manual's options, builtins, parameters and widgets |
+| man | man pages (by name or by a search of their text), tldr pages, cheat sheets and the zsh manual's options, builtins, parameters and widgets |
 | menu | every module's entries (what `fzx` opens) |
 | music | MPD's queue, songs, artists, albums and playlists |
 | network | ports, connections, interfaces, routes, wifi and mDNS services |

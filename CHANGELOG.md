@@ -6,6 +6,22 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.158.0] - 2026-12-10
+
+### Added
+- capture: alt-s reads every pane of the window, then of the session; modes for quoted strings, commands typed at a
+  prompt (`FZX_CAPTURE_PROMPT`), email addresses and git remotes; `FZX_CAPTURE_PATTERNS[name]=REGEX` adds modes of
+  your own.
+- man: a `content` mode searches the text of the pages as you type; alt-v previews the man page, the tldr page or the
+  cheat sheet from cht.sh (`FZX_MAN_CHEAT_URL=""` leaves it out).
+- `fzx debug attach`: `state` shows the search's progress (100: the matches belong to the query shown; fzf 0.74.4+).
+- git: alt-t in status and clean adds GitHub's .gitignore templates to the repository's.
+
+### Fixed
+- Closing an fzx whose script was edited or updated while it was open no longer ends in a syntax error and exit
+  status 2.
+- menu: `modules/menu/actions.sh` runs on its own, like the other modules' scripts.
+
 ## [0.157.0] - 2026-12-10
 
 ### Added

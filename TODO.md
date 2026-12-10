@@ -170,7 +170,7 @@ Reviewed: 2026-12-09
       `tmux list-panes -a | grep` until split.rc appears, about 20 processes a second while a split or float
       is open. fzf's own floating pane runs `...; tmux wait-for -S SIGNAL` and blocks on wait-for. A pane
       closed by hand never signals: keep a pane-exited hook that signals, or a much slower poll.
-- [ ] **debug state: the listen status's progress** (p3) [chore] (added 2026-12-02): since fzf 0.74.4 (junegunn/fzf#4903,
+- [x] **debug state: the listen status's progress** (p3) [chore] (added 2026-12-02) (done 2026-12-10 17:00): since fzf 0.74.4 (junegunn/fzf#4903,
       #4907) `progress` in the --listen GET status resets when a search starts, so 100 means the matches
       belong to the query shown. lib/debug.sh prints `reading` but not `progress`; live checks
       (test/tmux.bats) could wait for progress 100 instead of a fixed time.
@@ -304,7 +304,7 @@ Reviewed: 2026-12-09
       destination, then `mv -t` / `cp -a -t` with a confirm and a reload; a rename asks a name for one path
       and edits several as a list in $EDITOR (vidir style, fzx::edit_text); a key makes a new file or
       directory. From resources/fzf/reference/fzf-scripts/fzmv:38-90.
-- [ ] **capture: the whole window, and more kinds** (p2) [feature] (added 2026-12-02): capture reads one pane (alt-. / alt-,
+- [x] **capture: the whole window, and more kinds** (p2) [feature] (added 2026-12-02) (done 2026-12-10 16:57): capture reads one pane (alt-. / alt-,
       step between panes) for six kinds. Add a scope toggle (pane / window / session) with a pane column and
       the origin pane as the paste target, kinds for quoted strings, commands typed at a prompt
       (FZX_CAPTURE_PROMPT, or OSC 133 marks), emails and git remotes, and FZX_CAPTURE_PATTERNS[name]=ERE for
@@ -318,15 +318,15 @@ Reviewed: 2026-12-09
       D]`) streaming `ssh H fd -t f . D || find D` (BatchMode, ConnectTimeout), cached per host:dir; the
       preview `ssh H head` (FZX_SSH_PREVIEW_REMOTE=0 off); alt-F rsyncs the picks through the existing fetch,
       instead of typing remote paths. From resources/fzf/reference/fzf-scripts/sshget:47-69.
-- [ ] **man: full text and cheat.sh** (p3) [feature] (added 2026-12-02): man:content, a live search of page contents
+- [x] **man: full text and cheat.sh** (p3) [feature] (added 2026-12-02) (done 2026-12-10 16:57): man:content, a live search of page contents
       (`man -Kw --regex Q` over FZX_MAN_SECTIONS, restart like files:grep, the preview at the match); and a
       preview toggle cycling man, tldr and `cht.sh/NAME?T`, cached a day like tldr. man uses only `man -k .`.
       From resources/fzfmenu/proto-widgets/development/fzr-man:10-18 and resources/fzf.man:36-38.
-- [ ] **git: .gitignore templates** (p3) [feature] (added 2026-12-02): git:ignore-templates (hidden, a key from status/clean)
+- [x] **git: .gitignore templates** (p3) [feature] (added 2026-12-02) (done 2026-12-10 16:57): git:ignore-templates (hidden, a key from status/clean)
       lists `gh api /gitignore/templates` (cached FZX_GITHUB_CACHE_TTL), previews each template, and appends
       the picked ones under `### NAME` headers, skipping ones present; git::ignore appends paths only. From
       resources/fzfmenu/proto-widgets/git/fzg-ignore:2-40 (forgit).
-- [ ] **menu/actions.sh has no runnable guard** (p3) [chore] (added 2026-12-02): the only module source/preview/actions script
+- [x] **menu/actions.sh has no runnable guard** (p3) [chore] (added 2026-12-02) (done 2026-12-10 16:57): the only module source/preview/actions script
       without the `[[ "${BASH_SOURCE[0]}" == "$0" ]]` block CLAUDE.md asks for; add one dispatching
       `menu::transform "$@"`.
 - [x] **Modules: floating panes where they open tmux panes** (p3) [module] (added 2026-12-03) (done 2026-12-08 21:20): sandbox (source.sh:306), tests

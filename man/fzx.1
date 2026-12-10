@@ -189,7 +189,7 @@ open tabs, by window (enter opens the URL as a new tab)
 .RE
 .TP
 \fBcapture\fR
-URLs, paths, words, hashes, IPs or lines out of a tmux pane, the visib
+URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git
 .RS
 .TP
 \fB:lines\fR
@@ -209,6 +209,18 @@ hexadecimal hashes
 .TP
 \fB:ips\fR
 IP addresses (IPv4 and IPv6)
+.TP
+\fB:quoted\fR
+quoted strings, without their quotes
+.TP
+\fB:commands\fR
+commands typed at a prompt
+.TP
+\fB:emails\fR
+email addresses
+.TP
+\fB:remotes\fR
+git remotes
 .RE
 .TP
 \fBclaude\fR
@@ -523,6 +535,9 @@ man pages of commands (sections in FZX_MAN_SECTIONS)
 .TP
 \fB:all\fR
 every man page
+.TP
+\fB:content\fR
+search the text of the pages as you type (a regular expression; man \-K, which takes seconds)
 .TP
 \fB:tldr\fR
 tldr pages (tealdeer), common and this platform's

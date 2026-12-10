@@ -100,6 +100,7 @@ policy) are in [design.md](design.md#configuration).
 ## capture
 
 - `FZX_CAPTURE_LINES` = `""`: how many lines of scrollback above the screen to read; "" reads all of it (the pane's history-limit)
+- `FZX_CAPTURE_PROMPT` = `"^(.*─)?(❯|λ) +|^[^ ]+@[^ ]+[^\$#%]*[\$#%] +|^(bash|sh|zsh)-[0-9.]+[\$#%] +|^[\$%] +"`: the commands mode: what comes before a command on its line, as an extended regex (tmux does not say where a prompt ends). A right-hand prompt, three blanks or more after the command, is left out
 
 ## claude
 
@@ -163,6 +164,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## git
 
+- `FZX_GIT_TEMPLATES_TTL` = `7d`: how long the .gitignore templates (gh api /gitignore/templates) are kept
 - `FZX_GIT_DOTBARE_DIR` = `${DOTBARE_DIR:-$HOME/.cfg}`: the dotbare repository `--dotfiles` opens (a bare git directory and its work tree; dotbare's own variables first, as the todos module reads them); the menu lists it wherever the directory exists
 - `FZX_GIT_DOTBARE_TREE` = `${DOTBARE_TREE:-$HOME}` (as above)
 - `FZX_GIT_LOG_LIMIT` = `1000`: commits listed in log mode
@@ -225,6 +227,9 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_MAN_SECTIONS` = `(1 8)`: sections listed in commands mode: a page is listed when its section starts with one of these (1 also takes 1p, 1ssl and the like)
 - `FZX_MAN_TLDR_PLATFORMS` = `(linux)`: tldr platforms listed after common, and tealdeer's pages directory ("" asks tealdeer)
 - `FZX_MAN_TLDR_PAGES` = `""` (as above)
+- `FZX_MAN_CHEAT_URL` = `https://cht.sh`: where cheat sheets come from (the page's name is sent there; "" leaves them out) and how long one is kept
+- `FZX_MAN_CHEAT_TTL` = `1d` (as above)
+- `FZX_MAN_CONTENT_MIN` = `3`: content mode: the shortest query searched for (every page is read)
 
 ## menu
 
