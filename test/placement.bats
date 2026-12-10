@@ -23,7 +23,7 @@ stub_tmux() {
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/tmux.calls"
 case "$1" in
-  list-commands) [[ -n "${STUB_TMUX_OLD:-}" ]] || echo "new-pane (newp) [-AbCDdEfhIkKLMOPvWZ]" ;;
+  list-commands) [[ -n "${STUB_TMUX_OLD:-}" ]] || echo "new-pane (newp) [-${STUB_TMUX_NO_A-A}bCDdEfhIkKLMOPvWZ]" ;;
   display-message) echo "${STUB_TMUX_SIZE:-200 50}" ;;
   split-window | new-pane)
     sh -c "${!#}" > /dev/null 2>&1 < /dev/null &
@@ -210,9 +210,13 @@ kept() {
   [ "$status" -eq 0 ]
   [ "$output" = picked ]
   # FZX_POPUP_LAYOUTS' 140 entry, center,90%,85%, of a 200x50 window
-  grep -q -- "^new-pane -P -F #{pane_id} -c $PWD -x 182 -y 44 -X 9 -Y 3 " "$BATS_TEST_TMPDIR/tmux.calls"
+  grep -q -- "^new-pane -P -F #{pane_id} -c $PWD -A -T counter:one -x 182 -y 44 -X 9 -Y 3 " "$BATS_TEST_TMPDIR/tmux.calls"
   grep -q 'fzf exec module=counter' "$LOG"
   [ -z "$(session_dirs)" ]
+  rm "$BATS_TEST_TMPDIR/tmux.calls"
+  # a tmux whose new-pane has no -A yet
+  STUB_TMUX_NO_A="" run "$FZX" -m counter --float
+  grep -q -- "^new-pane -P -F #{pane_id} -c $PWD -T counter:one -x " "$BATS_TEST_TMPDIR/tmux.calls"
   rm "$BATS_TEST_TMPDIR/tmux.calls"
   run "$FZX" -m counter --float=bottom,30%
   grep -q -- "^new-pane .* -x 200 -y 17 -X 0 -Y 33 " "$BATS_TEST_TMPDIR/tmux.calls"

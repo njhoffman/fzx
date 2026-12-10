@@ -512,8 +512,14 @@ fzx::_fzf_float() {
   fzx::_root_dir root_dir
   fzx::_kv_set "$root_dir/state/float_geometry" "$spec ${ww}x$wh"
   fzx::_resize_hook_set
+  # -A: over a zoomed pane, which a floating pane otherwise unzooms for good; the title is the screen it opens
+  # with (a # doubled: tmux expands formats in it)
+  local flags=() label
+  [[ "$(tmux list-commands new-pane 2> /dev/null)" =~ \[-[A-Za-z]*A ]] && flags+=(-A)
+  fzx::session_label label
+  flags+=(-T "${label//\#/##}")
   # shellcheck disable=SC2086  # geo is "-x W -y H -X X -Y Y", numbers only
-  fzx::_fzf_pane new-pane $geo
+  fzx::_fzf_pane new-pane "${flags[@]}" $geo
   local rc=$?
   rm -f -- "$root_dir/state/float_pane" "$root_dir/state/float_geometry"
   return "$rc"
