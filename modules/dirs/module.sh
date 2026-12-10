@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# dirs: every directory under ~ (all) and bookmarks. `fzx -m dirs[:all|:bookmarks] [WORDS...]`: words are
-# the fzf query (all) or filter the bookmarks, where a single match is printed without opening fzf.
+# dirs: every directory under ~ (all), bookmarks, the directories above this one (parents) and zsh's directory
+# stack and named directories (stack, named). `fzx -m dirs[:MODE] [--dir DIR] [WORDS...]`: words are the fzf
+# query (all) or filter the rows, where a single match is printed without opening fzf; --dir is where parents
+# start from.
 # Enter prints the directory. Frecent and recently visited directories: the recent module.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,10 +23,11 @@ dirs::opts() {
     --preview "$(fzx::cb preview '{1}')"
     "--preview-window=right,50%,nohidden"
   )
-  # query words given: bookmarks jump straight to a single match and quit quietly on none; all lists every
+  dirs::args "${FZX_ARGS[@]}"
+  # query words given: the named lists jump straight to a single match and quit quietly on none; all lists every
   # directory, so there the words are the fzf query instead (g's fallback picker)
-  if ((${#FZX_ARGS[@]})); then
-    if [[ "$FZX_MODE" == all ]]; then FZX_OPTS+=("--query=${FZX_ARGS[*]}"); else FZX_OPTS+=(--select-1 --exit-0); fi
+  if ((${#DIRS_WORDS[@]})); then
+    if [[ "$FZX_MODE" == all ]]; then FZX_OPTS+=("--query=${DIRS_WORDS[*]}"); else FZX_OPTS+=(--select-1 --exit-0); fi
   fi
   if fzx::in_session; then
     fzx::bind "${FZX_KEYS[dirs.files]}" "transform:$(fzx::cb nav goto files '{1}')" "browse the directory's files"

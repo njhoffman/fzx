@@ -7,11 +7,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
 dirs::manifest() {
   fzx::entry dirs "Every directory under ~ (fd)"
   fzx::entry dirs:bookmarks "Named directories"
+  fzx::entry dirs:parents "Directories above this one"
+  fzx::entry dirs:stack "The shell's directory stack"
+  fzx::entry dirs:named "The shell's named directories (hash -d)"
 }
 
 dirs::applicable() {
   case "$1" in
     dirs:bookmarks) [[ -n "$(dirs::bookmarks)" ]] ;;
+    dirs:parents) [[ "$PWD" != / ]] ;;
+    dirs:stack) [[ -n "$(dirs::stack)" ]] ;;
+    dirs:named) [[ -n "$(dirs::named)" ]] ;;
     *) command -v fd > /dev/null || command -v fdfind > /dev/null ;;
   esac
 }

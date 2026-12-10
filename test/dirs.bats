@@ -126,3 +126,56 @@ bookmarks() {
   run "$FZX" -m dirs
   [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb nav goto files {1}" ]
 }
+
+paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
+
+@test "parents: every directory above this one or --dir's, nearest first; words filter them" {
+  cd "$T/beta/deep"
+  local want="$T/beta" d="$T/beta"
+  while [[ "$d" != / ]]; do d="${d%/*}"; d="${d:-/}"; want+=" $d"; done
+  [ "$(paths parents)" = "$want" ]
+  cd /
+  [ "$(paths parents --dir "$T/beta/deep")" = "$want" ]
+  [ "$(paths parents --dir "$T/beta/deep" beta)" = "$T/beta" ]
+  [ -z "$(paths parents)" ]
+  stub_fzf
+  run "$FZX" -m dirs:parents --dir "$T/alpha"
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --select-1 "* ]]
+}
+
+@test "stack: the shell's, handed over or from the last cd's file, in its order; gone directories dropped" {
+  [ -z "$(paths stack)" ]
+  mkdir -p "$FZX_STATE_DIR/shell"
+  printf '%s\n' "$T/beta" "$T/gone" "$T/alpha" > "$FZX_STATE_DIR/shell/dirstack"
+  [ "$(paths stack)" = "$T/beta $T/alpha" ]
+  FZX_MODE=stack FZX_DIRSTACK="$T/alpha" run bash -c "'$DIRS/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == "$T/alpha"$'\t'*"1  "*alpha ]]
+  [ -z "$(FZX_DIRSTACK="" paths stack)" ]
+}
+
+@test "named and stack: what zsh writes and passes on" {
+  command -v zsh > /dev/null || skip "zsh not installed"
+  mkdir -p "$FZX_STATE_DIR/shell"
+  printf '#!/bin/sh\nprintf "%%s" "$FZX_DIRSTACK" > "%s/stack"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/fakefzx"
+  chmod +x "$BATS_TEST_TMPDIR/fakefzx"
+  FZX_ZSH_BIN="$BATS_TEST_TMPDIR/fakefzx" zsh -f -c "
+    FZX_ZSH_NO_BIND=1; source '$FZX_REPO/shell/fzx.zsh'
+    hash -d al='$T/alpha' be='$T/beta'
+    cd '$T'; pushd '$T/alpha' > /dev/null; pushd '$T/beta' > /dev/null
+    fzx -m dirs:stack; fzx-shell-dump-file"
+  [[ "$(< "$BATS_TEST_TMPDIR/stack")" == "$T/alpha"$'\n'"$T"* ]]
+  [[ "$(< "$FZX_STATE_DIR/shell/dirstack")" == "$T/alpha"$'\n'"$T"* ]]
+  [ "$(paths named)" = "$T/alpha $T/beta" ]
+}
+
+@test "menu: parents, and the stack and named directories once there are some" {
+  load_libs log
+  source "$DIRS/manifest.sh" || :
+  dirs::applicable dirs:parents
+  ! dirs::applicable dirs:stack || false
+  ! dirs::applicable dirs:named || false
+  mkdir -p "$FZX_STATE_DIR/shell"
+  printf 'named\tal\t%s\n' "$T/alpha" > "$FZX_STATE_DIR/shell/dump.tsv"
+  dirs::applicable dirs:named
+}

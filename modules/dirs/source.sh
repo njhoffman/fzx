@@ -1,9 +1,62 @@
 #!/usr/bin/env bash
 # dirs source. Lines are "absolute path<TAB>display".
 # Mode from $FZX_MODE: all (every directory under ~, by fd), bookmarks (the ones marked with alt-m, in
-# $FZX_STATE_DIR/dirs/bookmarks, and FZX_DIRS_BOOKMARKS from config; by name).
+# $FZX_STATE_DIR/dirs/bookmarks, and FZX_DIRS_BOOKMARKS from config; by name), parents (the directories above
+# $PWD or --dir's, nearest first), stack (zsh's directory stack, as shell/fzx.zsh hands it over) and named
+# (zsh's `hash -d` names, from the shell module's dump).
 # Frecent and recently visited directories are modes of the recent module. Module args are query words:
-# they become the fzf query (all) or filter the bookmark names and paths (bookmarks).
+# they become the fzf query (all) or filter the names and paths (the other modes).
+
+# dirs::args [--dir DIR] [words...]: DIRS_DIR and the array DIRS_WORDS
+dirs::args() {
+  declare -g DIRS_DIR="" DIRS_WORDS=()
+  while (($#)); do
+    if [[ "$1" == --dir ]]; then
+      DIRS_DIR="${2:-}"
+      shift
+      (($#)) && shift
+    else
+      DIRS_WORDS+=("$1")
+      shift
+    fi
+  done
+}
+
+# dirs::parents: "N<TAB>path" for each directory above DIRS_DIR ($PWD), nearest first, N how many levels up
+dirs::parents() {
+  local d="${DIRS_DIR:-$PWD}" n=0
+  d="$(cd -- "$d" 2> /dev/null && pwd)" || { printf 'dirs: not a directory: %s\n' "$DIRS_DIR" >&2; return 2; }
+  while [[ "$d" != / ]]; do
+    d="${d%/*}"
+    d="${d:-/}"
+    printf '%s\t%s\n' "$((n += 1))" "$d"
+  done
+}
+
+# dirs::stack: "N<TAB>path" for each entry of zsh's directory stack, as `dirs -v` numbers them (0, the current
+# directory, left out): FZX_DIRSTACK, the one of the shell fzx started from, else the file the last shell to
+# change directory wrote (shell/fzx.zsh)
+dirs::stack() {
+  local file="$FZX_STATE_DIR/shell/dirstack"
+  if [[ -n "${FZX_DIRSTACK+x}" ]]; then
+    printf '%s\n' "$FZX_DIRSTACK"
+  elif [[ -f "$file" ]]; then
+    command cat -- "$file"
+  fi | awk 'NF { printf "%d\t%s\n", ++n, $0 }'
+}
+
+# dirs::named: "name<TAB>path" of zsh's named directories (hash -d), by name, from the shell module's dump
+dirs::named() {
+  local dump="$FZX_STATE_DIR/shell/dump.tsv"
+  [[ -f "$dump" ]] || return 0
+  awk -F'\t' '$1 == "named" { print $2 "\t" $3 }' "$dump"
+}
+
+# dirs::words_filter: the "name<TAB>path" lines holding every word of DIRS_WORDS, in any case
+dirs::words_filter() {
+  awk -v words="${DIRS_WORDS[*]}" 'BEGIN { n = split(tolower(words), w, " ") }
+    { s = tolower($0); for (i = 1; i <= n; i++) if (!index(s, w[i])) next; print }'
+}
 
 # fd is packaged as fdfind on Debian/Ubuntu
 dirs::has_fd() { command -v fd > /dev/null || command -v fdfind > /dev/null; }
@@ -39,7 +92,7 @@ dirs::format() {
     # prettypath's display of each path, appended as a third column (fzx::pretty_field)
     fzx::pretty_field 2 --dirs |
       awk -F'\t' -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" '
-        { path = $2; sub(/\/$/, "", path); disp = $3
+        { path = $2; if (path != "/") sub(/\/$/, "", path); disp = $3
           if (hp != "") { gsub(/\033\[0m/, "&" hp, disp); disp = hp disp rst }
           printf "%s\t%s%*s%s%s  %s\n", path, dim, 7 - length($1), "", hn $1, rst, disp }' |
       while IFS= read -r line; do
@@ -77,15 +130,18 @@ dirs::bookmarks() {
   done
 }
 
-# dirs::source [query words...]
+# dirs::source [--dir DIR] [query words...]
 dirs::source() {
+  dirs::args "$@"
   case "${FZX_MODE:-all}" in
     # already "path<TAB>display", and too long for dirs::format's existence check
     all) dirs::all ;;
-    bookmarks)
-      dirs::bookmarks | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" | awk -F'\t' -v words="$*" 'BEGIN { n = split(tolower(words), w, " ") }
-        { s = tolower($0); for (i = 1; i <= n; i++) if (!index(s, w[i])) next; print }' | dirs::format
+    bookmarks | named)
+      "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
+        dirs::words_filter | dirs::format
       ;;
+    # in an order of their own: no sort marks a column
+    parents | stack) "dirs::$FZX_MODE" | dirs::words_filter | FZX_SORT="" dirs::format ;;
     *)
       printf 'dirs: unknown mode: %s (frecent directories are in the recent module)\n' "$FZX_MODE" >&2
       return 2

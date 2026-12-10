@@ -5,6 +5,7 @@
 #   function<TAB>NAME<TAB>FILE (may be empty)<TAB>1 when autoloaded and not loaded yet, else 0
 #   param<TAB>NAME<TAB>TYPE (${(t)NAME})<TAB>VALUE<TAB>1 when the value is masked, else 0
 #   builtin<TAB>NAME  and  reserved<TAB>NAME
+#   named<TAB>NAME<TAB>DIRECTORY (hash -d; the dirs module's)
 # Values are quoted as zsh reads them back ((q+): one line, $'...' for tabs and newlines); arrays as
 # ( a 'b c' ), associations as ( [k]=v ... ). Parameters whose names match FZX_SHELL_SECRETS (an extended
 # regular expression, matched against the upper-cased name) are written without their value.
@@ -59,6 +60,10 @@ fzx-shell-dump() {
   done
   for n in ${(ko)builtins}; do print -r -- "builtin"$'\t'"$n"; done
   for n in ${(ko)reswords}; do print -r -- "reserved"$'\t'"$n"; done
+  # one line each: a directory with a tab or a newline in its name is left out
+  for n in ${(ko)nameddirs}; do
+    [[ "$nameddirs[$n]" == *[$'\t\n']* ]] || print -r -- "named"$'\t'"$n"$'\t'"$nameddirs[$n]"
+  done
 }
 
 fzx-shell-dump-functions() {

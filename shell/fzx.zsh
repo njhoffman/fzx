@@ -52,6 +52,18 @@ _fzx_shell_first_prompt() {
 }
 add-zsh-hook precmd _fzx_shell_first_prompt
 
+# dirs: this shell's directory stack for the dirs module (dirs:stack): a widget and the fzx function pass it on
+# (FZX_DIRSTACK, one directory a line), and every cd writes it to a file, for fzx started elsewhere (the tmux popup)
+_fzx_dirstack_dump() {
+  emulate -L zsh
+  [[ "${FZX_ZSH_NO_SHELL_DUMP:-0}" == 1 ]] && return 0
+  local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
+  [[ -d "$dir" ]] || return 0
+  { print -r -- "${(F)dirstack}" >| "$dir/dirstack" } 2> /dev/null
+  return 0
+}
+add-zsh-hook chpwd _fzx_dirstack_dump
+
 # A widget runs at the prompt, where a shell's focus reporting may be on (\e[?1004h; ~/.shell's vi mode turns it
 # on in precmd and off in preexec, which a widget never reaches): fzf reads the focus sequences as typing, an I or
 # O in the query on every pane switch. So it goes off for the fzf or fzx a widget starts, and back on after it, for
@@ -73,7 +85,7 @@ _fzx_focus_restore() {
 fzx-run() {
   local rc
   _fzx_focus_off
-  FZX_PRINT=1 command "${FZX_ZSH_BIN:-fzx}" "$@"
+  FZX_DIRSTACK="${(F)dirstack}" FZX_PRINT=1 command "${FZX_ZSH_BIN:-fzx}" "$@"
   rc=$?
   _fzx_focus_restore
   return "$rc"
@@ -303,10 +315,10 @@ if [[ "${FZX_ZSH_NO_GO:-0}" != 1 ]]; then
     emulate -L zsh
     local go dir rc
     if [[ ! -t 1 ]] || ! go="$(command mktemp "${TMPDIR:-/tmp}/fzx-go.XXXXXX")"; then
-      command "${FZX_ZSH_BIN:-fzx}" "$@"
+      FZX_DIRSTACK="${(F)dirstack}" command "${FZX_ZSH_BIN:-fzx}" "$@"
       return
     fi
-    FZX_GO_FILE="$go" command "${FZX_ZSH_BIN:-fzx}" "$@"
+    FZX_DIRSTACK="${(F)dirstack}" FZX_GO_FILE="$go" command "${FZX_ZSH_BIN:-fzx}" "$@"
     rc=$?
     dir="$(< "$go")"
     command rm -f -- "$go"
