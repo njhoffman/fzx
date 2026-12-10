@@ -27,6 +27,7 @@ fzx::gc() {
     fzx::_kv_get "$dir/meta/root" root || :
     if [[ "$root" == "$sid" ]]; then
       fzx::owner_alive "$dir" && continue
+      fzx::_gc_being_made "$dir" && continue
       keep=""
       fzx::_kv_get "$dir/meta/keep" keep || :
       [[ "$keep" == 1 ]] && ((!all)) && continue
@@ -57,6 +58,17 @@ fzx::gc() {
   ((trees + orphans + files)) && fzx::log info "gc: removed $trees trees, $orphans orphans, $files cache files"
   ((quiet)) || printf 'removed %s session trees, %s orphaned sessions, %s cache files\n' "$trees" "$orphans" "$files"
   return 0
+}
+
+# fzx::_gc_being_made <session dir>: another fzx may still be writing its keys: no owner recorded yet, and its id
+# (which starts with the epoch) is under 30 seconds old. One left so by a crash goes to a later gc
+fzx::_gc_being_made() {
+  local _owner="" _made="${1##*/}" _age
+  fzx::_kv_get "$1/meta/owner_pid" _owner || :
+  _made="${_made%%-*}"
+  [[ -z "$_owner" && "$_made" =~ ^[0-9]+$ ]] || return 1
+  _age=$((EPOCHSECONDS - 10#$_made))
+  ((_age >= 0 && _age < 30))
 }
 
 # fzx::_gc_log_rotate: past FZX_LOG_MAX_KB, its last FZX_LOG_MAX_KB become fzx.log.1 and the log is emptied. In

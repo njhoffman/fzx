@@ -162,6 +162,24 @@ run_with_load() {
   [[ "$output" == *"is not a directory of yours"* ]]
 }
 
+@test "gc: leaves a session still being made alone (no owner yet); an old one goes" {
+  local new old="$((EPOCHSECONDS - 60))-1-1" d
+  new="$EPOCHSECONDS-1-1"
+  for d in "$new" "$old"; do mkdir -p "$FZX_RUNTIME_DIR/sessions/$d/meta"; done
+  # between its keys: none yet, the root alone, an owner file not written to yet
+  "$FZX" gc --quiet
+  [ -d "$FZX_RUNTIME_DIR/sessions/$new" ]
+  [ ! -d "$FZX_RUNTIME_DIR/sessions/$old" ]
+  printf %s "$new" > "$FZX_RUNTIME_DIR/sessions/$new/meta/root"
+  : > "$FZX_RUNTIME_DIR/sessions/$new/meta/owner_pid"
+  "$FZX" gc
+  [ -d "$FZX_RUNTIME_DIR/sessions/$new" ]
+  # an owner that died is no reason to wait
+  printf 4194999 > "$FZX_RUNTIME_DIR/sessions/$new/meta/owner_pid"
+  "$FZX" gc
+  [ ! -d "$FZX_RUNTIME_DIR/sessions/$new" ]
+}
+
 @test "gc: leaves trees with a live owner alone" {
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"
