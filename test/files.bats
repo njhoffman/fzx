@@ -578,3 +578,136 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   FLAGS="-F" FILES_TERM=x.y
   [ "$(files::_replace_file "$f" ZZ 2)" = $'foo fooled foo\nxzy ZZ' ]
 }
+
+@test "move and copy: alt-M and alt-C keep the paths and open the dest screen, which lists ., .. and the directories" {
+  load_libs log session
+  fzx::session_create files "$FILES" "$B"
+  local parent="$FZX_SESSION"
+  run "$FZX" _cb transform put move "$B/top" "$B/a/x" "$B/top"
+  [[ "$output" == "become:$FZX --resume "*" -m :dest" ]]
+  local child="${output##*--resume }" args=()
+  child="${child%% *}"
+  mapfile -d '' -t args < "$FZX_RUNTIME_DIR/sessions/$child/meta/args"
+  [ "${args[*]}" = "$B --op move --from $FZX_SESSION_DIR/state/files_move" ]
+  mapfile -d '' -t args < "$FZX_SESSION_DIR/state/files_move"
+  [ "${args[*]}" = "$B/top $B/a/x" ]
+  FZX_MODE=dest run "$FILES/source.sh" "$B" --op move --from "$FZX_SESSION_DIR/state/files_move"
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "$B $BATS_TEST_TMPDIR $B/.hid $B/a $B/a-b $B/linkdir" ]
+  stub_fzf
+  local from="$FZX_SESSION_DIR/state/files_move"
+  FZX_SESSION="" run "$FZX" -m files:dest "$B" --op move --from "$from"
+  [ "$(fzf_bind enter)" = "enter:execute($FZX _cb action put {1})+transform($FZX _cb transform put-done)" ]
+  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform:$FZX _cb nav goto files:dest {1} --op move --from $from" ]]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *"move 2 items to the directory under the cursor"* ]]
+  run "$FZX" -m files:files "$B"
+  [ "$(fzf_bind alt-M)" = "alt-M:transform:$FZX _cb transform put move {+1}" ]
+  [ "$(fzf_bind alt-C)" = "alt-C:transform:$FZX _cb transform put copy {+1}" ]
+}
+
+@test "move and copy: enter asks, leaves what is there already, goes back to the files read again" {
+  load_libs log session
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  fzx::session_create files "$FILES" "$B"
+  local top="$FZX_SESSION" topdir="$FZX_SESSION_DIR"
+  "$FZX" _cb transform put copy "$B/top" "$B/.hid/z" > /dev/null
+  fzx::session_create_child files "$FILES" "$B" --op copy --from "$topdir/state/files_copy"
+  fzx::state_set mode dest
+  export FZX_MODE=dest
+  # no: nothing happens, and enter goes nowhere
+  printf 'n' > "$FZX_TTY"
+  run "$FZX" _cb action put "$B/a"
+  [ ! -e "$B/a/top" ]
+  run "$FZX" _cb transform put-done
+  [ "$output" = ignore ]
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action put "$B/a"
+  [ "$status" -eq 0 ]
+  grep -q 'copy 2 items' "$FZX_TTY"
+  cmp "$B/a/top" "$B/top" && cmp "$B/a/z" "$B/.hid/z"
+  run "$FZX" _cb transform put-done
+  [ "$output" = "become:$FZX --resume $top" ]
+  [ -e "$topdir/state/fresh" ]
+  # there already: left alone, the other one copied
+  rm "$B/a/z"
+  echo mine > "$B/a/top"
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action put "$B/a"
+  [ "$(< "$B/a/top")" = mine ] && [ -e "$B/a/z" ]
+  [ -e "$topdir/state/files_copy.done" ]
+  # a move
+  fzx::session_attach "$top"
+  FZX_MODE=files "$FZX" _cb transform put move "$B/top" > /dev/null
+  fzx::session_create_child files "$FILES" "$B" --op move --from "$topdir/state/files_move"
+  fzx::state_set mode dest
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action put "$B/a-b"
+  [ ! -e "$B/top" ] && [ -e "$B/a-b/top" ]
+}
+
+# names <from...> -- <to...>: files::rename_pairs
+names() {
+  bash -c 'source "$1/actions.sh"; shift; files::rename_pairs "$@"' _ "$FILES" "$@"
+}
+
+@test "rename: one or several, exchanged names, a directory and a file in it; a taken name renames nothing" {
+  run names "$B/top" -- bottom
+  [ "$status" -eq 0 ] && [ -e "$B/bottom" ] && [ ! -e "$B/top" ]
+  run names "$B/a/x" "$B/bottom" -- "$B/bottom" "$B/a/x"
+  [ "$status" -eq 0 ]
+  [ "$(< "$B/a/x")" = "needle top" ] && [ "$(< "$B/bottom")" = "needle a/x" ]
+  run names "$B/a/x" "$B/a/new" -- x2 x2
+  [ "$status" -eq 1 ] && [ -e "$B/a/x" ]
+  # a chain
+  echo 1 > "$B/c1" && echo 2 > "$B/c2"
+  run names "$B/c1" "$B/c2" -- c2 c3
+  [ "$(< "$B/c2")$(< "$B/c3")" = 12 ] && [ ! -e "$B/c1" ]
+  # the file inside first, then its directory; a new directory on the way
+  run names "$B/a" "$B/a/x" -- "$B/deep/a2" "$B/a/y"
+  [ "$status" -eq 0 ] && [ -e "$B/deep/a2/y" ]
+  run names "$B/c2" "$B/c3" -- c9 bottom
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"already there: $B/bottom: nothing renamed"* ]]
+  [ -e "$B/c2" ] && [ -e "$B/c3" ]
+  run bash -c "ls -A '$B' | grep fzx-rename"
+  [ -z "$output" ]
+}
+
+@test "rename: alt-R asks one name; several are edited as a list, then asked about" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_MODE=files
+  load_libs log session
+  fzx::session_create files "$FILES" "$B"
+  printf 'newtop\n' > "$FZX_TTY"
+  run "$FZX" _cb action rename "$B/top"
+  [ -e "$B/newtop" ] && [ ! -e "$B/top" ]
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\n[ "$1" = -- ] && shift\nsed -i "s/newtop$/top3/; ${EDIT:-}" "$1"\n' > "$BATS_TEST_TMPDIR/bin/ed1"
+  chmod +x "$BATS_TEST_TMPDIR/bin/ed1"
+  export VISUAL="$BATS_TEST_TMPDIR/bin/ed1"
+  : > "$FZX_TTY"
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action rename "$B/newtop" "$B/a/x"
+  [ -e "$B/top3" ] && [ -e "$B/a/x" ]
+  # a line gone: nothing
+  EDIT='1d' run "$FZX" _cb action rename "$B/top3" "$B/a/x"
+  [ "$status" -ne 0 ] && [ -e "$B/top3" ]
+  stub_fzf
+  run "$FZX" -m files:grep "$B"
+  [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action rename {+1})+"* ]]
+  [[ "$(fzf_bind alt-N)" == "alt-N:execute($FZX _cb action new {q})+"* ]]
+}
+
+@test "new: a file, or a directory for a name ending in /, under the screen's directory; never over one" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_MODE=files
+  load_libs log session
+  fzx::session_create files "$FILES" "$B"
+  printf 'n1/n2/f\n' > "$FZX_TTY"
+  run "$FZX" _cb action new ""
+  [ -f "$B/n1/n2/f" ]
+  printf 'n3/\n' > "$FZX_TTY"
+  run "$FZX" _cb action new ""
+  [ -d "$B/n3" ]
+  printf 'top\n' > "$FZX_TTY"
+  run "$FZX" _cb action new ""
+  [ "$status" -eq 1 ] && [ "$(< "$B/top")" = "needle top" ]
+}

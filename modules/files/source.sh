@@ -118,12 +118,27 @@ files::grep_term() {
   printf -v "$1" '%s' "$_term"
 }
 
-# files::args [DIR] [--term T] [--tool rg|fd]: FILES_DIR (the directory argument), FILES_TERM (the replace mode's
-# term) and FILES_TOOL (the args mode's: whose flags it edits)
+# files::args [DIR] [--term T] [--tool rg|fd] [--op move|copy --from FILE]: FILES_DIR (the directory argument),
+# FILES_TERM (the replace mode's term), FILES_TOOL (the args mode's: whose flags it edits), FILES_OP and FILES_FROM
+# (the dest mode's: what it does, and the file holding the paths it does it to, each ending in a NUL)
+# shellcheck disable=SC2034  # read by module.sh and actions.sh
 files::args() {
-  declare -g FILES_DIR="" FILES_TERM="" FILES_TOOL=""
+  declare -g FILES_DIR="" FILES_TERM="" FILES_TOOL="" FILES_OP="" FILES_FROM=""
   while (($#)); do
     case "$1" in
+      --op)
+        FILES_OP="${2-}"
+        [[ "$FILES_OP" == move || "$FILES_OP" == copy ]] || {
+          printf 'files: --op is move or copy, got: %s\n' "$FILES_OP" >&2
+          return 2
+        }
+        shift 2
+        ;;
+      --from)
+        FILES_FROM="${2-}"
+        (($# > 1)) && shift
+        shift
+        ;;
       --term)
         FILES_TERM="${2-}"
         (($# > 1)) && shift
@@ -569,6 +584,30 @@ files::locate() {
   return 0
 }
 
+# files::_what <var> <path...>: what is being moved: the one's name, else how many
+files::_what() {
+  local _w_var="$1" _w="${2##*/}"
+  shift
+  (($# > 1)) && _w="$# items"
+  printf -v "$_w_var" '%s' "$_w"
+}
+
+# files::dest_rows: "path<TAB>display" of where a move or copy can go: FILES_BASE (.), the directory above it (..),
+# then every directory below it
+files::dest_rows() {
+  local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m' up="${FILES_BASE%/*}"
+  [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
+  printf '%s\t.  %s%s%s\n' "$FILES_BASE" "$dim" "${FILES_BASE/#$HOME/\~}" "$rst"
+  up="${up:-/}"
+  [[ "$FILES_BASE" == / ]] || printf '%s\t..  %s%s%s\n' "$up" "$dim" "${up/#$HOME/\~}" "$rst"
+  FZX_SORT=path files::list d |
+    awk -v base="${FILES_BASE%/}/" -v dim="$dim" -v rst="$rst" '
+      { path = $0; sub(/\/$/, "", path); rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
+        n = split(rel, parts, "/"); dir = substr(rel, 1, length(rel) - length(parts[n]))
+        printf "%s\t%s%s%s%s\n", path, dim, dir, rst, parts[n] }'
+  return "${PIPESTATUS[0]}"
+}
+
 # files::source [DIR]
 files::source() {
   local mode="${FZX_MODE:-files}" dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
@@ -597,6 +636,7 @@ files::source() {
       }
       files::flags_rows "$FILES_TOOL"
       ;;
+    dest) files::dest_rows ;;
     replace)
       [[ -n "$FILES_TERM" ]] || {
         printf 'files: replace needs --term TERM\n' >&2

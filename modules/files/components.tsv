@@ -19,6 +19,7 @@ if has rg; then
   printf 'mode\treplace\t-\treplace a grep term'"'"'s matches (--term T): what you type is the replacement\thidden,nopersist\n'
 fi
 printf 'mode\targs\t-\tthe flags alt-a adds to fd or rg (--tool): what you type is the flags\thidden,nopersist\n'
+printf 'mode\tdest\t-\twhere alt-M or alt-C moves or copies to (--op, --from)\thidden,nopersist\n'
 if has plocate locate; then
   printf 'mode\tlocate\t-\tpaths the locate database has under the directory, as you type\trestart,nopersist\n'
 fi
@@ -36,6 +37,9 @@ sort  path    -  by path                                     default
 sort  recent  -  newest first (modification time)            -
 action  go    -       go there: a text file in $EDITOR (grep: at the matching line), a directory as the shell's directory, anything else with xdg-open  default,become,builtin
 action  edit  ctrl-e  open in $EDITOR (grep: at the matching line)  foreground
+action  rename  alt-R  rename (one by its name, several as a list in $EDITOR)  foreground,asks,reload
+action  new     alt-N  make a file, or a directory (a name ending in /)  foreground,asks,reload
+action  put     -      dest: move or copy here, asking first  foreground,asks
 action  apply  -  replace: the replacement into the selected matches (all when none are selected), asking first  foreground,asks,restart
 action  undo   alt-u  grep, replace: put back the files the last replacement changed (unchanged since), asking first  foreground,asks,reload
 ROWS

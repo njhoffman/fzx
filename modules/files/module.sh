@@ -16,9 +16,15 @@ files::opts() {
   files::base "$FILES_DIR" || return
   # undo takes no rows: fzf runs no command naming a row ({+1}) when nothing matches, as after a replacement
   FZX_ACTION_ARGS_FOR['undo']='{q}'
+  FZX_ACTION_ARGS_FOR['new']='{q}'
+  FZX_ACTION_ARGS_FOR['rename']='{+1}'
 
   if [[ "$FZX_MODE" == args ]]; then
     files::opts_flags
+    return
+  fi
+  if [[ "$FZX_MODE" == dest ]]; then
+    files::opts_dest
     return
   fi
   # alt-a's flags for this mode's tool: shown in the header, and part of the cache key (meta/view), so rows
@@ -103,10 +109,48 @@ files::opts() {
   fi
   if fzx::in_session; then
     local parent="${FILES_BASE%/*}"
+    fzx::bind "${FZX_KEYS[files.move]}" "transform:$(fzx::cb transform put move '{+1}')" \
+      "move the selected files or directories (a screen: pick where to)"
+    fzx::bind "${FZX_KEYS[files.copy]}" "transform:$(fzx::cb transform put copy '{+1}')" \
+      "copy the selected files or directories (a screen: pick where to)"
     fzx::bind "${FZX_KEYS[files.into]}" "transform:$(fzx::cb nav goto --ancestor "files:$FZX_MODE" '{1}')" \
       "browse the directory under the cursor"
     fzx::bind "${FZX_KEYS[files.up]}" "transform:$(fzx::cb nav goto --ancestor "files:$FZX_MODE" "$(printf '%q' "${parent:-/}")")" \
       "browse the parent directory"
+  fi
+}
+
+# files::opts_dest: the dest screen (alt-M, alt-C: a child of the screen the files are on): the rows are
+# directories, enter moves or copies the files into the one under the cursor and goes back to the files
+# shellcheck disable=SC2034  # FZX_ACTION_ARGS_FOR: read by lib/actions.sh
+files::opts_dest() {
+  local paths=() what parent="${FILES_BASE%/*}" same
+  [[ -n "$FILES_OP" && -r "$FILES_FROM" ]] || {
+    printf 'files: dest needs --op move|copy and --from FILE (alt-M and alt-C open it)\n' >&2
+    return 2
+  }
+  mapfile -d '' -t paths < "$FILES_FROM"
+  files::_what what "${paths[@]}"
+  FZX_OPTS+=(
+    --delimiter=$'\t'
+    --with-nth=2
+    --accept-nth=1
+    --no-multi
+    --keep-right
+    --tiebreak=index
+    --preview "$(fzx::cb preview '{1}')"
+    "--preview-window=right,55%,nohidden"
+    "--header=$FILES_OP $what to the directory under the cursor"
+  )
+  FZX_ACTION_ARGS_FOR['put']='{1}'
+  if fzx::in_session; then
+    printf -v same -- '--op %q --from %q' "$FILES_OP" "$FILES_FROM"
+    fzx::bind enter "execute($(fzx::cb action put '{1}'))+transform($(fzx::cb transform put-done))" \
+      "$FILES_OP the files into this directory"
+    fzx::bind "${FZX_KEYS[files.into]}" "transform:$(fzx::cb nav goto files:dest '{1}' "$same")" \
+      "look for the destination in the directory under the cursor"
+    fzx::bind "${FZX_KEYS[files.up]}" "transform:$(fzx::cb nav goto files:dest "$(printf '%q' "${parent:-/}")" "$same")" \
+      "look for the destination in the parent directory"
   fi
 }
 

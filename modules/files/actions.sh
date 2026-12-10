@@ -170,6 +170,188 @@ files::replace_undo() {
   return 0
 }
 
+# files::_unique <array var> <path...>: the paths, each once (grep mode has one per match), in order
+files::_unique() {
+  local -n _un="$1"
+  local _p
+  local -A _seen=()
+  shift
+  _un=()
+  for _p; do
+    [[ -n "$_p" && -z "${_seen[$_p]:-}" ]] || continue
+    _seen[$_p]=1
+    _un+=("$_p")
+  done
+}
+
+# files::put <directory>: the dest screen's enter: its files moved or copied into the directory, after a question.
+# One the directory has already is left where it is; FILES_FROM.done says something went (files::transform put-done)
+files::put() {
+  local dest="${1:-}" p what tool=(mv -n) rc=0
+  local paths=() go=()
+  fzx::require session builtin
+  fzx::session_args
+  files::args "${FZX_ARGS[@]}" || return
+  rm -f -- "$FILES_FROM.done"
+  [[ -d "$dest" ]] || { printf 'files: not a directory: %s\n' "$dest"; files::wait; return 1; }
+  mapfile -d '' -t paths < "$FILES_FROM"
+  for p in "${paths[@]}"; do
+    if [[ ! -e "$p" && ! -L "$p" ]]; then
+      printf 'files: gone: %s\n' "$p"
+    elif [[ -e "${dest%/}/${p##*/}" || -L "${dest%/}/${p##*/}" ]]; then
+      printf 'files: already there, left alone: %s\n' "${dest%/}/${p##*/}"
+    else
+      go+=("$p")
+      continue
+    fi
+    rc=1
+  done
+  ((${#go[@]})) || { files::wait; return 1; }
+  files::_what what "${go[@]}"
+  fzx::confirm "$FILES_OP $what" "to ${dest/#$HOME/\~}?" || return 0
+  [[ "$FILES_OP" == copy ]] && tool=(cp -a)
+  # two of one name from different directories: mv and cp refuse the second
+  command "${tool[@]}" -t "$dest" -- "${go[@]}" || rc=1
+  : > "$FILES_FROM.done"
+  ((rc)) && files::wait
+  return "$rc"
+}
+
+# files::rename_pairs <from...> -- <to...>: each path to its new name, or none of them: the new names must be
+# different, free (or one of the paths being renamed, as in a swap), and not under one another's path. A name
+# without a leading / is in the path's own directory; directories missing on the way are made
+files::rename_pairs() {
+  local from=() to=() f t i j dir tmp n=0 rc=0 chain=""
+  local -A was=() taken=()
+  while (($#)) && [[ "$1" != -- ]]; do from+=("$1"); shift; done
+  shift
+  for t; do
+    f="${from[n]}"
+    n=$((n + 1))
+    [[ "$t" == /* ]] || t="${f%/*}/$t"
+    [[ "$t" == / ]] || t="${t%/}"
+    to+=("$t")
+  done
+  ((${#from[@]} == ${#to[@]})) || { printf 'files: %s paths and %s names: nothing renamed\n' "${#from[@]}" "${#to[@]}"; return 2; }
+  # only those that change
+  local f2=() t2=()
+  for ((i = 0; i < ${#from[@]}; i++)); do
+    [[ "${from[i]}" == "${to[i]}" ]] && { taken[${to[i]}]=1; continue; }
+    f2+=("${from[i]}") t2+=("${to[i]}")
+    was[${from[i]}]=1
+  done
+  from=("${f2[@]}") to=("${t2[@]}")
+  for ((i = 0; i < ${#from[@]}; i++)); do
+    f="${from[i]}" t="${to[i]}"
+    [[ -e "$f" || -L "$f" ]] || { printf 'files: gone: %s: nothing renamed\n' "$f"; return 1; }
+    [[ -z "${taken[$t]:-}" ]] || { printf 'files: two would be %s: nothing renamed\n' "$t"; return 1; }
+    taken[$t]=1
+    if [[ -n "${was[$t]:-}" ]]; then
+      chain=1
+    elif [[ -e "$t" || -L "$t" ]]; then
+      printf 'files: already there: %s: nothing renamed\n' "$t"
+      return 1
+    fi
+  done
+  # a path and one inside it: the inside goes first, unless names are also exchanged
+  if [[ -n "$chain" ]]; then
+    for f in "${from[@]}"; do
+      for t in "${from[@]}"; do
+        [[ "$t" == "$f"/* ]] || continue
+        printf 'files: %s is inside %s, and names are exchanged: rename them in two steps\n' "$t" "$f"
+        return 1
+      done
+    done
+  fi
+  # deepest first; a name another path still has is reached through a temporary one
+  local order=() temps=()
+  mapfile -t order < <(for i in "${!from[@]}"; do f="${from[i]//[^\/]/}"; printf '%s\t%s\n' "${#f}" "$i"; done | sort -k1,1nr -k2,2n | cut -f2)
+  for i in "${order[@]}"; do
+    [[ -n "${was[${to[i]}]:-}" ]] || continue
+    tmp="${from[i]%/*}/.fzx-rename.$BASHPID.$i"
+    command mv -nT -- "${from[i]}" "$tmp" || return
+    temps+=("$i")
+    from[i]="$tmp"
+  done
+  for j in direct temp; do
+    for i in "${order[@]}"; do
+      [[ " ${temps[*]} " == *" $i "* ]] && t=temp || t=direct
+      [[ "$t" == "$j" ]] || continue
+      dir="${to[i]%/*}"
+      [[ -d "${dir:-/}" ]] || mkdir -p -- "$dir"
+      # mv -n says nothing about a name taken meanwhile
+      if ! command mv -nT -- "${from[i]}" "${to[i]}" || [[ -e "${from[i]}" || -L "${from[i]}" ]]; then
+        printf 'files: not renamed: %s to %s\n' "${from[i]}" "${to[i]}"
+        rc=1
+      fi
+    done
+  done
+  return "$rc"
+}
+
+# files::rename <path...>: one: its name asked, the old one to edit; several: their paths edited as a list in
+# $EDITOR, a line each, then a question
+files::rename() {
+  local paths=() to=() text="" name p n=0 i
+  files::_unique paths "$@"
+  ((${#paths[@]})) || return 0
+  fzx::require builtin
+  for p in "${paths[@]}"; do
+    [[ "$p" != / && "$p" != "${HOME%/}" && "$p" != *$'\n'* ]] || { printf 'files: rename: refusing %s\n' "$p"; files::wait; return 2; }
+  done
+  if ((${#paths[@]} == 1)); then
+    p="${paths[0]}"
+    fzx::tty_read -r -e -i "${p##*/}" -p $'\e[1mrename '"${p/#$HOME/\~}"$' to\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
+    [[ -n "${name// /}" && "$name" != "${p##*/}" ]] || return 0
+    to=("$name")
+  else
+    fzx::edit_text text < <(printf '%s\n' "${paths[@]}") || return 0
+    mapfile -t to <<< "${text%$'\n'}"
+    if ((${#to[@]} != ${#paths[@]})); then
+      printf 'files: %s lines for %s paths (each stays on its line): nothing renamed\n' "${#to[@]}" "${#paths[@]}"
+      files::wait
+      return 2
+    fi
+    for i in "${!to[@]}"; do
+      [[ -n "${to[i]// /}" ]] || { printf 'files: an empty line: nothing renamed\n'; files::wait; return 2; }
+      [[ "${to[i]}" == "${paths[i]}" ]] && continue
+      printf '%s\n  -> %s\n' "${paths[i]/#$HOME/\~}" "${to[i]/#$HOME/\~}"
+      n=$((n + 1))
+    done
+    ((n)) || return 0
+    fzx::confirm "rename" "these $n?" || return 0
+  fi
+  files::rename_pairs "${paths[@]}" -- "${to[@]}" || { files::wait; return 1; }
+}
+
+# files::new: a file made under the base directory, or a directory for a name ending in /, with the directories
+# on the way
+files::new() {
+  local name path
+  fzx::require session
+  if [[ -n "${FZX_SESSION_DIR:-}" ]]; then fzx::session_args; else FZX_ARGS=(); fi
+  files::args "${FZX_ARGS[@]}" || return
+  files::base "$FILES_DIR" || return
+  fzx::tty_read -r -e -p $'\e[1mnew in '"${FILES_BASE/#$HOME/\~}"$' (a directory ends in /)\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
+  [[ -n "${name// /}" ]] || return 0
+  # shellcheck disable=SC2088  # as typed
+  case "$name" in
+    /*) path="$name" ;;
+    "~/"*) path="$HOME/${name#\~/}" ;;
+    *) path="${FILES_BASE%/}/$name" ;;
+  esac
+  if [[ -e "$path" || -L "$path" ]]; then
+    printf 'files: already there: %s\n' "$path"
+    files::wait
+    return 1
+  fi
+  if [[ "$path" == */ ]]; then
+    mkdir -p -- "$path"
+  else
+    mkdir -p -- "${path%/*}/" && (set -o noclobber && : > "$path")
+  fi || { files::wait; return 1; }
+}
+
 # files::action edit <path...> | (grep mode) edit <path> <line>: open in $EDITOR (foreground);
 # files::action trash <path...>: files::trash
 files::action() {
@@ -177,6 +359,10 @@ files::action() {
   shift
   case "$action:${FZX_MODE:-files}" in
     trash:*) files::trash "$@" ;;
+    rename:*) files::rename "$@" ;;
+    new:*) files::new ;;
+    put:dest) files::put "$@" ;;
+    put:*) printf 'files: put is the dest screen'"'"'s (alt-M, alt-C)\n' >&2; return 2 ;;
     edit:grep | edit:replace) "${EDITOR:-vi}" "+${2:-1}" -- "$1" ;;
     apply:replace) files::replace_apply "$@" ;;
     apply:*) printf 'files: apply is the replace screen'"'"'s (alt-s in grep)\n' >&2; return 2 ;;
@@ -254,6 +440,39 @@ files::_transform_flags_apply() {
   fzx::nav back
 }
 
+# files::transform put <move|copy> <path...>: alt-M and alt-C: the paths kept in this session's state, and the dest
+# screen for them, a child session: esc returns with nothing done
+files::_transform_put() {
+  local op="$1" paths=() from
+  shift
+  files::_unique paths "$@"
+  ((${#paths[@]})) || { printf 'bell'; return 0; }
+  fzx::session_args
+  files::args "${FZX_ARGS[@]}" || return
+  files::base "$FILES_DIR" || return
+  from="$FZX_SESSION_DIR/state/files_$op"
+  printf '%s\0' "${paths[@]}" > "$from" || return
+  rm -f -- "$from.done"
+  fzx::require nav
+  fzx::nav goto files:dest "$FILES_BASE" --op "$op" --from "$from"
+}
+
+# files::transform put-done: after the dest screen's enter: back to the screen the files are on (the session whose
+# state FILES_FROM is in, however many dest screens ago), read again; nothing when nothing was moved or copied
+files::_transform_put_done() {
+  local sid
+  fzx::session_args
+  files::args "${FZX_ARGS[@]}" || return
+  [[ -n "$FILES_FROM" && -e "$FILES_FROM.done" ]] || { printf 'ignore'; return 0; }
+  rm -f -- "$FILES_FROM.done"
+  sid="${FILES_FROM%/state/*}"
+  sid="${sid##*/}"
+  [[ -d "$FZX_SESSIONS_DIR/$sid/meta" ]] || return 1
+  fzx::_kv_set "$FZX_SESSIONS_DIR/$sid/state/fresh" 1
+  fzx::require nav
+  fzx::_nav_become "$sid"
+}
+
 # files::transform filter: in grep mode, ctrl-t. Grepping, fzf takes over: the query's term is frozen (the
 # source keeps grepping it on reloads and toggles) and the header shows it; filtering, the term returns to
 # the query and grepping resumes. fzf keeps its filtered matches when search goes off: the reload restores
@@ -263,6 +482,8 @@ files::transform() {
   [[ "${1:-}" == replace ]] && { files::_transform_replace; return; }
   [[ "${1:-}" == flags ]] && { files::_transform_flags; return; }
   [[ "${1:-}" == flags-apply ]] && { files::_transform_flags_apply; return; }
+  [[ "${1:-}" == put ]] && { files::_transform_put "${@:2}"; return; }
+  [[ "${1:-}" == put-done ]] && { files::_transform_put_done; return; }
   [[ "${1:-}" == filter ]] || {
     printf 'files: unknown transform: %s\n' "${1:-}" >&2
     return 2
