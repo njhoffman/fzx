@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.155.0] - 2026-12-09
+
+### Added
+- music: a `songs` mode, every song of the library; enter plays the one under the cursor.
+
+### Changed
+- music, with musicman 1.109 or later: enter on a song, alt-enter in the library modes and enter on a smart playlist
+  play a temporary playlist, which pauses Spotify and goes back to what played when it ends (alt-B: at once).
+  Alt-enter on a smart playlist plays it as the main list.
+- music, with musicman: alt-a adds the songs after the one playing, in MPD or Spotify, rather than at the end
+  of MPD's queue.
+
 ## [0.154.1] - 2026-12-09
 
 ### Fixed

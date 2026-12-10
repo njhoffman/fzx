@@ -18,7 +18,7 @@ music::files() {
       artists) command mpc -f '%file%' find "$MUSIC_TAG" "$id" ;;
       albums | artist) music::album_songs "${id%%"$MUSIC_US"*}" "${id#*"$MUSIC_US"}" | command cut -f1 ;;
       playlists) command mpc -f '%file%' playlist "$id" ;;
-      tracks) printf '%s\n' "$id" ;;
+      songs | tracks) printf '%s\n' "$id" ;;
     esac
   done
 }
@@ -29,11 +29,12 @@ music::files() {
 #   remove:   queue: the selected positions; delete: playlists: the selected playlists
 #   clear:    the queue; save: the queue as a playlist named on the terminal
 #   pause, next, previous: the player
-#   rate, tags: queue and tracks: the songs' rating, or their context, mood and picks (edit.sh); the ids
+#   rate, tags: queue, songs and tracks: the songs' rating, or their context, mood and picks (edit.sh); the ids
 #   are the files here (FZX_ACTION_ARGS_FOR)
 #   back:     musicman's player back: return to what played before the last side trip
-# With musicman 1.86+, play in the library modes is a side trip (musicman player mpd play --files: back
-# returns to what played). The smart mode (smart.sh): play, a side trip; add; delete; save, the query as
+# With musicman, play in the library modes is a temporary playlist (musicman player mpd play --files),
+# which goes back to what played when it ends (musicman 1.109+; before, by the back action), and add puts
+# the songs after the one playing, in MPD or Spotify. The smart mode (smart.sh): play, the main list; add; delete; save, the query as
 # a preset (its one argument, FZX_ACTION_ARGS_FOR); terms, edit the preset's
 music::action() {
   local action="${1:-}" files=() i name mm text
@@ -54,11 +55,7 @@ music::action() {
       fi
       mapfile -t files < <(music::files "$@")
       ((${#files[@]})) || { printf 'music: nothing to play\n' >&2; return 1; }
-      if music::back_path mm wait; then
-        printf '%s\n' "${files[@]}" | command musicman player mpd play --files -
-      else
-        command mpc -q clear && printf '%s\n' "${files[@]}" | command mpc -q add && command mpc -q play
-      fi
+      music::play_files "${files[@]}"
       ;;
     back) music::back ;;
     terms) printf 'music: terms edits a smart playlist\n' >&2; return 1 ;;
@@ -66,7 +63,9 @@ music::action() {
       [[ "${FZX_MODE:-queue}" == queue ]] && { printf 'music: already queued\n' >&2; return 1; }
       mapfile -t files < <(music::files "$@")
       ((${#files[@]})) || { printf 'music: nothing to %s\n' "$action" >&2; return 1; }
-      if [[ "$action" == add ]]; then
+      if [[ "$action" == add ]] && music::back_path mm wait; then
+        printf '%s\n' "${files[@]}" | command musicman player add --files -
+      elif [[ "$action" == add ]]; then
         printf '%s\n' "${files[@]}" | command mpc -q add
       else
         # each insert goes right after the song playing: the last first keeps them in order
@@ -96,7 +95,7 @@ music::action() {
       ;;
     rate | tags)
       case "${FZX_MODE:-queue}" in
-        queue | tracks) "music::$action" "$@" ;;
+        queue | songs | tracks) "music::$action" "$@" ;;
         *) printf 'music: %s works on songs (the queue, an album or a playlist)\n' "$action" >&2; return 1 ;;
       esac
       ;;
@@ -105,6 +104,17 @@ music::action() {
     previous) command mpc -q prev ;;
     *) printf 'music: unknown action: %s\n' "$action" >&2; return 2 ;;
   esac
+}
+
+# music::play_files <files...>: play them: with musicman as a temporary playlist, else in place of the queue
+music::play_files() {
+  # shellcheck disable=SC2034  # mm: set through a nameref
+  local mm
+  if music::back_path mm wait; then
+    printf '%s\n' "$@" | command musicman player mpd play --files -
+  else
+    command mpc -q clear && printf '%s\n' "$@" | command mpc -q add && command mpc -q play
+  fi
 }
 
 # music::back: musicman's player back, which says why when there is nowhere to go
@@ -119,7 +129,7 @@ music::smart_action() {
   local action="$1" name text row
   shift
   case "$action" in
-    play) music::smart_play side "$@" ;;
+    play) music::smart_play main "$@" ;;
     add) music::smart_play add "$@" ;;
     back) music::back ;;
     delete)
@@ -174,11 +184,13 @@ music::header_action() {
 
 # music::transform enter [module args...] -- <id> <index>: queue: play the song; artists: a child session
 # with their albums; albums: one with the album's songs; playlists: one with its songs; songs of an album
-# or a playlist: the queue becomes the album or playlist, played from the song (index: fzf's {n}); smart:
-# play the preset as the main list (musicman forgets the back point), then reload.
+# or a playlist: the album or playlist plays from the song on (index: fzf's {n}), with musicman as a
+# temporary playlist; smart:
+# play the preset as a temporary playlist, then reload; songs: play the song as one.
 # music::transform header [module args...] --: the header with the back point (bound to load)
 music::transform() {
-  local name="${1:-}" id n args=()
+  # shellcheck disable=SC2034  # mm: set through a nameref
+  local name="${1:-}" id n args=() files=() mm
   shift
   music::args "$@" 2> /dev/null || :
   while (($#)) && [[ "$1" != -- ]]; do shift; done
@@ -192,7 +204,7 @@ music::transform() {
   [[ "$MUSIC_TAG" == artist ]] && args=(--tag artist)
   case "${FZX_MODE:-queue}" in
     smart)
-      music::smart_play main "$id" >&2 || return 0
+      music::smart_play side "$id" >&2 || return 0
       fzx::require opts
       local reload
       fzx::reload_action "$(fzx::cb source)" reload
@@ -217,8 +229,25 @@ music::transform() {
       fzx::require nav
       fzx::nav goto music:tracks --playlist "$id"
       ;;
+    songs)
+      music::play_files "$id" >&2 || return 0
+      fzx::require opts
+      local reload
+      fzx::reload_action "$(fzx::cb source)" reload
+      printf '%s' "$reload"
+      ;;
     tracks)
       [[ "$n" =~ ^[0-9]+$ ]] || n=0
+      if music::back_path mm wait; then
+        mapfile -t files < <(if [[ -n "$MUSIC_PLAYLIST" ]]; then
+          command mpc -f '%file%' playlist "$MUSIC_PLAYLIST"
+        else
+          music::album_songs "$MUSIC_ARTIST" "$MUSIC_ALBUM" | command cut -f1
+        fi)
+        ((n < ${#files[@]})) || return 0
+        printf '%s\n' "${files[@]:n}" | command musicman player mpd play --straight --files - >&2 || :
+        return 0
+      fi
       command mpc -q clear || return 0
       if [[ -n "$MUSIC_PLAYLIST" ]]; then
         command mpc -q load "$MUSIC_PLAYLIST"

@@ -4,6 +4,7 @@
 
 music::manifest() {
   fzx::entry music "Music: the play queue"
+  fzx::entry music:songs "Music: songs"
   fzx::entry music:artists "Music: artists"
   fzx::entry music:albums "Music: albums"
   fzx::entry music:playlists "Music: playlists"
@@ -22,6 +23,7 @@ music::applicable() {
 music::summary() {
   case "$1" in
     music) command mpc status '%state%: %currenttime%/%totaltime%, %songpos% of %length%' 2> /dev/null ;;
+    music:songs) command mpc stats 2> /dev/null | command awk '/^Songs:/ { print $2 " songs" }' ;;
     music:artists) command mpc stats 2> /dev/null | command awk '/^Artists:/ { print $2 " artists" }' ;;
     music:albums) command mpc stats 2> /dev/null | command awk '/^Albums:/ { a = $2 } /^Songs:/ { s = $2 } END { print a " albums, " s " songs" }' ;;
     music:playlists) command mpc lsplaylists 2> /dev/null | command awk 'END { print NR " playlists" }' ;;

@@ -197,6 +197,8 @@ Reviewed: 2026-12-09
       of untracked files with a dry-run preview. Refs: fzfmenu/proto-widgets/git/fzg-grep, fzg-reset, fzg-clean.
 - [x] **dirs: bookmark from the list** (p3) [feature] (done 2026-11-03 19:43): add and remove bookmarks with keys (fzf-marks' mark/unmark),
       kept in a file under FZX_STATE_DIR instead of only FZX_DIRS_BOOKMARKS in config. Ref: fzf-marks.plugin.zsh.
+- [x] **music: songs mode, and temporary playlists that go back by themselves** (p2) [feature] (added 2026-12-09) (done 2026-12-09 20:49): enter on
+      songs plays through musicman 1.109's `player mpd play`, alt-a through `player add`.
 - [x] **music: smart playlists and side trips through musicman** (p2) [feature] (done 2026-11-14 23:48): a `music:smart` mode over
       musicman's saved presets (named filter sets that make a dynamic playlist), and playlist control
       through `musicman player` so it reaches Spotify as well as MPD. Needs musicman (github.com/njhoffman/musicman)

@@ -92,7 +92,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | logs | log files, systemd journals and docker container logs |
 | man | man pages, tldr pages and the zsh manual's options, builtins, parameters and widgets |
 | menu | every module's entries (what `fzx` opens) |
-| music | MPD's queue, artists, albums and playlists |
+| music | MPD's queue, songs, artists, albums and playlists |
 | network | ports, connections, interfaces, routes, wifi and mDNS services |
 | pass | password-store entries: copy the password, a field or the one-time code, type it, edit, generate |
 | packages | apt, snap, flatpak, uv, cargo, pnpm and gem packages; every manager's updates (from audit); registry search |

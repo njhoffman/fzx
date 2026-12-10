@@ -9,12 +9,14 @@ FZX_ICON="󰝚"
 
 # the menu's icons for modes that open different lists
 declare -gA FZX_ICON_MODES
+FZX_ICON_MODES[songs]="󰎆"
 FZX_ICON_MODES[artists]="󰠃"
 FZX_ICON_MODES[albums]="󰀥"
 FZX_ICON_MODES[playlists]="󰲸"
 FZX_ICON_MODES[smart]="󰲹"
 # the icon's color in the menu
 FZX_COLORS[music_icon]="38;5;141"
+FZX_COLORS[music_icon_songs]="38;5;179"
 FZX_COLORS[music_icon_artists]="38;5;180"
 FZX_COLORS[music_icon_albums]="38;5;111"
 FZX_COLORS[music_icon_playlists]="38;5;114"

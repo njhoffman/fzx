@@ -2,8 +2,9 @@
 # music components, computed (see lib/components.sh for the table format): with musicman (1.86+, and jq;
 # FZX_MUSIC_MUSICMAN not off) a smart mode, its toggles and actions, play as a side trip in the library
 # modes and back; without it the mpc rows alone.
-# Enter: queue: play the song; artists: their albums; albums, playlists: their songs; an album's or a
-# playlist's songs: play it from that song; smart: play it as the main list. Back (alt-left) returns from
+# Enter: queue, songs: play the song; artists: their albums; albums, playlists: their songs; an album's or
+# a playlist's songs: play it from that song; smart: play it. With musicman, all but the queue's are
+# temporary playlists, which go back to what played when they end. Back (alt-left) returns from
 # a drill-down.
 dir="$(dirname "$(readlink -f "$0")")"
 source "${FZX_ROOT:-$dir/../..}/lib/core.sh"
@@ -15,9 +16,10 @@ source "$dir/source.sh"
 row() { local IFS=$'\t'; printf '%s\n' "$*"; }
 mm=0
 { fzx::comp_all || music::mm_on; } && mm=1
-lib="artists, albums, playlists, artist, tracks"
+lib="songs, artists, albums, playlists, artist, tracks"
 
 row mode queue - "the play queue, the current song marked" default
+row mode songs - "every song of the library, to search and play" -
 row mode artists - "album artists (the byartist toggle: by artist), with album and song counts" -
 row mode albums - "every album, by artist then year" -
 row mode playlists - "stored playlists" -
@@ -27,10 +29,10 @@ row mode tracks - "an album's songs (--artist A --album B) or a playlist's (--pl
 row toggle byartist alt-1 "artists, albums: by the artist tag instead of the album artist" -
 if ((mm)); then
   row toggle ordered alt-2 "smart: play in library order instead of shuffled" -
-  row toggle mpd alt-3 "smart: play on MPD even when Spotify plays" -
+  row toggle mpd alt-3 "smart: play as the main list and add on MPD even when Spotify plays" -
   # a musicman too old for side trips leaves the library modes to mpc (actions.sh)
-  row action play alt-enter "queue: play the song; $lib: replace the queue with the selection and play it, a side trip the back action returns from; smart: play it as a side trip" notify,reload
-  row action add alt-a "$lib: add the selection to the end of the queue; smart: add its songs (shuffled unless ordered)" notify
+  row action play alt-enter "queue: play the song; $lib: play the selection as a temporary playlist, then go back to what played; smart: play it as the main list (nothing to go back to)" notify,reload
+  row action add alt-a "$lib: add the selection after the song playing, in MPD or Spotify; smart: add its songs (shuffled unless ordered)" notify
   row action insert alt-i "$lib: play the selection next" notify
 else
   row action play alt-enter 'replace the queue with the selection and play it (queue: play the song)' notify,reload
@@ -47,12 +49,12 @@ row action clear alt-c 'clear the queue' confirm,reload
 if ((mm)); then
   row action save alt-s "queue, $lib: save the queue as a playlist (asks for its name); smart: save the query as a smart playlist (asks for its name)" foreground,reload
   row action terms alt-e "smart: edit its search terms (asks on the terminal)" foreground,reload
-  row action back alt-B "go back to what played before the last side trip (musicman player back)" notify,reload
+  row action back alt-B "go back now to what played before the temporary playlist (musicman back)" notify,reload
 else
   row action save alt-s 'save the queue as a playlist (asks for its name)' foreground,reload
 fi
-row action rate alt-* 'queue, tracks: rate the selected songs (musicman, asks for 0-5 in half steps)' foreground,reload
-row action tags alt-t 'queue, tracks: pick their context, mood and picks values (musicman)' foreground,reload
+row action rate alt-* 'queue, songs, tracks: rate the selected songs (musicman, asks for 0-5 in half steps)' foreground,reload
+row action tags alt-t 'queue, songs, tracks: pick their context, mood and picks values (musicman)' foreground,reload
 row action pause alt-m 'play or pause' silent,reload
 row action next alt-n 'the next song' silent,reload
 row action previous alt-p 'the previous song' silent,reload

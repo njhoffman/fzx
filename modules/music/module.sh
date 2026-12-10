@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# music: MPD's queue, artists, albums and playlists through mpc. `fzx -m music[:artists|:albums|:playlists]`,
+# music: MPD's queue, songs, artists, albums and playlists through mpc. `fzx -m music[:songs|:artists|:albums|:playlists]`,
 # `fzx -m music:artist --artist A`, `fzx -m music:tracks --artist A --album B | --playlist P`. Enter plays a
 # queued song, opens an artist's albums, an album's or a playlist's songs (each a child session: back
 # returns), or plays an album or playlist from the song under the cursor; alt-enter plays the selection,
 # alt-a adds it, alt-i plays it next. With musicman (smart.sh): `fzx -m music:smart`, its smart playlists, and
-# side trips: alt-enter in the library modes remembers what played, alt-B goes back, and the header shows
-# the back point.
+# temporary playlists: enter on songs and alt-enter in the library modes remember what played (Spotify
+# too) and go back to it when they end, alt-B goes back at once, and the header shows the back point.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
@@ -35,12 +35,12 @@ music::opts() {
   FZX_ACTION_ARGS_FOR['tags']="$a {+3}"
   # smart: the query is the new preset's terms (the queue's save takes nothing)
   FZX_ACTION_ARGS_FOR['save']="$a {q}"
-  local header enter="queue: play the song; artists: their albums; albums, playlists: their songs; songs: play from here"
+  local header enter="queue, songs: play the song; artists: their albums; albums, playlists: their songs; an album's songs: play from here"
   music::header header
   [[ -n "$header" ]] && FZX_OPTS+=("--header=$header")
   if fzx::in_session; then
     if music::mm_on; then
-      enter+="; smart: play it as the main list (forgets the back point)"
+      enter+="; smart: play it; what plays outside the queue is a temporary playlist, back to what played when it ends"
       # the back point under the header, read again after every load (a play or back reloads)
       FZX_OPTS+=(--bind "load:+transform:$(fzx::cb transform header "$a")")
     fi

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # music source, through mpc (MPD). Lines are "id<TAB>kind<TAB>label<TAB>display":
 #   queue      id: the queue position; label: the file
+#   songs      id: the file; label: the file (every song of the library)
 #   artists    id: the artist; label: the artist
 #   albums     id: "artist<US>album" (US: \x1f); label: "artist - album"
 #   playlists  id: the playlist; label: the playlist
 #   tracks     id: the file; label: the file
 #   smart      id: the preset's name; label: its search terms (musicman, smart.sh)
-# Modes from $FZX_MODE: queue, artists, albums, playlists; artist (the albums of --artist A) and tracks
+# Modes from $FZX_MODE: queue, songs, artists, albums, playlists; artist (the albums of --artist A) and tracks
 # (an album's songs, --artist A --album B, or a playlist's, --playlist P) are the drill-downs.
 # Artists are album artists (MPD falls back to the artist when a song has none); the byartist toggle, or
 # --tag artist in a drill-down, lists them by the artist tag instead.
@@ -151,6 +152,20 @@ music::tracks() {
     }'
 }
 
+# music::songs: every song of the library, by artist, album and place in it
+music::songs() {
+  music::colors
+  command mpc -f $'%file%\t[%artist%]\t[%title%]\t[%album%]\t[%time%]\t[%disc%]\t[%track%]' search filename "" |
+    command sort -t$'\t' -f -k2,2 -k4,4 -k6,6n -k7,7n -k1,1 |
+    command awk -F'\t' -v d="$MC_D" -v r="$MC_R" -v ca="$MC_A" -v cal="$MC_AL" '
+      {
+        title = $3; if (title == "") { title = $1; sub(/.*\//, "", title) }
+        line = ($2 != "" ? ca $2 r " - " : "") title "  " d $5 r
+        if ($4 != "") line = line "  " cal $4 r
+        printf "%s\tsong\t%s\t%s\n", $1, $1, line
+      }'
+}
+
 # music::queue: the queue in order, the current song marked
 music::queue() {
   local cur i_play i_pause
@@ -217,6 +232,7 @@ music::_source() {
   command -v mpc > /dev/null || { printf 'music: needs mpc\n' >&2; return 2; }
   case "${FZX_MODE:-queue}" in
     queue) music::queue ;;
+    songs) music::songs ;;
     artists) music::artists ;;
     albums) music::albums ;;
     artist)

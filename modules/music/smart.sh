@@ -208,8 +208,8 @@ music::split_terms() {
 }
 
 # music::smart_play <main|side|add> <names...>: play the first preset as the main list (forgets the back
-# point) or as a side trip, or add every one's songs; shuffled unless the ordered toggle is on, on MPD
-# with the mpd toggle, else on the player musicman finds playing
+# point) or as a temporary playlist (side), or add every one's songs; shuffled unless the ordered toggle is
+# on. side plays in MPD, the others there with the mpd toggle, else on the player musicman finds playing
 music::smart_play() {
   local how="$1" name terms=() cmd=(musicman player)
   shift
@@ -217,7 +217,11 @@ music::smart_play() {
   [[ " ${FZX_TOGGLES:-} " == *" mpd "* ]] && cmd+=(mpd)
   if [[ "$how" == add ]]; then cmd+=(add); else cmd+=(play); fi
   [[ "$how" == main ]] && cmd+=(--main)
-  [[ " ${FZX_TOGGLES:-} " == *" ordered "* ]] || cmd+=(--shuffle)
+  if [[ " ${FZX_TOGGLES:-} " != *" ordered "* ]]; then
+    cmd+=(--shuffle)
+  elif [[ "$how" == side ]]; then
+    cmd+=(--straight)
+  fi
   [[ "$how" == add ]] || set -- "$1"
   for name; do
     music::smart_terms "$name" terms || return 1

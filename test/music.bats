@@ -498,7 +498,7 @@ calls() { grep -c -- "$1" "$BATS_TEST_TMPDIR/musicman.calls" 2> /dev/null || tru
   [ "$output" = "no smart playlist gone" ]
 }
 
-@test "smart actions: a side trip (shuffled; ordered, mpd), add each, delete, save the query, edit the terms, back" {
+@test "smart actions: the main list (shuffled; ordered, mpd), add each, delete, save the query, edit the terms, back" {
   smart_stubs
   FZX_MODE=smart "$MUSIC/actions.sh" play -- study mazzy
   FZX_MODE=smart FZX_TOGGLES="ordered mpd" "$MUSIC/actions.sh" play -- mazzy
@@ -507,8 +507,8 @@ calls() { grep -c -- "$1" "$BATS_TEST_TMPDIR/musicman.calls" 2> /dev/null || tru
   FZX_MODE=smart "$MUSIC/actions.sh" save -- 'mood:Upbeat artist:"Mazzy Star"' <<< "upbeat"
   ANSWER='artist:"Mazzy Star" rating:4' FZX_MODE=smart music_fn music::action terms -- mazzy
   FZX_MODE=smart "$MUSIC/actions.sh" back --
-  [ "$(grep -v -- '--list\|--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|play|--shuffle|context:Study|mood:Upbeat|rating:4.5
-player|mpd|play|artist:Mazzy Star
+  [ "$(grep -v -- '--list\|--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|play|--main|--shuffle|context:Study|mood:Upbeat|rating:4.5
+player|mpd|play|--main|artist:Mazzy Star
 player|add|--shuffle|context:Study|mood:Upbeat|rating:4.5
 player|add|--shuffle|artist:Mazzy Star
 smart|rm|study|mazzy
@@ -573,7 +573,7 @@ back: Zero 7 - The Pageant)" ]
   [ -z "$output" ]
 }
 
-@test "under fzx with musicman: the smart mode and its keys, the load bind for the header; enter plays the main list" {
+@test "under fzx with musicman: the smart mode and its keys, the load bind for the header; enter plays a temporary playlist" {
   smart_stubs
   run "$MUSIC/components.tsv"
   [[ "$output" == *$'mode\tsmart\t-\t'* ]]
@@ -590,7 +590,59 @@ back: Zero 7 - The Pageant)" ]
   fzx::state_set mode smart
   run "$FZX" _cb transform enter -- study 0
   [[ "$output" == *"reload("*"_cb source)" ]]
-  grep -qx 'player|play|--main|--shuffle|context:Study|mood:Upbeat|rating:4.5' "$BATS_TEST_TMPDIR/musicman.calls"
+  grep -qx 'player|play|--shuffle|context:Study|mood:Upbeat|rating:4.5' "$BATS_TEST_TMPDIR/musicman.calls"
+  FZX_TOGGLES=ordered FZX_MODE=smart music_fn music::transform enter -- study 0 > /dev/null
+  grep -qx 'player|play|--straight|context:Study|mood:Upbeat|rating:4.5' "$BATS_TEST_TMPDIR/musicman.calls"
+}
+
+# every song as the songs mode asks mpc for it
+songs_mpc() {
+  mv "$STUBS/mpc" "$STUBS/mpc.rest"
+  cat > "$STUBS/mpc" << 'STUB'
+#!/usr/bin/env bash
+if [[ "$1" == -f && "$2" == '%file%'* && "$3" == search ]]; then
+  awk -F'\t' '{ print $3 "\t" $7 "\t" $6 "\t" $2 "\t" $8 "\t" $4 "\t" $5 }' "$BATS_TEST_TMPDIR/library.tsv"
+  exit 0
+fi
+exec "${0%/*}/mpc.rest" "$@"
+STUB
+  chmod +x "$STUBS/mpc"
+}
+
+@test "songs: every song by artist and album; enter plays it as a temporary playlist" {
+  smart_stubs
+  songs_mpc
+  run src songs
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 6 ]
+  [ "${lines[0]}" = $'ms/swan/01.mp3\tsong\tms/swan/01.mp3\tMazzy Star - Disappear  3:23  Among My Swan' ]
+  [ "${lines[3]}" = $'loose/single.mp3\tsong\tloose/single.mp3\tSomeone - Single  2:00' ]
+  FZX_MODE=songs music_fn music::transform enter -- loose/single.mp3 3 > /dev/null
+  FZX_MODE=songs "$MUSIC/actions.sh" play -- ms/swan/01.mp3 ms/she/01.mp3
+  [ "$(grep -v -- '--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|mpd|play|--files|-
+files: loose/single.mp3 
+player|mpd|play|--files|-
+files: ms/swan/01.mp3 ms/she/01.mp3 " ]
+}
+
+@test "an album's and a playlist's songs: enter plays from the song on, as a temporary playlist" {
+  smart_stubs
+  FZX_MODE=tracks music_fn music::transform enter --artist 'Mazzy Star' --album 'Among My Swan' -- ms/swan/02.mp3 1
+  FZX_MODE=tracks music_fn music::transform enter --playlist chill -- ms/she/01.mp3 0
+  [ "$(grep -v -- '--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|mpd|play|--straight|--files|-
+files: ms/swan/02.mp3 
+player|mpd|play|--straight|--files|-
+files: ms/she/01.mp3 z7/garden/10.mp3 " ]
+}
+
+@test "add: after the song playing through musicman; an older musicman keeps mpc's end of the queue" {
+  smart_stubs
+  FZX_MODE=albums "$MUSIC/actions.sh" add -- $'Mazzy Star\x1fAmong My Swan'
+  [ "$(grep -v -- '--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|add|--files|-
+files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
+  rm -rf "$FZX_CACHE_DIR/music/musicman"
+  MM_OLD=1 FZX_MODE=albums "$MUSIC/actions.sh" add -- $'Mazzy Star\x1fAmong My Swan'
+  [ "$(cat "$BATS_TEST_TMPDIR/mpc.calls")" = "add ms/swan/01.mp3 ms/swan/02.mp3" ]
 }
 
 @test "without musicman: no smart mode, keys or load bind; the library modes keep mpc's descriptions" {
