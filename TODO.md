@@ -161,7 +161,7 @@ Reviewed: 2026-12-09
       desc=TEXT" in config.sh, turned by a built-in `quick` module into `quick:name` entries with the session
       cache, f1, stats and --to/--loop; one-off lists (a project's logs, a host group) are not worth a module
       directory. From resources/fzfg/README.md:121,241 (profiles) and resources/fzfmenu/menu.zsh:35-50.
-- [ ] **Floats: keep a zoomed window zoomed, title the pane** (p3) [bug] (added 2026-12-02): fzf creates its floating panes with
+- [x] **Floats: keep a zoomed window zoomed, title the pane** (p3) [bug] (added 2026-12-02) (done 2026-12-09 18:32): fzf creates its floating panes with
       `new-pane -A` on tmux 3.8+ (junegunn/fzf#4927, 0.74.5) so they stay over a zoomed pane, and titles
       them with the border label (#4853). lib/run.sh's fzx::_fzf_float / _fzf_pane call new-pane without -A or
       -T. Check whether an fzx float unzooms a window today, then pass -A where `list-commands new-pane`
@@ -289,7 +289,7 @@ Reviewed: 2026-12-09
       lists and previews it in full, and pasting it from there writes it into the paste history. Use a named
       buffer on the tmux path (`load-buffer -b fzx-pass`, `delete-buffer -b fzx-pass` when the timer ends), or
       refuse to copy secrets without a system clipboard (modules/pass/actions.sh, lib/builtin.sh).
-- [ ] **Text from elsewhere skips fzx::glyphs_plain** (p3) [bug] (added 2026-12-02): the new-module checklist (docs/design.md)
+- [x] **Text from elsewhere skips fzx::glyphs_plain** (p3) [bug] (added 2026-12-02) (done 2026-12-09 18:32): the new-module checklist (docs/design.md)
       asks for it on display fields of other people's text; only browser, gpg, history, i3, kdeconnect and
       ssh use it. Missing in git (log, reflog, stash, branch and tag subjects: git/source.sh), github (issue,
       PR, notification titles), youtube, and likely music, logs, claude, todos and docker. glyphs:gitmoji
@@ -694,13 +694,13 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       repos', claude's or the menu's refresh runs throws away its reload (checked with an fzf probe), so the
       list stays stale until the next open. Drop bg-cancel; number the notes (meta/footer_seq) and have `fzx
       _cb footer` restore only when its number is still the latest.
-- [ ] **Killed previews leak render spool files** (p3) [bug] (added 2026-12-02): fzx::_render_spool's
+- [x] **Killed previews leak render spool files** (p3) [bug] (added 2026-12-02) (done 2026-12-09 18:32): fzx::_render_spool's
       `$FZX_SESSION_DIR/render.XXXXXX.md` is removed only when the render finishes; fzf kills the preview on
       the next cursor move (nvcat takes 0.3-1.2s uncached), so long-lived sessions collect them (the claude
       layout's todos list, open since 14:17 on 2026-12-02: 54 files in /run/user). fzx::_cb_actions'
       `actions.$BASHPID` leaks the same way from killed transforms. Reuse one spool path per session and
       suffix, or sweep `render.*` / `actions.*` older than a minute when spooling.
-- [ ] **gc can delete a session still being created** (p3) [bug] (added 2026-12-02): fzx::_session_new makes meta/ and then
+- [x] **gc can delete a session still being created** (p3) [bug] (added 2026-12-02) (done 2026-12-09 18:32): fzx::_session_new makes meta/ and then
       writes its keys one by one, root and owner_pid last; fzx::gc runs on every launch, takes a dir with no
       meta/root as its own root, and fzx::owner_alive fails without owner_pid, so the session is destroyed.
       Two fzx started at once (a tmux layout's panes) can hit the window. Build it in sessions/.new.XXXX and

@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.154.1] - 2026-12-09
+
+### Fixed
+- A float over a zoomed window leaves it zoomed, and its tmux pane is titled with the screen it opened on.
+- git, github, youtube, music, logs, claude and todos: emoji with variation selectors, skin tones or joiners in a
+  subject, title or name no longer push the row out of line.
+- Previews and actions fzf stops midway leave no files behind in the session's directory.
+- A launch no longer removes the session of another fzx that is just starting.
+
 ## [0.154.0] - 2026-12-09
 
 ### Added
