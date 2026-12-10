@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.157.0] - 2026-12-10
+
+### Added
+- files: alt-M moves and alt-C copies the selected files or directories to one picked on a screen of its own; alt-R
+  renames (one by its name, several as a list in $EDITOR); alt-N makes a file, or a directory for a name ending in /.
+  Moves, copies and renames never overwrite anything.
+- dirs: `parents` (every directory above this one, or `--dir`'s), `stack` (zsh's directory stack) and `named`
+  (zsh's `hash -d` names) modes.
+- ssh: ctrl-o lists the files on a host (`fzx -m ssh:files --host HOST [--dir DIR]`), with previews read from it;
+  alt-F there fetches the selected files.
+
+### Changed
+- history: the preview's labels and their icons are in a color of their own (`FZX_COLORS[history_label]`), apart
+  from the values.
+
 ## [0.156.0] - 2026-12-10
 
 ### Added

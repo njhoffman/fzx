@@ -299,7 +299,7 @@ Reviewed: 2026-12-09
       PR, notification titles), youtube, and likely music, logs, claude, todos and docker. glyphs:gitmoji
       (0.138.0) makes it live: 21 of its emoji end in VS16, so commits written with it misalign fzx's own git
       log. Pipe the display fields through `fzx::glyphs_plain N`, with a test per module. Unchecked live.
-- [ ] **files: move, copy, rename, new** (p2) [feature] (added 2026-12-02): files has go, edit, apply, undo and trash but nothing
+- [x] **files: move, copy, rename, new** (p2) [feature] (added 2026-12-02) (done 2026-12-10 16:26): files has go, edit, apply, undo and trash but nothing
       that moves or copies. alt-M / alt-C open a dirs child picker (as alt-a opens args) whose enter is the
       destination, then `mv -t` / `cp -a -t` with a confirm and a reload; a rename asks a name for one path
       and edits several as a list in $EDITOR (vidir style, fzx::edit_text); a key makes a new file or
@@ -310,11 +310,11 @@ Reviewed: 2026-12-09
       (FZX_CAPTURE_PROMPT, or OSC 133 marks), emails and git remotes, and FZX_CAPTURE_PATTERNS[name]=ERE for
       user kinds. From resources/fzfmenu/widgets/tmux/fzf.tmux-capture.lib.sh:5,36-77 and
       fzfmenu/proto-widgets/tmux/quetty.
-- [ ] **dirs: parents, the shell's stack, named directories** (p3) [feature] (added 2026-12-02): modes for every ancestor of
+- [x] **dirs: parents, the shell's stack, named directories** (p3) [feature] (added 2026-12-02) (done 2026-12-10 16:26): modes for every ancestor of
       $PWD (or --dir), nearest first; the zsh dirstack; and `hash -d` names, the last two added to the dump
       modules/shell/dump.zsh writes. dirs has only all and bookmarks. From resources/fzf-rsc/cd.zsh:26-38,
       fzfmenu/vendors/widgets/fzf-insert-named-directory, fzf/reference/fzf-dir-navigator.zsh.
-- [ ] **ssh: files on a host** (p3) [feature] (added 2026-12-02): a hidden ssh:files mode (ctrl-o on a host, `--host H [--dir
+- [x] **ssh: files on a host** (p3) [feature] (added 2026-12-02) (done 2026-12-10 16:26): a hidden ssh:files mode (ctrl-o on a host, `--host H [--dir
       D]`) streaming `ssh H fd -t f . D || find D` (BatchMode, ConnectTimeout), cached per host:dir; the
       preview `ssh H head` (FZX_SSH_PREVIEW_REMOTE=0 off); alt-F rsyncs the picks through the existing fetch,
       instead of typing remote paths. From resources/fzf/reference/fzf-scripts/sshget:47-69.
@@ -719,10 +719,11 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       as alt-[ plus a letter (reproduced: `a`, \e[I, \e[O, `x` left `aIOx`). #4926 (0.74.5) drops unknown escape
       sequences but keeps CSIs of 4 bytes or fewer as possible alt keys; no open issue covers it (closed #434
       is from 2016). Ask fzf to send \e[?1004l at start, or to swallow them (perhaps as focus-in/out events).
-      Until then keep the guards in lib/run.sh and shell/fzx.zsh.
+      Until then keep the guards in lib/run.sh and shell/fzx.zsh. Searched again 2026-12-10: still no issue.
 - [ ] **Watch: a built-in clip action** (p3) [chore] (added 2026-12-02): junegunn/fzf#4820 (open) proposes `clip` / `clip({1})`
       with $FZF_CLIP_STATUS. If it lands, plain copies (ctrl-y, history, snippets, glyphs) can skip a
       callback; keep fzx::clip for the tmux fallback and pass's clear-after-timeout.
+      Checked 2026-12-10: still open; a branch by a contributor (September), not merged.
 - [ ] **Upgrade to fzf 0.75.1 when it is tagged** (p3) [chore] (added 2026-12-02): master has #4972 (Kitty image previews in tmux
       popups no longer drop their rows: lib/preview.sh's chafa path with FZX_PREVIEW_IMAGE_FORMAT=kitty), #4953
       (`--info inline-right:PREFIX` leftovers: modules/colors/sample.sh) and #4958 (a one-line picker
@@ -730,6 +731,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02): junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
+      Checked 2026-12-10: still open; a fix in a fork (5 December) asks for the position again on a resize.
 - [x] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03) (done 2026-12-08 21:34): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias

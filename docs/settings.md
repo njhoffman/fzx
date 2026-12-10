@@ -307,6 +307,11 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SSH_HISTDB` = `${HISTDB_FILE:-$HOME/.histdb/zsh-history.db}` (as above)
 - `FZX_SSH_PREVIEW_COMMANDS` = `8`: how many of the commands that named the host the preview lists
 - `FZX_SSH_RSYNC` = `rsync`: send and fetch copy with rsync (-a, with its progress) when this is installed, else scp -r; empty: scp
+- `FZX_SSH_TIMEOUT` = `8`: ssh:files: how long to wait for the host, the most files listed, whether the preview reads the file there, and how many bytes of it
+- `FZX_SSH_FILES_LIMIT` = `50000` (as above)
+- `FZX_SSH_PREVIEW_REMOTE` = `1` (as above)
+- `FZX_SSH_PREVIEW_BYTES` = `262144` (as above)
+- `FZX_SSH_CONTROL_PERSIST` = `60`: one connection for the listing and the previews, closed this many seconds after the last; empty: one each
 
 ## tasks
 

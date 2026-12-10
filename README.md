@@ -75,10 +75,10 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | capture | URLs, paths, words, hashes, IPs or lines out of a tmux pane |
 | colors | the 256-color palette, the terminal's 16 colors, X11 names and fzx's own colors; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
 | cron | crontab and system cron entries with their next runs, anacron jobs and cron scripts |
-| dirs | directories under ~, and bookmarks |
+| dirs | directories under ~, bookmarks, the directories above this one, zsh's directory stack and named directories |
 | displays | xrandr outputs and modes: on, off, primary, place, rotate; displayd's profiles |
 | docker | containers, images, volumes, networks and compose projects |
-| files | files and directories, or a grep of their contents |
+| files | files and directories, or a grep of their contents: move, copy, rename, make, trash |
 | firewall | ufw rules and application profiles |
 | fonts | font families with a sample drawn in each |
 | git | status, log, branches, tags, stash, reflog and work trees |
@@ -102,7 +102,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | sandbox | try fzf's options and actions on a live fzf in a split beside it, and watch the events it fires |
 | sessions | fzx's own session trees: resume kept ones, open a copy of live ones |
 | shell | commands on PATH, zsh builtins, aliases, functions, parameters and completions (zsh-complete) |
-| ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch |
+| ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch, list the files there |
 | snippets | named snippets you keep, and the history of what fzx pasted |
 | systemd | user and system units, failed ones, timers and sockets |
 | tasks | project scripts: make, just, npm, Taskfile, cargo aliases, pdm/poe/hatch |
