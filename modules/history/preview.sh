@@ -45,9 +45,10 @@ history::preview() {
   elif ((secs > 300)); then secs="${RED}${secs}s${R}"
   elif ((secs > 60)); then secs="${WHT}${secs}s${R}"
   else secs="${secs}s"; fi
-  # labels with their icons (lib/icons.sh), padded to one width
-  local lb=1 l_when l_status l_secs l_dir l_host l_runs
+  # labels with their icons (lib/icons.sh), padded to one width, in a color of their own: the values are not
+  local lb="${FZX_COLORS[history_label]:-38;5;110}" l_when l_status l_secs l_dir l_host l_runs
   [[ -n "${NO_COLOR:+x}" ]] && lb=""
+  local -A FZX_COLORS=([preview_icon]="$lb")
   fzx::require icons
   fzx::icon_label clock "last run " "$lb" l_when
   fzx::icon_label "$status_icon" "status   " "$lb" l_status

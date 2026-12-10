@@ -212,6 +212,12 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   [[ "$output" == *'directories'*"$W/a_b"* ]]
   run bash -c "'$HIST/preview.sh' 4 | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "$output" == *'status     1'* && "$output" == *'1 failed'* ]]
+  # the labels and their icons in one color, the values in none of it
+  mkdir -p "$FZX_CONFIG_DIR/modules/history"
+  echo 'FZX_COLORS[history_label]="38;5;99"' > "$FZX_CONFIG_DIR/modules/history/config.sh"
+  run "$HIST/preview.sh" 2
+  [[ "$output" == *$'\e[38;5;99m'*$'\e[0m \e[38;5;99mduration \e[0m  \e[31m400s'* ]]
+  [[ "$output" == *$'\e[38;5;99mrecent runs\e[0m'* ]]
 }
 
 @test "cd prints the command after a cd into the directory it ran in, ~ for home" {

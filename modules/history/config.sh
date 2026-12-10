@@ -25,6 +25,8 @@ FZX_PERSIST=none
 FZX_COLORS[history_failed]='38;5;203'
 # and those that were interrupted rather than failed
 FZX_COLORS[history_interrupted]='38;5;179'
+# the preview's labels and their icons
+FZX_COLORS[history_label]='38;5;110'
 
 # exit statuses that mean the run was interrupted, not that it failed: 130 is ctrl-c (and esc in fzf), 141 a
 # closed pipe (cmd | head). Interrupted runs are not red, the failed toggle leaves them out, the succeeded
