@@ -243,3 +243,23 @@ name() { sed 's/^[^ ]* *//'; }
   [ "$(cut -f4 <<< "$out" | name)" = sub ]
   [ "$(cut -f4 <<< "$out")" = "$(fzx::pretty --dirs "$TREE" <<< "$TREE/sub" | plain | cut -f2)" ]
 }
+
+# prettypath's docs/contract.md
+@test "real prettypath: a line out per line in, in order, ids exact" {
+  real_prettypath
+  local in out
+  in="$TREE/b"$'\n'"$TREE/50%.txt"$'\n'"$TREE/a b/c"$'\n'"$TREE/b"$'\n'"$TREE/"$'\e[31mred'
+  out="$(fzx::pretty "$TREE" <<< "$in")"
+  [ "$(cut -f1 <<< "$out")" = "$in" ]
+  # colored, unless NO_COLOR is set
+  [[ "$(sed -n 1p <<< "$out" | cut -f2)" == *$'\e['* ]]
+  [[ "$(NO_COLOR=1 fzx::pretty "$TREE" <<< "$TREE/b")" != *$'\e['* ]]
+}
+
+@test "real prettypath: a name's control characters do not reach the display (0.10.0)" {
+  real_prettypath
+  local v
+  v="$(prettypath --version)"
+  [ "$(printf '%s\n' 0.10.0 "${v##* }" | sort -V | head -1)" = 0.10.0 ] || skip "prettypath older than 0.10.0"
+  [ "$(fzx::pretty "$TREE" <<< "$TREE/"$'\e[2Jx' | cut -f2 | plain | name)" = '?[2Jx' ]
+}

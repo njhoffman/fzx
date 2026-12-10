@@ -806,7 +806,7 @@ changes, commits ahead/behind the upstream (no fetch), branch counts and stashes
 (e.g. `delta --paging=never`) is applied to preview diffs. There is no discard/restore key on purpose.
 `files` (files and dirs modes) and `dirs` decorate their display column with prettypath icons and colors
 when `FZX_PRETTY` is `auto` (the default; on when `prettypath` 0.2.0 or later is installed) or `1`
-(lib/pretty.sh): paths go in absolute (prettypath drops relative ones), unstatted (prettypath stats only for
+(lib/pretty.sh): paths go in absolute, unstatted (prettypath stats only for
 size and date tokens, and the display format has none), and `--base` cuts the base directory from the shown
 one; dirs, recent and github add prettypath's display as a column beside their own (`fzx::pretty_field`, one
 `--field` pass over a copy of the path column). `fzx::pretty_level` reads the installed prettypath's
@@ -816,7 +816,13 @@ is `legacy`, which `fzx::pretty_on` treats as no prettypath (plain displays, and
 Directories keep fd's trailing `/` into prettypath, which marks them as directories (folder icon) and drops
 it from `%path%`; `--dirs` marks every path as one for lists without the slash (zoxide). The display is
 streamed; prettypath's `make bench` measures its cost per path (a few µs under luajit, its launcher's
-default).
+default). The contract is prettypath's `docs/contract.md`: the calls fzx makes and what it counts on (a line
+out per line in, `%path%` exact as the row id, `--field=-1` leaving the other fields alone), checked there by
+its specs and here by test/pretty.bats's "real prettypath" cases, which CI runs against the version in
+`PRETTYPATH_VERSION` (.github/workflows/ci.yml): raise it with each prettypath release. 0.10.0 changes
+nothing fzx calls; its displays show control characters in a name as `?` (the id stays exact, but for a CR at
+the end of a line, which is dropped), folder icons differ by directory name (`.git`, `src`), and the user's
+`PRETTYPATH_COLORS` recolors them.
 `files` lists in path order (component by component, so `a/` comes before `a-b/`) or newest first, and
 leaves `FZX_FILES_EXCLUDES` (tool caches such as `.ruff_cache`) out of every mode. With follow off,
 symbolic links are listed by their target's kind but not entered: fd's `--type f`/`--type d` skip links, so

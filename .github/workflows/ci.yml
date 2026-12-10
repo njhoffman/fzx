@@ -16,7 +16,7 @@ env:
   # Ubuntu 24.04's just (1.21) cannot parse [doc] attributes (1.27) or let one override a comment (1.37)
   JUST_VERSION: 1.59.0
   # test/pretty.bats's "real prettypath" cases run against this one (they skip without 0.2.0 or later)
-  PRETTYPATH_VERSION: 0.8.1
+  PRETTYPATH_VERSION: 0.10.0
   # Ubuntu 24.04's bats is too old for test/reserved-keys.bats (bats_test_function --description), which
   # then ran as one broken test and failed the suite; this is the version the suite is run with locally
   BATS_VERSION: 1.13.0
