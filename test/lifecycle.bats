@@ -345,3 +345,18 @@ two_placements() {
   run "$FZX" -m counter
   [ "$(fzf_bind 'ctrl-^')" = "ctrl-^:transform:$FZX _cb nav placement next" ]
 }
+
+@test "bin/fzx edited while fzf is open: it ends with fzf's status, reading nothing of the new file" {
+  stub_fzf
+  local d
+  mkdir -p "$BATS_TEST_TMPDIR/co/bin"
+  cp "$FZX_REPO/bin/fzx" "$BATS_TEST_TMPDIR/co/bin/fzx"
+  for d in lib modules config; do ln -s "$FZX_REPO/$d" "$BATS_TEST_TMPDIR/co/$d"; done
+  export CO="$BATS_TEST_TMPDIR/co/bin/fzx" STUB_FZF_RC=130
+  # written over in place, as an editor does
+  export STUB_FZF_RUN='yes "see it too)" | head -n 4000 > "$CO"'
+  run env -u FZX_ROOT -u FZX_BIN "$CO" -m files
+  [ "$(head -1 "$CO")" = "see it too)" ]
+  [[ "$output" != *"syntax error"* ]]
+  [ "$status" -eq 130 ]
+}

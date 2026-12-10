@@ -336,5 +336,6 @@ main() {
   fi
 }
 
-main "$@"
-exit
+# one line: bash reads a script as it runs, and reads this line whole before main starts. An exit on a line of its own
+# was read after fzf closed, out of the middle of whatever the file had become if it was edited meanwhile
+main "$@"; exit
