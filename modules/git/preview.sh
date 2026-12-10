@@ -114,6 +114,19 @@ git::preview_clean() {
   fi
 }
 
+# git::preview_template <name>
+git::preview_template() {
+  local file
+  [[ -n "$1" ]] || return 0
+  if git::template "$1" file; then
+    git::_preview_lib
+    fzx::require render
+    fzx::render_text --language gitignore --style plain -- "$file"
+  else
+    printf 'cannot read the template: %s\n' "$1"
+  fi
+}
+
 git::preview() {
   git::split "$@" || return
   local id="${GIT_IDS[0]:-}" view
@@ -122,6 +135,7 @@ git::preview() {
     status) git::preview_status "$id" "$view" ;;
     grep) git::preview_grep "$id" "${GIT_IDS[1]:-}" ;;
     clean) git::preview_clean "$id" ;;
+    templates) git::preview_template "$id" ;;
     commit) git::preview_commit "$id" "${GIT_IDS[1]:-}" "$view" ;;
     log | reflog) git::g show --color=always --stat --patch "$id" -- | git::diff_filter ;;
     branches) git::g log --color=always --graph --oneline --decorate --max-count=40 "$id" -- ;;

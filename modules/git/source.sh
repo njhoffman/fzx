@@ -291,6 +291,52 @@ git::source_clean() {
     /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }'
 }
 
+# git::template_file <name> <var>: where a template is kept (its name may hold a / or anything else GitHub allows)
+git::template_file() {
+  local _n="${1//%/%25}"
+  printf -v "$2" '%s' "${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/git/gitignore/${_n//\//%2F}"
+}
+
+# git::_template_get <path> <jq filter> <file>: a GitHub API answer into the file, kept for FZX_GIT_TEMPLATES_TTL; an
+# older one stays when gh fails
+git::_template_get() {
+  fzx::file_fresh "$3" "${FZX_GIT_TEMPLATES_TTL:-7d}" && return 0
+  local tmp="$3.$BASHPID"
+  mkdir -p -- "${3%/*}" || return
+  if command gh api "$1" --jq "$2" > "$tmp" && [[ -s "$tmp" ]]; then
+    mv -f -- "$tmp" "$3"
+  else
+    rm -f -- "$tmp"
+    [[ -f "$3" ]]
+  fi
+}
+
+# git::template <name> <var>: the template's file
+git::template() {
+  local _f _enc
+  git::template_file "$1" _f
+  # C++: the plus is a blank in a URL elsewhere, so it is encoded; a # or a blank would end the path
+  _enc="${1//%/%25}" _enc="${_enc//+/%2B}" _enc="${_enc//#/%23}" _enc="${_enc// /%20}" _enc="${_enc//\?/%3F}"
+  git::_template_get "/gitignore/templates/$_enc" .source "$_f" 2> /dev/null || return
+  printf -v "$2" '%s' "$_f"
+}
+
+# git::template_there <name>: the repository's .gitignore has it, under its header
+git::template_there() { grep -qxF -- "### $1" "$GIT_TOP/.gitignore" 2> /dev/null; }
+
+# git::source_templates: "name<TAB>display" for GitHub's templates, the ones .gitignore has marked
+git::source_templates() {
+  local list name dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
+  command -v gh > /dev/null || { printf 'git: templates needs gh\n' >&2; return 1; }
+  git::template_file .list list
+  git::_template_get /gitignore/templates '.[]' "$list" || return
+  while IFS= read -r name; do
+    if git::template_there "$name"; then printf '%s\t%s%s  in .gitignore%s\n' "$name" "$dim" "$name" "$rst"
+    else printf '%s\t%s\n' "$name" "$name"; fi
+  done < "$list"
+}
+
 # git::plain <field> <command...>: its rows with that field, the display, through fzx::glyphs_plain (subjects and
 # names are other people's text); the command's status
 git::plain() {
@@ -312,6 +358,7 @@ git::source() {
     grep) git::plain 3 git::source_grep ;;
     clean) git::source_clean ;;
     commit) git::source_commit ;;
+    templates) git::plain 2 git::source_templates ;;
     *)
       printf 'git: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

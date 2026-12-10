@@ -22,6 +22,8 @@ git::header() {
   fi
   if [[ "${FZX_MODE:-}" == commit ]]; then
     header+="  $(git::g log -1 --format='%h %s' "$GIT_REV" -- 2> /dev/null)"
+  elif [[ "${FZX_MODE:-}" == templates ]]; then
+    header+="  add templates to .gitignore"
   elif [[ -n "$GIT_REV" ]]; then
     header+="  ${FZX_MODE:-log} of $GIT_REV"
   fi
@@ -64,6 +66,12 @@ git::opts() {
     fzx::bind "${FZX_KEYS[git.into]}" "transform:$(fzx::cb transform into "$a" '{1}')" \
       "branches, tags: the log; log, reflog, stash: the commit's files; worktrees: status"
     fzx::bind "${FZX_KEYS[git.view]}" "transform:$(fzx::cb transform view)" "status, commit: preview the diff or the blame"
+    if [[ "$FZX_MODE" == templates ]]; then
+      fzx::bind enter "execute($(fzx::cb action template "$a" '{+1}'))+transform($(fzx::cb transform template-done "$a"))" \
+        "add the selected templates to .gitignore"
+    else
+      fzx::bind "${FZX_KEYS[git.templates]}" "transform:$(fzx::cb transform templates "$a")" "status, clean: add templates to .gitignore"
+    fi
   fi
 }
 

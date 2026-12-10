@@ -914,3 +914,65 @@ dotbare_fixture() {
   run bash -c "FZX_MODE=reflog '$GIT_DIR_MOD/source.sh' | cut -f1,4 | tail -n +2"
   [ "$output" = "$before" ]
 }
+
+# stub_gh: GitHub's templates API: Go, C++ and Python; calls in $BATS_TEST_TMPDIR/gh.calls
+stub_gh() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat > "$BATS_TEST_TMPDIR/bin/gh" << 'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$2" >> "$BATS_TEST_TMPDIR/gh.calls"
+case "$2" in
+  /gitignore/templates) printf 'Go\nC++\nPython\n' ;;
+  /gitignore/templates/Go) printf '*.test\n' ;;
+  /gitignore/templates/C%2B%2B) printf '*.o\n' ;;
+  *) exit 1 ;;
+esac
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/gh"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
+@test "templates: listed from GitHub and kept; added under headers, once each; an unreadable one adds nothing" {
+  stub_gh
+  run src templates
+  [ "$output" = $'Go\tGo\nC++\tC++\nPython\tPython' ]
+  run src templates
+  [ "$(grep -cx /gitignore/templates "$BATS_TEST_TMPDIR/gh.calls")" -eq 1 ]
+  FZX_MODE=templates run bash -c "'$GIT_DIR_MOD/preview.sh' -- C++ | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *'*.o'* ]]
+  printf 'mine' > .gitignore
+  FZX_MODE=templates run "$GIT_DIR_MOD/actions.sh" template -- Go C++
+  [ "$status" -eq 0 ]
+  [ "$(cat .gitignore)" = $'mine\n\n### Go\n*.test\n\n### C++\n*.o' ]
+  FZX_MODE=templates run "$GIT_DIR_MOD/actions.sh" template -- Go
+  [ "$(grep -c '### Go' .gitignore)" -eq 1 ]
+  NO_COLOR=1 run src templates
+  [[ "${lines[0]}" == $'Go\tGo  in .gitignore' ]]
+  rm .gitignore
+  FZX_MODE=templates run "$GIT_DIR_MOD/actions.sh" template -- C++ Python < /dev/null
+  [ ! -e .gitignore ]
+}
+
+@test "templates: alt-t opens them from status and clean; done goes back to a list read again" {
+  stub_gh
+  load_libs log session
+  fzx::session_create git "$GIT_DIR_MOD"
+  local parent="$FZX_SESSION"
+  fzx::state_set mode log
+  run "$FZX" _cb transform templates --
+  [ "$output" = ignore ]
+  fzx::state_set mode clean
+  run "$FZX" _cb transform templates --
+  [[ "$output" == become:*"-m :templates" ]]
+  local child
+  child="$(sed -n 's/.*--resume \([^ ]*\).*/\1/p' <<< "$output")"
+  printf 'templates\0' > "$FZX_RUNTIME_DIR/sessions/$child/meta/modes"
+  printf templates > "$FZX_RUNTIME_DIR/sessions/$child/state/mode"
+  FZX_SESSION="$child" FZX_SESSION_DIR="$FZX_RUNTIME_DIR/sessions/$child" run "$FZX" _cb transform template-done --
+  [ "$output" = ignore ]
+  FZX_SESSION="$child" FZX_SESSION_DIR="$FZX_RUNTIME_DIR/sessions/$child" run "$FZX" _cb action template -- Go
+  grep -qx '### Go' .gitignore
+  FZX_SESSION="$child" FZX_SESSION_DIR="$FZX_RUNTIME_DIR/sessions/$child" run "$FZX" _cb transform template-done --
+  [[ "$output" == become:*"--resume $parent" ]]
+  [ -e "$FZX_RUNTIME_DIR/sessions/$parent/state/fresh" ]
+}

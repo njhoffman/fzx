@@ -80,6 +80,24 @@ git::ignore() {
   return 0
 }
 
+# git::add_templates <name...>: GitHub's templates appended to .gitignore, each under a "### NAME" header; one that is
+# there already is left as it is. Every one is read before anything is written
+git::add_templates() {
+  local name src file="$GIT_TOP/.gitignore" names=() files=() i
+  for name; do
+    git::template_there "$name" && { printf 'already in .gitignore: %s\n' "$name"; continue; }
+    git::template "$name" src || { printf 'git: cannot read the template: %s\n' "$name" >&2; return 1; }
+    names+=("$name") files+=("$src")
+  done
+  for i in "${!names[@]}"; do
+    if [[ -s "$file" ]]; then
+      [[ -n "$(tail -c 1 "$file")" ]] && printf '\n' >> "$file"
+      printf '\n' >> "$file"
+    fi
+    { printf '### %s\n' "${names[i]}" && command cat -- "${files[i]}"; } >> "$file" || return
+  done
+}
+
 # a new branch at the selection, switched to; an empty name cancels
 git::new_branch() {
   local name
@@ -324,7 +342,7 @@ git::action() {
     commit) git::g commit; git::_report $?; return ;;
     amend) git::amend; git::_report $?; return ;;
     fetch) git::g fetch --all --prune; git::_report $?; return ;;
-    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset) ;;
+    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template) ;;
     drop)
       # clean has its own question and needs no flag: it removes only what the list shows, chosen
       [[ "${FZX_MODE:-status}" == clean ]] || git::destructive "$action" || { git::_report 1; return; }
@@ -365,6 +383,10 @@ git::action() {
     stash:status) git::paths stash push --include-untracked -- "$@" ;;
     stash:stash) git::stash_one pop "$1" ;;
     ignore:status) git::ignore "$@" ;;
+    template:templates)
+      # the transform after it goes back only once they are in
+      git::add_templates "$@" && { [[ -z "${FZX_SESSION_DIR:-}" ]] || fzx::state_set git_templates_done 1; }
+      ;;
     # a no is not a failure
     drop:status) ! git::confirm "discard the unstaged changes, delete the untracked files:" "$@" || git::discard "$@" ;;
     drop:branches) git::delete_branches "$@" ;;
@@ -375,7 +397,7 @@ git::action() {
   git::_report $?
 }
 
-# git::transform <into|view> [module args...] -- <id>
+# git::transform <into|view|templates|template-done> [module args...] -- <id>
 #   into: ctrl-o. Branches and tags open their log, log, reflog and stash entries the files the commit
 #         changed, a work tree its status; each as a child session
 #   view: alt-v. Status and commit previews switch between the diff and the blame
@@ -394,6 +416,26 @@ git::transform() {
         worktrees) fzx::nav goto git:status "$id" ;;
         *) return 0 ;;
       esac
+      ;;
+    templates)
+      [[ "${FZX_MODE:-status}" == status || "${FZX_MODE:-}" == clean ]] || { printf 'ignore'; return 0; }
+      git::split "$@" || return
+      command -v gh > /dev/null || { printf 'bell'; return 0; }
+      fzx::require nav
+      if ((GIT_DOTFILES)); then fzx::nav goto git:templates --dotfiles; else fzx::nav goto git:templates "$GIT_TOP"; fi
+      ;;
+    template-done)
+      # back to the screen they were asked for on, read again
+      local added="" parent=""
+      fzx::state_get git_templates_done added 2> /dev/null || added=""
+      [[ "$added" == 1 ]] || { printf 'ignore'; return 0; }
+      rm -f -- "$FZX_SESSION_DIR/state/git_templates_done"
+      # this screen too, when it is opened again: the marks
+      fzx::state_set fresh 1
+      fzx::meta_get parent parent 2> /dev/null && [[ -d "$FZX_SESSIONS_DIR/$parent/meta" ]] &&
+        fzx::_kv_set "$FZX_SESSIONS_DIR/$parent/state/fresh" 1
+      fzx::require nav
+      fzx::nav escape
       ;;
     view)
       [[ "${FZX_MODE:-}" == status || "${FZX_MODE:-}" == commit ]] || return 0
