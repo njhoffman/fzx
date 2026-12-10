@@ -286,7 +286,7 @@ todos::_source() {
 # file's stamp changes (a commit leaves the file as it was, and its uncommitted lines' mtime is about the
 # commit's time); the files that need it are blamed in parallel (FZX_TODOS_BLAME_JOBS, default 8)
 todos::updated() {
-  local dir="$FZX_CACHE_DIR/todos/updated" f mtime size cache have jobs=0 max="${FZX_TODOS_BLAME_JOBS:-8}"
+  local dir="$FZX_CACHE_DIR/todos/updated" f mtime size cache have pids=() jobs=0 max="${FZX_TODOS_BLAME_JOBS:-8}"
   mkdir -p "$dir" 2> /dev/null || return 0
   while IFS=$'\t' read -r f mtime size; do
     cache="$dir/${f//\//%}"
@@ -294,11 +294,12 @@ todos::updated() {
     [[ -f "$cache" ]] && IFS= read -r have < "$cache"
     if [[ "$have" != "$mtime $size" ]]; then
       todos::_blame "$f" "$mtime" "$size" "$cache" &
-      ((++jobs >= max)) && { wait -n; ((jobs--)); }
+      pids+=($!)
+      ((++jobs >= max)) && { wait -n "${pids[@]}" 2> /dev/null; ((jobs--)); }
     fi
     printf '%s\037%s\n' "$f" "$cache"
   done < <(command stat -c $'%n\t%.9Y\t%s' -- "$@" 2> /dev/null)
-  wait
+  ((${#pids[@]} == 0)) || wait "${pids[@]}" 2> /dev/null
 }
 
 # todos::_blame <file> <mtime> <size> <cache>: todos::updated's cache for one file
@@ -392,6 +393,8 @@ todos::watch_start() {
   printf '%s\n' "$want" > "$list"
   setsid "$FZX_BIN" _cb transform watch < /dev/null > /dev/null 2>&1 &
   printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+  # out of the job table: a bare wait in a subshell of this one would spin on it (bash 5.3)
+  disown
 }
 
 # todos::watch <fzf socket> <file list>: until the socket goes, reload the list (keeping the focused item, by

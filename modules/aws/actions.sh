@@ -44,7 +44,7 @@ aws::logs_merged() {
   # the followers, not what colors their lines ($!): that would leave a quiet one following for good
   # shellcheck disable=SC2207
   pids=($(jobs -p))
-  wait 2> /dev/null
+  ((${#pids[@]} == 0)) || wait "${pids[@]}" 2> /dev/null
   for id in "${pids[@]}"; do
     pkill -TERM -P "$id" 2> /dev/null
     kill "$id" 2> /dev/null

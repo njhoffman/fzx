@@ -508,3 +508,15 @@ STUB
   run bash -c "cd '$FZX_REPO' && grep -rnE 'NO_COLOR\+|-v NO_COLOR' lib modules bin shell"
   [ "$status" -eq 1 ]
 }
+
+# bash 5.3: in a subshell, a wait with no pids spins for ever on a background job of the shell above it ("pid N is
+# not a child of this shell"): a reload that never ends, over a watcher it started
+@test "no bare wait in lib and modules, and a watcher left running is disowned" {
+  local bad f
+  bad="$(grep -rnE '(^ *|[;&|{(] *|then +|do +)wait( -n)? *($|[;&|})]|2>)' "$FZX_REPO/lib" "$FZX_REPO/modules" --include='*.sh' |
+    grep -vE '^[^:]+:[0-9]+: *#' || :)"
+  [ -z "$bad" ] || { printf 'wait for pids by name:\n%s\n' "$bad"; return 1; }
+  for f in $(grep -rlE '_cb transform [a-z-]*watch .*&$' "$FZX_REPO/modules" --include=source.sh); do
+    grep -A4 -E '_cb transform [a-z-]*watch .*&$' "$f" | grep -qx '  disown' || { printf 'not disowned: %s\n' "$f"; return 1; }
+  done
+}

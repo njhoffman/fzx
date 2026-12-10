@@ -160,7 +160,7 @@ packages::search() {
   fzx::mktemp tmp -d || return
   # shellcheck disable=SC2064  # the path is fixed now
   trap "rm -rf -- '$tmp'" RETURN
-  local -a order=()
+  local -a order=() pids=()
   while IFS=$'\t' read -r toggle manager; do
     [[ " ${FZX_TOGGLES-crates npm rubygems pypi} " == *" $toggle "* ]] || continue
     i=$((i + 1))
@@ -169,8 +169,9 @@ packages::search() {
       "packages::_search_$toggle" "$q" "$limit" > "$tmp/$i" || printf 'packages: %s search failed\n' "$toggle" >&2
       packages::_installed_names "$manager" > "$tmp/$i.installed"
     } &
+    pids+=($!)
   done < <(packages::search_registries)
-  wait
+  ((${#pids[@]} == 0)) || wait "${pids[@]}"
   for i in "${order[@]}"; do
     packages::_awk '
       FILENAME ~ /\.installed$/ { inst[$0] = 1; next }

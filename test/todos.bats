@@ -620,3 +620,13 @@ just now" ]
   run pgrep -f "inotifywait .*$P\$"
   [ "$status" -eq 1 ]
 }
+
+@test "updated: a job left running in the shell above does not hold it" {
+  load_libs log
+  printf -- '- [ ] one\n' > "$BATS_TEST_TMPDIR/T.md"
+  run timeout 8 bash -c 'source "$1/lib/core.sh"; fzx::require log; source "$1/modules/todos/source.sh"
+    sleep 60 > /dev/null 2>&1 3>&- &
+    out="$(todos::updated "$2")"; kill "$!"; printf "%s\n" "$out"' _ "$FZX_REPO" "$BATS_TEST_TMPDIR/T.md"
+  [ "$status" -eq 0 ]
+  [[ "$output" == "$BATS_TEST_TMPDIR/T.md"$'\x1f'* && "$output" != *"not a child"* ]]
+}

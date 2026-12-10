@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.158.1] - 2026-12-10
+
+### Fixed
+- todos: the list no longer hangs loading (`+t*` beside a spinner that never stops, no key answering, a CPU core
+  busy) after a reload that started its file watcher. The same trap is closed in every module that waits for
+  background work.
+
 ## [0.158.0] - 2026-12-10
 
 ### Added

@@ -362,6 +362,8 @@ kdeconnect::chat_watch_start() {
     kill -0 -- "-$pgid" 2> /dev/null && return 0
   setsid "$FZX_BIN" _cb transform chat-watch < /dev/null > /dev/null 2>&1 &
   printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+  # out of the job table: a bare wait in a subshell of this one would spin on it (bash 5.3)
+  disown
 }
 
 # kdeconnect::chat_watch <device> <thread> <fzf socket> [since ms]: until the socket goes, reload the list when a

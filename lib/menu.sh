@@ -327,7 +327,7 @@ fzx::_menu_arrange() {
 # session's last listing in this directory (state/menu_applicable), else from their applicable checks.
 # Returns 0 when at least one summary was written.
 fzx::menu_refresh() {
-  local name dir results="$FZX_SESSION_DIR/summaries.$BASHPID" jobs="${FZX_SUMMARY_JOBS:-}" sem
+  local name dir results="$FZX_SESSION_DIR/summaries.$BASHPID" jobs="${FZX_SUMMARY_JOBS:-}" sem mods=()
   local -A listed=()
   local known=0
   fzx::_menu_applicable_load listed && known=1
@@ -351,7 +351,7 @@ fzx::menu_refresh() {
     (
       fzx::menu_entries "$name" "$dir" 2>> "$FZX_LOG_FILE" || exit 0
       declare -F "$name::summary" > /dev/null || exit 0
-      local i file _slot
+      local i file _slot pids=()
       for i in "${!FZX_ENTRY_TARGETS[@]}"; do
         if ((known)); then
           [[ -n "${listed[$name#$i]:-}" ]] || continue
@@ -366,13 +366,15 @@ fzx::menu_refresh() {
         # wait for a slot; the summary gives it back when it ends
         IFS= read -r -n 1 -d '' -u "$_FZX_SUMMARY_SEM" _slot
         fzx::_summary_run "$name" "$i" "$file" "$results" &
+        pids+=($!)
       done
-      wait
+      ((${#pids[@]} == 0)) || wait "${pids[@]}"
     ) &
+    mods+=($!)
   done < <(fzx::menu_modules)
   # every module at once, their summaries sharing the slots: slow summaries of different modules overlap
   # instead of adding up, without all of them competing for the machine at once
-  wait
+  ((${#mods[@]} == 0)) || wait "${mods[@]}"
   exec {_FZX_SUMMARY_SEM}>&-
   unset _FZX_SUMMARY_SEM
   local n

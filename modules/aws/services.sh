@@ -53,7 +53,7 @@ aws::_source_ecs() {
 }
 
 aws::_source_eks() {
-  local out names=() n i=0 rc=0 tmp f
+  local out names=() pids=() n i=0 rc=0 tmp f
   fzx::require header
   fzx::header_print 1 NAME NAME 32 0 STATUS 10 0 VERSION 8 0 ENDPOINT 0 0
   aws::_read "EKS clusters" out eks list-clusters --query 'clusters[]' --output text || return 1
@@ -69,10 +69,11 @@ aws::_source_eks() {
     aws::cli eks describe-cluster --name "$n" --output text --query \
       'cluster.[name, status, version, platformVersion, endpoint, createdAt, roleArn, resourcesVpcConfig.vpcId, join(`", "`, resourcesVpcConfig.subnetIds || `[]`)]' \
       > "$tmp/$i.out" 2> "$tmp/$i.err" || : > "$tmp/$i.failed" &
+    pids+=($!)
     i=$((i + 1))
-    ((i % ${FZX_AWS_JOBS:-8} == 0)) && wait
+    ((i % ${FZX_AWS_JOBS:-8} == 0)) && { wait "${pids[@]}"; pids=(); }
   done
-  wait
+  ((${#pids[@]} == 0)) || wait "${pids[@]}"
   aws::_awk_setup
   cat -- "$tmp"/*.out |
     awk -F'\t' "${AWS_AWK[@]}" "$AWS_AWK_LIB"'

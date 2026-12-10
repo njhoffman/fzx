@@ -27,15 +27,20 @@ github::summary() {
   local tmp n
   case "$1" in
     github)
+      local pids=()
       tmp="$(mktemp -d)" || return
       command curl -fsS -m 2 https://www.githubstatus.com/api/v2/status.json 2> /dev/null |
         command jq -r 'select(.status.indicator != "none") | "GitHub: \(.status.description)"' > "$tmp/1" &
+      pids+=($!)
       command gh repo view --json pullRequests,issues \
         --jq '"here: \(.pullRequests.totalCount) PRs, \(.issues.totalCount) issues"' > "$tmp/2" 2> /dev/null &
+      pids+=($!)
       command gh api 'notifications?per_page=50' --jq 'length | if . == 50 then "50+ unread" elif . > 0 then "\(.) unread" else empty end' \
         > "$tmp/3" 2> /dev/null &
+      pids+=($!)
       command gh api rate_limit --jq '.resources.search | "\(.remaining)/\(.limit) searches"' > "$tmp/4" 2> /dev/null &
-      wait
+      pids+=($!)
+      wait "${pids[@]}"
       cat -- "$tmp"/[1-4] | paste -sd '|' | sed 's/|/ · /g'
       rm -rf -- "$tmp"
       ;;

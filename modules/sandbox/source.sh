@@ -327,6 +327,8 @@ sandbox::target_ensure() {
   fzx::bg_alive "$FZX_SESSION_DIR" && return 0
   setsid "$FZX_BIN" _cb transform watch < /dev/null > /dev/null 2>&1 &
   printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+  # out of the job table: a bare wait in a subshell of this one would spin on it (bash 5.3)
+  disown
 }
 
 # sandbox::watch <fzf socket>: the session's background job: while this screen is open, a reload of the

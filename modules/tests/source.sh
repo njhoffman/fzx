@@ -143,6 +143,8 @@ tests::watch_start() {
   fzx::bg_alive "$FZX_SESSION_DIR" && return 0
   setsid "$FZX_BIN" _cb transform watch < /dev/null > /dev/null 2>&1 &
   printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+  # out of the job table: a bare wait in a subshell of this one would spin on it (bash 5.3)
+  disown
 }
 
 # tests::watch <fzf socket>: until the socket goes, every FZX_TESTS_INTERVAL seconds a reload-sync (the old

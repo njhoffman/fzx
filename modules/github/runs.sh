@@ -144,13 +144,14 @@ github::hub_source() {
   github::scope_repo repo || return
   # the runs in the background: a failure only leaves the row without its state
   (github::runs "$repo" runs > /dev/null 2>&1) &
+  local pid=$!
   if ! github::hub_info "$repo" info; then
-    wait
+    wait "$pid"
     printf 'github: cannot read %s: %s\n' "$repo" "$GITHUB_ERROR" >&2
     printf '%s\terror\t-\t-\t-\t%scannot read %s:%s %s\n' "$GITHUB_ERROR" "$red" "$repo" "$r" "$GITHUB_ERROR"
     return 1
   fi
-  wait
+  wait "$pid"
   runs="$FZX_CACHE_DIR/github/issues/runs-${repo/\//__}.json"
   local i_tree i_issue i_pr i_checks last="" state=""
   fzx::require icons
