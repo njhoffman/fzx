@@ -38,3 +38,5 @@ menu::transform() {
       ;;
   esac
 }
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && menu::transform "$@"

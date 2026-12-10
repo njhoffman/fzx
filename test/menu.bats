@@ -804,3 +804,9 @@ EOF2
   [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#0|')" == *"Y "* ]]
   ! grep -q 'bad array subscript' "$LOG" || false
 }
+
+@test "menu/actions.sh runs on its own" {
+  run "$FZX_REPO/modules/menu/actions.sh" nope
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"unknown transform: nope"* ]]
+}
