@@ -54,10 +54,19 @@ fzx::_preview_user() {
 }
 
 # fzx::_render_spool <suffix> <var>: stdin into a new temporary file (the caller removes it), for the tools
-# that open their input by name (nvcat's filetype detection, user viewers)
+# that open their input by name (nvcat's filetype detection, user viewers). fzf kills a preview the cursor has left
+# before it can remove its file, so each one first removes those of the session whose process (the name's) is gone
 fzx::_render_spool() {
-  local _tmp
-  _tmp="$(mktemp --suffix="$1" "${FZX_SESSION_DIR:-${TMPDIR:-/tmp}}/render.XXXXXX")" || return
+  local _tmp _f _pid
+  if [[ -n "${FZX_SESSION_DIR:-}" && -d /proc/self ]]; then
+    for _f in "$FZX_SESSION_DIR"/render.*; do
+      _pid="${_f##*/render.}" _pid="${_pid%%.*}"
+      [[ "$_pid" =~ ^[0-9]+$ && ! -d "/proc/$_pid" ]] && rm -f -- "$_f"
+    done
+  fi
+  # not in the $( ), where it is that subshell's
+  _pid="$BASHPID"
+  _tmp="$(mktemp --suffix="$1" "${FZX_SESSION_DIR:-${TMPDIR:-/tmp}}/render.$_pid.XXXXXX")" || return
   cat > "$_tmp"
   printf -v "$2" '%s' "$_tmp"
 }

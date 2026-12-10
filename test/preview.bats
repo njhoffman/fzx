@@ -396,10 +396,35 @@ render() {
   run render fzx::render_text --name src/a.py -- "$D/a.py"
   [ "$output" = "viewer $D/a.py" ]
   run render fzx::render_text --name a.py <<< 'print(1)'
-  [[ "$output" =~ ^viewer\ .*/render\.[A-Za-z0-9]+\.py$ ]]
+  [[ "$output" =~ ^viewer\ .*/render\.[0-9]+\.[A-Za-z0-9]+\.py$ ]]
   # a snippet with only a language: bat, whatever the viewers say
   FZX_PREVIEW_TEXT='echo text-setting' run render fzx::render_text --language python <<< 'print(1)'
   [[ "$output" == bat* ]]
+}
+
+@test "render spool: a killed preview's file goes with the next one; a running one's stays" {
+  load_libs
+  fzx::require render
+  local FZX_SESSION_DIR="$BATS_TEST_TMPDIR/s" f
+  mkdir "$FZX_SESSION_DIR"
+  touch "$FZX_SESSION_DIR/render.4194999.aaaaaa.md" "$FZX_SESSION_DIR/render.$$.bbbbbb.md"
+  fzx::_render_spool .md f <<< hi
+  [ "$(< "$f")" = hi ]
+  [[ "$f" == "$FZX_SESSION_DIR/render.$BASHPID."*.md ]]
+  [ ! -e "$FZX_SESSION_DIR/render.4194999.aaaaaa.md" ]
+  [ -e "$FZX_SESSION_DIR/render.$$.bbbbbb.md" ]
+}
+
+@test "actions: a handler killed midway leaves no file in the session; what it prints still arrives" {
+  load_libs
+  fzx::require session callback
+  local FZX_SESSION_DIR="$BATS_TEST_TMPDIR/s"
+  mkdir -p "$FZX_SESSION_DIR"
+  handler() { compgen -G "$FZX_SESSION_DIR/actions.*" > "$BATS_TEST_TMPDIR/seen"; printf 'first-line\nup+down'; return 4; }
+  run fzx::_cb_actions handler
+  [ "$status" -eq 4 ]
+  [ "$output" = $'first-line\nup+down' ]
+  [ ! -s "$BATS_TEST_TMPDIR/seen" ]
 }
 
 @test "render markdown: viewer, nvcat, then bat (never glow); stdin spooled and removed; no stdin for the tools" {
@@ -410,7 +435,7 @@ render() {
   stub bat
   stub nvcat 'IFS= read -r x && echo "stdin: $x"; printf "nvcat %s\n" "$*"'
   run render fzx::render_markdown --width 50 <<< '# t'
-  [[ "$output" =~ ^nvcat\ --columns\ 50\ .*--filetype\ markdown\ --\ .*/render\.[A-Za-z0-9]+\.md$ ]]
+  [[ "$output" =~ ^nvcat\ --columns\ 50\ .*--filetype\ markdown\ --\ .*/render\.[0-9]+\.[A-Za-z0-9]+\.md$ ]]
   [ -z "$(ls -A "$TMPDIR")" ]
   stub nvcat
   printf '# t\n' > "$D/r.md"

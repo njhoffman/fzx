@@ -142,13 +142,18 @@ fzx::_cb_prompt() {
 
 # fzx::_cb_actions <handler> [args...]: run a handler whose stdout is fzf actions, logging what it
 # returns (debug level) so the actions fzf receives can be inspected with `fzx debug tail`
-# (through a file, not $(...): the handler must run in this shell so the _FZX_STAT it sets survives)
+# (through a file, not $(...): the handler must run in this shell so the _FZX_STAT it sets survives; removed
+# while open, before the handler runs, since fzf may kill it at any point)
 fzx::_cb_actions() {
-  local _out="" _rc _file="$FZX_SESSION_DIR/actions.$BASHPID"
-  "$@" > "$_file" 2>> "$FZX_LOG_FILE"
-  _rc=$?
-  fzx::_kv_get "$_file" _out || :
+  local _out="" _rc _w _r _file="$FZX_SESSION_DIR/actions.$BASHPID"
+  # shellcheck disable=SC2094  # the file is read once its writer is done
+  exec {_w}> "$_file" {_r}< "$_file"
   rm -f -- "$_file"
+  "$@" 1>&"$_w" 2>> "$FZX_LOG_FILE"
+  _rc=$?
+  exec {_w}>&-
+  IFS= read -r -d '' -u "$_r" _out || :
+  exec {_r}<&-
   # FZX_LOG_ARGS=0: their names alone, in a module whose rows hold private text
   if [[ "${FZX_LOG_ARGS:-1}" == 0 && -n "$_out" ]]; then
     fzx::log debug "actions: ${_out%%[(:]*}..."
