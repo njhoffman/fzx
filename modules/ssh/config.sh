@@ -2,7 +2,7 @@
 # ssh defaults; override in ~/.config/fzx/config.sh or ~/.config/fzx/modules/ssh/config.sh
 
 # shellcheck disable=SC2034  # settings here are read by lib/ and the module
-declare -gA FZX_COLORS
+declare -gA FZX_KEYS FZX_COLORS
 
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰣀"
@@ -30,5 +30,18 @@ FZX_MENU_GROUP=system
 # send and fetch copy with rsync (-a, with its progress) when this is installed, else scp -r; empty: scp
 FZX_SSH_RSYNC="${FZX_SSH_RSYNC-rsync}"
 
+FZX_KEYS[ssh.files]=ctrl-o # the files on the host under the cursor (ssh:files)
+
+# ssh:files: how long to wait for the host, the most files listed, whether the preview reads the file there, and
+# how many bytes of it
+FZX_SSH_TIMEOUT="${FZX_SSH_TIMEOUT:-8}"
+FZX_SSH_FILES_LIMIT="${FZX_SSH_FILES_LIMIT:-50000}"
+FZX_SSH_PREVIEW_REMOTE="${FZX_SSH_PREVIEW_REMOTE:-1}"
+FZX_SSH_PREVIEW_BYTES="${FZX_SSH_PREVIEW_BYTES:-262144}"
+# one connection for the listing and the previews, closed this many seconds after the last; empty: one each
+FZX_SSH_CONTROL_PERSIST="${FZX_SSH_CONTROL_PERSIST-60}"
+
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+declare -gA FZX_ID_NTHS
+FZX_ID_NTHS[files]=1,2

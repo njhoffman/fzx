@@ -5,8 +5,28 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# ssh::preview <target> [host]
+# ssh::file_preview <host> <path>: the file's first FZX_SSH_PREVIEW_BYTES, fetched into a directory of its own (its
+# name says how to draw it); FZX_SSH_PREVIEW_REMOTE=0: its name alone
+ssh::file_preview() {
+  local host="$1" path="$2" dir q b=$'\e[1m' dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" r=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && b="" dim="" r=""
+  [[ -n "$path" ]] || return 0
+  printf '%s%s:%s%s%s\n' "$dim" "$host" "$r$b" "$path" "$r"
+  [[ "${FZX_SSH_PREVIEW_REMOTE:-1}" == 0 ]] && return 0
+  fzx::mktemp dir -d || return
+  ssh::quote "$path" q
+  if ssh::run "$host" <<< "head -c ${FZX_SSH_PREVIEW_BYTES:-262144} < $q" > "$dir/${path##*/}"; then
+    declare -F fzx::preview_body > /dev/null || fzx::require preview
+    FZF_PREVIEW_LINES="$((${FZF_PREVIEW_LINES:-40} > 2 ? ${FZF_PREVIEW_LINES:-40} - 1 : 1))" fzx::preview_body "$dir/${path##*/}"
+  else
+    printf '%s(could not read it there)%s\n' "$dim" "$r"
+  fi
+  rm -rf -- "$dir"
+}
+
+# ssh::preview <target> [host]; files mode: <host> <path>
 ssh::preview() {
+  [[ "${FZX_MODE:-}" == files ]] && { ssh::file_preview "$@"; return; }
   local t="${1:-}" h="${2:-${1#*@}}" b=$'\e[1m' dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" ok=$'\e['"${FZX_COLORS[ssh_known]:-38;5;114}m" r=$'\e[0m'
   local db="${FZX_SSH_HISTDB:-${HISTDB_FILE:-$HOME/.histdb/zsh-history.db}}" q
   [[ -n "${NO_COLOR:+x}" ]] && b="" dim="" ok="" r=""

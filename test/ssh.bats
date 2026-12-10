@@ -145,3 +145,75 @@ src() { "$SSHM/source.sh"; }
   bad="$(grep -v '^#' "$SSHM/components.tsv" | awk -F'  +|\t' 'NF != 5')"
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
 }
+
+# an ssh that runs the script it is given here, in $THERE
+ssh_here() {
+  export THERE="$BATS_TEST_TMPDIR/there"
+  mkdir -p "$THERE/sub dir/it's" "$THERE/.git"
+  printf 'one\n' > "$THERE/a.txt"
+  printf 'two\n' > "$THERE/sub dir/it's/b.txt"
+  : > "$THERE/.git/x"
+  cat > "$BATS_TEST_TMPDIR/bin/ssh" << 'STUB'
+#!/usr/bin/env bash
+printf 'ssh %s\n' "$*" >> "$CALLS"
+[[ "$*" == *" down sh -s" ]] && { echo "ssh: no route" >&2; exit 255; }
+cd "$THERE" && exec sh -s
+STUB
+}
+
+@test "files: what is under the directory there, by fd or find, over a connection that asks nothing" {
+  ssh_here
+  local t find
+  FZX_MODE=files run "$SSHM/source.sh" --host desk
+  [ "$(sort <<< "$output")" = "$(printf 'desk\t%s\t%s\n' "$THERE/a.txt" a.txt "$THERE/sub dir/it's/b.txt" "sub dir/it's/b.txt" | sort)" ]
+  grep -q -- '-o BatchMode=yes -o ConnectTimeout=8 .*desk sh -s' "$CALLS"
+  find="$(PATH="$(path_without fd fdfind)" FZX_MODE=files "$SSHM/source.sh" --host desk | sort)"
+  [ "$find" = "$(sort <<< "$output")" ]
+  # a directory, with a quote and a space in its name
+  FZX_MODE=files run "$SSHM/source.sh" --host desk --dir "~/sub dir/it's"
+  [ "$output" = $'desk\t'"$THERE/sub dir/it's/b.txt"$'\tb.txt' ]
+  FZX_SSH_FILES_LIMIT=1 FZX_MODE=files run "$SSHM/source.sh" --host desk
+  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 1 ]
+  # it fails: so does the source, saying why
+  FZX_MODE=files run "$SSHM/source.sh" --host down
+  [ "$status" -eq 255 ] && [[ "$output" == *"no route"* ]]
+  FZX_MODE=files run "$SSHM/source.sh"
+  [ "$status" -eq 2 ]
+  FZX_MODE=files run "$SSHM/source.sh" --host -oProxyCommand=x
+  [ "$status" -eq 2 ]
+}
+
+@test "files: the preview reads the file there; FZX_SSH_PREVIEW_REMOTE=0 only names it" {
+  ssh_here
+  FZX_MODE=files run "$SSHM/preview.sh" desk "$THERE/sub dir/it's/b.txt"
+  [[ "$output" == *"desk:$THERE/sub dir/it's/b.txt"* && "$output" == *two* ]]
+  FZX_MODE=files run "$SSHM/preview.sh" desk "$THERE/none"
+  [[ "$output" == *"could not read it there"* ]]
+  : > "$CALLS"
+  FZX_SSH_PREVIEW_REMOTE=0 FZX_MODE=files run "$SSHM/preview.sh" desk "$THERE/a.txt"
+  [[ "$output" == *"$THERE/a.txt"* && "$output" != *one* ]]
+  [ ! -s "$CALLS" ]
+  [ -z "$(ls -A "$FZX_CACHE_DIR/tmp")" ]
+}
+
+@test "files: fetch takes the selected ones into one directory, their names as they are" {
+  load_libs log
+  source "$SSHM/actions.sh" || :
+  ssh::_fetch_into "$BATS_TEST_TMPDIR/got" desk "/x/a b" /y
+  [ -d "$BATS_TEST_TMPDIR/got" ]
+  grep -qxF "rsync -a -s --info=progress2 -- desk:/x/a b desk:/y $BATS_TEST_TMPDIR/got/" "$CALLS"
+  FZX_SSH_RSYNC="" ssh::_fetch_into "$BATS_TEST_TMPDIR/got" desk /y
+  grep -qxF "scp -- desk:/y $BATS_TEST_TMPDIR/got/" "$CALLS"
+}
+
+@test "files: under fzx ctrl-o opens a host's; enter prints, alt-F fetches, the rest act on the host" {
+  stub_fzf
+  run "$FZX" -m ssh
+  [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb nav goto ssh:files --host {1}" ]
+  run "$FZX" -m ssh:files --host desk --dir src
+  [ "$(fzf_bind enter)" = "enter:accept" ]
+  [[ "$(fzf_bind alt-F)" == "alt-F:execute($FZX _cb action fetch {1} {+2})"* ]]
+  [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action here {1})" ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *"--accept-nth={1}:{2} "* && " ${FZF_ARGS[*]} " == *"--header=desk:src"* ]]
+}

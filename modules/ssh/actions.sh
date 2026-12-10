@@ -52,10 +52,35 @@ ssh::send() {
   ssh::_copy "$path" "$1:${dest}"
 }
 
-# ssh::fetch <target>: a path there (asked) into a local directory (asked, default here)
+# ssh::_fetch_into <dir> <target> <path...>: those files there into the local directory. Their names are taken as
+# they are (rsync -s; scp over sftp does not expand them)
+ssh::_fetch_into() {
+  local dir="$1" target="$2" rsync="${FZX_SSH_RSYNC-rsync}" p from=()
+  shift 2
+  for p; do from+=("$target:$p"); done
+  mkdir -p -- "$dir" || return
+  if [[ -n "$rsync" ]] && command -v "$rsync" > /dev/null; then
+    command "$rsync" -a -s --info=progress2 -- "${from[@]}" "$dir/"
+  else
+    command scp -- "${from[@]}" "$dir/"
+  fi
+}
+
+# ssh::fetch <target> [path...]: the paths there, or one it asks for, into a local directory (asked, default here)
 ssh::fetch() {
-  local path dest
+  local target="$1" path dest rc
   fzx::require ask
+  if (($# > 1)); then
+    shift
+    fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "fetch $# from $target into the local directory (empty: $PWD):" dest || dest="."
+    ssh::_fetch_into "${dest/#\~/$HOME}" "$target" "$@"
+    rc=$?
+    if ((rc)) && [[ -t 1 ]]; then
+      printf '\n\e[2m(press a key)\e[0m'
+      read -rsn1 < /dev/tty || :
+    fi
+    return "$rc"
+  fi
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-paths" "fetch from $1, remote path:" path || return 0
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "into the local directory (empty: $PWD):" dest || dest="."
   dest="${dest/#\~/$HOME}"
@@ -82,7 +107,7 @@ ssh::action() {
     connect) ssh::connect "$@" ;;
     here) ssh::_here "$1" ;;
     send) ssh::send "$1" ;;
-    fetch) ssh::fetch "$1" ;;
+    fetch) ssh::fetch "$@" ;;
     copy-id) command ssh-copy-id "$1" ;;
     edit) ssh::edit "$1" ;;
     *)

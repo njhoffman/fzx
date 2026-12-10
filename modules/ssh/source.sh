@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# ssh source: "target<TAB>host<TAB>display" a row, target [user@]host as ssh takes it, from ~/.ssh/config's
+# ssh source. files mode (--host HOST [--dir DIR]): "host<TAB>path<TAB>display" of the files there (ssh::files).
+# hosts: "target<TAB>host<TAB>display" a row, target [user@]host as ssh takes it, from ~/.ssh/config's
 # Host entries (Include files too; patterns left out), known_hosts' unhashed entries, and the ssh, scp,
 # rsync, mosh and sftp commands zsh-histdb recorded. A target is one row; its sources, last use and count
 # are merged. Sort from $FZX_SORT: recent (last use first; never used last, by name) or name.
@@ -97,9 +98,81 @@ ssh::_age() {
   else printf -v "$3" '%sy' $((_d / 31536000)); fi
 }
 
+# ssh::args [--host HOST] [--dir DIR]: SSH_HOST and SSH_DIR (files mode)
+ssh::args() {
+  declare -g SSH_HOST="" SSH_DIR=""
+  while (($#)); do
+    case "$1" in
+      --host) SSH_HOST="${2:-}" ;;
+      --dir) SSH_DIR="${2:-}" ;;
+      *) shift; continue ;;
+    esac
+    shift
+    (($#)) && shift
+  done
+  # it goes to ssh as a word of its own: not an option
+  [[ "$SSH_HOST" != -* ]] || { printf 'ssh: not a host: %s\n' "$SSH_HOST" >&2; return 2; }
+}
+
+# ssh::quote <text> <var>: the text as one word of the remote sh
+ssh::quote() { printf -v "$2" "'%s'" "${1//\'/\'\\\'\'}"; }
+
+# ssh::run <host>: the sh script on stdin, run there without asking anything (a host that wants a password
+# fails), over a shared connection (FZX_SSH_CONTROL_PERSIST)
+ssh::run() {
+  local opts=(-T -o BatchMode=yes -o "ConnectTimeout=${FZX_SSH_TIMEOUT:-8}") sock="$FZX_RUNTIME_DIR/ssh-%C" err rc
+  # a socket's path has 108 bytes: %C is 40 of them, and ssh adds 17 while it makes it
+  if [[ -n "${FZX_SSH_CONTROL_PERSIST-60}" ]] && ((${#sock} + 38 + 17 < 108)); then
+    mkdir -p -- "$FZX_RUNTIME_DIR"
+    opts+=(-o ControlMaster=auto -o "ControlPath=$sock" -o "ControlPersist=${FZX_SSH_CONTROL_PERSIST:-60}")
+  fi
+  # stderr through a file: the connection left open would hold a pipe of fzx's open with it
+  fzx::mktemp err || return
+  command ssh "${opts[@]}" "$1" sh -s 2> "$err"
+  rc=$?
+  command cat -- "$err" >&2
+  rm -f -- "$err"
+  return "$rc"
+}
+
+# ssh::files: "host<TAB>path<TAB>display" of every file under SSH_DIR (~) on SSH_HOST, by fd, else find
+ssh::files() {
+  local cd="" q script dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" r=$'\e[0m' rc
+  [[ -n "${NO_COLOR:+x}" ]] && dim="" r=""
+  [[ -n "$SSH_HOST" ]] || { printf 'ssh: files needs --host HOST\n' >&2; return 2; }
+  if [[ -n "$SSH_DIR" && "$SSH_DIR" != "~" ]]; then
+    # the first ~/ is the home there, which ssh starts in
+    ssh::quote "${SSH_DIR#\~/}" q
+    cd="cd -- $q || exit 2"
+  fi
+  # the directory first, then the files in it; a name with a tab would not be a row
+  # shellcheck disable=SC2016  # none of it is for this shell
+  script="$cd"'
+pwd -P
+if command -v fd > /dev/null 2>&1; then fd --type f --hidden --exclude .git --color=never .
+elif command -v fdfind > /dev/null 2>&1; then fdfind --type f --hidden --exclude .git --color=never .
+else find . -name .git -prune -o -type f -print 2> /dev/null; fi
+exit 0'
+  ssh::run "$SSH_HOST" <<< "$script" | head -n "$((${FZX_SSH_FILES_LIMIT:-50000} + 1))" |
+    awk -v h="$SSH_HOST" -v dim="$dim" -v r="$r" '
+      NR == 1 { base = $0; if (base != "/") base = base "/"; next }
+      /\t/ { next }
+      { sub(/^\.\//, ""); n = split($0, p, "/"); name = p[n]
+        printf "%s\t%s%s\t%s%s%s%s\n", h, base, $0, dim, substr($0, 1, length($0) - length(name)), r, name }' |
+    fzx::glyphs_plain 3
+  rc="${PIPESTATUS[0]}"
+  # 141: head had all it wanted
+  ((rc == 141)) && rc=0
+  return "$rc"
+}
+
 # ssh::source (FZX_SSH_NOW: the time the ages count from, for tests)
 ssh::source() {
   local t h src last n age now="${FZX_SSH_NOW:-${EPOCHSECONDS:-$(date +%s)}}" c dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" r=$'\e[0m'
+  if [[ "${FZX_MODE:-hosts}" == files ]]; then
+    ssh::args "$@" && ssh::files
+    return
+  fi
   local hc=$'\e['"${FZX_COLORS[ssh_host]:-38;5;117}m"
   [[ -n "${NO_COLOR:+x}" ]] && dim="" r="" hc=""
   # the header row, when the view has one (lib/header.sh): the columns named, the sorted one marked
