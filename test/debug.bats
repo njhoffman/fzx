@@ -27,7 +27,7 @@ if ((post)); then
   printf '%s\n' "$data" >> "$BATS_TEST_TMPDIR/curl.posts"
   if [[ "$data" == bogus ]]; then printf 'unknown action: bogus\n\n400'; else printf '\n200'; fi
 else
-  printf '{"query":"q","position":1,"matchCount":2,"totalCount":5,"reading":false,"current":{"index":3,"text":"cur"},"selected":[{"index":4,"text":"sel"}],"matches":[{"index":3,"text":"cur"}]}'
+  printf '{"query":"q","position":1,"matchCount":2,"totalCount":5,"reading":false,"progress":100,"current":{"index":3,"text":"cur"},"selected":[{"index":4,"text":"sel"}],"matches":[{"index":3,"text":"cur"}]}'
 fi
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/curl"
@@ -89,7 +89,7 @@ listening() {
   run bash -c "printf 'state\nreload(seq 3)\nbogus\nquit\n' | '$FZX' debug attach"
   [[ "${lines[0]}" == "attached to "*" (counter)"* ]]
   [[ "$output" == *'query     "q"'* ]]
-  [[ "$output" == *"position  1   matches 2/5   selected 1   reading false"* ]]
+  [[ "$output" == *"position  1   matches 2/5   selected 1   reading false   progress 100"* ]]
   [[ "$output" == *$'selected\n  4\tsel'* ]]
   [[ "$output" == *$'\nok\n'* ]]
   [[ "$output" == *"fzf: unknown action: bogus"* ]]

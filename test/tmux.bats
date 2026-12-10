@@ -452,7 +452,8 @@ wait_log() {
   "$FZX" debug send 'change-query(first:)+first'
   for n in {1..60}; do
     state="$("$FZX" debug state 2>/dev/null)" || :
-    [[ "$(printf '%s' "$state" | jq -r .query)" == first: ]] && break
+    # progress 100: the matches (and the row ctrl-o takes) are this query's
+    [[ "$(printf '%s' "$state" | jq -r '"\(.query) \(.progress // 100)"')" == 'first: 100' ]] && break
     sleep 0.05
   done
   "$FZX" debug send 'trigger(ctrl-o)'

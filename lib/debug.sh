@@ -73,7 +73,7 @@ fzx::_debug_post() {
 fzx::_debug_show() {
   if command -v jq > /dev/null; then
     jq -r '"query     \(.query | @json)",
-           "position  \(.position)   matches \(.matchCount)/\(.totalCount)   selected \(.selected | length)   reading \(.reading)",
+           "position  \(.position)   matches \(.matchCount)/\(.totalCount)   selected \(.selected | length)   reading \(.reading)   progress \(.progress // "-")",
            (if (.selected | length) > 0 then "selected", (.selected[] | "  \(.index)\t\(.text)") else empty end),
            "current   \(.current.text // "-")",
            (if (.matches | length) > 0 then "matches" else empty end),
