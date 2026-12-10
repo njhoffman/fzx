@@ -230,8 +230,10 @@ prev" ]
   [ "$status" -eq 2 ]
   # save asks for the name; an empty one saves nothing
   : > "$BATS_TEST_TMPDIR/mpc.calls"
-  FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< "evening"
+  FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< $'evening\nm'
   FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< ""
+  # no answer to where (ctrl-d): not saved; without musicman not asked
+  FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< "unsaved"
   [ "$(cat "$BATS_TEST_TMPDIR/mpc.calls")" = "save evening" ]
 }
 
@@ -500,6 +502,7 @@ calls() { grep -c -- "$1" "$BATS_TEST_TMPDIR/musicman.calls" 2> /dev/null || tru
 
 @test "smart actions: the main list (shuffled; ordered, mpd), add each, delete, save the query, edit the terms, back" {
   smart_stubs
+  printf '{"tracks":[{"file":"ms/she/01.mp3"}]}' > "$BATS_TEST_TMPDIR/show.mazzy.json"
   FZX_MODE=smart "$MUSIC/actions.sh" play -- study mazzy
   FZX_MODE=smart FZX_TOGGLES="ordered mpd" "$MUSIC/actions.sh" play -- mazzy
   FZX_MODE=smart "$MUSIC/actions.sh" add -- study mazzy
@@ -507,10 +510,16 @@ calls() { grep -c -- "$1" "$BATS_TEST_TMPDIR/musicman.calls" 2> /dev/null || tru
   FZX_MODE=smart "$MUSIC/actions.sh" save -- 'mood:Upbeat artist:"Mazzy Star"' <<< "upbeat"
   ANSWER='artist:"Mazzy Star" rating:4' FZX_MODE=smart music_fn music::action terms -- mazzy
   FZX_MODE=smart "$MUSIC/actions.sh" back --
-  [ "$(grep -v -- '--list\|--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|play|--main|--shuffle|context:Study|mood:Upbeat|rating:4.5
-player|mpd|play|--main|artist:Mazzy Star
-player|add|--shuffle|context:Study|mood:Upbeat|rating:4.5
-player|add|--shuffle|artist:Mazzy Star
+  [ "$(grep -v -- '--list\|--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "smart|study|--main|--shuffle
+smart|show|mazzy|--format|json
+player|mpd|play|--main|--straight|--files|-
+files: ms/she/01.mp3 
+smart|show|study|--format|json
+player|add|--shuffle|--files|-
+files: z7/garden/04.mp3 ms/she/01.mp3 loose/single.mp3 
+smart|show|mazzy|--format|json
+player|add|--shuffle|--files|-
+files: ms/she/01.mp3 
 smart|rm|study|mazzy
 smart|save|upbeat|mood:Upbeat|artist:Mazzy Star
 smart|save|mazzy|artist:Mazzy Star|rating:4
@@ -526,6 +535,56 @@ player|back" ]
   [ "$status" -eq 1 ] && [[ "$output" == *"not smart playlists"* ]]
   FZX_MODE=smart run "$MUSIC/actions.sh" play -- gone
   [ "$status" -eq 1 ] && [[ "$output" == *"no smart playlist gone"* ]]
+}
+
+@test "smart: a preset's order, limit and Spotify playlist: shown, its order kept when played, its terms edited alone" {
+  smart_stubs
+  cat > "$BATS_TEST_TMPDIR/smart.json" << 'JSON'
+[{"name":"best","terms":["rating:5"],"text":"rating:5","songs":50,"spotify":48,"order":"added","limit":50,"kept":true}]
+JSON
+  run src smart
+  [[ "$output" == *"48 on Spotify  rating:5, by added, first 50, kept on Spotify" ]]
+  FZX_MODE=smart run "$MUSIC/preview.sh" -- best smart x
+  [ "${lines[1]}" = "rating:5, by added, first 50, kept on Spotify" ]
+  : > "$BATS_TEST_TMPDIR/musicman.calls"
+  FZX_MODE=smart "$MUSIC/actions.sh" play -- best
+  FZX_MODE=smart music_fn music::transform enter -- best 0 > /dev/null
+  # readline starts with the terms alone
+  ANSWER='rating:4.5' FZX_MODE=smart music_fn music::action terms -- best
+  [ "$(cat "$BATS_TEST_TMPDIR/musicman.calls")" = "smart|best|--main|--straight
+smart|best|--straight
+smart|save|best|rating:4.5" ]
+}
+
+@test "smart: made and changed step by step, and pushed, through musicman; other modes refuse" {
+  smart_stubs
+  FZX_MODE=smart "$MUSIC/actions.sh" new --
+  FZX_MODE=smart "$MUSIC/actions.sh" steps -- study mazzy
+  FZX_MODE=smart "$MUSIC/actions.sh" push -- study mazzy
+  [ "$(cat "$BATS_TEST_TMPDIR/musicman.calls")" = "smart|new
+smart|edit|study
+smart|push|study|mazzy" ]
+  FZX_MODE=queue run "$MUSIC/actions.sh" push -- 1
+  [ "$status" -eq 1 ] && [[ "$output" == *"works on smart playlists"* ]]
+}
+
+@test "save: the queue to Spotify or both through musicman; modes: the one picked" {
+  smart_stubs
+  FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< $'Rainy day\ns'
+  FZX_MODE=albums "$MUSIC/actions.sh" save -- <<< $'Both\nB'
+  FZX_MODE=queue run "$MUSIC/actions.sh" save -- <<< $'x\nq'
+  [ "$status" -eq 1 ]
+  FZX_MUSIC_MUSICMAN=off FZX_MODE=queue "$MUSIC/actions.sh" save -- <<< "plain"
+  [ "$(cat "$BATS_TEST_TMPDIR/mpc.calls")" = "save plain" ]
+  printf '#!/bin/sh\ngrep "^$PICK"\n' > "$STUBS/fzf"
+  chmod +x "$STUBS/fzf"
+  PICK="shuffle albums" FZX_MODE=queue "$MUSIC/actions.sh" modes --
+  PICK="repeat back" FZX_MODE=smart "$MUSIC/actions.sh" modes -- study
+  PICK="nothing" FZX_MODE=queue "$MUSIC/actions.sh" modes --
+  [ "$(cat "$BATS_TEST_TMPDIR/musicman.calls")" = "save|Rainy day|--spotify
+save|Both|--spotify|--mpd
+player|mpd|shuffle|albums
+player|mpd|repeat|back" ]
 }
 
 @test "side trips: the library modes play through musicman player mpd play --files; an older musicman keeps mpc" {
@@ -584,15 +643,18 @@ back: Zero 7 - The Pageant)" ]
   read_fzf_args
   [[ "$(printf '%s\n' "${FZF_ARGS[@]}")" == *"load:+transform:"*"_cb transform header --"* ]]
   [[ "$(fzf_bind alt-s)" == *"_cb action save -- {q}"* ]]
+  # they work in an empty list: fzf skips what names a row there
+  local key
+  for key in alt-N alt-M alt-B; do [[ "$(fzf_bind "$key")" == *" -- "* || "$(fzf_bind "$key")" == *" --)"* ]] && [[ "$(fzf_bind "$key")" != *'{+1}'* ]]; done
   [[ "$(fzf_bind enter)" == *"_cb transform enter -- {1} {n}"* ]]
   load_libs log session
   fzx::session_create music "$MUSIC"
   fzx::state_set mode smart
   run "$FZX" _cb transform enter -- study 0
   [[ "$output" == *"reload("*"_cb source)" ]]
-  grep -qx 'player|play|--shuffle|context:Study|mood:Upbeat|rating:4.5' "$BATS_TEST_TMPDIR/musicman.calls"
+  grep -qx 'smart|study|--shuffle' "$BATS_TEST_TMPDIR/musicman.calls"
   FZX_TOGGLES=ordered FZX_MODE=smart music_fn music::transform enter -- study 0 > /dev/null
-  grep -qx 'player|play|--straight|context:Study|mood:Upbeat|rating:4.5' "$BATS_TEST_TMPDIR/musicman.calls"
+  grep -qx 'smart|study|--straight' "$BATS_TEST_TMPDIR/musicman.calls"
 }
 
 # every song as the songs mode asks mpc for it

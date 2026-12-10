@@ -139,9 +139,11 @@ music::song() {
 # the background on first focus and waited for here: the preview streams, so the list stays usable) how
 # its songs are rated and the first FZX_MUSIC_SMART_SONGS of them
 music::smart_preview() {
-  local name="$1" row text songs spotify file max="${FZX_MUSIC_SMART_SONGS:-30}"
+  local name="$1" row text songs spotify settings file max="${FZX_MUSIC_SMART_SONGS:-30}"
   music::smart_row "$name" row || { printf 'no smart playlist %s\n' "$name"; return 0; }
   IFS=$'\t' read -r _ text songs spotify _ <<< "$row"
+  settings="$(printf '%s' "$row" | command cut -f6)"
+  text+="${settings:+, $settings}"
   printf '%s%s%s\n%s\n%s%d song%s, %d on Spotify%s\n\n' "$MP_B" "$name" "$MP_R" "$text" "$MP_D" "$songs" \
     "$( ((songs == 1)) || echo s)" "$spotify" "$MP_R"
   ((songs)) || return 0

@@ -27,15 +27,17 @@ music::files() {
 #   play:     replace the queue with the selection's songs and play (queue: play the first selected)
 #   add:      append them; insert: after the song playing, in order
 #   remove:   queue: the selected positions; delete: playlists: the selected playlists
-#   clear:    the queue; save: the queue as a playlist named on the terminal
+#   clear:    the queue; save: the queue as a playlist named on the terminal, in MPD, on Spotify or both
 #   pause, next, previous: the player
 #   rate, tags: queue, songs and tracks: the songs' rating, or their context, mood and picks (edit.sh); the ids
 #   are the files here (FZX_ACTION_ARGS_FOR)
+#   modes:    MPD's shuffle and repeat, picked in fzf (musicman player mpd shuffle|repeat)
 #   back:     musicman's player back: return to what played before the last side trip
 # With musicman, play in the library modes is a temporary playlist (musicman player mpd play --files),
 # which goes back to what played when it ends (musicman 1.109+; before, by the back action), and add puts
 # the songs after the one playing, in MPD or Spotify. The smart mode (smart.sh): play, the main list; add; delete; save, the query as
-# a preset (its one argument, FZX_ACTION_ARGS_FOR); terms, edit the preset's
+# a preset (its one argument, FZX_ACTION_ARGS_FOR); terms, edit the preset's;
+# new and steps, build one or change it step by step (musicman smart new, edit); push, its Spotify playlist
 music::action() {
   local action="${1:-}" files=() i name mm text
   shift
@@ -58,6 +60,8 @@ music::action() {
       music::play_files "${files[@]}"
       ;;
     back) music::back ;;
+    modes) music::modes ;;
+    new | steps | push) printf 'music: %s works on smart playlists\n' "$action" >&2; return 1 ;;
     terms) printf 'music: terms edits a smart playlist\n' >&2; return 1 ;;
     add | insert)
       [[ "${FZX_MODE:-queue}" == queue ]] && { printf 'music: already queued\n' >&2; return 1; }
@@ -91,7 +95,7 @@ music::action() {
     save)
       fzx::tty_read -r -e -p "save the queue as playlist: " name || return 0
       [[ -n "$name" ]] || return 0
-      command mpc -q save "$name"
+      music::save_queue "$name"
       ;;
     rate | tags)
       case "${FZX_MODE:-queue}" in
@@ -117,6 +121,33 @@ music::play_files() {
   fi
 }
 
+# music::save_queue <name>: the queue as a playlist in MPD, or with musicman (asked) on Spotify or both
+music::save_queue() {
+  local where=m
+  if music::mm_on; then
+    fzx::tty_read -r -p "save to (m)pd, (s)potify or (b)oth [m]: " where || return 0
+  fi
+  case "${where,,}" in
+    "" | m) command mpc -q save "$1" ;;
+    s) command musicman save "$1" --spotify ;;
+    b) command musicman save "$1" --spotify --mpd ;;
+    *) printf 'music: m, s or b, not %s\n' "$where" >&2; return 1 ;;
+  esac
+}
+
+# music::modes: pick one of MPD's shuffle and repeat modes in fzf and set it (musicman 1.115+)
+music::modes() {
+  local pick
+  music::mm_on || { printf 'music: the modes need musicman\n' >&2; return 1; }
+  pick="$(printf '%s\n' $'shuffle off\tin order' $'shuffle on\trandom songs' $'shuffle albums\twhole albums in random order' \
+    $'shuffle ratings\thigher ratings sooner' $'repeat off\tstop at the end' $'repeat playlist\tthe queue again' \
+    $'repeat track\tthis song again' $'repeat consume\tplayed songs leave the queue' $'repeat back\tback to what played before, after this song' |
+    command fzf --no-multi --no-sort --delimiter=$'\t' --nth=1 --tabstop=20 --prompt='mode> ')" || return 0
+  pick="${pick%%$'\t'*}"
+  [[ -n "$pick" ]] || return 0
+  command musicman player mpd "${pick%% *}" "${pick#* }"
+}
+
 # music::back: musicman's player back, which says why when there is nowhere to go
 music::back() {
   local mm
@@ -132,6 +163,16 @@ music::smart_action() {
     play) music::smart_play main "$@" ;;
     add) music::smart_play add "$@" ;;
     back) music::back ;;
+    modes) music::modes ;;
+    new) music::on_tty command musicman smart new ;;
+    steps)
+      [[ -n "${1:-}" ]] || return 0
+      music::on_tty command musicman smart edit "$1"
+      ;;
+    push)
+      (($#)) || return 0
+      command musicman smart push "$@"
+      ;;
     delete)
       (($#)) || return 0
       command musicman smart rm "$@"

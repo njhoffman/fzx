@@ -47,8 +47,12 @@ else
 fi
 row action clear alt-c 'clear the queue' confirm,reload
 if ((mm)); then
-  row action save alt-s "queue, $lib: save the queue as a playlist (asks for its name); smart: save the query as a smart playlist (asks for its name)" foreground,reload
+  row action save alt-s "queue, $lib: save the queue as a playlist (asks for its name, and MPD, Spotify or both); smart: save the query as a smart playlist (asks for its name)" foreground,reload
   row action terms alt-e "smart: edit its search terms (asks on the terminal)" foreground,reload
+  row action new alt-N "smart: make a new one step by step, with its songs shown (musicman smart new)" foreground,reload
+  row action steps alt-E "smart: change it step by step: filters, order, limit, on Spotify (musicman smart edit)" foreground,reload
+  row action push alt-P "smart: bring the Spotify playlists of those kept there up to date" confirm,reload
+  row action modes alt-M "pick MPD's shuffle or repeat mode (random albums, by rating, consume, ...)" foreground,reload
   row action back alt-B "go back now to what played before the temporary playlist (musicman back)" notify,reload
 else
   row action save alt-s 'save the queue as a playlist (asks for its name)' foreground,reload

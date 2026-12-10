@@ -86,8 +86,8 @@ music::smart_key() {
 }
 
 # music::smart_dir <var>: the cache directory of the presets as they are now, with list.tsv in it:
-# "name<TAB>terms as text<TAB>songs<TAB>songs with a Spotify id<TAB>terms (US-separated)" per preset, in
-# smart.yml's order. Built from `musicman smart --list --format json` when missing (older keys removed)
+# "name<TAB>terms as text<TAB>songs<TAB>songs with a Spotify id<TAB>terms (US-separated)<TAB>its settings in
+# words<TAB>its order" per preset, in smart.yml's order. Built from `musicman smart --list --format json` when missing (older keys removed)
 music::smart_dir() {
   local -n _sd_out="$1"
   local _sd_base _sd_key _sd_tmp
@@ -99,7 +99,9 @@ music::smart_dir() {
   _sd_tmp="$_sd_base/.new.$$"
   mkdir -p -- "$_sd_tmp/show" || return 1
   if ! command musicman smart --list --format json > "$_sd_tmp/list.json" ||
-    ! command jq -r '.[] | [.name, .text, (.songs | tostring), (.spotify | tostring), (.terms | join("\u001f"))]
+    ! command jq -r '.[] | [.name, .text, (.songs | tostring), (.spotify | tostring), (.terms | join("\u001f")),
+        ([(.order // empty | "by " + .), (.limit // empty | "first \(.)"), (if .kept then "kept on Spotify" else empty end)] | join(", ")),
+        (.order // "")]
       | map(gsub("[\t\n\r]+"; " ")) | join("\t")' "$_sd_tmp/list.json" > "$_sd_tmp/list.tsv"; then
     printf 'music: musicman smart --list failed\n' >&2
     rm -rf -- "$_sd_tmp"
@@ -121,23 +123,13 @@ music::smart_row() {
   [[ -n "$_row_out" ]]
 }
 
-# music::smart_terms <name> <array var>: the preset's search terms, one word each
-music::smart_terms() {
-  local -n _st_out="$2"
-  local _st_row
-  _st_out=()
-  music::smart_row "$1" _st_row || { printf 'music: no smart playlist %s\n' "$1" >&2; return 1; }
-  IFS=$'\x1f' read -r -a _st_out <<< "$(printf '%s' "$_st_row" | command cut -f5)"
-  ((${#_st_out[@]}))
-}
-
 # music::smart_rows: the smart mode's lines, "name<TAB>smart<TAB>terms<TAB>display"
 music::smart_rows() {
   local dir
   music::smart_dir dir || return 1
   music::colors
   command awk -F'\t' -v d="$MC_D" -v r="$MC_R" -v ca="$MC_A" '
-    { n[NR] = $1; t[NR] = $2; s[NR] = $3; sp[NR] = $4; if (length($1) > w) w = length($1) }
+    { n[NR] = $1; t[NR] = $2 ($6 == "" ? "" : ", " $6); s[NR] = $3; sp[NR] = $4; if (length($1) > w) w = length($1) }
     END {
       for (i = 1; i <= NR; i++)
         printf "%s\tsmart\t%s\t%s%-*s%s  %5d song%s  %s%5d on Spotify  %s%s\n", n[i], t[i], ca, w, n[i], r,
@@ -207,26 +199,55 @@ music::split_terms() {
   _sp_out=("${_sp_all[@]}")
 }
 
+# music::smart_files <name>: the files of the preset's songs, in its order and up to its limit, asked of
+# musicman now (one in random order differs each time)
+music::smart_files() {
+  command musicman smart show "$1" --format json | command jq -r '.tracks[].file'
+  return "${PIPESTATUS[0]}"
+}
+
 # music::smart_play <main|side|add> <names...>: play the first preset as the main list (forgets the back
-# point) or as a temporary playlist (side), or add every one's songs; shuffled unless the ordered toggle is
-# on. side plays in MPD, the others there with the mpd toggle, else on the player musicman finds playing
+# point) or as a temporary playlist (side), or add every one's songs. Shuffled, unless the ordered toggle is
+# on or the preset has an order of its own. side plays in MPD, the others there with the mpd toggle, else on
+# the player musicman finds playing. Played by name, so musicman applies the preset's order and limit; what
+# needs a player named takes its files
 music::smart_play() {
-  local how="$1" name terms=() cmd=(musicman player)
+  local how="$1" name row saved files=() how_args=() cmd mpd=0 toggled=0
   shift
   (($#)) || return 0
-  [[ " ${FZX_TOGGLES:-} " == *" mpd "* ]] && cmd+=(mpd)
-  if [[ "$how" == add ]]; then cmd+=(add); else cmd+=(play); fi
-  [[ "$how" == main ]] && cmd+=(--main)
-  if [[ " ${FZX_TOGGLES:-} " != *" ordered "* ]]; then
-    cmd+=(--shuffle)
-  elif [[ "$how" == side ]]; then
-    cmd+=(--straight)
-  fi
+  [[ " ${FZX_TOGGLES:-} " == *" mpd "* ]] && mpd=1
+  [[ " ${FZX_TOGGLES:-} " == *" ordered "* ]] && toggled=1
   [[ "$how" == add ]] || set -- "$1"
   for name; do
-    music::smart_terms "$name" terms || return 1
-    command "${cmd[@]}" "${terms[@]}" || return
+    music::smart_row "$name" row || { printf 'music: no smart playlist %s\n' "$name" >&2; return 1; }
+    saved="$(printf '%s' "$row" | command cut -f7)"
+    how_args=()
+    [[ "$how" == main ]] && how_args+=(--main)
+    if ! ((toggled)) && [[ -z "$saved" ]]; then
+      how_args+=(--shuffle)
+    elif [[ "$how" != add ]]; then
+      how_args+=(--straight)
+    fi
+    if [[ "$how" == side ]] || { [[ "$how" == main ]] && ! ((mpd)); }; then
+      command musicman smart "$name" "${how_args[@]}" || return
+      continue
+    fi
+    mapfile -t files < <(music::smart_files "$name")
+    ((${#files[@]})) || { printf 'music: no songs in %s\n' "$name" >&2; return 1; }
+    cmd=(musicman player)
+    ((mpd)) && cmd+=(mpd)
+    if [[ "$how" == add ]]; then cmd+=(add); else cmd+=(play); fi
+    printf '%s\n' "${files[@]}" | command "${cmd[@]}" "${how_args[@]}" --files - || return
   done
+}
+
+# music::on_tty <command...>: run it with the terminal as its stdin, where there is one
+music::on_tty() {
+  if { : < /dev/tty; } 2> /dev/null; then
+    "$@" < /dev/tty
+  else
+    "$@"
+  fi
 }
 
 # music::smart_save <name> <terms text>: add or replace the preset (musicman checks the terms)

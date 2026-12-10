@@ -35,6 +35,10 @@ music::opts() {
   FZX_ACTION_ARGS_FOR['tags']="$a {+3}"
   # smart: the query is the new preset's terms (the queue's save takes nothing)
   FZX_ACTION_ARGS_FOR['save']="$a {q}"
+  # no row named: fzf runs nothing that names one while the list is empty
+  FZX_ACTION_ARGS_FOR['new']="$a"
+  FZX_ACTION_ARGS_FOR['modes']="$a"
+  FZX_ACTION_ARGS_FOR['back']="$a"
   local header enter="queue, songs: play the song; artists: their albums; albums, playlists: their songs; an album's songs: play from here"
   music::header header
   [[ -n "$header" ]] && FZX_OPTS+=("--header=$header")

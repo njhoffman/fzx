@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.156.0] - 2026-12-10
+
+### Added
+- music, smart playlists (musicman 1.117 or later): alt-N makes a new one step by step and alt-E changes one, with
+  the songs it finds shown beside; alt-P brings the Spotify playlists of those kept there up to date.
+- music, with musicman: alt-M picks MPD's shuffle or repeat mode (random albums, higher ratings sooner, played songs
+  leaving the queue, back after this song), and alt-s can save the queue on Spotify as well as in MPD.
+
+### Changed
+- music: a smart playlist's row and preview show its order, its limit and whether it is kept on Spotify.
+
+### Fixed
+- music: playing or adding a smart playlist keeps to its order and limit. One with an order is no longer shuffled.
+- music: alt-B (back) works in an empty list.
+
 ## [0.155.0] - 2026-12-09
 
 ### Added
