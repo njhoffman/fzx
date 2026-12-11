@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.166.0] - 2026-12-11
+
+### Added
+- The `nvim` module: the buffers of every running nvim (`fzx -m nvim`), the nvims themselves (`nvim:instances`) and
+  nvim's recent files (`nvim:oldfiles`). Enter goes to the buffer in the pane its nvim is in; alt-s saves, ctrl-x closes
+  or quits, asking when something is unsaved. Unsaved buffers are marked and previewed as nvim has them.
+
 ## [0.165.1] - 2026-12-11
 
 ### Fixed

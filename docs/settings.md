@@ -257,6 +257,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_NETWORK_SERVICES_TTL` = `10m`: the mDNS browse (avahi-browse -art, about 5s) is kept in $FZX_CACHE_DIR/network for this long (90, 90s, 5m, 2h, 1d); alt-s browses again
 - `FZX_NETWORK_SERVICES_TIMEOUT` = `8`: how long one browse may take
 
+## nvim
+
+- `FZX_NVIM_TIMEOUT` = `2`: seconds to wait for an nvim to answer: one stuck on a prompt never does
+
 ## packages
 
 - `FZX_PACKAGES_GEM_DIRS` = `("user:$HOME/.local/share/gem/ruby/*" "system:/var/lib/gems/*" "system:/usr/local/lib/ruby/gems/*")`: gem homes listed in the gem mode, "scope:glob" (scope user or system); the gems apt installs under /usr/lib/ruby and rubygems-integration belong to apt and are left out

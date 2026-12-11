@@ -609,6 +609,20 @@ wifi networks in range (nmcli)
 mDNS services on the network (avahi; cached)
 .RE
 .TP
+\fBnvim\fR
+the buffers of every running Neovim, the instances themselves, and nvi
+.RS
+.TP
+\fB:buffers\fR
+the buffers of every running nvim
+.TP
+\fB:instances\fR
+the running nvims, and how much each has unsaved
+.TP
+\fB:oldfiles\fR
+nvim's recent files
+.RE
+.TP
 \fBpackages\fR
 installed packages of apt, snap, flatpak, uv, cargo, pnpm and gem, and
 .RS

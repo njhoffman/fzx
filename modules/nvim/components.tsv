@@ -1,0 +1,11 @@
+# kind  name  key  description  flags
+mode    buffers    -  the buffers of every running nvim                        default
+mode    instances  -  the running nvims, and how much each has unsaved         -
+mode    oldfiles   -  nvim's recent files                                      -
+toggle  unsaved    alt-a  buffers, instances: only those with unsaved changes  -
+toggle  headless   alt-d  buffers, instances: also nvims without a screen      -
+sort    recent     -  buffers: last used first                                 default
+sort    name       -  buffers: by name                                         column=NAME
+action  open    -       go there: the buffer in its nvim's pane, the pane, the file in an nvim nearby  default,become
+action  save    alt-s   buffers, instances: write the unsaved changes          notify,reload
+action  close   ctrl-x  close the buffers / quit the nvims (asks when something is unsaved)  asks,foreground,reload

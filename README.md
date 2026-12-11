@@ -94,6 +94,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | menu | every module's entries (what `fzx` opens) |
 | music | MPD's queue, songs, artists, albums and playlists |
 | network | ports, connections, interfaces, routes, wifi and mDNS services |
+| nvim | the buffers of every running nvim, the nvims themselves, and nvim's recent files: go to, save, close, quit |
 | pass | password-store entries: copy the password, a field or the one-time code, type it, edit, generate |
 | packages | apt, snap, flatpak, uv, cargo, pnpm and gem packages; every manager's updates (from audit); registry search |
 | ps | processes: user, all, top and tree |

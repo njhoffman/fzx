@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.144.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
+docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
 todos, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -509,9 +509,9 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **emoji** (p3) [module] (done 2026-12-02 16:47): emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.
       **Done** (0.138.0) in glyphs: its emoji mode already covered emoji; gitmoji is a new glyphs:gitmoji mode
       (enter the `:code:`, alt-Y the emoji: alt-g, the plan's key, is reserved and alt-y is copy-line).
-- [ ] **torrents** (p3) [module] (added 2026-10-20): transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
+- [~] **torrents** (p3) [module] (added 2026-10-20): transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
 
-- [ ] **nvim** (p3) [module] (added 2026-12-02): running nvim instances (sockets in $XDG_RUNTIME_DIR/nvim.*, each matched to its
+- [x] **nvim** (p3) [module] (added 2026-12-02) (done 2026-12-11 10:11): running nvim instances (sockets in $XDG_RUNTIME_DIR/nvim.*, each matched to its
       tmux pane by pane_pid) and their buffers (`--remote-expr 'json_encode(getbufinfo({"buflisted":1}))'`:
       name, changed, line), with v:oldfiles a third mode; enter switches to the pane and runs `:b N`, the
       preview the buffer at its cursor line. Shares the socket discovery with "Open in the running nvim".
