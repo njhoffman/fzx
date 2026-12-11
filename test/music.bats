@@ -760,3 +760,16 @@ files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
   [ "$status" -eq 0 ]
   [ "$(cat "$BATS_TEST_TMPDIR/mpc.calls")" = $'play 2\ndel 2\nplay 3' ]
 }
+
+@test "preview: a song not seen yet shows MPD's tags before musicman answers" {
+  export FZF_PREVIEW_LINES=40 FZX_MUSIC_DIR="$BATS_TEST_TMPDIR/music"
+  mkdir -p "$FZX_MUSIC_DIR/ms/she"
+  : > "$FZX_MUSIC_DIR/ms/she/01.mp3"
+  printf '#!/usr/bin/env bash\nsleep 2\nprintf '"'"'[{"rating": "4"}]'"'"'\n' > "$STUBS/musicman"
+  FZX_MODE=tracks timeout 1 "$MUSIC/preview.sh" -- ms/she/01.mp3 song ms/she/01.mp3 > "$BATS_TEST_TMPDIR/out" || :
+  grep -q Halah "$BATS_TEST_TMPDIR/out"
+  # the preview was killed: the answer is kept all the same
+  local i
+  for ((i = 0; i < 60; i++)); do compgen -G "$FZX_CACHE_DIR/music/tags/*.json" > /dev/null && return 0; sleep 0.1; done
+  return 1
+}

@@ -56,6 +56,19 @@ music::music_dir() {
   printf '%s' "${d%/}"
 }
 
+# music::musicman_ready <file>: music::musicman answers at once: cached, or nothing to ask
+music::musicman_ready() {
+  local root path dir key json
+  [[ "${FZX_MUSIC_MUSICMAN:-auto}" != off ]] && command -v musicman > /dev/null && command -v jq > /dev/null || return 0
+  root="$(music::music_dir)"
+  path="$root/$1"
+  [[ -n "$root" && -f "$path" ]] || return 0
+  dir="$(music::cache_dir tags)" || return 0
+  key="$(printf '%s' "$path" | command md5sum)"
+  json="$dir/${key%% *}.json"
+  [[ -s "$json" && ! "$path" -nt "$json" ]]
+}
+
 # music::musicman <file>: musicman's fields of a song (FZX_MUSIC_TAGS), "name<TAB>value" lines; its
 # answer is cached until the file changes. Nothing when musicman is off, missing or knows nothing
 music::musicman() {
@@ -70,11 +83,14 @@ music::musicman() {
   key="$(printf '%s' "$path" | command md5sum)"
   json="$dir/${key%% *}.json"
   if [[ ! -s "$json" || "$path" -nt "$json" ]]; then
-    if ! command musicman view "$path" --format json > "$json.tmp" 2> /dev/null || [[ ! -s "$json.tmp" ]]; then
-      rm -f -- "$json.tmp"
-      return 0
-    fi
-    mv -f -- "$json.tmp" "$json"
+    # in a session of its own: fzf kills a preview the cursor has left, and the answer would be asked for again
+    # shellcheck disable=SC2016  # for the inner shell
+    setsid bash -c 'command -v flock > /dev/null && { exec 9> "$2.lock"; flock 9; trap "rm -f -- \"\$2.lock\"" EXIT
+        [[ -s "$2" && ! "$1" -nt "$2" ]] && exit 0; }
+      if command musicman view "$1" --format json > "$2.tmp.$$" 9>&- 2> /dev/null && [[ -s "$2.tmp.$$" ]]; then
+        mv -f -- "$2.tmp.$$" "$2"; else rm -f -- "$2.tmp.$$"; fi' _ "$path" "$json" < /dev/null > /dev/null 2>&1 &
+    wait $!
+    [[ -s "$json" ]] || return 0
   fi
   command jq -r --args '.[0] as $s | $ARGS.positional[] | select(($s[.] // "") != "") | "\(.)\t\($s[.])"' \
     "${tags[@]}" < "$json" 2> /dev/null
@@ -121,18 +137,26 @@ music::song() {
         print ""
         row("track", $5 ($6 != "" ? " (disc " $6 ")" : "")); row("length", $7); row("genre", $8)
       }')"
-  tags="$(music::musicman "$file")"
+  # musicman's fields take it a moment for a song not seen yet: MPD's go out first, with room left for them
+  local rows=0 now=""
+  music::musicman_ready "$file" && now=1
+  if [[ -n "$now" ]]; then
+    tags="$(music::musicman "$file")"
+    [[ -z "$tags" ]] || rows=$(($(command wc -l <<< "$tags") + 1))
+  else
+    rows=$((${#FZX_MUSIC_TAGS[@]} ? ${#FZX_MUSIC_TAGS[@]} + 1 : 7))
+  fi
+  music::cover "$file" "$(music::cover_rows "$(($(printf '%s\n' "$text" | command wc -l) + rows + 2))")"
+  printf '%s\n' "$text"
+  [[ -n "$now" ]] || tags="$(music::musicman "$file")"
   if [[ -n "$tags" ]]; then
-    text+=$'\n'
+    printf '\n'
     while IFS=$'\t' read -r name value; do
       [[ "$name" == rating ]] && value="$MP_RT$(music::stars "$value")$MP_R"
-      printf -v value '%s%-8s%s  %s' "$MP_D" "$name" "$MP_R" "$value"
-      text+=$'\n'"$value"
+      printf '%s%-8s%s  %s\n' "$MP_D" "$name" "$MP_R" "$value"
     done <<< "$tags"
   fi
-  text+=$'\n\n'"$MP_D$file$MP_R"
-  music::cover "$file" "$(music::cover_rows "$(printf '%s\n' "$text" | command wc -l)")"
-  printf '%s\n' "$text"
+  printf '\n%s\n' "$MP_D$file$MP_R"
 }
 
 # music::smart_preview <name>: the preset's terms and counts, then (from the cached song list, built in
