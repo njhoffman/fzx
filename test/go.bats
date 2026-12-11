@@ -263,3 +263,11 @@ mksock() {
   NVIM="$W/notes.txt" run "$FZX" builtin go notes.txt:3
   [ "$(go_log)" = "edit +3 -- $W/notes.txt" ]
 }
+
+@test "nvim: a suspended one is passed over" {
+  nvim_setup
+  mksock 5002
+  export PS_TABLE=$'4001 1 Ss\n4002 1 Ss\n4003 1 Ss\n4004 1 Ss\n5002 4002 T+'
+  run "$FZX" builtin go notes.txt
+  [[ "$(go_log)" != *"nvim --server"* && "$(go_log)" == *"fake-editor "* ]]
+}

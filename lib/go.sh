@@ -173,7 +173,8 @@ fzx::go_nvim() {
     keys+="${cmds[f]}"
   done
   keys+="<CR>"
-  nvim --server "$server" --remote-send "$keys" > /dev/null 2>&1 < /dev/null || {
+  # a suspended or stuck nvim accepts and never answers
+  timeout 2 nvim --server "$server" --remote-send "$keys" > /dev/null 2>&1 < /dev/null || {
     fzx::log warn "go: nvim at $server did not take the keys"
     return 1
   }
@@ -213,22 +214,24 @@ fzx::_go_nvim_find() {
     panes="$(tmux list-panes -t "$ref" "${fmt[@]}" 2> /dev/null)" || return 1
   fi
   [[ -n "$panes" ]] || return 1
-  # each socket's process up through its parents to a pane's process; the best ranked pane wins
+  # each socket's process up through its parents to a pane's process; the best ranked pane wins. One suspended
+  # (ctrl-z: it or a parent is stopped) is not on screen and does not answer
   best="$(
     {
       printf 'P %s\n' "$ref"
       printf '%s\n' "$panes" | sed 's/^/W /'
       for pid in "${!_sock[@]}"; do printf 'S %s %s\n' "$pid" "${_sock[$pid]}"; done
-      ps -e -o pid=,ppid= | sed 's/^ */T /'
+      ps -e -o pid=,ppid=,stat= | sed 's/^ */T /'
     } | awk '
       $1 == "P" { ref = $2; next }
       $1 == "W" { n++; id[n] = $2; ppid[$3] = n; win[n] = $4; pa[n] = $5; pl[n] = $6; if ($2 == ref) rw = $4; next }
       $1 == "S" { s[$2] = $3; next }
-      $1 == "T" { par[$2] = $3; next }
+      $1 == "T" { par[$2] = $3; if ($4 ~ /^T/) stopped[$2] = 1; next }
       END {
         for (p in s) {
           q = p
           for (k = 0; k < 64 && q != "" && q > 1; k++) {
+            if (q in stopped) break
             if (q in ppid) {
               i = ppid[q]
               w = win[i] == rw
