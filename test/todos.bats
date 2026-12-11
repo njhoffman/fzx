@@ -327,6 +327,58 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = here ]
 }
 
+@test "border title: the here mode goes by its project's directory; all keeps its name" {
+  export HOME="$BATS_TEST_TMPDIR/home" FZX_TITLE_CURRENT_COLOR="" FZX_ICONS=none NO_COLOR=1
+  stub_fzf
+  mkdir -p "$HOME/my (odd) app/lib" "$HOME/none"
+  printf '## 1. X\n\n- [ ] **A.** (p2) [bug] x\n' > "$HOME/my (odd) app/TODO.md"
+  # from below it, and with --dir from elsewhere
+  cd "$HOME/my (odd) app/lib"
+  run "$FZX" -m todos
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:my odd app "* ]]
+  cd "$HOME/none"
+  run "$FZX" -m todos -- --dir "$HOME/my (odd) app"
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:my odd app "* ]]
+  # standalone
+  cd "$HOME/my (odd) app"
+  run "$TODOS/module.sh"
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:my odd app "* ]]
+  # no TODO.md: the directory; the all mode by its name
+  cd "$HOME/none"
+  run "$FZX" -m todos:here
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:none "* ]]
+  run "$FZX" -m todos:all
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:all "* ]]
+  # the home directory's
+  mv "$HOME/my (odd) app/TODO.md" "$HOME/TODO.md"
+  run "$FZX" -m todos
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border-label= todos:~ "* ]]
+}
+
+@test "border title: a mode switch in place, and a screen opened from it, keep the project's name" {
+  load_libs log session opts
+  fzx::session_create todos "$P" < /dev/null
+  fzx::state_set mode here
+  fzx::meta_set mode_title.here proj
+  local label
+  fzx::session_label label
+  [ "$label" = todos:proj ]
+  fzx::state_set mode all
+  fzx::session_label label
+  [ "$label" = todos:all ]
+  fzx::state_set mode here
+  fzx::session_create_child files "$P"
+  fzx::state_set mode grep
+  fzx::session_label label
+  [ "$label" = "todos:proj > files:grep" ]
+}
+
 @test "here with --dir: the nearest TODO.md from that directory, wherever fzx runs; --paste and words ignored" {
   mkdir -p "$P/sub/deep" "$BATS_TEST_TMPDIR/elsewhere"
   printf '## Sub\n\n- [ ] **Sub item.** (p1) [bug] x\n' > "$P/sub/TODO.md"

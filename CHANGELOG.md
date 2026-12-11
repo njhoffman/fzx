@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.164.0] - 2026-12-11
+
+### Changed
+- todos: the border title names the project (`todos:fzx`, the directory its TODO.md is in) instead of `todos:here`.
+
 ## [0.163.0] - 2026-12-11
 
 ### Changed

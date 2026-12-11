@@ -420,8 +420,26 @@ fzx::_freeze_opts() {
   fzx::meta_set freeze "$_k"
 }
 
+# fzx::_mode_titles <module>: the module's <module>::mode_titles hook fills FZX_MODE_TITLES[mode]: what the border
+# title says for the mode instead of its name (todos: the project's for here). Kept in meta/mode_title.<mode>, for
+# the refreshes after a mode change and the screens opened from this one
+fzx::_mode_titles() {
+  local _m _t
+  declare -gA FZX_MODE_TITLES=()
+  declare -F "$1::mode_titles" > /dev/null || return 0
+  "$1::mode_titles"
+  for _m in "${!FZX_MODE_TITLES[@]}"; do
+    # no parentheses: the title goes into fzf's change-border-label(...); no >, which parts the path's screens
+    _t="${FZX_MODE_TITLES[$_m]//[()<>[:cntrl:]]/}"
+    FZX_MODE_TITLES[$_m]="${_t:-$_m}"
+    fzx::in_session && fzx::meta_set "mode_title.$_m" "${_t:-$_m}"
+  done
+  return 0
+}
+
 fzx::opts_build() {
   local module="$1" label query pos
+  fzx::_mode_titles "$module"
   FZX_OPTS=("${FZX_FZF_OPTS[@]}")
   FZX_HELP=()
   _FZX_BIND_SCOPE=fzx
@@ -554,7 +572,7 @@ fzx::opts_build() {
     fzx::state_get pos pos && [[ "$pos" =~ ^[0-9]+$ ]] && ((pos > 1)) &&
       FZX_OPTS+=(--bind "result-final:pos($pos)+unbind(result-final)")
   else
-    fzx::title_paint label "$module${FZX_MODE:+:$FZX_MODE}"
+    fzx::title_paint label "$module${FZX_MODE:+:${FZX_MODE_TITLES[$FZX_MODE]:-$FZX_MODE}}"
     FZX_OPTS+=("--border-label= $label ")
   fi
 

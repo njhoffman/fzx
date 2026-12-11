@@ -177,6 +177,8 @@ Reviewed: 2026-12-10
 
 ## 5. Module improvements
 
+- [x] **todos: the project's name in the title** (p3) [feature] (added 2026-12-11) (done 2026-12-11 07:40): `todos:fzx` instead of `todos:here`,
+      through a `<module>::mode_titles` hook (lib/opts.sh).
 - [x] **workspaces: open several, and start new ones** (p2) [feature] (added 2026-12-11) (done 2026-12-11 02:52): enter and alt-enter open
       every marked workspace (`workspace open --detach`, tmux 0.64.0); the claude and repos toggles list directories
       that are not workspaces yet.

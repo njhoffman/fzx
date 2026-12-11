@@ -173,7 +173,8 @@ fzx::session_mode() {
   fzx::state_get mode "$1" && [[ -n "${!1}" ]] || printf -v "$1" '%s' "${FZX_MODES[0]}"
 }
 
-# fzx::session_label <var>: "module:mode" of every session from the root down to this one
+# fzx::session_label <var>: "module:mode" of every session from the root down to this one (a mode with a title
+# of its own by that: meta/mode_title.<mode>, lib/opts.sh)
 # (locals are _-prefixed so they cannot shadow the caller's variable)
 fzx::session_label() {
   local _dir="$FZX_SESSION_DIR" _sid _module _mode _label="" _depth=0
@@ -181,6 +182,7 @@ fzx::session_label() {
     _module="" _mode=""
     fzx::_kv_get "$_dir/meta/module" _module || :
     fzx::_kv_get "$_dir/state/mode" _mode || :
+    [[ -n "$_mode" ]] && { fzx::_kv_get "$_dir/meta/mode_title.$_mode" _mode || :; }
     _label="$_module${_mode:+:$_mode}${_label:+ > $_label}"
     _sid=""
     fzx::_kv_get "$_dir/meta/parent" _sid || break

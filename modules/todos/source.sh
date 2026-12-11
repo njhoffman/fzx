@@ -176,6 +176,19 @@ todos::start_mode() {
   printf -v "$2" '%s' "$_m"
 }
 
+# todos::mode_titles: in the border title the here mode goes by its project: the name of the directory its TODO.md
+# is in (~ for the home directory), with none of the one it is looked for from
+todos::mode_titles() {
+  local _f _d
+  todos::args "${FZX_ARGS[@]}"
+  if _f="$(todos::here "${TODOS_DIR:-}")"; then _d="${_f%/TODO.md}"; else _d="$(cd -- "${TODOS_DIR:-.}" 2> /dev/null && pwd -P)"; fi
+  # (the home directory as todos::here writes it: resolved)
+  if [[ -n "$_d" && "$_d" == "$(cd -- "$HOME" 2> /dev/null && pwd -P)" ]]; then _d="~"; fi
+  _d="${_d##*/}"
+  # shellcheck disable=SC2034  # read by lib/opts.sh
+  [[ -z "$_d" ]] || FZX_MODE_TITLES['here']="$_d"
+}
+
 # todos::claims [FILE]: the claims on items (FZX_TODOS_CLAIMS list: file, title, session, pid, epoch, live|stale)
 todos::claims() {
   [[ -n "${FZX_TODOS_CLAIMS:-}" ]] && command -v "$FZX_TODOS_CLAIMS" > /dev/null || return 0

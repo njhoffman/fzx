@@ -209,7 +209,9 @@ one highlighted (only when a module has more than one mode).
 modules/<name>/
   module.sh     loader: sources lib/core.sh and source.sh, defines <name>::opts; runnable directly.
                 Optionally <name>::start_mode <mode> <var>: a launch that names no mode (no -m name:mode,
-                no FZX_MODE) may start in another (todos: all when there is no TODO.md here)
+                no FZX_MODE) may start in another (todos: all when there is no TODO.md here), and
+                <name>::mode_titles, filling FZX_MODE_TITLES[mode]: what the border title says for a
+                mode instead of its name (todos: here is the project's directory, `todos:fzx`)
   components.tsv  optional: modes, toggles, sort orders and actions, one row each; see Modes
   source.sh     defines <name>::source [args]; prints lines. Runnable directly
   preview.sh    defines <name>::preview <fields>; runnable directly. Optionally <name>::debug: a
