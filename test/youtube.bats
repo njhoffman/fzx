@@ -212,7 +212,7 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   [ -d "$BATS_TEST_TMPDIR/music" ]
   mapfile -t args < "$BATS_TEST_TMPDIR/yt.args"
   [[ " ${args[*]} " == *" -x --audio-format mp3 "* ]]
-  [[ " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/music/%(title)s.%(ext)s -- $u " ]]
+  [[ " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/music/%(title)s [%(id)s].%(ext)s -- $u " ]]
   # nothing selected that is a video: no call at all
   rm -f "$BATS_TEST_TMPDIR/yt.args"
   run "$YT_DIR/actions.sh" mp3 search
@@ -331,7 +331,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   run "$YT_DIR/actions.sh" download "$u"
   [ "$status" -eq 0 ]
   mapfile -t args < "$BATS_TEST_TMPDIR/yt.args"
-  [[ " ${args[*]} " != *" -f "* && " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/videos/%(title)s.%(ext)s -- $u " ]]
+  [[ " ${args[*]} " != *" -f "* && " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/videos/%(title)s [%(id)s].%(ext)s -- $u " ]]
   # the formats come from the cache the formats list wrote
   STUB_YT_JSON="$FORMATS_JSON" FZX_MODE=formats "$YT_DIR/source.sh" --url "$u" > /dev/null
   FZX_MODE=formats run "$YT_DIR/actions.sh" download "$u" 137
@@ -346,7 +346,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   # audio only: the audio dir
   FZX_MODE=formats run "$YT_DIR/actions.sh" download "$u" 140
   mapfile -t args < "$BATS_TEST_TMPDIR/yt.args"
-  [[ " ${args[*]} " == *" -f 140 "* && " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/music/%(title)s.%(ext)s -- $u " ]]
+  [[ " ${args[*]} " == *" -f 140 "* && " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/music/%(title)s [%(id)s].%(ext)s -- $u " ]]
   [ "$(yt_calls)" -eq 6 ]
   # nothing selected: no call
   FZX_MODE=formats run "$YT_DIR/actions.sh" download "$u"

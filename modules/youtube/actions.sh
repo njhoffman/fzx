@@ -63,7 +63,7 @@ youtube::download() {
   if ((audio)); then youtube::audio_dir dir; else youtube::video_dir dir; fi
   mkdir -p -- "$dir" || return
   printf 'saving to %s\n\n' "$dir"
-  command yt-dlp --no-warnings "${sel[@]}" "${FZX_YOUTUBE_DOWNLOAD_ARGS[@]}" -o "$dir/%(title)s.%(ext)s" -- "$@"
+  command yt-dlp --no-warnings "${sel[@]}" "${FZX_YOUTUBE_DOWNLOAD_ARGS[@]}" -o "$dir/%(title)s [%(id)s].%(ext)s" -- "$@"
   youtube::_report $?
 }
 
@@ -126,7 +126,7 @@ youtube::action() {
       mkdir -p -- "$dir" || return
       printf 'saving to %s\n\n' "$dir"
       command yt-dlp --no-warnings -x --audio-format mp3 "${FZX_YOUTUBE_MP3_ARGS[@]}" \
-        -o "$dir/%(title)s.%(ext)s" -- "${urls[@]}"
+        -o "$dir/%(title)s [%(id)s].%(ext)s" -- "${urls[@]}"
       youtube::_report $?
       ;;
     *)
