@@ -179,3 +179,23 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   printf 'named\tal\t%s\n' "$T/alpha" > "$FZX_STATE_DIR/shell/dump.tsv"
   dirs::applicable dirs:named
 }
+
+@test "all: in a session the list kept from last time shows at once; a walk behind it keeps the new one, ctrl-r walks" {
+  command -v fd > /dev/null || command -v fdfind > /dev/null || skip "fd not installed"
+  export HOME="$T" FZX_PRETTY=0
+  load_libs log session
+  fzx::session_create dirs "$DIRS"
+  fzx::state_set mode all
+  ls_all() { "$FZX" _cb source "${1:-}" | cut -f1 | sort | tr '\n' ' '; }
+  [ "$(ls_all)" = "$T/alpha $T/beta $T/beta/deep " ]
+  mkdir "$T/new"
+  # another session: the kept list, though a directory was added
+  fzx::session_create dirs "$DIRS"
+  fzx::state_set mode all
+  [[ "$(ls_all)" != *"$T/new"* ]]
+  # what the background walk does
+  "$FZX" _cb transform refresh
+  grep -q "^$T/new"$'\t' "$FZX_CACHE_DIR"/dirs/all.*[0-9]
+  mkdir "$T/newer"
+  [[ "$(ls_all)" == *"$T/newer "* ]]
+}

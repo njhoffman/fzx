@@ -76,6 +76,35 @@ dirs::action() {
   return "$rc"
 }
 
+# dirs::transform refresh: walk ~ again (dirs::all_listed runs this behind a list kept from last time), and when the
+# list has changed, reload the screen if it still shows it
+dirs::transform() {
+  local file tmp lock mode=""
+  [[ "${1:-}" == refresh ]] || { printf 'dirs: unknown transform: %s\n' "${1:-}" >&2; return 2; }
+  dirs::all_file file
+  # one walk at a time
+  fzx::lock "$file.lock" lock || return 0
+  tmp="$file.$BASHPID"
+  dirs::all {lock}>&- > "$tmp" 2> /dev/null
+  # fd fails for a directory it may not read; a list came all the same
+  if (($? > 1)) || [[ ! -s "$tmp" ]]; then
+    rm -f -- "$tmp"
+  elif cmp -s -- "$tmp" "$file"; then
+    rm -f -- "$tmp"
+    touch -- "$file"
+  else
+    mv -f -- "$tmp" "$file"
+    fzx::state_get mode mode 2> /dev/null || mode=""
+    if [[ "${mode:-all}" == all && -S "$FZX_SESSION_DIR/fzf.sock" ]]; then
+      : > "$FZX_SESSION_DIR/state/dirs_fresh"
+      fzx::require opts
+      command curl -s -m 2 --unix-socket "$FZX_SESSION_DIR/fzf.sock" -X POST http://localhost \
+        --data-binary "track-current+reload-sync($(fzx::cb source))" > /dev/null 2>&1 || :
+    fi
+  fi
+  fzx::unlock "$lock"
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

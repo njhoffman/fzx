@@ -64,6 +64,40 @@ dirs::fd() {
   if command -v fd > /dev/null; then command fd "$@"; else command fdfind "$@"; fi
 }
 
+# dirs::all_file <var>: where the list of every directory is kept between opens, by what decides it
+dirs::all_file() {
+  local _s="$HOME|${FZX_DIRS_ALL_DEPTH:-}|${FZX_DIRS_ALL_EXCLUDES[*]}|${FZX_PRETTY:-}|${FZX_COLORS[dim]:-}"
+  _s="$(cksum <<< "$_s")"
+  printf -v "$1" '%s' "$FZX_CACHE_DIR/dirs/all.${_s%% *}"
+}
+
+# dirs::all_listed: dirs::all in a session: the first listing is the one kept from last time, at once, while a
+# process of its own walks ~ again and reloads the list if it changed (dirs::transform refresh); ctrl-r walks
+dirs::all_listed() {
+  local file st="$FZX_SESSION_DIR/state" tmp ps
+  dirs::all_file file
+  if [[ -s "$file" ]] && { [[ -f "$st/dirs_fresh" ]] || [[ ! -f "$st/dirs_listed" ]]; }; then
+    if [[ -f "$st/dirs_fresh" ]]; then
+      rm -f -- "$st/dirs_fresh"
+    elif ! fzx::file_fresh "$file" "${FZX_DIRS_ALL_TTL:-60}"; then
+      setsid "$FZX_BIN" _cb transform refresh < /dev/null > /dev/null 2>&1 &
+      disown
+    fi
+    : > "$st/dirs_listed"
+    command cat -- "$file"
+    return
+  fi
+  : > "$st/dirs_listed"
+  mkdir -p -- "${file%/*}"
+  tmp="$file.$BASHPID"
+  # -p: kept whole though fzf stops reading
+  dirs::all | tee -p -- "$tmp" 2> /dev/null
+  ps=("${PIPESTATUS[@]}")
+  # fd fails for a directory it may not read; a list came all the same
+  if [[ -s "$tmp" && "${ps[0]}" == [01] ]]; then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi
+  return "${ps[0]}"
+}
+
 # dirs::all: every directory under ~ as "path<TAB>display", streamed (fd found them: no existence check)
 dirs::all() {
   local args=(--hidden --follow --one-file-system --type d --color=never) ex dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
@@ -135,7 +169,7 @@ dirs::source() {
   dirs::args "$@"
   case "${FZX_MODE:-all}" in
     # already "path<TAB>display", and too long for dirs::format's existence check
-    all) dirs::all ;;
+    all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all; fi ;;
     bookmarks | named)
       "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
         dirs::words_filter | dirs::format

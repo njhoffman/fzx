@@ -21,6 +21,9 @@ declare -gA FZX_DIRS_BOOKMARKS=()
 FZX_DIRS_ALL_DEPTH=6
 FZX_DIRS_ALL_EXCLUDES=(.git node_modules .cache .npm .cargo/registry .rustup go/pkg .local/share/Trash snap)
 
+# opening shows the list kept from last time at once and walks again behind it, unless that list is this young
+FZX_DIRS_ALL_TTL=60
+
 # paths want about 50 columns and the listing about 60: the preview moves right from 110 columns
 FZX_PREVIEW_LAYOUTS=("0:down,45%,border-top" "110:right,50%")
 
