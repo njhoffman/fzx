@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ssh source. files mode (--host HOST [--dir DIR]): "host<TAB>path<TAB>display" of the files there (ssh::files).
-# hosts: "target<TAB>host<TAB>display" a row, target [user@]host as ssh takes it, from ~/.ssh/config's
+# hosts: "target<TAB>host<TAB>display" a row, target [user@]host (ssh://[user@]host:port on another port) as ssh takes it, from ~/.ssh/config's
 # Host entries (Include files too; patterns left out), known_hosts' unhashed entries, and the ssh, scp,
 # rsync, mosh and sftp commands zsh-histdb recorded. A target is one row; its sources, last use and count
 # are merged. Sort from $FZX_SORT: recent (last use first; never used last, by name) or name.
@@ -26,13 +26,13 @@ ssh::from_config() {
   awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/) print $i "\tconfig\t\t" }' "${files[@]}"
 }
 
-# ssh::from_known_hosts: "host<TAB>known<TAB><TAB>" an unhashed known_hosts name ([host]:port as host)
+# ssh::from_known_hosts: "host<TAB>known<TAB><TAB>" an unhashed known_hosts name ([host]:port as ssh://host:port)
 ssh::from_known_hosts() {
   local f="${FZX_SSH_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}"
   [[ -f "$f" ]] || return 0
   awk '$1 !~ /^(\||#|@)/ && NF >= 3 {
       n = split($1, names, ",")
-      for (i = 1; i <= n; i++) { h = names[i]; sub(/^\[/, "", h); sub(/\]:[0-9]+$/, "", h); if (h !~ /^[0-9.:]+$/) print h "\tknown\t\t" }
+      for (i = 1; i <= n; i++) { h = names[i]; port = ""; if (match(h, /\]:[0-9]+$/)) port = substr(h, RSTART + 1); sub(/^\[/, "", h); sub(/\]:[0-9]+$/, "", h); if (port == ":22" || h ~ /:/) port = ""; if (h !~ /^[0-9.:]+$/) print (port == "" ? h : "ssh://" h port) "\tknown\t\t" }
     }' "$f"
 }
 
@@ -57,11 +57,17 @@ ssh::from_history() {
         for (i = 2; i <= w; i++) if (a[i] !~ /^-/ && a[i] ~ /^[^\/:]+:/) { t = a[i]; sub(/:.*/, "", t); add(t, last, n) }
         next
       }
-      user = ""
+      user = port = ""
       for (i = 2; i <= w; i++) {
-        if (a[i] ~ /^-[bcDEeFIiJLlmOopQRSWw]$/) { if (a[i] == "-l") user = a[i + 1]; i++; continue }
+        if (a[i] ~ /^-[bcDEeFIiJLlmOopQRSWw]$/) {
+          if (a[i] == "-l") user = a[i + 1]
+          if (a[i] == (a[1] == "ssh" ? "-p" : a[1] == "sftp" ? "-P" : "")) port = a[i + 1]
+          i++; continue
+        }
+        if (a[1] == "ssh" && a[i] ~ /^-p[0-9]+$/) port = substr(a[i], 3)
         if (a[i] ~ /^-/) continue
         t = a[i]; if (user != "" && t !~ /@/) t = user "@" t
+        if (port ~ /^[0-9]+$/ && port != 22 && t !~ /:/) t = "ssh://" t ":" port
         add(t, last, n); break
       }
     }
@@ -80,10 +86,19 @@ ssh::hosts() {
     }
     END {
       for (i = 1; i <= n; i++) {
-        t = order[i]; h = t; sub(/^[^@]*@/, "", h)
+        t = order[i]; h = t; sub(/^ssh:\/\//, "", h); sub(/^[^@]*@/, "", h)
         print t "\t" h "\t" src[t] "\t" last[t] + 0 "\t" count[t] + 0
       }
     }'
+}
+
+# ssh::_split <target>: SSH_DEST ([user@]host) and SSH_PORT ("" for ssh's own) of a target, [user@]host or
+# ssh://[user@]host:port, which ssh takes as it is and scp, rsync, ssh-copy-id and ssh-keygen do not
+ssh::_split() {
+  declare -g SSH_DEST="${1#ssh://}" SSH_PORT=""
+  [[ "$1" == ssh://* && "$SSH_DEST" =~ ^(.*):([0-9]+)$ ]] || return 0
+  # shellcheck disable=SC2034  # read by the actions and the preview
+  SSH_DEST="${BASH_REMATCH[1]}" SSH_PORT="${BASH_REMATCH[2]}"
 }
 
 # ssh::_age <epoch> <now> <var>: "3m", "5h", "2d", "7w", "4mo", "2y" ago, "-" for never
@@ -186,7 +201,7 @@ ssh::source() {
     ssh::_age "$last" "$now" age
     c=""
     ((last)) || c="$dim"
-    printf '%s\t%s\t%s%-40s%s %s%5s %4s  %s%s\n' "$t" "$h" "$c$hc" "$t" "$r" "$dim" "$age" "$( ((n)) && printf '%sx' "$n")" "$src" "$r"
+    printf '%s\t%s\t%s%-40s%s %s%5s %4s  %s%s\n' "$t" "$h" "$c$hc" "${t#ssh://}" "$r" "$dim" "$age" "$( ((n)) && printf '%sx' "$n")" "$src" "$r"
   done
 }
 

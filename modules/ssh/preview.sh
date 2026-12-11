@@ -31,10 +31,14 @@ ssh::preview() {
   local db="${FZX_SSH_HISTDB:-${HISTDB_FILE:-$HOME/.histdb/zsh-history.db}}" q
   [[ -n "${NO_COLOR:+x}" ]] && b="" dim="" ok="" r=""
   [[ -n "$t" ]] || return 0
-  printf '%s%s%s\n\n' "$b" "$t" "$r"
+  ssh::_split "$t"
+  local key="${SSH_DEST#*@}"
+  h="$key"
+  [[ -z "$SSH_PORT" ]] || key="[$h]:$SSH_PORT"
+  printf '%s%s%s\n\n' "$b" "${t#ssh://}" "$r"
   command ssh -G "$t" 2> /dev/null | awk -v d="$dim" -v r="$r" '
     $1 ~ /^(hostname|user|port|identityfile|proxyjump|proxycommand|forwardagent)$/ && !seen[$1]++ { printf "%s%-14s%s %s\n", d, $1, r, substr($0, length($1) + 2) }'
-  if command ssh-keygen -F "$h" -f "${FZX_SSH_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}" > /dev/null 2>&1; then
+  if command ssh-keygen -F "$key" -f "${FZX_SSH_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}" > /dev/null 2>&1; then
     printf '%s%-14s%s %sin known_hosts%s\n' "$dim" known "$r" "$ok" "$r"
   else
     printf '%s%-14s%s not in known_hosts (ssh asks to trust its key)\n' "$dim" known "$r"

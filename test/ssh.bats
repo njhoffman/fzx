@@ -50,7 +50,7 @@ src() { "$SSHM/source.sh"; }
   local got
   got="$(printf '%s\n' "$output" | cut -f1,3 | sort)"
   [ "$got" = "$(printf '%s\n' $'box.lan\tknown,history' $'desk\tconfig,history' $'desk-alias\tconfig' $'far\thistory' \
-    $'git.lan\tknown,history' $'me@desk\thistory' $'me@nas\thistory' $'nas\tconfig' $'root@desk\thistory' | sort)" ]
+    $'ssh://git.lan:2222\tknown,history' $'me@desk\thistory' $'me@nas\thistory' $'nas\tconfig' $'root@desk\thistory' | sort)" ]
 }
 
 @test "hosts: the last use is the newest, counts add up; a newline or a pipe ends the command" {
@@ -58,12 +58,12 @@ src() { "$SSHM/source.sh"; }
   source "$SSHM/source.sh" || :
   run ssh::hosts
   [[ "$output" == *$'me@desk\tdesk\thistory\t3500\t3'* ]]
-  [[ "$output" == *$'git.lan\tgit.lan\tknown,history\t2000\t1'* ]]
+  [[ "$output" == *$'ssh://git.lan:2222\tgit.lan:2222\tknown,history\t2000\t1'* ]]
 }
 
 @test "source: last used first, never used last; sort name by host" {
   run src
-  [ "$(printf '%s\n' "$output" | cut -f1 | head -4 | paste -sd' ')" = "box.lan me@desk git.lan me@nas" ]
+  [ "$(printf '%s\n' "$output" | cut -f1 | head -4 | paste -sd' ')" = "box.lan me@desk ssh://git.lan:2222 me@nas" ]
   [[ "$(printf '%s\n' "$output" | tail -1)" == *"    -  "* ]]
   [[ "$output" == *"me@desk"*"1h"*"3x  history"* ]]
   FZX_SORT=name run src
@@ -238,4 +238,21 @@ STUB
   run ssh::fetch desk /x/a
   [ "$status" -eq 0 ]
   ! grep -q rsync "$CALLS"
+}
+
+@test "another port: connect takes the target as it is; copies, copy-id and the preview get the port" {
+  local t=ssh://me@git.lan:2222
+  TMUX=x "$SSHM/actions.sh" connect "$t"
+  grep -qx "tmux new-window -n git ssh $t" "$CALLS"
+  "$SSHM/actions.sh" copy-id "$t"
+  grep -qx 'ssh-copy-id -p 2222 me@git.lan' "$CALLS"
+  load_libs log
+  source "$SSHM/actions.sh" || :
+  ssh::_fetch_into "$BATS_TEST_TMPDIR/got" "$t" /y
+  grep -qxF -- "rsync -a -s --info=progress2 -e ssh -p 2222 -- me@git.lan:/y $BATS_TEST_TMPDIR/got/" "$CALLS"
+  FZX_SSH_RSYNC="" ssh::_fetch_into "$BATS_TEST_TMPDIR/got" "$t" /y
+  grep -qxF -- "scp -P 2222 -- me@git.lan:/y $BATS_TEST_TMPDIR/got/" "$CALLS"
+  run "$SSHM/preview.sh" "$t" git.lan:2222
+  [ "${lines[0]}" = "me@git.lan:2222" ]
+  grep -qF 'ssh-keygen -F [git.lan]:2222 ' "$CALLS"
 }
