@@ -31,6 +31,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_APPLICABLE_TIMEOUT` = `2`: a module whose menu entries (its manifest and applicable checks) take longer than this many seconds is left out of that menu listing, so one slow check cannot hold up the menu
 - `FZX_STATS` = `1`: usage statistics in $FZX_STATE_DIR/stats.tsv (see `fzx stats`); 0 turns recording off
 - `FZX_STATS_MAX_AGE_DAYS` = `90`: once the stats file passes 1 MiB, `fzx gc` drops rows older than this many days
+- `FZX_STATS_SLOW_MS` = `1000`: fzx stats: a source load of this many ms or more counts as slow
 - `FZX_SORTED_STYLE` = `underdashed`: how the column a list is sorted by (ps, docker, tmux, ...) is drawn on top of its own color: decorations, space-separated, from   bold dim italic underline blink reverse overline underdouble undercurl underdotted underdashed The last four need a terminal that has underline styles (kitty, WezTerm, foot, ...; tmux passes them on), others show a plain underline; fzf drops overline. "" adds nothing. Setting FZX_COLORS[sorted] (raw SGR parameters) instead overrides both settings.
 - `FZX_SORTED_UNDERLINE_COLOR` = `#6e6e6e`: the color of its underline: #rrggbb, a 256-color number, or "" for the text's own color
 - `FZX_SORTED_SHOW` = `header`: where the sort shows: header (a header row naming the columns, the sorted one marked; the rows plain), rows (the sorted column in every row, as above, and no header rows), or both. With header or both, every module that sorts by a column shows a header row in the modes that have a sort (switching between modes with and without one restarts fzf, which cannot change its header lines in place)
@@ -129,6 +130,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_DIRS_BOOKMARKS` = `()`: named directories for the bookmarks mode (name -> path), besides the ones alt-m keeps in $FZX_STATE_DIR/dirs/bookmarks, where a name both have takes that path
 - `FZX_DIRS_ALL_DEPTH` = `6`: the all mode, every directory under ~ (what g falls back to): how deep fd goes and what it skips. Unlimited, ~ can hold hundreds of thousands of directories and take most of a minute to walk.
 - `FZX_DIRS_ALL_EXCLUDES` = `(.git node_modules .cache .npm .cargo/registry .rustup go/pkg .local/share/Trash snap)` (as above)
+- `FZX_DIRS_ALL_TTL` = `60`: opening shows the list kept from last time at once and walks again behind it, unless that list is this young
 
 ## displays
 
@@ -331,6 +333,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TESTS_CMD` = `test-progress`: the test-progress command (~/.shell/scripts/test-progress)
 - `FZX_TESTS_RUNS` = `400`: how many runs are read (test-progress keeps 20 per project)
 - `FZX_TESTS_INTERVAL` = `2`: while a run is going, the list reloads every this many seconds
+- `FZX_TESTS_FLAKY_RUNS` = `20`: the flaky mode: how many of a project's latest runs it compares
 
 ## tmux
 

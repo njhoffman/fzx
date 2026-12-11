@@ -260,3 +260,17 @@ wait_for() {
   [ -n "$want" ]
   [ "$(FZX_PASS_DIR="$BATS_TEST_TMPDIR/linked" FZX_MODE=entries "$FZX_REPO/modules/pass/source.sh" | cut -f1)" = "$want" ]
 }
+
+@test "rename: asks the entry's new name; the same one, or ctrl-d, moves nothing" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'web/post\n' > "$FZX_TTY"
+  run action rename web/mail
+  [ "$status" -eq 0 ]
+  grep -qx 'pass mv -- web/mail web/post' "$CALLS"
+  : > "$CALLS"
+  printf 'web/mail\n' > "$FZX_TTY"
+  run action rename web/mail
+  : > "$FZX_TTY"
+  run action rename web/mail
+  [ ! -s "$CALLS" ]
+}

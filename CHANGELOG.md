@@ -6,6 +6,33 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.160.0] - 2026-12-10
+
+### Added
+- tests: a `flaky` mode lists the tests that passed in some of a project's latest runs (`FZX_TESTS_FLAKY_RUNS`, 20)
+  and failed in others, with the counts and the machine's load.
+
+### Changed
+- `fzx stats` shows the median and the 95th percentile instead of the mean and the maximum, and how many loads were
+  slow (`FZX_STATS_SLOW_MS`, 1000).
+- dirs: the list from last time shows at once, and is replaced when the walk behind it finds another.
+- music: a song's own tags show before musicman answers, and its answer is kept when you move on.
+- ssh: a host on another port is listed as one (`ssh://host:port` when printed) and reached there.
+- youtube: downloaded files have the video's id in their names, so two videos with one title are both kept.
+- An action that is not for the current mode says so instead of running.
+- A launch takes a third fewer processes.
+
+### Fixed
+- menu: a summary or check that takes too long is ended with everything it started.
+- firewall: an expired sudo asks for the password instead of reporting the rules as changed.
+- git: unstage works before the first commit, ignore takes a name with `[`, `*` or `?` as it is, and a branch named
+  as a tag can be switched to.
+- network: an IPv6 service opens at the right address.
+- todos: an item left behind by a Claude session is shown as such when its title has a backslash.
+- repos and workspaces count the items being worked on as open.
+- `$EDITOR` with arguments works everywhere; so does `$VISUAL`.
+- preview: broken JSON is drawn once.
+
 ## [0.159.0] - 2026-12-10
 
 ### Added

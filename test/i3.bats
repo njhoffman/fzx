@@ -123,3 +123,14 @@ i3-msg -- [con_id=21] kill' ]
   bad="$(grep -v '^#' "$I3M/components.tsv" | awk -F'  +|\t' 'NF != 5')"
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
 }
+
+@test "actions: rename asks the workspace's new name; a blank one renames nothing" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'new "name"\n' > "$FZX_TTY"
+  "$I3M/actions.sh" rename web
+  [ "$(tail -n 1 "$CALLS")" = 'i3-msg -- rename workspace "web" to "new \"name\""' ]
+  printf '\n' > "$FZX_TTY"
+  local n; n="$(wc -l < "$CALLS")"
+  "$I3M/actions.sh" rename web
+  [ "$(wc -l < "$CALLS")" -eq "$n" ]
+}

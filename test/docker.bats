@@ -250,3 +250,10 @@ STUB
   act compose stop site
   grep -qx 'compose -p site down' "$CALLS"
 }
+
+@test "restart: containers by id, a compose project's services" {
+  act containers restart c1 c2
+  act compose restart site
+  grep -qx 'restart c1 c2' "$CALLS"
+  grep -qx 'compose -p site restart' "$CALLS"
+}

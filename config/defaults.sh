@@ -132,6 +132,8 @@ FZX_APPLICABLE_TIMEOUT="${FZX_APPLICABLE_TIMEOUT:-2}"
 FZX_STATS="${FZX_STATS:-1}"
 # once the stats file passes 1 MiB, `fzx gc` drops rows older than this many days
 FZX_STATS_MAX_AGE_DAYS=90
+# fzx stats: a source load of this many ms or more counts as slow
+FZX_STATS_SLOW_MS=1000
 
 # SGR parameters (the part between ESC[ and m) for what fzx draws itself
 declare -gA FZX_COLORS=(
