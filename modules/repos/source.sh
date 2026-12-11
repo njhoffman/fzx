@@ -25,7 +25,7 @@ repos::scan() {
   local dir="$1" status last todos=""
   status="$(timeout "${FZX_REPOS_TIMEOUT:-10}" git -C "$dir" status --porcelain=v2 --branch 2> /dev/null)"
   last="$(git -C "$dir" log -1 --format=%ct 2> /dev/null)"
-  [[ -f "$dir/TODO.md" ]] && todos="$(grep -c '^- \[ \]' "$dir/TODO.md")"
+  [[ -f "$dir/TODO.md" ]] && todos="$(grep -c '^- \[[ ~]\]' "$dir/TODO.md")"
   awk -v dir="$dir" -v last="$last" -v todos="$todos" '
     /^# branch\.head / { branch = $3 }
     /^# branch\.ab / { ahead = substr($3, 2); behind = substr($4, 2) }

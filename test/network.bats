@@ -198,6 +198,8 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   src services > /dev/null
   act services open "_http._tcp|printer.local|192.168.1.20|80"
   grep -qx 'xdg-open http://192.168.1.20:80' "$CALLS"
+  act services open "_http._tcp|printer.local|fe80::1|80"
+  grep -qxF 'xdg-open http://[fe80::1]:80' "$CALLS"
   run act services open "_spotify-connect._tcp|speaker.local|192.168.1.30|41800"
   [ "$status" -eq 2 ]
   [[ "$output" == *"not a web service"* ]]

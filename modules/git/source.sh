@@ -149,7 +149,7 @@ git::source_branches() {
   fzx::header_print 1 "$([[ "${FZX_SORT:-recent}" == name ]] && echo BRANCH || echo COMMITTED)" \
     "" 1 0 BRANCH 40 0 UPSTREAM 16 0 COMMITTED 16 0 SUBJECT 0 0
   git::g for-each-ref --sort="$sort" refs/heads refs/remotes \
-    --format=$'%(refname)\t%(refname:short)\t%(HEAD)\t%(upstream:track)\t%(committerdate:relative)\t%(subject)' |
+    --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:relative)\t%(subject)' |
     awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" '
       function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
       $1 ~ /\/HEAD$/ { next }
@@ -167,7 +167,7 @@ git::source_stash() {
 git::source_tags() {
   # creatordate: the tagger's date for annotated tags, the commit's for lightweight ones
   git::g for-each-ref --sort=-creatordate refs/tags \
-    --format=$'%(refname:short)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
+    --format=$'%(refname:lstrip=2)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
     awk -F'\t' '{ kind = $3 == "tag" ? "" : "\033[38;5;244mlightweight\033[0m "
       printf "%s\t\033[1;38;5;117m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }'
 }

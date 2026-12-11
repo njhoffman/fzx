@@ -1001,3 +1001,20 @@ STUB
   FZX_MODE=status run "$GIT_DIR_MOD/preview.sh" -- "$REAL/nested/"
   [[ "$output" == *"a repository of its own"* && "$output" == *inner.txt* && "$output" != *deleted* ]]
 }
+
+@test "unstage before the first commit; ignore takes a name with pattern characters as it is; a branch named as a tag" {
+  git tag feature
+  run src branches
+  [[ "$output" == *"feature"$'\t'* && "$output" != *"heads/feature"* ]]
+  FZX_MODE=branches run "$GIT_DIR_MOD/actions.sh" switch -- feature
+  git init -q -b main "$BATS_TEST_TMPDIR/new" && cd "$BATS_TEST_TMPDIR/new"
+  touch '[ab].log' a.log
+  git add .
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" unstage -- "$(pwd -P)/a.log"
+  [ "$status" -eq 0 ]
+  [ "$(git diff --cached --name-only)" = "[ab].log" ]
+  git rm -q --cached -- '[ab].log'
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" ignore -- "$(pwd -P)/[ab].log"
+  git check-ignore -q -- '[ab].log'
+  ! git check-ignore -q -- a.log
+}

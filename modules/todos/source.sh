@@ -219,12 +219,13 @@ todos::_source() {
     meta+="${files[i]}"$'\037'"$label"$'\037'"${reals[i]:-${files[i]}}"$'\n'
   done
   todos::parse --with-file "${files[@]}" |
-    awk -F'\t' -v OFS='\t' -v meta="$meta" -v claims="$claims" '
+    TODOS_META="$meta" TODOS_CLAIMS="$claims" awk -F'\t' -v OFS='\t' '
       BEGIN {
-        n = split(meta, a, "\n")
+        # (from the environment: -v would read the backslashes in titles and paths)
+        n = split(ENVIRON["TODOS_META"], a, "\n")
         for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 3) { label[m[1]] = m[2]; real[m[1]] = m[3] }
         # the titles of items whose claiming session is gone, by resolved file: wip 2 (left behind)
-        n = split(claims, a, "\n")
+        n = split(ENVIRON["TODOS_CLAIMS"], a, "\n")
         for (i = 1; i <= n; i++) if (split(a[i], c, "\t") >= 6 && c[6] == "stale") gone[c[1] "\037" c[2]] = 1
       }
       {

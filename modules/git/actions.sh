@@ -71,6 +71,8 @@ git::ignore() {
   local f line file="$GIT_TOP/.gitignore"
   for f; do
     line="/${f#"$GIT_TOP"/}"
+    # the characters of a pattern, and a blank at the end, as themselves
+    line="$(sed 's/[][\\*?]/\\&/g; s/ $/\\ /' <<< "$line")"
     grep -qxF -- "$line" "$file" 2> /dev/null && continue
     [[ -s "$file" && -n "$(tail -c 1 "$file")" ]] && printf '\n' >> "$file"
     printf '%s\n' "$line" >> "$file"
@@ -377,9 +379,23 @@ git::action() {
   (($#)) || return 0
   case "$action:${FZX_MODE:-status}" in
     stage:status) git::paths add -- "$@" ;;
-    unstage:status) git::_renamed_from; git::paths restore --staged -- "$@" "${GIT_FROM[@]}" ;;
+    unstage:status)
+      git::_renamed_from
+      if git::g rev-parse --verify --quiet HEAD > /dev/null; then
+        git::paths restore --staged -- "$@" "${GIT_FROM[@]}"
+      else
+        # no commit yet: nothing to restore from
+        git::paths rm --cached -r --quiet -- "$@"
+      fi
+      ;;
     patch:status) git::paths add -p -- "$@" ;;
-    edit:status | edit:commit | edit:grep) "${EDITOR:-vi}" -- "$@" ;;
+    edit:status | edit:commit | edit:grep)
+      local editor=()
+      declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" -- "$@"
+      ;;
     reset:log | reset:reflog) git::reset_to "$@" ;;
     drop:clean) git::clean "$@" ;;
     switch:branches)

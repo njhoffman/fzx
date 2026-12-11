@@ -73,7 +73,12 @@ claude::action() {
   case "$action" in
     claude) claude::launch "" "$@" ;;
     resume) claude::launch --continue "$@" ;;
-    edit) (cd -- "$1" && ${EDITOR:-nvim} .) ;;
+    edit)
+      local editor=()
+      fzx::require go
+      fzx::go_editor editor
+      (cd -- "$1" && "${editor[@]}" .)
+      ;;
     card)
       command -v claude-projects > /dev/null || { printf 'claude: claude-projects is not on PATH\n' >&2; return 127; }
       for dir in "$@"; do

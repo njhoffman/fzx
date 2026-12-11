@@ -408,14 +408,24 @@ files::action() {
     new:*) files::new ;;
     put:dest) files::put "$@" ;;
     put:*) printf 'files: put is the dest screen'"'"'s (alt-M, alt-C)\n' >&2; return 2 ;;
-    edit:grep | edit:replace) "${EDITOR:-vi}" "+${2:-1}" -- "$1" ;;
+    edit:grep | edit:replace)
+      local editor=()
+      declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" "+${2:-1}" -- "$1"
+      ;;
     apply:replace) files::replace_apply "$@" ;;
     apply:*) printf 'files: apply is the replace screen'"'"'s (alt-s in grep)\n' >&2; return 2 ;;
     undo:grep | undo:replace) files::replace_undo ;;
     undo:*) printf 'files: undo puts back a replacement: from grep or its replace screen\n' >&2; return 2 ;;
     edit:*)
       (($#)) || return 0
-      "${EDITOR:-vi}" -- "$@"
+      local editor=()
+      declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" -- "$@"
       ;;
     *)
       printf 'files: unknown action: %s\n' "$action" >&2

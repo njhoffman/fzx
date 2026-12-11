@@ -69,7 +69,10 @@ applications::action() {
     edit)
       for f; do f="${f%#action:*}"; [[ -f "$f" ]] && out+=("$f"); done
       ((${#out[@]})) || return 0
-      "${VISUAL:-${EDITOR:-vi}}" "${out[@]}"
+      local editor=()
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" "${out[@]}"
       ;;
     copy-exec)
       fzx::require builtin

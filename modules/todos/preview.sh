@@ -27,7 +27,7 @@ todos::preview() {
   elif ((wip)); then
     # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
     local claim session epoch state who=""
-    claim="$(todos::claims "$file" | awk -F'\t' -v t="$title" '$2 == t { print; exit }')"
+    claim="$(todos::claims "$file" | TODOS_TITLE="$title" awk -F'\t' '$2 == ENVIRON["TODOS_TITLE"] { print; exit }')"
     if [[ -n "$claim" ]]; then
       IFS=$'\t' read -r _ _ session _ epoch state <<< "$claim"
       who=" by Claude session ${session:0:8}"

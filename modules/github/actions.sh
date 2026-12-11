@@ -398,7 +398,10 @@ github::action() {
         github::_report 1
         return
       fi
-      "${EDITOR:-vi}" -- "$file"
+      local editor=()
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" -- "$file"
       ;;
     *)
       printf 'github: unknown action: %s\n' "$action" >&2

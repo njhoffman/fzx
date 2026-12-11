@@ -47,7 +47,7 @@ workspaces::repo() {
     command git -C "$root" status --short 2> /dev/null | command head -n 8 | command sed 's/^/  /'
   fi
   if [[ "$2" == claude && -f "$root/TODO.md" ]]; then
-    n="$(command grep -c '^- \[ \]' "$root/TODO.md")"
+    n="$(command grep -c '^- \[[ ~]\]' "$root/TODO.md")"
     printf '\n%stodo%s    %d open in TODO.md\n' "$WP_D" "$WP_R" "$n"
   fi
 }

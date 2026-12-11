@@ -9,7 +9,11 @@ recent::action() {
   case "$action:${FZX_MODE:-nvim}" in
     edit:*)
       (($#)) || return 0
-      "${EDITOR:-vi}" -- "$@"
+      local editor=()
+      declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" -- "$@"
       ;;
     remove:nvim) printf 'recent: telescope-frecency keeps its own database; remove entries from nvim\n' >&2 ;;
     remove:fasd | remove:fasd-dirs | remove:visited) command fasd -D "$@" ;;

@@ -119,3 +119,13 @@ STUB
   [[ "$output" == *"(2 file(s) to edit)"* ]]
   [ "$(< "$BATS_TEST_TMPDIR/editor.args")" = "--"$'\n'"$T/proj/docs/a.md"$'\n'"$T/proj/docs/b.md" ]
 }
+
+@test "edit: an editor with arguments" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "$@" > "%s/edited"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/my-editor"
+  chmod +x "$BATS_TEST_TMPDIR/bin/my-editor"
+  load_libs log
+  source "$FZX_REPO/modules/recent/actions.sh" || :
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" EDITOR="my-editor -w" recent::action edit /tmp/x
+  [ "$(cat "$BATS_TEST_TMPDIR/edited")" = "-w -- /tmp/x" ]
+}

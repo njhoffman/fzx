@@ -40,7 +40,8 @@ setup_fzx() {
   export FZX_KEYS_OUTSIDE=""
   # go opens files in a running nvim; a test asks for it (test/go.bats), never the nvim it runs beside
   export FZX_GO_NVIM=off
-  unset NVIM
+  # a test that sets EDITOR means it
+  unset NVIM VISUAL
   LOG="$FZX_STATE_DIR/fzx.log"
   # renderers that start Neovim or draw by the user's own config (lib/render.sh) fail, so previews go to
   # bat or cat whatever is installed; a test's own stubs, put on PATH later, come first

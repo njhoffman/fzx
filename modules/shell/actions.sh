@@ -16,16 +16,19 @@ shell::_say() {
 
 # shell::edit_at <file> <name>: the file in $EDITOR, at the name's definition when the editor is a vi
 shell::edit_at() {
-  local editor="${EDITOR:-vi}"
-  case "${editor##*/}" in
-    vi | vim | nvim) command "$editor" "+/\\v^\\s*(function\\s+)?\\V$2\\v(\\s*\\(\\))?\\s*\\{" -- "$1" ;;
-    *) command "$editor" -- "$1" ;;
+  local editor=()
+  fzx::go_editor editor
+  case "${editor[0]##*/}" in
+    vi | vim | nvim) command "${editor[@]}" "+/\\v^\\s*(function\\s+)?\\V$2\\v(\\s*\\(\\))?\\s*\\{" -- "$1" ;;
+    *) command "${editor[@]}" -- "$1" ;;
   esac
 }
 
 # shell::action <edit|help|value|rescan|status> <names...>
 shell::action() {
-  local action="${1:-}" name line file kind dir p value values=() _k _n _a _t
+  local action="${1:-}" name line file kind dir p value values=() _k _n _a _t editor=()
+  fzx::require go
+  fzx::go_editor editor
   shift
   (($#)) || return 0
   case "$action:${FZX_MODE:-commands}" in
@@ -41,14 +44,14 @@ shell::action() {
         file="$(mktemp --suffix=.zsh)"
         awk -v n="$name" '$0 == n " () {" { on = 1 } on { print } on && $0 == "}" { exit }' "$dir/functions.zsh" > "$file"
         chmod a-w -- "$file"
-        "${EDITOR:-vi}" -- "$file"
+        "${editor[@]}" -- "$file"
         rm -f -- "$file"
       fi
       ;;
     edit:commands)
       p="$(type -P -- "$1")" || { shell::_say "shell: $1 is no file on PATH"; return 0; }
       if grep -qI . -- "$p" 2> /dev/null; then
-        "${EDITOR:-vi}" -- "$(readlink -f -- "$p")"
+        "${editor[@]}" -- "$(readlink -f -- "$p")"
       else
         shell::_say "shell: $p is a binary"
       fi

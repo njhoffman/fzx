@@ -64,6 +64,7 @@ network::action() {
           _http._tcp) scheme=http ;; _https._tcp) scheme=https ;;
           *) printf 'network: %s is not a web service\n' "$type" >&2; rc=2; continue ;;
         esac
+        [[ "$addr" != *:* || "$addr" == \[* ]] || addr="[$addr]"
         command xdg-open "$scheme://$addr:$port" > /dev/null 2>&1 || rc=$?
       done
       ;;

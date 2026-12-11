@@ -147,7 +147,7 @@ pass::action() {
     rename)
       [[ -n "${1:-}" ]] || return 0
       entry="${1%%$'\x1f'*}"
-      fzx::tty_read -r -e -i "$entry" -p $'\e[1m'"rename $entry to:"$'\e[0m ' new < /dev/tty || return 0
+      fzx::tty_read -r -e -i "$entry" -p $'\e[1m'"rename $entry to:"$'\e[0m ' new < "${FZX_TTY:-/dev/tty}" || return 0
       [[ -n "$new" && "$new" != "$entry" ]] || return 0
       pass::_name_ok "$new" || return
       "$cmd" mv -- "$entry" "$new"

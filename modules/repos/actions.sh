@@ -114,7 +114,10 @@ repos::action() {
   case "$action" in
     edit)
       [[ -n "${1:-}" ]] || return 0
-      (cd -- "$1" && ${EDITOR:-nvim} .)
+      local editor=()
+      fzx::require go
+      fzx::go_editor editor
+      (cd -- "$1" && "${editor[@]}" .)
       ;;
     workspace)
       [[ -n "${1:-}" ]] || return 0

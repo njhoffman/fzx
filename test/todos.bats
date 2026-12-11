@@ -674,3 +674,12 @@ just now" ]
   [ "$inc" = "$output" ]
   [ "$inc" != "$first" ]
 }
+
+@test "claims: a title with a backslash is found too" {
+  export FZX_TODOS_CLAIMS="$BATS_TEST_TMPDIR/claims"
+  printf '## S\n\n- [~] **Fix \\n and C:\\temp.** (p1) [bug] x\n' > "$Q/TODO.md"
+  { printf "#!/usr/bin/env bash\ncat << 'X'\n"; printf '%s\t%s\tabc\t1\t1\tstale\n' "$(realpath "$Q/TODO.md")" 'Fix \n and C:\temp'; echo X; } > "$FZX_TODOS_CLAIMS"
+  chmod +x "$FZX_TODOS_CLAIMS"
+  run lines_of "$Q"
+  [[ "$output" == *'◌'* ]]
+}

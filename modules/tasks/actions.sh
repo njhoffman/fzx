@@ -151,7 +151,11 @@ tasks::action() {
     edit)
       IFS='|' read -r dir kind name <<< "${1:-}"
       IFS=$'\t' read -r file line < <(tasks::locate "$dir" "$kind" "$name") || { file="$dir"; line=1; }
-      "${EDITOR:-vi}" "+$line" "$file"
+      local editor=()
+      declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+      fzx::require go
+      fzx::go_editor editor
+      "${editor[@]}" "+$line" "$file"
       ;;
     *)
       printf 'tasks: unknown action: %s\n' "$action" >&2
