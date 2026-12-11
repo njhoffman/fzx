@@ -80,6 +80,7 @@ fzx gc [--all]	remove dead sessions, their orphaned children and stale cache ent
 fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]	usage statistics
 fzx config [-m MODULE]	the resolved config layers, keys, colors and settings
 fzx jump [--pick] [--] [WORDS...]	the directory g / gg cd into (shell/fzx.zsh)
+fzx keys --conflicts	the keys of fzx and its modules that tmux, i3 or the terminal take first
 fzx keys [KEY...]	keys in use (KEYs as fzx's, your fzf binds, fzf's defaults) and free keys
 fzx builtin copy|copy-line|view|confirm [ARGS...]	run a built-in action
 fzx preview PATH[:LINE] [LINE]	a file rendered by its type (plain fzf: ~/.shell/scripts/fzf-preview)
@@ -179,7 +180,7 @@ main() {
     keys)
       shift
       fzx::require log keys
-      fzx::keys_page "$@"
+      if [[ "${1:-}" == --conflicts ]]; then fzx::keys_conflicts; else fzx::keys_page "$@"; fi
       return
       ;;
     builtin)

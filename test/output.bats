@@ -171,7 +171,7 @@ libs() {
   fzx::_output_items out '{1}' --
   [ "${#out[@]}" -eq 0 ]
   fzx::_output_placeholders '{1}:{2}' ph
-  [ "$ph" = '{+n} -- {+1} {+2}' ]
+  [ "$ph" = '{+n} -- {+s1} {+s2}' ]
   fzx::_output_placeholders '{n}' ph
   [ "$ph" = '{+n} --' ]
   FZX_OPTS=(--accept-nth=3)
@@ -236,7 +236,7 @@ libs() {
 
 @test "binds: a default action that prints is what goes out (history's insert)" {
   run "$FZX" -m history --loop --dry-run
-  [[ "$output" == *"'enter:transform($FZX _cb output loop action insert {+1})'"* ]]
+  [[ "$output" == *"'enter:transform($FZX _cb output loop action insert {+s1})'"* ]]
 }
 
 @test "todos --paste PANE is --to PANE: enter pastes what the module's send action prints (FZX_OUTPUT_ACTION)" {
@@ -255,7 +255,7 @@ libs() {
   # a pane gone: the footer says so, the selection stays, and the target is dropped: the info line loses
   # its mark and enter prints from now on
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- a
-  [[ "$output" == "change-footer"*"pane %9 is gone: enter prints now (alt-K picks another)"* ]]
+  [[ "$output" == "change-footer"*"pane %9 is gone: enter prints now (alt-G picks another)"* ]]
   [[ "$output" != *clear-selection* ]]
   [ -f "$FZX_SESSION_DIR/state/output_pane" ] && [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
   [[ "$output" == *"+change-info-command()" && "$output" != *toggle* ]]

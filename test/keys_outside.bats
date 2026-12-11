@@ -126,3 +126,15 @@ ctrl-alt-[|i3|taken|exec music" ]
   FZX_KEYS_OUTSIDE="" run "$FZX" keys l:grid
   [[ "$output" != *"taken before fzf"* ]]
 }
+
+@test "conflicts: the keys of fzx and its modules something takes first, fzx's own once; none: 0" {
+  export TMUX=x FZX_KEYS_OUTSIDE="tmux"
+  run "$FZX" keys --conflicts
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"alt-o "*"fzx "*"(tmux: "*", not always)"* ]]
+  [[ "$output" == *"alt-C "*"files "*"copy  (tmux: new-window)"* ]]
+  [ "$(grep -c 'copy-line' <<< "$output")" -le 1 ]
+  FZX_KEYS_OUTSIDE="" run "$FZX" keys --conflicts
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}

@@ -169,6 +169,58 @@ fzx::user_binds() {
     }'
 }
 
+# fzx::keys_conflicts: the keys fzx and its modules bind that something takes before fzf sees them (tmux's root
+# table, i3, the terminal: lib/keys_outside.sh), a row each: the key, who takes it and when, what it does in fzx.
+# tmux's do reach a screen in a tmux popup. Exits 1 when there are any
+fzx::keys_conflicts() {
+  local -A st=() src=() what=() seen=()
+  local k a s w name dir key desc note n=0 ks=()
+  fzx::require keys_outside components config
+  while IFS=$'\t' read -r k a s w; do
+    [[ "$s" == remap ]] && continue
+    st[$k]="$s" src[$k]="$a" what[$k]="$w"
+  done < <(fzx::outside_keys)
+  fzx::require complete
+  while IFS=$'\t' read -r name key desc; do
+    ks=()
+    fzx::split_keys "$key" ks
+    for k in "${ks[@]}"; do
+      fzx::key_name "$k" k
+      [[ -n "${st[$k]:-}" && -z "${seen[$name $k $desc]:-}" ]] || continue
+      seen[$name $k $desc]=1
+      note="${what[$k]:-?}"
+      [[ "${st[$k]}" == passes ]] && note+=", not always"
+      printf '%-12s %-13s %s  (%s: %s)\n' "$k" "$name" "$desc" "${src[$k]}" "$note"
+      n=$((n + 1))
+    done
+  done < <(
+    fzx::config_load
+    for k in "${!FZX_KEYS[@]}"; do
+      [[ "$k" == *.* ]] || printf 'fzx\t%s\t%s\n' "${FZX_KEYS[$k]}" "${k//_/ }"
+    done | sort
+    # its own actions (copy, view), the same on every screen
+    fzx::_comp_read "$FZX_ROOT/config/components.tsv" | while IFS=$'\t' read -r a s key _ _; do
+      [[ "$key" == - ]] || printf 'fzx\t%s\t%s %s\n' "$key" "$a" "$s"
+    done
+    while IFS=$'\t' read -r name dir; do
+      (
+        # shellcheck disable=SC2034  # read by the config and the table
+        FZX_MODULE="$name" FZX_MODULE_DIR="$dir"
+        fzx::config_load "$dir" "$name"
+        for k in "${!FZX_KEYS[@]}"; do
+          [[ "$k" == "$name".* ]] && printf '%s\t%s\t%s\n' "$name" "${FZX_KEYS[$k]}" "${k#*.}"
+        done | sort
+        fzx::comp_load "$dir" "$name"
+        for k in "${FZX_COMP[@]}"; do
+          IFS=$'\t' read -r a s key _ w <<< "$k"
+          [[ "$key" == - || "$key" == reload || ",$w," == *,builtin,* ]] || printf '%s\t%s\t%s %s\n' "$name" "$key" "$a" "$s"
+        done
+      ) 2> /dev/null
+    done < <(fzx::_complete_dirs)
+  )
+  ((n == 0))
+}
+
 # fzx::keys_page [ENTRY...]: the shortcuts page (the help key, f1). Each ENTRY is one of
 #   m:MODULE                              the screen's module (its section title)
 #   k:SCOPE<TAB>KEY<TAB>DESCRIPTION       a key the screen binds; SCOPE is the module's name or "fzx"

@@ -33,10 +33,10 @@ declare -gA FZX_KEYS=(
   # FZX_PRINT=1), so a browser screen whose enter acts can still hand back the selection
   [print]="ctrl-]"
   # with --to or --loop (lib/output.sh): pick the pane enter sends to (tmux's pane numbers: press one, esc
-  # keeps the target), and keep the list open after enter or close it. alt-shift-k and alt-shift-j: free in every
-  # module (ps takes alt-T, aws and systemd alt-L). An empty entry leaves the key unbound
-  [output_target]="alt-K"
-  [output_loop]="alt-J"
+  # keeps the target), and keep the list open after enter or close it. alt-shift-g and alt-shift-a: free in every
+  # module, and not among the keys tmux setups resize panes with (`fzx keys --conflicts`). An empty entry leaves the key unbound
+  [output_target]="alt-G"
+  [output_loop]="alt-A"
 )
 
 # toggles also flip with alt-1 .. alt-8, numbered by their order in components.tsv (alt-9 and alt-0 switch
@@ -110,6 +110,8 @@ FZX_LOG_CHECK=15
 # whether the log names what a callback was given (ids, and for some actions whole rows); a module with private
 # rows sets 0 in its config.sh
 FZX_LOG_ARGS=1
+# how much of one callback's error output goes into the log, in KB; past it only how many lines were left out
+FZX_LOG_STDERR_KB=64
 
 # menu entry summaries are cached per directory for this many seconds, and each may run this long
 FZX_SUMMARY_TTL=300
