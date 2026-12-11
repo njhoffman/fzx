@@ -12,7 +12,7 @@
 #   FZX_PREVIEW_DEBUG    1: a first line saying how the file was detected and rendered, and how long it took
 #   FZX_PREVIEW_IMAGE_FORMAT  chafa's --format (default symbols)
 #   FZX_PREVIEW_BAT_STYLE     bat's --style (default: bat's own config)
-#   FZX_PREVIEW_NVCAT_MAX_LINES  longest file nvcat draws (default 300); longer ones go to bat
+#   FZX_PREVIEW_NVCAT_MAX_LINES  the source lines nvcat draws of a file (default 300); 0: bat draws them all
 #   FZX_PREVIEW_NVCAT_CACHE      1 (default) keeps nvcat's output in $FZX_CACHE_DIR/preview/nvcat; 0: off
 
 # the text and markdown renderers, and the FZX_PREVIEW_VIEWERS lookup
@@ -120,7 +120,14 @@ fzx::preview_detect() {
 
 fzx::_pv_text() { fzx::render_text --line "$2" -- "$1"; }
 
-fzx::_pv_markdown() { fzx::render_markdown -- "$1"; }
+# a grep hit below what nvcat draws: bat, at its line
+fzx::_pv_markdown() {
+  if [[ "$2" =~ ^[0-9]+$ ]] && (($2 > ${FZX_PREVIEW_NVCAT_MAX_LINES:-300})); then
+    fzx::render_text --language markdown --line "$2" -- "$1"
+  else
+    fzx::render_markdown -- "$1"
+  fi
+}
 
 # fzx::preview_id3: mid3v2's frames as "Name  value" rows, the common ones first in a fixed order: frame ids
 # named, the cover summarised, noise frames (iTunes normalisation, unrepresentable data) dropped

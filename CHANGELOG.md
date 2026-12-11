@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.163.0] - 2026-12-11
+
+### Changed
+- Previews draw a long file's first 300 lines (`FZX_PREVIEW_NVCAT_MAX_LINES`) with nvcat, and a dim last line counts
+  the rest; such files went to bat. Files whose lines wrap into over 1000 rows are drawn too. `0` leaves all files to bat.
+- With nvcat 0.37.0, previews draw most programming languages, YAML, HTML, Dockerfiles, diffs and more with nvcat.
+
 ## [0.162.0] - 2026-12-11
 
 ### Added

@@ -140,7 +140,7 @@ detect() {
   stub nvcat
   stub bat
   run pv "$D/r.md"
-  [ "$output" = "nvcat --columns 80 --all --cat --fallback none --filetype markdown -- $D/r.md" ]
+  [ "$output" = "nvcat --columns 80 --lines 900 --cat --fallback none --filetype markdown -- $D/r.md" ]
   local ext
   for ext in markdown mdown mdwn mkd mkdn MD Markdown; do
     printf '# t\n' > "$D/r.$ext"
@@ -440,7 +440,7 @@ render() {
   stub nvcat
   printf '# t\n' > "$D/r.md"
   run render fzx::render_markdown -- "$D/r.md"
-  [ "$output" = "nvcat --columns 80 --all --cat --fallback none --filetype markdown -- $D/r.md" ]
+  [ "$output" = "nvcat --columns 80 --lines 900 --cat --fallback none --filetype markdown -- $D/r.md" ]
   FZX_PREVIEW_VIEWERS='markdown=echo md' run render fzx::render_markdown -- "$D/r.md"
   [ "$output" = "md $D/r.md" ]
   # NO_COLOR: no renderer that draws in colors
@@ -460,7 +460,7 @@ render() {
   printf 'x\n' > "$D/kitty.conf"
   printf 'x\n' > "$D/a.sh"
   run pv "$D/kitty.conf"
-  [ "$output" = "nvcat --columns 80 --all --cat --fallback none --filetype kitty -- $D/kitty.conf" ]
+  [ "$output" = "nvcat --columns 80 --lines 900 --cat --fallback none --filetype kitty -- $D/kitty.conf" ]
   run pv "$D/a.sh"
   [[ "$output" == bat* ]]
   # a grep hit: bat highlights the line
@@ -468,22 +468,66 @@ render() {
   [[ "$output" == bat*"--highlight-line 3"* ]]
   # a github blob: matched by its repository path, not the cache file's name
   run render fzx::render_text --name proj/Justfile -- "$D/a.sh" < /dev/null
-  [ "$output" = "nvcat --columns 80 --all --cat --fallback none --filetype just -- $D/a.sh" ]
+  [ "$output" = "nvcat --columns 80 --lines 900 --cat --fallback none --filetype just -- $D/a.sh" ]
   NO_COLOR=1 run pv "$D/kitty.conf"
   [[ "$output" == "bat --color=never"* ]]
   stub nvcat 'exit 1'
   run pv "$D/kitty.conf"
   [[ "$output" == bat* ]]
-  # longer than the cap: bat, without asking nvcat-dispatch
+  # 0: nothing for nvcat
   stub nvcat
+  FZX_PREVIEW_NVCAT_MAX_LINES=0 run pv "$D/kitty.conf"
+  [[ "$output" == bat* ]]
+}
+
+@test "nvcat draws the first lines of a long file and says what is left; the cut file is removed" {
+  local t
+  for t in mktemp rm wc; do ln -sf "$(command -v "$t")" "$STUBS/$t"; done
+  export TMPDIR="$BATS_TEST_TMPDIR/tmp"
+  mkdir -p "$TMPDIR"
+  stub bat
+  # draws its file, a row a line
+  stub nvcat 'cat -- "${!#}"'
+  stub nvcat-dispatch 'echo kitty'
+  local dim=$'\e[38;5;244m' off=$'\e[0m'
+  # as many lines as it draws: all of them
+  seq 300 > "$D/kitty.conf"
+  run pv "$D/kitty.conf"
+  [ "${#lines[@]}" -eq 300 ]
+  [ "${lines[299]}" = 300 ]
   seq 301 > "$D/kitty.conf"
   run pv "$D/kitty.conf"
-  [[ "$output" == bat* ]]
-  { echo '# t'; seq 300; } > "$D/long.md"
+  [ "${#lines[@]}" -eq 301 ]
+  [ "${lines[299]}" = 300 ]
+  [ "${lines[300]}" = "${dim}… 1 more line$off" ]
+  # a last line without a newline is one too
+  printf '302' >> "$D/kitty.conf"
+  run pv "$D/kitty.conf"
+  [ "${lines[300]}" = "${dim}… 2 more lines$off" ]
+  seq 500 > "$D/long.md"
   run pv "$D/long.md"
-  [[ "$output" == "bat "*"--language=markdown"* ]]
+  [ "${lines[300]}" = "${dim}… 200 more lines$off" ]
   FZX_PREVIEW_NVCAT_MAX_LINES=400 run pv "$D/long.md"
-  [[ "$output" == nvcat* ]]
+  [ "${lines[400]}" = "${dim}… 100 more lines$off" ]
+  [ -z "$(ls "$TMPDIR")" ]
+  # lines that wrap into more rows than nvcat draws
+  stub nvcat 'for ((i = 1; i <= 900; i++)); do echo "$i"; done'
+  run pv "$D/long.md"
+  [ "${lines[900]}" = "${dim}… cut at 900 rows, then 200 more lines$off" ]
+  seq 10 > "$D/long.md"
+  run pv "$D/long.md"
+  [ "${lines[900]}" = "${dim}… cut at 900 rows$off" ]
+  # a grep hit in markdown: nvcat, or bat at a line nvcat does not draw
+  seq 500 > "$D/long.md"
+  run pv "$D/long.md:20"
+  [ "${lines[0]}" = 1 ]
+  run pv "$D/long.md:400"
+  [[ "$output" == bat*"--language=markdown"*"--highlight-line 400"* ]]
+  # nvcat failing on the cut file: bat on the whole one
+  stub nvcat 'exit 1'
+  run pv "$D/long.md"
+  [[ "$output" == bat*"--language=markdown"*" -- $D/long.md" ]]
+  [ -z "$(ls "$TMPDIR")" ]
 }
 
 @test "nvcat cache: a file drawn once is read back; its edit, another width or filetype, or Neovim's config draw again" {

@@ -661,7 +661,7 @@ resolved config: the callback loads the layers just before the first module func
 | `FZX_PREVIEW_TEXT` | empty (bat) | the command file previews (lib/preview.sh) use for text and code; the path is appended, or replaces `{}` |
 | `FZX_PREVIEW_VIEWERS` | empty | per-type preview commands, `KEY=COMMAND;KEY=COMMAND`: KEY is a type (`markdown`, `mp3`, `audio`, `video`, `image`, `pdf`, `archive`, `compressed`, `json`, `sqlite`, `cert`, `document`, `binary`, `text`) or a glob on the file name (`*.log`); a glob wins over a type, a type over `FZX_PREVIEW_TEXT`. Commands run through bash, so they may hold options and pipes, but not `;` |
 | `FZX_PREVIEW_DEBUG` | `0` | `1`: file previews start with a dim line saying how the file was detected, what drew it and how long it took (`ext:markdown -> nvcat (230ms)`) |
-| `FZX_PREVIEW_NVCAT_MAX_LINES` | `300` | the longest file (source lines) nvcat draws; longer ones go to bat, since nvcat's complete output stops at 1000 screen rows and reaching that took seconds |
+| `FZX_PREVIEW_NVCAT_MAX_LINES` | `300` | how many source lines of a file nvcat draws, at most 900 screen rows of them; a dim last line counts what is left out. `0`: bat draws every file |
 | `FZX_PREVIEW_NVCAT_CACHE` | `1` | keep nvcat's output in `$FZX_CACHE_DIR/preview/nvcat`, so a file it drew shows at once the next time; `0`: run nvcat on every focus change |
 | `FZX_READ0` | `0` | `1` (a module's opts hook may set it): the source's items end with NUL and may span lines; fzf gets `--read0 --highlight-line`, and the callbacks count items by NUL (`meta/read0`). history sets it unless `FZX_HISTORY_MULTILINE=0` |
 | `FZX_POPUP_LAYOUTS` | `0:center,100%` `140:center,90%,85%` `220:center,80%` | popup and float size by the tmux window's width, see "Popup geometry" |
@@ -713,16 +713,16 @@ header line) and for plain fzf through `fzx preview ITEM [LINE]` (~/.shell/scrip
 ITEM may be a grep hit, `path:line[:col:text]`: the shortest prefix that exists, followed by digits, is the
 path. Detection takes the extension first and runs `file --mime` only for names it does not know (about
 20ms); a `.db` must start with SQLite's magic. Each type has a chain, the first tool installed and
-succeeding wins: text and code bat (cat), or nvcat for the files `nvcat-dispatch --print` claims (config
-formats bat has no syntax for; not for a grep hit's line, which bat highlights); markdown nvcat (bat); mp3 mid3v2's tags named and ordered,
+succeeding wins: text and code bat (cat), or nvcat for the files `nvcat-dispatch --print` claims (most
+languages, config formats bat has no syntax for; not for a grep hit's line, which bat highlights); markdown nvcat (bat); mp3 mid3v2's tags named and ordered,
 under mediainfo's stream line (mediainfo, ffprobe); audio and video mediainfo (ffprobe); images a size line
 and chafa (an svg's source); pdf pdftotext's first three pages; archives bsdtar (7z, unzip; dpkg-deb for
 .deb); compressed files their decompressed first megabyte, highlighted for the inner name; json jq up to
 1M (bat); sqlite the tables and schema, read-only; certificates openssl, PEM or DER, while a private key
 is named and never shown; office documents and epub pandoc; other binaries file's description and hexyl
 (xxd below 79 columns); directories eza's tree two levels deep (lsd, ls). Every preview logs
-`preview PATH: ext:TYPE -> TOOL (Nms)` at debug level. nvcat is skipped (bat draws) under `NO_COLOR` and
-for files over `FZX_PREVIEW_NVCAT_MAX_LINES`.
+`preview PATH: ext:TYPE -> TOOL (Nms)` at debug level. nvcat is skipped (bat draws) under `NO_COLOR`, and of
+a long file draws the first `FZX_PREVIEW_NVCAT_MAX_LINES`; a grep hit in markdown below those goes to bat.
 
 nvcat starts Neovim for each file (0.3-1.2s, most of it opening the file and rendering), so its output is
 cached (`FZX_PREVIEW_NVCAT_CACHE`): `$FZX_CACHE_DIR/preview/nvcat/<md5>`, keyed by the file's absolute

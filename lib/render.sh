@@ -11,9 +11,10 @@
 # when --name names the file (a glob key on the name, else the text type or FZX_PREVIEW_TEXT); snippets
 # with only a --language (commands, man pages, logs) always go to bat, which highlights them by language.
 # nvcat (Neovim, Tree-sitter, render-markdown) draws markdown, and the files `nvcat-dispatch --print` claims
-# (config formats bat has no syntax for: kitty, tmux, systemd units, justfiles, ...), except with a --line
-# (a grep hit), which bat highlights, and files over FZX_PREVIEW_NVCAT_MAX_LINES source lines (default 300):
-# nvcat's complete output stops at 1000 screen rows, and failing there took seconds; those go to bat.
+# (most languages, and config formats bat has no syntax for), except with a --line (a grep hit), which bat
+# highlights. Of a longer file it draws the first FZX_PREVIEW_NVCAT_MAX_LINES source lines (default 300; 0:
+# nothing goes to nvcat), at most _FZX_PREVIEW_NVCAT_ROWS screen rows of them, and a dim last line says what is
+# left out.
 # nvcat starts Neovim, 0.3-1.2s a file, so its output is kept (FZX_PREVIEW_NVCAT_CACHE, default 1) in
 # $FZX_CACHE_DIR/preview/nvcat, keyed by the file's path, mtime and size, the width, the filetype and the
 # stamp of what nvcat draws with (fzx::nvcat_stamp: Neovim's config, nvcat, nvim), taken once per launch, by
@@ -104,7 +105,7 @@ fzx::render_text() {
   # a file nvcat has a filetype for, matched by the name it goes by (a github blob's repository path)
   local ft
   if [[ "$file" != - && -z "$language$line" && -z "${NO_COLOR:+x}" ]] && command -v nvcat-dispatch > /dev/null &&
-    command -v nvcat > /dev/null && fzx::_render_short "$file" &&
+    command -v nvcat > /dev/null && ((${FZX_PREVIEW_NVCAT_MAX_LINES:-300} > 0)) &&
     ft="$(command nvcat-dispatch --print "${name:-$file}" 2> /dev/null)" && [[ -n "$ft" ]]; then
     _FZX_PV_RENDERER="nvcat:$ft"
     fzx::_render_nvcat "${FZF_PREVIEW_COLUMNS:-80}" "$ft" "$file" && return 0
@@ -130,12 +131,8 @@ fzx::render_text() {
   if [[ "$file" == - ]]; then command cat; else command cat -- "$file"; fi
 }
 
-# fzx::_render_short <file>: at most FZX_PREVIEW_NVCAT_MAX_LINES lines (reads no further than that)
-fzx::_render_short() {
-  local _max="${FZX_PREVIEW_NVCAT_MAX_LINES:-300}" _lines=()
-  mapfile -t -n "$((_max + 1))" _lines < "$1" 2> /dev/null
-  ((${#_lines[@]} <= _max))
-}
+# the most screen rows nvcat draws (its own limit is 1000: it draws nothing of a longer document)
+_FZX_PREVIEW_NVCAT_ROWS=900
 
 # fzx::nvcat_stamp <var>: what nvcat's output depends on besides the file: the newest mtime under Neovim's
 # config ($XDG_CONFIG_HOME/nvim, .git and node_modules left out), then nvcat's and nvim's own
@@ -162,7 +159,7 @@ fzx::nvcat_stamp_save() {
   return 0
 }
 
-# fzx::_render_nvcat <columns> <filetype> <file> [sum]: the whole file through nvcat, without its pager or its
+# fzx::_render_nvcat <columns> <filetype> <file> [sum]: the file through nvcat, without its pager or its
 # own bat fallback (the callers fall back, and name what drew the preview)
 fzx::_render_nvcat() {
   local cols="$1" ft="$2" file="$3" path st stamp="" key="" cache rc
@@ -184,7 +181,7 @@ fzx::_render_nvcat() {
   else
     fzx::nvcat_stamp stamp
   fi
-  key="$(printf '%s\0' "$path" "$st" "$cols" "$ft" "$stamp" | md5sum 2> /dev/null)" || key=""
+  key="$(printf '%s\0' "$path" "$st" "$cols" "$ft" "$stamp" "${FZX_PREVIEW_NVCAT_MAX_LINES:-300}" | md5sum 2> /dev/null)" || key=""
   cache="$FZX_CACHE_DIR/preview/nvcat/${key%% *}"
   if [[ -z "$key" ]] || ! mkdir -p -- "${cache%/*}" 2> /dev/null; then
     fzx::_render_nvcat_run "$cols" "$ft" "$file"
@@ -216,12 +213,38 @@ fzx::_render_nvcat_cached() {
   fzx::_render_nvcat "$1" "$2" "$3" "${sum%% *}"
 }
 
+# fzx::_render_nvcat_run <columns> <filetype> <file>: the file's first lines, and what is left out (see the top)
 fzx::_render_nvcat_run() {
-  command nvcat --columns "$1" --all --cat --fallback none --filetype "$2" -- "$3" 2> /dev/null < /dev/null
+  local max="${FZX_PREVIEW_NVCAT_MAX_LINES:-300}" rows="$_FZX_PREVIEW_NVCAT_ROWS" file="$3" tmp="" source=() out rc total left=""
+  # reads no further than the line that says there are more
+  mapfile -n "$((max + 1))" source < "$file" 2> /dev/null
+  if ((${#source[@]} > max)); then
+    fzx::_render_spool "" tmp < <(printf '%s' "${source[@]:0:max}") || return
+    file="$tmp"
+  fi
+  out="$(command nvcat --columns "$1" --lines "$rows" --cat --fallback none --filetype "$2" -- "$file" 2> /dev/null < /dev/null)"
+  rc=$?
+  [[ -n "$tmp" ]] && rm -f -- "$tmp"
+  ((rc == 0)) || return "$rc"
+  printf '%s\n' "$out"
+  if [[ -n "$tmp" ]]; then
+    # counting the lines of a huge file would hold the preview up
+    if (($(stat -L -c %s -- "$3" 2> /dev/null || echo 0) < 20000000)) && total="$(command wc -l < "$3" 2> /dev/null)"; then
+      # wc counts newlines: a last line without one is a line too
+      [[ -n "$(tail -c 1 -- "$3" 2> /dev/null)" ]] && total=$((total + 1))
+      ((total > max)) && left="$((total - max)) more line$( ((total - max > 1)) && echo s)"
+    fi
+    left="${left:-more lines}"
+  fi
+  # as many rows as it may draw: some of these lines are below them
+  mapfile -t source <<< "$out"
+  ((${#source[@]} >= rows)) && left="cut at $rows rows${left:+, then $left}"
+  [[ -n "$left" ]] && printf '\e[38;5;244m… %s\e[0m\n' "$left"
+  return 0
 }
 
 # markdown: the user's viewer, else nvcat, else bat as markdown in plain style, else cat; under
-# NO_COLOR, or over FZX_PREVIEW_NVCAT_MAX_LINES lines, straight to bat (or cat)
+# NO_COLOR, or with FZX_PREVIEW_NVCAT_MAX_LINES 0, straight to bat (or cat)
 fzx::render_markdown() {
   local width="${FZF_PREVIEW_COLUMNS:-80}" file="-" tmp="" viewer rc=1
   while (($#)); do
@@ -239,7 +262,7 @@ fzx::render_markdown() {
   {
     local draw=1
     [[ -n "${NO_COLOR:+x}" ]] && draw=""
-    [[ -n "$draw" ]] && ! fzx::_render_short "$file" && draw=""
+    ((${FZX_PREVIEW_NVCAT_MAX_LINES:-300} > 0)) || draw=""
     fzx::preview_viewer "$file" markdown viewer
     if [[ -n "$viewer" ]]; then
       _FZX_PV_RENDERER="user: $viewer"
