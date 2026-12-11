@@ -84,8 +84,12 @@ github::issues() {
   mv -f -- "$_tmp" "$_file"
 }
 
-# github::issues_drop: forget every issue and pull request list (an action changed one)
-github::issues_drop() { rm -rf -- "${FZX_CACHE_DIR:?}/github/issues"; }
+# github::issues_drop: every issue and pull request list is out of date (an action changed one): aged, not deleted,
+# since the rows on screen, here and in another fzx, preview from it until it is read again
+github::issues_drop() {
+  local dir="${FZX_CACHE_DIR:?}/github/issues"
+  [[ ! -d "$dir" ]] || command find "$dir" -type f -name '*.json' -exec touch -d @0 -- {} +
+}
 
 # jq: a label as a chip, its GitHub color as the background and black or white text by its brightness;
 # "[name]" with $nc (NO_COLOR) or a color that is not six hex digits. Shared by the rows and the preview.

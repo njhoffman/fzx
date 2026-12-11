@@ -21,12 +21,22 @@ github::limits() {
     "searches left: \(.search.remaining)/\(.search.limit), code \(.code_search.remaining)/\(.code_search.limit) (per minute)"' 2> /dev/null
 }
 
-# github::preview_repo <search file> <index>
+# GITHUB_JQ_ITEM: jq's pick: the list's item at index $i when it is the row's ($row, its url), else the one that is:
+# a list is shared, so another fzx may have written it again, in another order. Nothing when it is gone
+# shellcheck disable=SC2016  # jq, not shell
+GITHUB_JQ_ITEM='
+  def itemurl: .url // "";
+  def pick: if $row == "" or ((.[$i] // {}) | itemurl) == $row then (.[$i] // empty) else first(.[] | select(itemurl == $row)) end;'
+
+# github::_gone: the row's item is in its list no more
+github::_gone() { printf 'no longer in the list: %s reads it again\n' "${FZX_KEYS[reload_hard]:-ctrl-r}"; }
+
+# github::preview_repo <search file> <index> <url>
 github::preview_repo() {
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' repo pushed readme emojis
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   github::emojis emojis
-  command jq -r --argjson i "$2" --arg b "$b" --arg d "$d" --arg r "$r" --argjson e "$emojis" '.[$i] |
+  command jq -r --argjson i "${2:-0}" --arg row "${3:-}" --arg b "$b" --arg d "$d" --arg r "$r" --argjson e "$emojis" "$GITHUB_JQ_ITEM"'pick |
     def row(k; v): if (v // "") == "" then empty else "\($d)\(k)\($r)  \(v)" end;
     "\($b)\(.fullName)\($r)\(if .isArchived then "  \($d)archived\($r)" else "" end)\(if .isFork then "  \($d)fork\($r)" else "" end)",
     ((.description // "") | gsub(":(?<n>[a-z0-9_+-]+):"; $e[.n] // ":\(.n):")), "",
@@ -34,7 +44,7 @@ github::preview_repo() {
     row("stars     "; .stargazersCount), row("forks     "; .forksCount), row("issues    "; .openIssuesCount),
     row("visibility"; .visibility), row("license   "; .license.name), row("homepage  "; .homepage), row("branch    "; .defaultBranch),
     row("created   "; .createdAt[0:10]), row("pushed    "; .pushedAt[0:10]), row("url       "; .url)' -- "$1"
-  IFS=$'\t' read -r repo pushed < <(command jq -r --argjson i "$2" '.[$i] | [.fullName, .pushedAt] | join("\t")' -- "$1")
+  IFS=$'\t' read -r repo pushed < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'pick | [.fullName, .pushedAt] | join("\t")' -- "$1")
   # the README of that push: a newer push gets a new copy
   readme="$FZX_CACHE_DIR/github/readme/${repo/\//__}@${pushed//[^0-9]/}"
   if github::cached "$readme" github::api "repos/$repo/readme" > /dev/null 2>&1; then
@@ -45,22 +55,22 @@ github::preview_repo() {
   fi
 }
 
-# github::preview_code <search file> <index>: the fragments GitHub matched, the matches highlighted, then the
+# github::preview_code <search file> <index> <url>: the fragments GitHub matched, the matches highlighted, then the
 # file itself with every line holding a match marked
 github::preview_code() {
   local hl=$'\e['"${FZX_COLORS[github_match]:-1;38;5;195;48;5;23}m" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   local repo path sha blob lines=() n
   [[ -n "${NO_COLOR:+x}" ]] && hl="" b="" d="" r=""
-  IFS=$'\t' read -r repo path sha < <(command jq -r --argjson i "$2" '.[$i] | [.repository.nameWithOwner, .path, .sha] | join("\t")' -- "$1")
+  IFS=$'\t' read -r repo path sha < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'pick | [.repository.nameWithOwner, .path, .sha] | join("\t")' -- "$1")
   printf '%s%s%s  %s\n' "$b" "$repo" "$r" "$path"
   # jq slices strings by code point, as GitHub's match indices count
-  command jq -r --argjson i "$2" --arg hl "$hl" --arg r "$r" --arg d "$d" '.[$i].textMatches[]? |
+  command jq -r --argjson i "${2:-0}" --arg row "${3:-}" --arg hl "$hl" --arg r "$r" --arg d "$d" "$GITHUB_JQ_ITEM"'pick | .textMatches[]? |
     (.matches | sort_by(.indices[0]) | reverse) as $m |
     reduce $m[] as $x (.fragment; .[0:$x.indices[0]] + $hl + .[$x.indices[0]:$x.indices[1]] + $r + .[$x.indices[1]:]) |
     "\($d)────\($r)", .' -- "$1"
   github::blob "$repo" "$sha" blob 2> /dev/null || return 0
   # the matching lines, by the matched texts (at most 50 marks)
-  mapfile -t lines < <(command jq -r --argjson i "$2" '[.[$i].textMatches[]?.matches[]?.text] | unique | .[]' -- "$1" |
+  mapfile -t lines < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'[pick | .textMatches[]?.matches[]?.text] | unique | .[]' -- "$1" |
     grep -v '^$' | grep -n -F -f - -- "$blob" | cut -d: -f1 | head -50)
   printf '\n%s──── %s%s\n' "$d" "$path" "$r"
   local marks=()
@@ -96,7 +106,7 @@ github::preview_tree() {
     if .type == "tree" then "\(.path[($p | length):])/" else "\(.path[($p | length):])  \($d)\(.size) bytes\($r)" end' -- "$file"
 }
 
-# github::preview_issue <list file> <index>: from the list, the state (its icon and word in its color), title,
+# github::preview_issue <list file> <index> <url>: from the list, the state (its icon and word in its color), title,
 # author, labels as chips and dates; then github::item_details
 github::preview_issue() {
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' nc=false
@@ -104,8 +114,8 @@ github::preview_issue() {
   local m=$'\e['"${FZX_COLORS[github_merged]:-38;5;141}m" dr=$'\e['"${FZX_COLORS[github_draft]:-38;5;244}m"
   local url repo num updated i_open i_closed i_pr i_merged i_prclosed i_draft
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r="" g="" red="" m="" dr="" nc=true
-  IFS=$'\t' read -r url repo num updated < <(command jq -r --argjson i "$2" '.[$i] | [.url, .repo, .number, .updatedAt] | @tsv' -- "$1")
-  [[ -n "$url" ]] || return 0
+  IFS=$'\t' read -r url repo num updated < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'pick | [.url, .repo, .number, .updatedAt] | @tsv' -- "$1")
+  [[ -n "$url" ]] || { github::_gone; return 0; }
   fzx::require icons
   fzx::icon issue_open i_open
   fzx::icon issue_closed i_closed
@@ -113,10 +123,10 @@ github::preview_issue() {
   fzx::icon pr_merged i_merged
   fzx::icon pr_closed i_prclosed
   fzx::icon pr_draft i_draft
-  command jq -r --argjson i "$2" --argjson nc "$nc" --arg b "$b" --arg d "$d" --arg r "$r" --arg g "$g" --arg red "$red" \
+  command jq -r --argjson i "${2:-0}" --arg row "${3:-}" --argjson nc "$nc" --arg b "$b" --arg d "$d" --arg r "$r" --arg g "$g" --arg red "$red" \
     --arg m "$m" --arg dr "$dr" --arg i_open "$i_open" --arg i_closed "$i_closed" --arg i_pr "$i_pr" --arg i_merged "$i_merged" \
-    --arg i_prclosed "$i_prclosed" --arg i_draft "$i_draft" "$GITHUB_JQ_CHIP"'
-    .[$i] |
+    --arg i_prclosed "$i_prclosed" --arg i_draft "$i_draft" "$GITHUB_JQ_CHIP$GITHUB_JQ_ITEM"'
+    pick |
     (if (.url | test("/pull/")) then
        (if .state == "MERGED" then [$i_merged, $m, "merged"] elif .state == "CLOSED" then [$i_prclosed, $red, "closed"]
         elif .draft then [$i_draft, $dr, "draft"] else [$i_pr, $g, "open"] end)
@@ -266,15 +276,15 @@ github::timeline_heads() {
     { print }'
 }
 
-# github::preview_notification <list file> <index>: the repository, the subject's type and title, why you got
+# github::preview_notification <list file> <index> <url>: the repository, the subject's type and title, why you got
 # it and when; an issue's or pull request's details below (github::item_details)
 github::preview_notification() {
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' u=$'\e['"${FZX_COLORS[github_unread]:-38;5;75}m"
   local url repo updated
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r="" u=""
-  IFS=$'\t' read -r url repo updated < <(command jq -r --argjson i "$2" '.[$i] | [.url, .repo, .updatedAt] | @tsv' -- "$1")
-  [[ -n "$url" ]] || return 0
-  command jq -r --argjson i "$2" --arg b "$b" --arg d "$d" --arg r "$r" --arg u "$u" '.[$i] |
+  IFS=$'\t' read -r url repo updated < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'pick | [.url, .repo, .updatedAt] | @tsv' -- "$1")
+  [[ -n "$url" ]] || { github::_gone; return 0; }
+  command jq -r --argjson i "${2:-0}" --arg row "${3:-}" --arg b "$b" --arg d "$d" --arg r "$r" --arg u "$u" "$GITHUB_JQ_ITEM"'pick |
     "\($b)\(.repo)\($r)  \(.type | gsub("(?<c>[a-z])(?<C>[A-Z])"; "\(.c) \(.C)") | ascii_downcase)\(if .unread then "  \($u)unread\($r)" else "" end)",
     "\($b)\(.title)\($r)", "",
     "\($d)reason \($r) \(.reason | gsub("_"; " "))", "\($d)updated\($r) \(.updatedAt[0:16] | sub("T"; " "))",
@@ -323,17 +333,17 @@ github::preview_hub() {
   esac
 }
 
-# github::preview_run <list file> <index>: the run from the list, then its jobs (cached by the run's last
+# github::preview_run <list file> <index> <url>: the run from the list, then its jobs (cached by the run's last
 # update) with the failed steps of failed jobs
 github::preview_run() {
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   local g=$'\e['"${FZX_COLORS[github_open]:-38;5;114}m" red=$'\e['"${FZX_COLORS[github_closed]:-38;5;203}m"
   local y=$'\e['"${FZX_COLORS[github_running]:-38;5;180}m" id repo updated view
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r="" g="" red="" y=""
-  IFS='|' read -r id repo updated < <(command jq -r --argjson i "$2" '.[$i] |
+  IFS='|' read -r id repo updated < <(command jq -r --argjson i "${2:-0}" --arg row "${3:-}" "$GITHUB_JQ_ITEM"'pick |
     [.id, (.url | capture("github.com/(?<r>[^/]+/[^/]+)/").r), .updatedAt] | map(tostring) | join("|")' -- "$1")
-  [[ -n "$id" ]] || return 0
-  command jq -r --argjson i "$2" --arg b "$b" --arg d "$d" --arg r "$r" --arg g "$g" --arg red "$red" --arg y "$y" '.[$i] |
+  [[ -n "$id" ]] || { github::_gone; return 0; }
+  command jq -r --argjson i "${2:-0}" --arg row "${3:-}" --arg b "$b" --arg d "$d" --arg r "$r" --arg g "$g" --arg red "$red" --arg y "$y" "$GITHUB_JQ_ITEM"'pick |
     (if .status != "completed" then $y + (.status | gsub("_"; " "))
      elif .conclusion == "success" then $g + "success"
      elif (.conclusion | test("^(failure|timed_out|startup_failure|action_required)$")) then $red + (.conclusion | gsub("_"; " "))
@@ -372,14 +382,14 @@ github::preview() {
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' file
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   case "${2:-}" in
-    repo) github::preview_repo "$4" "$5" ;;
-    code) github::preview_code "$4" "$5" ;;
+    repo) github::preview_repo "$4" "$5" "$1" ;;
+    code) github::preview_code "$4" "$5" "$1" ;;
     blob) github::preview_blob "$3" "$4" "$5" ;;
     tree) github::preview_tree "$1" "$3" "$5" ;;
-    issue | pr) github::preview_issue "$4" "$5" ;;
-    notification) github::preview_notification "$4" "$5" ;;
+    issue | pr) github::preview_issue "$4" "$5" "$1" ;;
+    notification) github::preview_notification "$4" "$5" "$1" ;;
     hub) github::preview_hub "$3" "$4" ;;
-    run) github::preview_run "$4" "$5" ;;
+    run) github::preview_run "$4" "$5" "$1" ;;
     search)
       printf '%senter%s searches %s again for %s%s%s\n' "$b" "$r" "$3" "$b" "$1" "$r"
       github::search_file "$3" "$1" file

@@ -84,7 +84,7 @@ github::opts() {
     --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}' '{5}')"
     "--preview-window=right,55%,nohidden"
   )
-  FZX_ACTION_ARGS="$a {+1}"
+  FZX_ACTION_ARGS="$a {+s1}"
   github::header header
   case "${FZX_MODE:-repos}" in
     tree) FZX_OPTS+=("--header=$header" --scheme=path --tiebreak=index) ;;

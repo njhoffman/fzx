@@ -10,6 +10,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 github::_report() {
   local rc="$1"
   ((rc == 0)) && return 0
+  # in the background fzf has the keyboard: a question would hang both
+  [[ -t 1 ]] || return "$rc"
   printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
   IFS= read -rsn1 < /dev/tty || :
   return "$rc"
@@ -340,12 +342,15 @@ github::action() {
     log | rerun) github::run_action "$action" "${urls[@]}" ;;
     read)
       # the notifications about the selected pages, marked read
-      local id ids=()
+      local id ids=() rc=0
       mapfile -t ids < <(github::notification_ids "${urls[@]}")
+      ((${#ids[@]})) || { printf 'not in the list any more: reload it\n' >&2; return 1; }
       for id in "${ids[@]}"; do
-        command gh api -X PATCH "notifications/threads/$id" --silent || { github::_report $?; return; }
+        command gh api -X PATCH "notifications/threads/$id" --silent || rc=$?
       done
       github::issues_drop
+      # no question on failure: it runs in the background, and fzf has the keyboard (the footer tells)
+      return "$rc"
       ;;
     clone)
       for u in "${urls[@]}"; do

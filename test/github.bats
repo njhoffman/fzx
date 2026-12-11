@@ -447,7 +447,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* ]]
   [[ "$(fzf_bind enter)" == "enter:transform:$FZX _cb transform enter -- {1} {2} {3} {4}" ]]
   [[ "$(fzf_bind ctrl-o)" == *"_cb transform into -- {1} {2} {3} {4}" ]]
-  [[ "$(fzf_bind alt-d)" == *"_cb action fetch -- {+1}"* ]]
+  [[ "$(fzf_bind alt-d)" == *"_cb action fetch -- {+s1}"* ]]
   run "$FZX" -m github:tree --repo o/r
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *" --disabled "* && " ${FZF_ARGS[*]} " == *" --header=o/r "* ]]
@@ -865,7 +865,8 @@ clone_here() {
   [[ "$output" == *"n/c is not cloned here"* ]]
   github::action comment -- https://github.com/o/r/issues/12
   [ "$(tail -1 "$BATS_TEST_TMPDIR/item.calls")" = "issue comment https://github.com/o/r/issues/12 --editor" ]
-  [ ! -d "$FZX_CACHE_DIR/github/issues" ]
+  # kept for the rows on screen, and out of date
+  [ -z "$(find "$FZX_CACHE_DIR/github/issues" -name "*.json" -newermt 1971-01-01)" ]
   github::action close -- https://github.com/o/r/issues/12 https://github.com/o/r/pull/40 https://github.com/o/r
   [ "$(tail -2 "$BATS_TEST_TMPDIR/item.calls" | tr '\n' '|')" = "issue close https://github.com/o/r/issues/12|pr close https://github.com/o/r/pull/40|" ]
   github::action reopen -- https://github.com/o/r/pull/40
@@ -883,7 +884,7 @@ clone_here() {
   run "$FZX" -m github:prs
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=pull requests of o/r, last updated first (alt-7: involving you anywhere) "* ]]
-  [[ "$(fzf_bind alt-k)" == *"_cb action checkout -- {+1}"* ]]
+  [[ "$(fzf_bind alt-k)" == *"_cb action checkout -- {+s1}"* ]]
   cd "$BATS_TEST_TMPDIR"
   run "$FZX" -m github:issues
   read_fzf_args
@@ -957,7 +958,8 @@ clone_here() {
   source "$GH_DIR/actions.sh" || :
   FZX_MODE=notifications github::action read -- https://github.com/o/r/pull/40 https://github.com/o/r/actions
   [ "$(cat "$BATS_TEST_TMPDIR/read.calls" | tr '\n' '|')" = "PATCH notifications/threads/101|PATCH notifications/threads/103|" ]
-  [ ! -d "$FZX_CACHE_DIR/github/issues" ]
+  # kept for the rows on screen, and out of date
+  [ -z "$(find "$FZX_CACHE_DIR/github/issues" -name "*.json" -newermt 1971-01-01)" ]
 }
 
 @test "preview: a notification; an issue's or pull request's details below it" {
@@ -983,7 +985,7 @@ clone_here() {
   run "$FZX" -m github:notifications
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=your unread notifications, latest first (alt-8: read ones too) "* ]]
-  [[ "$(fzf_bind alt-u)" == *"_cb action read -- {+1}"* ]]
+  [[ "$(fzf_bind alt-u)" == *"_cb notify read -- {+s1}"* ]]
   load_libs config menu
   fzx::menu_entries github "$GH_DIR"
   run github::summary github:notifications
@@ -1083,7 +1085,8 @@ clone_here() {
   [ "$(tail -1 "$BATS_TEST_TMPDIR/run.calls")" = "run watch 2 -R o/r" ]
   github::action rerun -- https://github.com/o/r/actions/runs/1 https://github.com/o/r/actions/runs/3 https://github.com/o/r
   [ "$(tail -2 "$BATS_TEST_TMPDIR/run.calls" | tr '\n' '|')" = "run rerun 1 -R o/r --failed|run rerun 3 -R o/r|" ]
-  [ ! -d "$FZX_CACHE_DIR/github/issues" ]
+  # kept for the rows on screen, and out of date
+  [ -z "$(find "$FZX_CACHE_DIR/github/issues" -name "*.json" -newermt 1971-01-01)" ]
   FZX_MODE=runs github::action close -- https://github.com/o/r/actions/runs/2
   [ "$(tail -1 "$BATS_TEST_TMPDIR/run.calls")" = "run cancel 2 -R o/r" ]
   # close elsewhere is the issues' and pull requests' (a run's URL skipped)
@@ -1130,6 +1133,6 @@ clone_here() {
   run "$FZX" -m github:runs --repo o/r
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=workflow runs of o/r, latest first "* ]]
-  [[ "$(fzf_bind alt-l)" == *"_cb action log --repo o/r -- {+1}"* ]]
-  [[ "$(fzf_bind alt-R)" == *"_cb action rerun --repo o/r -- {+1}"* ]]
+  [[ "$(fzf_bind alt-l)" == *"_cb action log --repo o/r -- {+s1}"* ]]
+  [[ "$(fzf_bind alt-R)" == *"_cb action rerun --repo o/r -- {+s1}"* ]]
 }
