@@ -1,0 +1,18 @@
+# kind  name  key  description  flags
+mode    all       -  every torrent                                            default
+mode    active    -  the ones downloading or seeding                          -
+mode    done      -  the ones that are complete                               -
+sort    queue     -  Transmission's queue order                               default
+sort    added     -  newest first                                             desc
+sort    name      -  by name                                                  column=NAME
+sort    size      -  largest first                                            desc,column=SIZE
+sort    ratio     -  highest ratio first                                      desc,column=RATIO
+action  toggle    -       pause, or resume what is paused                     default,notify,reload
+action  start     alt-s   resume                                              notify,reload
+action  stop      ctrl-x  pause                                               notify,reload
+action  add       alt-n   add a magnet link, a .torrent file or its URL (asked)  foreground,reload
+action  magnet    alt-m   copy the magnet links                               notify
+action  verify    alt-v   check the downloaded data again                     notify,reload
+action  announce  -       ask the trackers for more peers                     notify
+action  remove    alt-x   take off the list, the downloaded files kept        asks,foreground,reload
+action  delete    -       take off the list and delete the downloaded files   asks,foreground,reload

@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.167.0] - 2026-12-11
+
+### Added
+- The `torrents` module: Transmission's torrents over its web API (`fzx -m torrents`, modes active and done). Enter pauses
+  or resumes, alt-n adds a magnet link, URL or .torrent file, alt-x removes; the preview shows the files, trackers and
+  speeds. Needs remote access turned on in Transmission.
+
 ## [0.166.0] - 2026-12-11
 
 ### Added

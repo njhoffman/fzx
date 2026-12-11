@@ -2,7 +2,7 @@
 
 Status (0.144.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
 docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
-todos, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
+todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
 and its heading leaves the open part. Only items dropped undone are deleted.
@@ -509,7 +509,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **emoji** (p3) [module] (done 2026-12-02 16:47): emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.
       **Done** (0.138.0) in glyphs: its emoji mode already covered emoji; gitmoji is a new glyphs:gitmoji mode
       (enter the `:code:`, alt-Y the emoji: alt-g, the plan's key, is reserved and alt-y is copy-line).
-- [~] **torrents** (p3) [module] (added 2026-10-20): transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
+- [x] **torrents** (p3) [module] (added 2026-10-20) (done 2026-12-11 10:11): transmission queue. Refs: other/transmission.zsh. Missing: transmission-remote.
 
 - [x] **nvim** (p3) [module] (added 2026-12-02) (done 2026-12-11 10:11): running nvim instances (sockets in $XDG_RUNTIME_DIR/nvim.*, each matched to its
       tmux pane by pane_pid) and their buffers (`--remote-expr 'json_encode(getbufinfo({"buflisted":1}))'`:
@@ -519,6 +519,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
+- [ ] **The menu's refresh-stop test can wait out the whole refresh under load** (p3) [test] (added 2026-12-11): test/menu.bats "refresh:
+      leaving the menu stops a refresh still running": failed once in the parallel suite (61s, the load at 20): escape said
+      abort and the 60s summary ran to its end. Alone it passes, in about 1s. The test, or a refresh that a stop right
+      after its start misses.
 - [x] **Flaky split abort test in CI** (p2) [test] (added 2026-12-05) (done 2026-12-05 03:47): test/placement.bats:428, "split: the
       pane's exit status is the owner's; a pane closed by hand counts as an abort", failed now and then on GitHub's
       runners (the v0.147.0 and v0.147.1 tag runs; main's runs of the same commits passed it).

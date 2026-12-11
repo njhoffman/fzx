@@ -362,6 +362,12 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_BLAME_JOBS` = `8`: the updated sort: files blamed at a time
 - `FZX_TODOS_WATCH_INOTIFY` = `1`: 0: the watcher polls even where inotifywait is installed
 
+## torrents
+
+- `FZX_TORRENTS_URL` = `http://127.0.0.1:9091/transmission/rpc`: Transmission's web API: its remote access (the app's preferences, or transmission-daemon)
+- `FZX_TORRENTS_AUTH` = `""`: NAME:PASSWORD, when remote access asks for one
+- `FZX_TORRENTS_TIMEOUT` = `5`: seconds to wait for an answer
+
 ## transcript
 
 - `FZX_TRANSCRIPT_CMD` = `claude-log`: ~/.shell's claude-log, which reads the transcripts

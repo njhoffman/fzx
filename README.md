@@ -110,6 +110,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | tests | test runs test-progress keeps, across projects: active ones, each project's latest, failing tests, by day |
 | tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
 | todos | open items of TODO.md files |
+| torrents | Transmission's torrents: add, pause, resume, verify, remove; files, trackers and speeds in the preview |
 | transcript | the messages of a Claude Code session: search, read and copy them |
 | workspaces | tmux workspaces: predefined sessions, the family's open sessions and recent directories, and with the claude and repos toggles directories that are not workspaces yet; enter opens the marked ones, the first in the main terminal, alt-enter here |
 | youtube | YouTube search: play, open, save as mp3, or hand to a music library's import command |
