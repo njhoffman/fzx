@@ -123,9 +123,9 @@ src() { "$SSHM/source.sh"; }
 @test "under fzx: enter connects (become), alt-enter here, alt-s and alt-F ask" {
   stub_fzf
   run "$FZX" -m ssh
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action connect {+1})" ]
-  [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action here {+1})" ]
-  [[ "$(fzf_bind alt-s)" == *"execute("*"_cb action send {+1})"* ]]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action connect {+s1})" ]
+  [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action here {+s1})" ]
+  [[ "$(fzf_bind alt-s)" == *"execute("*"_cb action send {+s1})"* ]]
   FZX_PRINT=1 run "$FZX" -m ssh
   run fzf_bind enter
   [ "$status" -ne 0 ]
@@ -212,8 +212,30 @@ STUB
   [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb nav goto ssh:files --host {1}" ]
   run "$FZX" -m ssh:files --host desk --dir src
   [ "$(fzf_bind enter)" = "enter:accept" ]
-  [[ "$(fzf_bind alt-F)" == "alt-F:execute($FZX _cb action fetch {1} {+2})"* ]]
+  [[ "$(fzf_bind alt-F)" == "alt-F:execute($FZX _cb action fetch {1} {+s2})"* ]]
   [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action here {1})" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *"--accept-nth={1}:{2} "* && " ${FZF_ARGS[*]} " == *"--header=desk:src"* ]]
+}
+
+@test "fetch: two files of one name are refused, replacing one that is there asks; ctrl-d at the question fetches nothing" {
+  load_libs log ask builtin
+  source "$SSHM/actions.sh" || :
+  local got="$BATS_TEST_TMPDIR/got"
+  mkdir -p "$got"
+  run ssh::_fetch_ok "$got" /x/a /y/a
+  [ "$status" -eq 2 ]
+  ssh::_fetch_ok "$got" /x/a /y/b
+  touch "$got/a"
+  printf n > "$FZX_TTY"
+  run ssh::_fetch_ok "$got" /x/a
+  [ "$status" -eq 1 ]
+  grep -qF "$got/a" "$FZX_TTY"
+  printf y > "$FZX_TTY"
+  ssh::_fetch_ok "$got" /x/a
+  : > "$FZX_TTY"
+  : > "$CALLS"
+  run ssh::fetch desk /x/a
+  [ "$status" -eq 0 ]
+  ! grep -q rsync "$CALLS"
 }

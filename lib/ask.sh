@@ -12,13 +12,14 @@ fzx::ask_remember() {
 }
 
 # fzx::ask <history file> <prompt> <var> [max]: read a line from the terminal (up and down: the history);
-# fails on end of input or a blank line, else remembers it and sets var
+# fails on a blank line (1) or end of input (2: ctrl-d or ctrl-c, which a caller with a default must not take for
+# it), else remembers it and sets var
 fzx::ask() {
   local _file="$1" _prompt="$2" _line
   set -o history
   history -c
   [[ -f "$_file" ]] && history -r "$_file"
-  fzx::tty_read -r -e -p $'\e[1m'"$_prompt"$'\e[0m ' _line < /dev/tty || { set +o history; return 1; }
+  fzx::tty_read -r -e -p $'\e[1m'"$_prompt"$'\e[0m ' _line < "${FZX_TTY:-/dev/tty}" || { set +o history; return 2; }
   set +o history
   [[ -n "${_line// /}" ]] || return 1
   fzx::ask_remember "$_file" "$_line" "${4:-200}"

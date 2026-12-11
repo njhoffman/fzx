@@ -48,7 +48,7 @@ ssh::send() {
   fzx::ask "$FZX_STATE_DIR/ssh/send-paths" "send to $1, local path:" path || return 0
   path="${path/#\~/$HOME}"
   [[ -e "$path" ]] || { printf 'ssh: no such file or directory: %s\n' "$path" >&2; return 1; }
-  fzx::ask "$FZX_STATE_DIR/ssh/send-dests" "into the directory on $1 (empty: ~):" dest || dest=""
+  fzx::ask "$FZX_STATE_DIR/ssh/send-dests" "into the directory on $1 (empty: ~):" dest || { (($? == 1)) || return 0; dest=""; }
   ssh::_copy "$path" "$1:${dest}"
 }
 
@@ -66,15 +66,52 @@ ssh::_fetch_into() {
   fi
 }
 
+# ssh::_fetch_ok <dir> <path...>: those files can go into the local directory: no two have one name (2, said on
+# the terminal), and a yes when some would replace what is there (1: a no). A path with a pattern in it is
+# expanded over there, so what it would replace is not known: asked too
+ssh::_fetch_ok() {
+  local dir="${1%/}" p name there=()
+  local -A seen=()
+  shift
+  for p; do
+    name="${p%/}" name="${name##*/}"
+    if [[ -n "${seen[$name]:-}" ]]; then
+      printf 'ssh: two of them are named %s: fetch them one at a time\n' "$name"
+      return 2
+    fi
+    seen[$name]=1
+    if [[ "$name" == *[\*\?\[]* ]] && (($# == 1)); then
+      there+=("what $p matches")
+    elif [[ -d "${dir:-/}" ]]; then
+      # dir/ copies what it holds into the directory itself
+      [[ "$p" == */ || ! -e "$dir/$name" ]] || there+=("$dir/$name")
+      [[ "$p" == */ ]] && there+=("what $p holds")
+    elif [[ -e "$dir" ]]; then
+      there+=("$dir")
+    fi
+  done
+  ((${#there[@]})) || return 0
+  fzx::require builtin
+  fzx::confirm "replace what is there?" "${there[@]}"
+}
+
 # ssh::fetch <target> [path...]: the paths there, or one it asks for, into a local directory (asked, default here)
 ssh::fetch() {
   local target="$1" path dest rc
   fzx::require ask
   if (($# > 1)); then
     shift
-    fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "fetch $# from $target into the local directory (empty: $PWD):" dest || dest="."
-    ssh::_fetch_into "${dest/#\~/$HOME}" "$target" "$@"
-    rc=$?
+    fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "fetch $# from $target into the local directory (empty: $PWD):" dest ||
+      { (($? == 1)) || return 0; dest="."; }
+    dest="${dest/#\~/$HOME}"
+    rc=0
+    if ssh::_fetch_ok "$dest" "$@"; then
+      ssh::_fetch_into "$dest" "$target" "$@"
+      rc=$?
+    else
+      rc=$?
+      ((rc == 2)) || return 0
+    fi
     if ((rc)) && [[ -t 1 ]]; then
       printf '\n\e[2m(press a key)\e[0m'
       read -rsn1 < /dev/tty || :
@@ -82,8 +119,10 @@ ssh::fetch() {
     return "$rc"
   fi
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-paths" "fetch from $1, remote path:" path || return 0
-  fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "into the local directory (empty: $PWD):" dest || dest="."
+  fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "into the local directory (empty: $PWD):" dest ||
+    { (($? == 1)) || return 0; dest="."; }
   dest="${dest/#\~/$HOME}"
+  ssh::_fetch_ok "$dest" "$path" || return 0
   ssh::_copy "$1:$path" "$dest"
 }
 

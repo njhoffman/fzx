@@ -17,8 +17,8 @@ ssh::opts() {
     [[ -n "$SSH_HOST" ]] || { printf 'ssh: files needs --host HOST\n' >&2; return 2; }
     # the host once, whatever is selected
     FZX_ACTION_ARGS='{1}'
-    FZX_ACTION_ARGS_FOR['fetch']='{1} {+2}'
-    FZX_ACTION_ARGS_FOR['copy']='{+2}'
+    FZX_ACTION_ARGS_FOR['fetch']='{1} {+s2}'
+    FZX_ACTION_ARGS_FOR['copy']='{+s2}'
     FZX_OPTS+=(
       --delimiter=$'\t'
       --with-nth=3
