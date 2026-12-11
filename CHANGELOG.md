@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.162.0] - 2026-12-11
+
+### Added
+- workspaces: enter and alt-enter open every marked workspace and show the first (needs tmux config 0.64.0).
+- workspaces: two toggles, off at the start, list directories that are not workspaces yet, to open as new ones:
+  `claude` (alt-1; those with Claude Code sessions) and `repos` (alt-2; git repositories).
+
 ## [0.161.0] - 2026-12-10
 
 ### Added

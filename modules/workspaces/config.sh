@@ -21,8 +21,9 @@ FZX_COLORS[workspaces_git]="38;5;173"
 FZX_COLORS[workspaces_generic]="38;5;110"
 FZX_COLORS[workspaces_session]="38;5;245"
 FZX_COLORS[workspaces_predefined]="38;5;176"
-# the open mark
+# the open mark, and the mark of a directory that is not a workspace yet (the claude and repos toggles)
 FZX_COLORS[workspaces_open]="38;5;114"
+FZX_COLORS[workspaces_new]="38;5;81"
 
 # sessions open and close under you; `workspace list` is quick: read it on every load
 FZX_PERSIST=none

@@ -1,12 +1,15 @@
 # workspaces components: kind  name  key  description  flags (see lib/components.sh)
 # Rows are "key<TAB>state<TAB>type<TAB>root<TAB>display". Enter opens the workspace in the main terminal; ctrl-] prints
-# the key, which `workspace pick` opens here.
+# the key, which `workspace pick` opens here. With several marked, enter and alt-enter create them all and show
+# the first.
 mode    all         -          predefined sessions, the family's open sessions, recent directories  default
 mode    open        -          the family's open sessions                                    -
 mode    recent      -          recent directories without a session                          -
 mode    predefined  -          predefined sessions (layouts/NAME.sh)                         -
-action  main        -          open the workspace in the main terminal (workspace open --main)  default,become
-action  open        alt-enter  open the workspace here (workspace open)                      become
+toggle  claude      -          all: directories with Claude Code sessions that are not workspaces yet  -
+toggle  repos       -          all: git repositories that are not workspaces yet                   -
+action  main        -          open the workspaces, the first in the main terminal (workspace open --main)  default,become
+action  open        alt-enter  open the workspaces, the first here (workspace open)          become
 action  reset       alt-R      kill the open sessions and build them again from their layout  confirm,reload
 action  kill        alt-x      kill the open sessions (their clients stay in the family)    confirm,reload
 action  forget      alt-d      drop the recent directories from the list                     notify,reload

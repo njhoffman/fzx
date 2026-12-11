@@ -26,6 +26,7 @@ L="$BATS_TEST_TMPDIR/list"
 case "$1" in
   list) cat "$L" ;;
   type) awk -F'\t' -v k="$2" '$1 == k { print $2 "\t" $3 "\t" $4 "\t" $5; f = 1 } END { exit !f }' "$L" ;;
+  open) [[ "${*: -1}" != "${WS_FAIL:-}" ]] || { echo "workspace: cannot open ${*: -1}" >&2; exit 1; } ;;
   predefined) [[ "$2" == main-nvim ]] && echo "$BATS_TEST_TMPDIR/tmux/layouts/main-nvim.sh" || exit 1 ;;
 esac
 exit 0
@@ -89,15 +90,15 @@ src() { FZX_MODE="$1" "$WS/source.sh"; }
   [[ "$output" == *"20-git.sh"*"  git: any other git work tree."* ]]
 }
 
-@test "actions: open the first (main: --main; on WORKSPACE_CLIENT), reset and kill open sessions, forget recent directories" {
-  "$WS/actions.sh" main -- main-shell main-fzx
+@test "actions: open one (main: --main; on WORKSPACE_CLIENT), reset and kill open sessions, forget recent directories" {
+  "$WS/actions.sh" main -- main-shell
   WORKSPACE_CLIENT=/dev/pts/9 "$WS/actions.sh" main -- main-fzx
-  "$WS/actions.sh" open -- main-shell main-fzx
+  "$WS/actions.sh" open -- main-shell
   WORKSPACE_CLIENT=/dev/pts/9 "$WS/actions.sh" open -- "$HOME/notes"
   "$WS/actions.sh" reset -- main-fzx
   "$WS/actions.sh" kill -- main-fzx main-shell
   "$WS/actions.sh" forget -- "$HOME/notes"
-  [ "$(grep -v ' type ' "$WS_CALLS")" = "workspace open --main main-shell
+  [ "$(grep -v ' type \| list$' "$WS_CALLS")" = "workspace open --main main-shell
 workspace open -c /dev/pts/9 --main main-fzx
 workspace open main-shell
 workspace open -c /dev/pts/9 $HOME/notes
@@ -111,11 +112,92 @@ workspace forget $HOME/notes" ]
   [ "$status" -eq 1 ] && [[ "$output" == *"main-nvim is not an open session"* ]]
   run "$WS/actions.sh" forget -- main-fzx
   [ "$status" -eq 1 ] && [[ "$output" == *"not a recent directory"* ]]
-  [ -z "$(grep -v ' type ' "$WS_CALLS")" ]
+  # nor is a directory the toggles add, which is no workspace yet
+  run "$WS/actions.sh" forget -- "$HOME/fresh"
+  [ "$status" -eq 1 ] && [[ "$output" == *"$HOME/fresh is not a recent directory"* ]]
+  [ -z "$(grep -v ' type \| list$' "$WS_CALLS")" ]
   # without family-stay.sh: tmux kill-session
   rm "$BATS_TEST_TMPDIR/tmux/scripts/family-stay.sh"
   "$WS/actions.sh" kill -- main-shell
   grep -qx 'tmux kill-session -t =main-shell' "$WS_CALLS"
+}
+
+@test "actions: several are created detached, then the first is shown; one that fails does not stop the rest" {
+  WORKSPACE_CLIENT=/dev/pts/9 run "$WS/actions.sh" main -- main-fzx "$HOME/notes" main-nvim
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$(cat "$WS_CALLS")" = "workspace open -c /dev/pts/9 --detach main-fzx
+workspace open -c /dev/pts/9 --detach $HOME/notes
+workspace open -c /dev/pts/9 --detach main-nvim
+workspace open -c /dev/pts/9 --main main-fzx" ]
+  : > "$WS_CALLS"
+  WS_FAIL=main-fzx run "$WS/actions.sh" open -- main-fzx "$HOME/notes" main-nvim
+  [ "$status" -eq 2 ] && [[ "$output" == *"cannot open main-fzx"* ]]
+  [ "$(tail -n 1 "$WS_CALLS")" = "workspace open $HOME/notes" ]
+  # none could be
+  : > "$WS_CALLS"
+  WS_FAIL=x run "$WS/actions.sh" open -- x x
+  [ "$status" -eq 2 ] && [ "$(grep -c . "$WS_CALLS")" -eq 2 ]
+}
+
+# unsaved: directories with Claude sessions and repositories, some of them workspaces already. The list's roots
+# are resolved paths, as the workspace command's are.
+unsaved() {
+  local p now
+  p="$(readlink -f "$BATS_TEST_TMPDIR")/p" now="$(date +%s)"
+  P="$p"
+  mkdir -p "$p"/{old,new,saved/sub,saved/own,solo,both}
+  printf '%s\n' $'main-saved\tmain-saved\tclaude\t'"$p/saved"$'\topen' >> "$BATS_TEST_TMPDIR/list"
+  # path name mode version branch dirty ahead behind open p1 overdue last sessions source
+  local row
+  for row in "old 100 2 own" "new 200 1 own" "none 0 0 own" "saved 300 4 own" "saved/sub 250 1 sessions" \
+    "saved/own 50 1 own" "gone 400 1 own" "both 150 1 own"; do
+    read -r d t n s <<< "$row"
+    printf '%s\t%s\tgit\t\t\t0\t0\t0\t0\t0\t0\t%s\t%s\t%s\n' "$p/$d" "${d##*/}" "$t" "$n" "$s"
+  done > "$BATS_TEST_TMPDIR/claude-rows"
+  mkdir -p "$p/none" "$FZX_CACHE_DIR/claude"
+  cp "$BATS_TEST_TMPDIR/claude-rows" "$FZX_CACHE_DIR/claude/projects"
+  printf '#!/usr/bin/env bash\necho run >> "%s/scans"\ncat "%s/claude-rows"\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/claude-projects"
+  printf '#!/usr/bin/env bash\n[[ "$1" == list ]] && printf "%%s\\n" "%s/solo" "%s/saved" "%s/both" || echo "%s"\n' "$p" "$p" "$p" "$p" > "$BATS_TEST_TMPDIR/bin/ghq"
+  chmod +x "$BATS_TEST_TMPDIR/bin/"*
+}
+
+@test "toggles: off by default; claude and repos add the directories that are not workspaces, in mode all" {
+  unsaved
+  [ "$(src all | wc -l)" -eq 6 ]
+  # sessions newest first; not those without one, saved, below a saved claude root (unless a project of its
+  # own), or gone
+  run bash -c 'FZX_TOGGLES=claude "$1/source.sh" | tail -n +7 | cut -f1-4' _ "$WS"
+  [ "$output" = "$P/new"$'\tnew\tclaude\t'"$P/new
+$P/both"$'\tnew\tclaude\t'"$P/both
+$P/old"$'\tnew\tclaude\t'"$P/old
+$P/saved/own"$'\tnew\tclaude\t'"$P/saved/own" ]
+  [ "$(FZX_TOGGLES=repos src all | tail -n +7 | cut -f1-3)" = "$P/both"$'\tnew\tgit\n'"$P/solo"$'\tnew\tgit' ]
+  # a directory both have is there once, as claude
+  [ "$(FZX_TOGGLES="claude repos" src all | tail -n +7 | cut -f3 | tr '\n' ' ')" = "claude claude claude claude git " ]
+  # a long name is cut: the paths stay in view
+  mkdir "$P/a-very-long-repository-name-here"
+  printf '#!/usr/bin/env bash\n[[ "$1" == list ]] && echo "%s/a-very-long-repository-name-here"\n' "$P" > "$BATS_TEST_TMPDIR/bin/ghq"
+  [[ "$(FZX_TOGGLES=repos src all | tail -n 1 | cut -f5)" == *" a-very-long-repository..  git"* ]]
+  # the other modes have a state of their own
+  [ "$(FZX_TOGGLES="claude repos" src recent | cut -f1 | tr '\n' ' ')" = "$HOME/src/site $HOME/notes " ]
+  [ "$(FZX_TOGGLES="claude repos" src open | wc -l)" -eq 3 ]
+}
+
+@test "toggles: claude waits for the first scan and renews an old one behind the list" {
+  unsaved
+  rm "$FZX_CACHE_DIR/claude/projects"
+  [ "$(FZX_TOGGLES=claude src all | tail -n +7 | wc -l)" -eq 4 ]
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/scans")" -eq 1 ]
+  FZX_TOGGLES=claude src all > /dev/null
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/scans")" -eq 1 ]
+  touch -d '10 minutes ago' "$FZX_CACHE_DIR/claude/projects"
+  FZX_TOGGLES=claude src all > /dev/null
+  local i
+  for ((i = 0; i < 100; i++)); do
+    [ "$(wc -l < "$BATS_TEST_TMPDIR/scans")" -eq 2 ] && return 0
+    sleep 0.1
+  done
+  return 1
 }
 
 @test "under fzx: --dry-run exits 0 (workspace pick's check), enter opens in main, the actions bound" {
@@ -124,6 +206,7 @@ workspace forget $HOME/notes" ]
   stub_fzf
   run "$FZX" -m workspaces
   read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* && " ${FZF_ARGS[*]} " == *" --with-nth=5 "* ]]
   [[ "$(fzf_bind alt-enter)" == *"open"* && "$(fzf_bind alt-enter)" == *"become"* ]]
   [[ "$(fzf_bind alt-x)" == *"kill"* && "$(fzf_bind alt-d)" == *"forget"* && "$(fzf_bind alt-R)" == *"reset"* ]]

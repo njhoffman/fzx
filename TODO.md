@@ -177,6 +177,9 @@ Reviewed: 2026-12-10
 
 ## 5. Module improvements
 
+- [x] **workspaces: open several, and start new ones** (p2) [feature] (added 2026-12-11) (done 2026-12-11 02:52): enter and alt-enter open
+      every marked workspace (`workspace open --detach`, tmux 0.64.0); the claude and repos toggles list directories
+      that are not workspaces yet.
 - [x] **youtube: hand the picked videos to a music library** (p2) [feature] (added 2026-12-05) (done 2026-12-05 03:52): alt-L,
       or enter with `FZX_YOUTUBE_ENTER=library`, runs `FZX_YOUTUBE_LIBRARY_CMD` (musicman youtube) on the
       marked videos; the module turns on `--multi` itself.
