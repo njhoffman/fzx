@@ -479,10 +479,10 @@ opts hook bound enter itself (it keeps it); standalone they do nothing.
   prints the rest and exits once the owner is gone), else all at once when fzf closes, since lines on the
   terminal would land on fzf's screen.
 
-Both can change while fzf runs, for the whole tree: `FZX_KEYS[output_target]` (alt-K) shows tmux's pane
+Both can change while fzf runs, for the whole tree: `FZX_KEYS[output_target]` (alt-G) shows tmux's pane
 numbers over fzx's pane (`display-panes -P`, a pane mode in tmux 3.9 that prints the pane picked; esc keeps
 the target) and makes the pane picked the target, fzx's own refused inline; `FZX_KEYS[output_loop]`
-(alt-J) turns the loop on or off, the title's mark with it. On every focus change a `bg-transform` checks
+(alt-A) turns the loop on or off, the title's mark with it. On every focus change a `bg-transform` checks
 the target is still there (`fzx _cb output check`, one `tmux display-message`); when it is gone, or a send
 finds it gone, the target is dropped, the footer says so for `FZX_NOTIFY_SECONDS`, and enter prints from
 then on (collected in the root's `out` file, printed when fzf closes). The changes live on the root, in
@@ -548,16 +548,16 @@ the row takes the key without the bound-twice warning (a module whose source rea
 which ctrl-r would otherwise only re-read).
 
 Built-ins come from `config/components.tsv` and every module gets them, listed after its own rows:
-`copy` (the ids, `{+1}`), `copy-line` (`{+}`) and `view` (the module's preview of the item in `$PAGER`).
+`copy` (the ids, `{+s1}`), `copy-line` (`{+}`) and `view` (the module's preview of the item in `$PAGER`).
 Clipboard: wl-copy, xclip, xsel, pbcopy, else tmux's paste buffer. A module row of the same name replaces
 a built-in, and the flag `off` removes it from the help and the actions menu (the menu and actions modules switch
-all three off). The yank keys stay bound in every session even so: ctrl-y and alt-y copy `{+1}` and `{+}` with the
+all three off). The yank keys stay bound in every session even so: ctrl-y and alt-y copy `{+s1}` and `{+}` with the
 footer's report (lib/opts.sh), so a key bound in FZF_DEFAULT_OPTS, which may copy hidden fields, never reaches one.
 
-Arguments are fzf placeholders appended to `fzx _cb action NAME`: `FZX_ACTION_ARGS` (default `{+1}`) for
-the module's actions and `FZX_ACTION_ARGS_FOR[name]` for one action, built-ins included, both set in the
+Arguments are fzf placeholders appended to `fzx _cb action NAME`: `FZX_ACTION_ARGS` (default `{+s1}`, whose `s`
+keeps a field's own blanks, which fzf trims; `{+1}` without a `--delimiter`, where blanks only pad columns) for the module's actions and `FZX_ACTION_ARGS_FOR[name]` for one action, built-ins included, both set in the
 module's opts hook (it can depend on the mode). `view` takes the arguments of the module's `--preview`
-callback. git passes its module args (`$a {+1}`), logs `{1} {2}`, files in grep mode `{1} {2}`.
+callback. git passes its module args (`$a {+s1}`), logs `{1} {2}`, files in grep mode `{1} {2}`.
 
 The actions menu (`ctrl-\`, `FZX_KEYS[actions]`) is a child session of the built-in `actions` module, so
 back, help, stats and debugging work as on any screen; its own key there goes back to the screen it was
@@ -648,7 +648,7 @@ resolved config: the callback loads the layers just before the first module func
 | Setting | Default | Meaning |
 |---|---|---|
 | `FZX_FZF_OPTS` | `--ansi --with-shell='bash -c'` | base fzf options for every module |
-| `FZX_KEYS` | core: `reload_hard` ctrl-r, `reload_soft` alt-r, `mode_next` alt-0, `mode_prev` alt-9, `back` alt-left, `escape` esc, `popout` ctrl-^, `popup_toggle` alt-^, `actions` ctrl-\\, `print` ctrl-], with `--to`/`--loop` `output_target` alt-K and `output_loop` alt-J | module navigation keys are `<module>.<name>` (`ps.children`, `files.into`), set in the module's `config.sh`; action keys are in the action rows of `components.tsv` |
+| `FZX_KEYS` | core: `reload_hard` ctrl-r, `reload_soft` alt-r, `mode_next` alt-0, `mode_prev` alt-9, `back` alt-left, `escape` esc, `popout` ctrl-^, `popup_toggle` alt-^, `actions` ctrl-\\, `print` ctrl-], with `--to`/`--loop` `output_target` alt-G and `output_loop` alt-A | module navigation keys are `<module>.<name>` (`ps.children`, `files.into`), set in the module's `config.sh`; action keys are in the action rows of `components.tsv` |
 | `FZX_TOGGLE_DIGIT_KEYS` | `1` | toggles also flip with alt-1 .. alt-8 in table order, and alt-! .. alt-* (the shifted digits); `0` turns it off |
 | `FZX_RESERVED_KEYS` | ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n up down alt-b alt-f alt-w scroll-up scroll-down | keys modules may not bind (the user's scrolling, query editing and preview wrap toggle); `fzx::bind` skips a module binding on one and logs a warning. fzx's own keys are not checked. Modules may still take keys the user binds elsewhere (ctrl-e edit replaces the user's `become(nvim)` with a per-module editor action) |
 | `FZX_COLORS` | `mode_active`, `mode_inactive`, `menu_target`, `menu_summary`, `menu_group`, `dim`, `sorted` | SGR parameters for what fzx draws itself (`sorted`: added to the column a list is sorted by) |
@@ -911,7 +911,7 @@ source starts a watcher (`busctl monitor` in a process group of its own, `state/
 that reloads through `fzf.sock` when a message newer than any seen comes in or goes out: every load's request makes the phone
 announce the thread's messages again, and those, older, must not set off the next load. Numbers become names through the vCards the contacts plugin syncs
 (`kpeoplevcard/kdeconnect-ID`), matched on the last 10 digits and passed to jq through a descriptor, since a command line is
-visible to every user. `FZX_LOG_ARGS=0` in the module's config keeps callbacks' arguments out of the log: alt-y and the actions
+visible to every user. `FZX_LOG_ARGS=0` in the module's config keeps callbacks' arguments out of the log (its session's `meta/private` says so to the callbacks that read no config, and to the screens opened from it): alt-y and the actions
 menu hand over whole rows. The actions menu's are in its session's `meta/args` until the session ends, in the runtime directory.
 `todos` parses the TODO.md format itself (todo-status's rules: bold lead as the title, `(pN)` with p2 the
 default, the first known `[category]`, extended by a `Categories:` line, `(due YYYY-MM-DD)`, continuation

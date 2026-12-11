@@ -23,6 +23,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_LOG_MAX_KB` = `1024`: once the log ($FZX_STATE_DIR/fzx.log) passes this many KiB, its end is kept as fzx.log.1 (replacing the previous one) and it starts again empty: checked at launch, by `fzx gc`, and every FZX_LOG_CHECK seconds while fzx runs (0: not then)
 - `FZX_LOG_CHECK` = `15` (as above)
 - `FZX_LOG_ARGS` = `1`: whether the log names what a callback was given (ids, and for some actions whole rows); a module with private rows sets 0 in its config.sh
+- `FZX_LOG_STDERR_KB` = `64`: how much of one callback's error output goes into the log, in KB; past it only how many lines were left out
 - `FZX_SUMMARY_TTL` = `300`: menu entry summaries are cached per directory for this many seconds, and each may run this long
 - `FZX_SUMMARY_TIMEOUT` = `3` (as above)
 - `FZX_SUMMARY_JOBS` = `""`: how many menu summaries run at once; the rest wait their turn (their timeout starts when they run). Empty: one per CPU core (nproc)

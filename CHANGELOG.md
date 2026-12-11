@@ -6,6 +6,38 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.159.0] - 2026-12-10
+
+### Added
+- todos: alt-N adds an item to the focused one's section; it asks for the title, priority and category.
+- `fzx keys --conflicts` lists the keys of fzx and its modules that tmux, i3 or the terminal take first.
+
+### Changed
+- `--to`/`--loop`: the keys that pick the target pane and turn the loop on or off are now alt-G and alt-A; tmux setups
+  take alt-K and alt-J to resize panes. `FZX_KEYS[output_target]` and `FZX_KEYS[output_loop]` set others.
+- ssh: a fetch asks before it replaces a local file, and refuses two files of one name.
+- music: play and remove in the queue check that the song is still where the list shows it, and say so when not.
+- capture: ctrl-r reads the pane again, unless fzf runs in that pane.
+- A callback's error output goes into the log up to `FZX_LOG_STDERR_KB` (64).
+
+### Fixed
+- files: replace from the actions menu changes the selected matches only, not every one; UTF-16 files are left alone
+  and a UTF-8 byte order mark stays; a directory and a file in it can be renamed together.
+- Actions get a row's leading and trailing blanks: a file named `notes ` is no longer taken for `notes`, capture keeps
+  indentation, and cron entries that end in a blank can be run and disabled.
+- github: marking notifications read no longer freezes fzx when gh fails; a preview cannot show another issue after
+  the list was fetched again elsewhere.
+- go: a suspended nvim is passed over, and one that does not answer no longer hangs fzx.
+- Private rows (kdeconnect's messages) stay out of the log in the actions menu and in copies too.
+- todos: saving a big TODO.md reloads in a fraction of the time.
+- ssh: ctrl-d at the directory question cancels instead of starting the copy.
+- history: a command removed from histdb leaves the list.
+- `--resume` runs in the session's own directory, and says when it is gone.
+- gc leaves lock files alone; a source's output cut short (a full disk) is no longer cached.
+- git: unstage and stash take both names of a renamed file; an untracked file's preview is highlighted and bounded, and
+  a repository inside this one is listed.
+- Previews and transforms read the mode in less time.
+
 ## [0.158.1] - 2026-12-10
 
 ### Fixed
