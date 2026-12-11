@@ -269,10 +269,10 @@ trash_stub() {
   command -v trash-put > /dev/null || command -v gio > /dev/null || skip "no trash tool installed"
   stub_fzf
   run "$FZX" -m files "$B"
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+s1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
   command -v rg > /dev/null || skip "rg not installed"
   run "$FZX" -m files:grep "$B"
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+1})+"* ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action trash {+s1})+"* ]]
 }
 
 # a replace session over $B for the term (its arguments as alt-s makes them)
@@ -378,7 +378,7 @@ replace_session() {
   run "$FZX" -m files:grep "$B"
   [[ "$(fzf_bind alt-s)" == "alt-s:transform:$FZX _cb transform replace" ]]
   FZX_SESSION="" run "$FZX" -m files:replace "$B" --term needle
-  [[ "$(fzf_bind enter)" == "enter:execute($FZX _cb action apply {q} {+1} -- {+2})+transform("*"nav restart)" ]]
+  [[ "$(fzf_bind enter)" == "enter:execute($FZX _cb action apply {q} {+s1} -- {+s2})+transform("*"nav restart)" ]]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* && " ${FZF_ARGS[*]} " == *"replace: needle  (type the replacement"* ]]
 }
@@ -601,8 +601,8 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *"move 2 items to the directory under the cursor"* ]]
   run "$FZX" -m files:files "$B"
-  [ "$(fzf_bind alt-M)" = "alt-M:transform:$FZX _cb transform put move {+1}" ]
-  [ "$(fzf_bind alt-C)" = "alt-C:transform:$FZX _cb transform put copy {+1}" ]
+  [ "$(fzf_bind alt-M)" = "alt-M:transform:$FZX _cb transform put move {+s1}" ]
+  [ "$(fzf_bind alt-C)" = "alt-C:transform:$FZX _cb transform put copy {+s1}" ]
 }
 
 @test "move and copy: enter asks, leaves what is there already, goes back to the files read again" {
@@ -693,7 +693,7 @@ names() {
   [ "$status" -ne 0 ] && [ -e "$B/top3" ]
   stub_fzf
   run "$FZX" -m files:grep "$B"
-  [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action rename {+1})+"* ]]
+  [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action rename {+s1})+"* ]]
   [[ "$(fzf_bind alt-N)" == "alt-N:execute($FZX _cb action new {q})+"* ]]
 }
 
@@ -710,4 +710,33 @@ names() {
   printf 'top\n' > "$FZX_TTY"
   run "$FZX" _cb action new ""
   [ "$status" -eq 1 ] && [ "$(< "$B/top")" = "needle top" ]
+}
+
+@test "rename: a directory and a file moved out of it, or to its new place: the file goes where it was meant to" {
+  mkdir "$B/d"; echo 1 > "$B/d/f"; echo 2 > "$B/d/g"
+  run names "$B/d" "$B/d/f" -- "$B/e" "$B/e/h"
+  [ "$status" -eq 0 ]
+  [ "$(< "$B/e/h")" = 1 ] && [ "$(< "$B/e/g")" = 2 ] && [ ! -e "$B/d" ] && [ ! -e "$B/e/f" ]
+  # the file's new name under the old directory name follows the directory
+  run names "$B/e/h" "$B/e" -- "$B/e/k" "$B/m"
+  [ "$status" -eq 0 ]
+  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/e" ]
+  # a name that is there already: nothing at all moves
+  run names "$B/m" "$B/m/k" -- "$B/n" "$B/n/g"
+  [ "$status" -eq 1 ]
+  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/n" ]
+}
+
+@test "replace: a UTF-16 file is left alone and named; a UTF-8 byte order mark stays" {
+  command -v rg > /dev/null || skip "ripgrep not installed"
+  printf '\xef\xbb\xbfneedle bom\n' > "$B/bom"
+  printf 'needle wide\n' | iconv -t UTF-16 > "$B/wide"
+  cp "$B/wide" "$BATS_TEST_TMPDIR/wide"
+  replace_session needle
+  export FZX_TOGGLES="" FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'y' > "$FZX_TTY"
+  FZF_SELECT_COUNT=2 run "$FZX" _cb action apply pin "$B/bom" "$B/wide" -- 1 1
+  [ "$(< "$B/bom")" = $'\xef\xbb\xbfpin bom' ]
+  cmp "$B/wide" "$BATS_TEST_TMPDIR/wide"
+  [[ "$output" == *"UTF-16, left as it was"* ]]
 }

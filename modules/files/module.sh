@@ -14,10 +14,10 @@ files::opts() {
   local tool="" flags="" label="" view=""
   files::args "${FZX_ARGS[@]}" || return
   files::base "$FILES_DIR" || return
-  # undo takes no rows: fzf runs no command naming a row ({+1}) when nothing matches, as after a replacement
+  # undo takes no rows: fzf runs no command naming a row ({+s1}) when nothing matches, as after a replacement
   FZX_ACTION_ARGS_FOR['undo']='{q}'
   FZX_ACTION_ARGS_FOR['new']='{q}'
-  FZX_ACTION_ARGS_FOR['rename']='{+1}'
+  FZX_ACTION_ARGS_FOR['rename']='{+s1}'
 
   if [[ "$FZX_MODE" == args ]]; then
     files::opts_flags
@@ -54,7 +54,7 @@ files::opts() {
       --preview "$(fzx::cb preview '{1}' '{2}' '{q}')"
       "--header=$label${FILES_BASE/#$HOME/\~}  replace: $FILES_TERM  (type the replacement; \$1 is a group, \$\$ a dollar; enter applies to the selected or every match)"
     )
-    FZX_ACTION_ARGS_FOR['apply']='{q} {+1} -- {+2}'
+    FZX_ACTION_ARGS_FOR['apply']='{q} {+s1} -- {+s2}'
     FZX_ACTION_ARGS_FOR['edit']='{1} {2}'
     if fzx::in_session; then
       local act flags
@@ -77,7 +77,7 @@ files::opts() {
     # go opens the focused match at its line
     FZX_ACTION_ARGS_FOR['go']='{1}:{2}'
     # trash takes the files of every selected match
-    FZX_ACTION_ARGS_FOR['trash']='{+1}'
+    FZX_ACTION_ARGS_FOR['trash']='{+s1}'
   else
     FZX_OPTS+=(
       --with-nth=2
@@ -109,9 +109,9 @@ files::opts() {
   fi
   if fzx::in_session; then
     local parent="${FILES_BASE%/*}"
-    fzx::bind "${FZX_KEYS[files.move]}" "transform:$(fzx::cb transform put move '{+1}')" \
+    fzx::bind "${FZX_KEYS[files.move]}" "transform:$(fzx::cb transform put move '{+s1}')" \
       "move the selected files or directories (a screen: pick where to)"
-    fzx::bind "${FZX_KEYS[files.copy]}" "transform:$(fzx::cb transform put copy '{+1}')" \
+    fzx::bind "${FZX_KEYS[files.copy]}" "transform:$(fzx::cb transform put copy '{+s1}')" \
       "copy the selected files or directories (a screen: pick where to)"
     fzx::bind "${FZX_KEYS[files.into]}" "transform:$(fzx::cb nav goto --ancestor "files:$FZX_MODE" '{1}')" \
       "browse the directory under the cursor"

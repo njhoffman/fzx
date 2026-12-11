@@ -99,12 +99,19 @@ files::replace_apply() {
   local what="replace ${FILES_TERM@Q} with ${repl@Q}"
   [[ -z "$repl" ]] && what="delete ${FILES_TERM@Q} (the replacement is empty)"
   fzx::confirm "$what" "in ${#paths[@]} lines of ${#order[@]} files?" || return 0
-  local dir out k=0 old
+  local dir out k=0 old bom
   # names sort by time (glob order): the newest is the last
   dir="${FZX_STATE_DIR}/files/replace/$(date +%Y%m%d-%H%M%S.%N)"
   mkdir -p -- "$dir" || return
   printf '%s\t%s\n' "$FILES_TERM" "$repl" > "$dir/what"
   for p in "${order[@]}"; do
+    # ripgrep reads UTF-16 and writes UTF-8: its lines cannot go between the file's own
+    bom="$(head -c 3 -- "$p" | od -An -tx1 | tr -d ' \n')"
+    if [[ "$bom" == fffe* || "$bom" == feff* ]]; then
+      printf 'files: %s: UTF-16, left as it was\n' "$p"
+      rc=1
+      continue
+    fi
     out="$(mktemp)" || return
     # shellcheck disable=SC2086  # the line numbers as words
     if ! files::_replace_file "$p" "$repl" ${per[$p]} > "$out"; then
@@ -112,6 +119,10 @@ files::replace_apply() {
       rm -f -- "$out"
       rc=1
       continue
+    fi
+    # ripgrep drops a UTF-8 byte order mark: with a match on line 1 it is put back
+    if [[ "$bom" == efbbbf && "$(head -c 3 -- "$out" | od -An -tx1 | tr -d ' \n')" != efbbbf ]]; then
+      { printf '\xef\xbb\xbf'; command cat -- "$out"; } > "$out.bom" && mv -f -- "$out.bom" "$out"
     fi
     # the file had no newline at its end: neither does the result
     [[ -s "$p" && -n "$(tail -c1 -- "$p")" ]] && truncate -s -1 -- "$out"
@@ -253,7 +264,7 @@ files::rename_pairs() {
       return 1
     fi
   done
-  # a path and one inside it: the inside goes first, unless names are also exchanged
+  # a path and one inside it, and names exchanged too: too much at once
   if [[ -n "$chain" ]]; then
     for f in "${from[@]}"; do
       for t in "${from[@]}"; do
@@ -263,8 +274,42 @@ files::rename_pairs() {
       done
     done
   fi
-  # deepest first; a name another path still has is reached through a temporary one
-  local order=() temps=()
+  # a path and one inside it: the outer first, then the inner from where that took it; what its new name has of the
+  # outer's old name moved too (foo/a to bar/a and foo/a to foo/b both leave bar with it)
+  local order=() temps=() new moved=()
+  if [[ -z "$chain" ]]; then
+    mapfile -t order < <(for i in "${!from[@]}"; do f="${from[i]//[^\/]/}"; printf '%s\t%s\n' "${#f}" "$i"; done | sort -k1,1n -k2,2n | cut -f2)
+    # where each is by the time its turn comes; refused before anything moves when something is there
+    local was_at=()
+    for i in "${order[@]}"; do
+      f="${from[i]}" t="${to[i]}" new="${to[i]}"
+      for j in "${moved[@]}"; do
+        # in what was there before: to check the name is free
+        [[ "$t" != "${to[j]}"/* ]] || was_at[i]="${was_at[j]:-${from[j]}}/${t#"${to[j]}"/}"
+        [[ "$f" != "${from[j]}"/* ]] || f="${to[j]}/${f#"${from[j]}"/}"
+        [[ "$new" != "${from[j]}"/* ]] || new="${to[j]}/${new#"${from[j]}"/}"
+      done
+      tmp="${was_at[i]:-}"
+      if [[ -n "$tmp" && -z "${was[$tmp]:-}" ]] && [[ -e "$tmp" || -L "$tmp" ]]; then
+        printf 'files: already there: %s: nothing renamed\n' "$t"
+        return 1
+      fi
+      from[i]="$f" to[i]="$new"
+      moved+=("$i")
+    done
+    for i in "${order[@]}"; do
+      f="${from[i]}" t="${to[i]}"
+      [[ "$f" != "$t" ]] || continue
+      dir="${t%/*}"
+      [[ -d "${dir:-/}" ]] || mkdir -p -- "$dir"
+      if ! command mv -nT -- "$f" "$t" || [[ -e "$f" || -L "$f" ]]; then
+        printf 'files: not renamed: %s to %s\n' "$f" "$t"
+        rc=1
+      fi
+    done
+    return "$rc"
+  fi
+  # names exchanged: a name another path still has is reached through a temporary one
   mapfile -t order < <(for i in "${!from[@]}"; do f="${from[i]//[^\/]/}"; printf '%s\t%s\n' "${#f}" "$i"; done | sort -k1,1nr -k2,2n | cut -f2)
   for i in "${order[@]}"; do
     [[ -n "${was[${to[i]}]:-}" ]] || continue
