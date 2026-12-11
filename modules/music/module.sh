@@ -28,11 +28,14 @@ music::opts() {
     --preview "$(fzx::cb preview "$a" '{1}' '{2}' '{3}')"
     "--preview-window=right,45%,nohidden"
   )
-  FZX_ACTION_ARGS="$a {+1}"
-  FZX_ACTION_ARGS_FOR['copy']='{+3}'
+  FZX_ACTION_ARGS="$a {+s1}"
+  FZX_ACTION_ARGS_FOR['copy']='{+s3}'
+  # queue: the files too, since a position is another song's once the queue has moved on
+  FZX_ACTION_ARGS_FOR['play']="$a {+s1} -- {+s3}"
+  FZX_ACTION_ARGS_FOR['remove']="$a {+s1} -- {+s3}"
   # the songs' files, not the queue positions
-  FZX_ACTION_ARGS_FOR['rate']="$a {+3}"
-  FZX_ACTION_ARGS_FOR['tags']="$a {+3}"
+  FZX_ACTION_ARGS_FOR['rate']="$a {+s3}"
+  FZX_ACTION_ARGS_FOR['tags']="$a {+s3}"
   # smart: the query is the new preset's terms (the queue's save takes nothing)
   FZX_ACTION_ARGS_FOR['save']="$a {q}"
   # no row named: fzf runs nothing that names one while the list is empty
@@ -48,7 +51,7 @@ music::opts() {
       # the back point under the header, read again after every load (a play or back reloads)
       FZX_OPTS+=(--bind "load:+transform:$(fzx::cb transform header "$a")")
     fi
-    fzx::bind enter "transform:$(fzx::cb transform enter "$a" '{1}' '{n}')" "$enter"
+    fzx::bind enter "transform:$(fzx::cb transform enter "$a" '{1}' '{n}' '{s3}')" "$enter"
   fi
 }
 

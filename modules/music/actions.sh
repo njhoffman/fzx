@@ -23,6 +23,29 @@ music::files() {
   done
 }
 
+# music::queue_at <position> <file> <var>: where the queue has the row's song now: at its position, else the one place
+# it is in (the queue moves on: consume, another client, a temporary playlist). Fails, saying so, when it is gone
+# or in several others. Without a file the position is taken as it is
+music::queue_at() {
+  local _qa_all=() _qa_i _qa_at=""
+  [[ -n "$2" ]] || { printf -v "$3" '%s' "$1"; return 0; }
+  mapfile -t _qa_all < <(command mpc -f '%file%' playlist)
+  if [[ "$1" =~ ^[0-9]+$ && "${_qa_all[$1 - 1]:-}" == "$2" ]]; then
+    printf -v "$3" '%s' "$1"
+    return 0
+  fi
+  for _qa_i in "${!_qa_all[@]}"; do
+    [[ "${_qa_all[_qa_i]}" == "$2" ]] || continue
+    [[ -z "$_qa_at" ]] || { _qa_at=""; break; }
+    _qa_at=$((_qa_i + 1))
+  done
+  if [[ -z "$_qa_at" ]]; then
+    printf 'music: the queue has changed (reload the list): %s\n' "$2" >&2
+    return 1
+  fi
+  printf -v "$3" '%s' "$_qa_at"
+}
+
 # music::action <name> [module args...] -- <ids...>
 #   play:     replace the queue with the selection's songs and play (queue: play the first selected)
 #   add:      append them; insert: after the song playing, in order
@@ -39,7 +62,7 @@ music::files() {
 # a preset (its one argument, FZX_ACTION_ARGS_FOR); terms, edit the preset's;
 # new and steps, build one or change it step by step (musicman smart new, edit); push, its Spotify playlist
 music::action() {
-  local action="${1:-}" files=() i name mm text
+  local action="${1:-}" files=() i name mm text ids=() rows=()
   shift
   music::args "$@" 2> /dev/null || :
   while (($#)) && [[ "$1" != -- ]]; do shift; done
@@ -48,11 +71,16 @@ music::action() {
     music::smart_action "$action" "$@"
     return
   fi
+  # play and remove: the rows' files after the ids
+  while (($#)) && [[ "$1" != -- ]]; do ids+=("$1"); shift; done
+  (($#)) && shift && rows=("$@")
+  set -- "${ids[@]}"
   case "$action" in
     play)
       if [[ "${FZX_MODE:-queue}" == queue ]]; then
         [[ -n "${1:-}" ]] || return 0
-        command mpc -q play "$1"
+        music::queue_at "$1" "${rows[0]:-}" i || return
+        command mpc -q play "$i"
         return
       fi
       mapfile -t files < <(music::files "$@")
@@ -80,8 +108,14 @@ music::action() {
       ;;
     remove)
       [[ "${FZX_MODE:-queue}" == queue ]] || { printf 'music: remove works on the queue\n' >&2; return 1; }
-      # the highest position first, so the others keep theirs
-      printf '%s\n' "$@" | command sort -rn | while IFS= read -r i; do
+      # where each is now; the highest position first, so the others keep theirs
+      for ((i = 0; i < ${#ids[@]}; i++)); do
+        [[ -n "${ids[i]}" ]] || continue
+        music::queue_at "${ids[i]}" "${rows[i]:-}" name || return
+        files+=("$name")
+      done
+      ((${#files[@]})) || return 0
+      printf '%s\n' "${files[@]}" | command sort -rn | while IFS= read -r i; do
         [[ "$i" =~ ^[0-9]+$ ]] && command mpc -q del "$i"
       done
       ;;
@@ -252,7 +286,7 @@ music::transform() {
       printf '%s' "$reload"
       ;;
     queue)
-      command mpc -q play "$id" || return 0
+      music::queue_at "$id" "${3:-}" id && command mpc -q play "$id" || return 0
       fzx::require opts
       local reload
       fzx::reload_action "$(fzx::cb source)" reload

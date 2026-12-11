@@ -212,7 +212,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   [[ "$(fzf_bind alt-p)" == *'_cb action paste --pane '* ]]
   [[ "$(fzf_bind alt-O)" == *'_cb action open --pane '* ]]
   [[ "$(fzf_bind ctrl-e)" == *'execute('*'_cb action edit --pane '* ]]
-  [[ "$(fzf_bind ctrl-y)" == *'builtin copy {+1}'* || "$(fzf_bind ctrl-y)" == *'copy'*'{+1}'* ]]
+  [[ "$(fzf_bind ctrl-y)" == *'builtin copy {+s1}'* || "$(fzf_bind ctrl-y)" == *'copy'*'{+s1}'* ]]
   run "$FZX" -m tmux:urls
   [ "$status" -ne 0 ] || [[ "$(cat "$BATS_TEST_TMPDIR/fzf.mode" 2> /dev/null)" != urls ]]
 }
@@ -304,4 +304,16 @@ extract() {
   [[ "$output" == "$win in bash"*"▶ in-window"* ]]
   run "$FZX" _cb transform scope --
   [ "$(cat "$FZX_SESSION_DIR/state/capture_scope")" = pane ]
+}
+
+@test "snapshot: read anew on a reload in a popup, where fzf does not draw over the pane" {
+  fill "echo first-text"
+  load_libs log session
+  fzx::session_create capture "$CAP"
+  cap() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config session; source '$CAP/source.sh'; capture::args; $1"; }
+  cap capture::snapshot
+  fill "echo second-text"
+  fzx::state_set placement popup
+  run src lines
+  [[ "$output" == *second-text* ]]
 }

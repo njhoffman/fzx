@@ -155,7 +155,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   run src global
   [ "${#lines[@]}" -eq 5 ]
   [ -s "$FZX_CACHE_DIR/history/global.v2.rows" ]
-  [ "$(cat "$FZX_CACHE_DIR/history/global.v2.last")" = 6 ]
+  [ "$(cat "$FZX_CACHE_DIR/history/global.v2.last")" = "6 6" ]
   # nothing ran since: the same rows
   run src global
   [ "${#lines[@]}" -eq 5 ]
@@ -165,7 +165,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   [ "${#lines[@]}" -eq 5 ]
   [[ "${lines[0]}" == 7$'\t'*' 2x '*$'\tls -la' ]]
   [ "$(grep -c 'ls -la' <<< "$output")" -eq 1 ]
-  [ "$(cat "$FZX_CACHE_DIR/history/global.v2.last")" = 7 ]
+  [ "$(cat "$FZX_CACHE_DIR/history/global.v2.last")" = "7 7" ]
   # what the cache holds is what a fresh read gives
   # (ids and commands: the ages move on)
   local cached
@@ -259,7 +259,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   [[ " ${FZF_ARGS[*]} " == *" --with-nth=2.. --nth=3 --tabstop=1 "* ]]
   [[ " ${FZF_ARGS[*]} " != *" --read0 "* ]]
   [[ "$(fzf_bind alt-enter)" == *'_cb action run'* ]]
-  [[ "$(fzf_bind alt-c)" == "alt-c:become($FZX _cb action cd {+1})" ]]
+  [[ "$(fzf_bind alt-c)" == "alt-c:become($FZX _cb action cd {+s1})" ]]
   [[ "$(fzf_bind ctrl-y)" == *'_cb notify copy'* ]]
   [[ "$(fzf_bind alt-e)" == *'_cb toggle failed'* ]]
   [[ "$(fzf_bind alt-s)" == *'_cb toggle succeeded'* ]]
@@ -403,4 +403,12 @@ l6');
   [ "$(printf 'a\nb\0c\0' | fzx::_cb_count | tr -d ' ')" = 2 ]
   fzx::meta_set read0 0
   [ "$(printf 'a\nb\0c\0' | fzx::_cb_count | tr -d ' ')" = 1 ]
+}
+
+@test "host and global are cached: runs removed elsewhere are gone from the list, and the database is read whole" {
+  src global > /dev/null
+  sqlite3 "$FZX_HISTDB_FILE" "delete from history where id = 5"
+  run src global
+  [ "${#lines[@]}" -eq 4 ]
+  [[ "$output" != *"ls -la"* ]]
 }

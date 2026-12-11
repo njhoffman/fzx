@@ -114,10 +114,11 @@ history::cache_clear() { rm -f -- "$(history::cache_dir)"/*.rows "$(history::cac
 
 # history::raw_cached <mode> <where>: history::raw by recency, from the cache plus the runs added since.
 # The commands run since (from the last cached run on: histdb fills a run's status and duration when it
-# ends) are queried afresh and lead; the cached rows of the rest follow in their order. A database whose
-# last run is older than the cache's (replaced, or rows removed) is read whole again.
+# ends) are queried afresh and lead; the cached rows of the rest follow in their order. The .last file holds the
+# last run's id and how many runs there were up to it: a database where that count is another (replaced, or
+# runs removed: histdb --forget) is read whole again.
 history::raw_cached() {
-  local mode="$1" where="$2" dir key rows last cached="" now_last tmp
+  local mode="$1" where="$2" dir key rows last cached="" count="" now_last now_count upto tmp
   dir="$(history::cache_dir)"
   key="$mode"
   [[ "$mode" == host ]] && key="host-$(history::host)"
@@ -126,8 +127,10 @@ history::raw_cached() {
   rm -f -- "$dir/$key.rows" "$dir/$key.last" 2> /dev/null || :
   key+=.v2
   rows="$dir/$key.rows" last="$dir/$key.last"
-  now_last="$(history::sql 'select ifnull(max(id), 0) from history')" || return
-  [[ -s "$rows" && -s "$last" ]] && read -r cached < "$last"
+  [[ -s "$rows" && -s "$last" ]] && read -r cached count < "$last"
+  [[ "$cached" =~ ^[0-9]+$ && "$count" =~ ^[0-9]+$ ]] || cached="" count=""
+  now_last="$(history::sql "select ifnull(max(id), 0) || ' ' || count(*) || ' ' || ifnull(sum(id <= ${cached:-0}), 0) from history")" || return
+  read -r now_last now_count upto <<< "$now_last"
   mkdir -p -- "$dir" || {
     history::raw "$where" recent
     return
@@ -135,7 +138,7 @@ history::raw_cached() {
   tmp="$rows.$BASHPID"
   # tee -p: the cache is written whole even when fzf stops reading (a quick pick)
   local -a ps
-  if [[ "$cached" =~ ^[0-9]+$ ]] && ((cached <= now_last)); then
+  if [[ -n "$cached" ]] && ((cached <= now_last && count == upto)); then
     {
       history::raw "$where" recent "history.command_id in (select history.command_id from history
         join places on places.id = history.place_id where history.id >= $cached and $where)" |
@@ -150,7 +153,7 @@ history::raw_cached() {
     ps=("${PIPESTATUS[@]}")
   fi
   if [[ "${ps[*]}" == "0 0" ]]; then
-    mv -f -- "$tmp" "$rows" && printf '%s\n' "$now_last" > "$last"
+    mv -f -- "$tmp" "$rows" && printf '%s %s\n' "$now_last" "$now_count" > "$last"
     return 0
   fi
   rm -f -- "$tmp"

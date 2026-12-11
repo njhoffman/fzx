@@ -28,8 +28,8 @@ capture::opts() {
     '--preview-window=right,50%,nohidden'
     "--header=$header"
   )
-  FZX_ACTION_ARGS="$cb_args {+1}"
-  FZX_ACTION_ARGS_FOR['copy']='{+1}'
+  FZX_ACTION_ARGS="$cb_args {+s1}"
+  FZX_ACTION_ARGS_FOR['copy']='{+s1}'
   if fzx::in_session; then
     fzx::bind "${FZX_KEYS[capture.next]}" "transform:$(fzx::cb transform pane next "$cb_args")" "capture the window's next pane"
     fzx::bind "${FZX_KEYS[capture.prev]}" "transform:$(fzx::cb transform pane prev "$cb_args")" "capture the window's previous pane"

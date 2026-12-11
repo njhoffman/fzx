@@ -8,7 +8,8 @@
 # FZX_CAPTURE_PATTERNS. Toggle visible: the screen only.
 # The pane: --pane %N (the one fzx was opened from), or the one alt-. / alt-, moved to (state/capture_pane).
 # state/capture_scope (alt-s): pane, or every pane of the window or session, that pane first, each row with its pane.
-# Under fzx the origin pane is read once, before fzf starts (state/capture_snapshot): fzf may draw over it.
+# Under fzx the origin pane is read before fzf starts (state/capture_snapshot), which may draw over it; again on a
+# reload when fzf does not.
 
 declare -gA FZX_CAPTURE_PATTERNS
 
@@ -111,14 +112,29 @@ capture::snapshot_file() {
   printf -v "$1" '%s' "${FZX_SESSION_DIR:+$FZX_SESSION_DIR/state/capture_snapshot}"
 }
 
-# capture::snapshot: under fzx, capture::lines of the origin pane before fzf starts (capture::opts), once
-# per session: run inline, fzf draws over that very pane, and reading it afterwards would capture fzf
+# capture::snapshot [again]: under fzx, capture::lines of the origin pane before fzf starts (capture::opts), once
+# per session: run inline, fzf draws over that very pane, and reading it afterwards would capture fzf. again: anew,
+# when fzf is elsewhere (a popup, a split, a float: the pane is as it was, or has moved on)
 capture::snapshot() {
   local file
   capture::snapshot_file file
-  [[ -n "$file" && ! -f "$file" ]] || return 0
+  [[ -n "$file" ]] || return 0
+  if [[ -f "$file" ]]; then
+    [[ "${1:-}" == again ]] && ! capture::_inline || return 0
+  fi
   mkdir -p -- "${file%/*}"
   (FZX_TOGGLES="" capture::lines "$CAPTURE_ORIGIN") > "$file.$$" && mv -f -- "$file.$$" "$file"
+}
+
+# capture::_inline: fzf draws over the origin pane itself: this is that pane (TMUX_PANE), and neither fzf's own
+# popup (it keeps the variable) nor the tmux popup fzx was opened in (FZX_ORIGIN_PANE) holds it
+capture::_inline() {
+  local root="" place=""
+  [[ -z "${TMUX_PANE:-}" || "$TMUX_PANE" == "$CAPTURE_ORIGIN" ]] || return 1
+  [[ -z "${FZX_ORIGIN_PANE:-}" ]] || return 1
+  fzx::meta_get root root 2> /dev/null || root="$FZX_SESSION"
+  fzx::_kv_get "$FZX_SESSIONS_DIR/$root/state/placement" place 2> /dev/null || place=inline
+  [[ "$place" == inline ]]
 }
 
 # capture::read <pane>: capture::lines, from the snapshot for the origin pane when there is one; the
@@ -264,6 +280,7 @@ capture::source() {
   capture::args "$@" || return
   vis=$'\e['"${FZX_COLORS[capture_visible]:-38;5;81}m" off=$'\e['"${FZX_COLORS[capture_offscreen]:-38;5;244}m"
   [[ -n "${NO_COLOR:+x}" ]] && vis="" off="" rst=""
+  capture::snapshot again
   # the values of each pane, the first place of each kept: a value in two panes is listed where it was nearest
   local pane label
   while IFS=$'\t' read -r pane label; do

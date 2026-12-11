@@ -284,8 +284,8 @@ play 2" ]
   run "$FZX" -m music:tracks --artist "Mazzy Star" --album "Among My Swan"
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=Among My Swan by Mazzy Star "* ]]
-  [[ "$(fzf_bind alt-a)" == *"_cb notify add --artist Mazzy\\ Star --album Among\\ My\\ Swan -- {+1}"* ]]
-  [[ "$(fzf_bind ctrl-y)" == *"copy {+3}"* ]]
+  [[ "$(fzf_bind alt-a)" == *"_cb notify add --artist Mazzy\\ Star --album Among\\ My\\ Swan -- {+s1}"* ]]
+  [[ "$(fzf_bind ctrl-y)" == *"copy {+s3}"* ]]
   [[ "$(fzf_bind enter)" == *"_cb transform enter"*"{1} {n}"* ]]
   run "$FZX" -m music:tracks --playlist chill
   read_fzf_args
@@ -401,8 +401,8 @@ music_fn() {
   stub_fzf
   run "$FZX" -m music
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind 'alt-*')" == *"_cb action rate -- {+3}"* ]]
-  [[ "$(fzf_bind alt-t)" == *"_cb action tags -- {+3}"* ]]
+  [[ "$(fzf_bind 'alt-*')" == *"_cb action rate -- {+s3}"* ]]
+  [[ "$(fzf_bind alt-t)" == *"_cb action tags -- {+s3}"* ]]
 }
 
 # the smart playlist tests' musicman (1.86+): two presets, study's songs, a back point file under the test's
@@ -645,7 +645,7 @@ back: Zero 7 - The Pageant)" ]
   [[ "$(fzf_bind alt-s)" == *"_cb action save -- {q}"* ]]
   # they work in an empty list: fzf skips what names a row there
   local key
-  for key in alt-N alt-M alt-B; do [[ "$(fzf_bind "$key")" == *" -- "* || "$(fzf_bind "$key")" == *" --)"* ]] && [[ "$(fzf_bind "$key")" != *'{+1}'* ]]; done
+  for key in alt-N alt-M alt-B; do [[ "$(fzf_bind "$key")" == *" -- "* || "$(fzf_bind "$key")" == *" --)"* ]] && [[ "$(fzf_bind "$key")" != *'{+s1}'* ]]; done
   [[ "$(fzf_bind enter)" == *"_cb transform enter -- {1} {n}"* ]]
   load_libs log session
   fzx::session_create music "$MUSIC"
@@ -742,4 +742,21 @@ files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
   [ "$status" -eq 0 ]
   [[ "$output" == *"queue=rate the selected songs"* && "$output" == *"tracks=rate the selected songs"* ]]
   [[ "$output" == *"artists="$'\n'* && "$output" == *"albums="$'\n'* && "$output" == *"playlists="$'\n'* ]]
+}
+
+@test "queue: play and remove act on the row's song where the queue has it now; a song that left is refused" {
+  # the row was at 1 and 2; now the other way round
+  FZX_MODE=queue run "$MUSIC/actions.sh" play -- 1 -- ms/she/01.mp3
+  [ "$status" -eq 0 ]
+  FZX_MODE=queue run "$MUSIC/actions.sh" remove -- 1 -- ms/she/01.mp3
+  FZX_MODE=queue run "$MUSIC/actions.sh" remove -- 1 -- gone.mp3
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the queue has changed"* ]]
+  # in it twice, and not where the row says: which one is not known
+  printf '%s\n' a.mp3 x.mp3 x.mp3 > "$BATS_TEST_TMPDIR/queue"
+  FZX_MODE=queue run "$MUSIC/actions.sh" play -- 1 -- x.mp3
+  [ "$status" -eq 1 ]
+  FZX_MODE=queue run "$MUSIC/actions.sh" play -- 3 -- x.mp3
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/mpc.calls")" = $'play 2\ndel 2\nplay 3' ]
 }
