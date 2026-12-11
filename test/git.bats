@@ -210,8 +210,8 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=repo  main  ↑1 ↓0 origin/main "* ]]
   [ "$(fzf_flag --preview)" = "$FZX _cb preview $REPO -- {1} {3}" ]
-  [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage $REPO -- {+1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
-  [ "$(fzf_bind alt-c)" = "alt-c:execute($FZX _cb action switch $REPO -- {+1})+transform($FZX _cb nav restart)" ]
+  [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage $REPO -- {+s1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
+  [ "$(fzf_bind alt-c)" = "alt-c:execute($FZX _cb action switch $REPO -- {+s1})+transform($FZX _cb nav restart)" ]
   load_libs log session
   fzx::session_create git "$GIT_DIR_MOD" "$REPO"
   printf '%s\0' status log branches stash > "$FZX_SESSION_DIR/meta/modes"
@@ -831,7 +831,7 @@ dotbare_fixture() {
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=dotfiles  main "* ]]
-  [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage --dotfiles -- {+1})"* ]]
+  [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage --dotfiles -- {+s1})"* ]]
 }
 
 @test "paths are taken as they are, not as globs: drop, stage, stash and clean leave what merely matches" {
@@ -975,4 +975,29 @@ STUB
   FZX_SESSION="$child" FZX_SESSION_DIR="$FZX_RUNTIME_DIR/sessions/$child" run "$FZX" _cb transform template-done --
   [[ "$output" == become:*"--resume $parent" ]]
   [ -e "$FZX_RUNTIME_DIR/sessions/$parent/state/fresh" ]
+}
+
+@test "status: a staged rename is unstaged and stashed whole, both its names; a source row carries the original path" {
+  sep() { (source "$GIT_DIR_MOD/actions.sh" > /dev/null 2>&1; printf %s "$GIT_STASH_SEP"); }
+  git checkout -q -- a.txt
+  git mv a.txt b.txt
+  run src status
+  [[ "$output" == *"$REAL/b.txt"$'\t'*$'\t'"$REAL/a.txt"* ]]
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" unstage -- "$REAL/b.txt" "$(sep)" "$REAL/a.txt"
+  [ "$status" -eq 0 ]
+  [ -z "$(git diff --cached --name-only -- a.txt b.txt)" ]
+  git add -A -- a.txt b.txt
+  FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" stash -- "$REAL/b.txt" "$(sep)" "$REAL/a.txt"
+  [ "$status" -eq 0 ]
+  [ -e a.txt ] && [ ! -e b.txt ]
+  git stash pop -q
+  [ ! -e a.txt ] && [ -e b.txt ]
+}
+
+@test "status preview: an untracked repository inside this one is listed, not called deleted" {
+  git init -q nested && touch nested/inner.txt
+  run src status
+  [[ "$output" == *"$REAL/nested/"* ]]
+  FZX_MODE=status run "$GIT_DIR_MOD/preview.sh" -- "$REAL/nested/"
+  [[ "$output" == *"a repository of its own"* && "$output" == *inner.txt* && "$output" != *deleted* ]]
 }

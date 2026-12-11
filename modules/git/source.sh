@@ -108,7 +108,8 @@ git::status_icon() {
   fi
 }
 
-# status --porcelain -z: "XY path" entries; renames and copies are followed by the original path
+# status --porcelain -z: "XY path" entries; renames and copies are followed by the original path, which goes in the
+# row's third field: what unstages or stashes a rename names both
 git::source_status() {
   local entry xy path orig x y icon
   fzx::require icons
@@ -124,8 +125,8 @@ git::source_status() {
       if [[ "$xy" == '??' ]]; then
         printf '%s/%s\t\e[31m??\e[0m %s%s\n' "$GIT_TOP" "$path" "$icon" "$path"
       else
-        printf '%s/%s\t\e[32m%s\e[31m%s\e[0m %s%s%s\n' "$GIT_TOP" "$path" "$x" "$y" "$icon" "$path" \
-          "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}"
+        printf '%s/%s\t\e[32m%s\e[31m%s\e[0m %s%s%s%s\n' "$GIT_TOP" "$path" "$x" "$y" "$icon" "$path" \
+          "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
       fi
     done
 }

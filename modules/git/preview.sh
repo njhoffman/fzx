@@ -48,7 +48,17 @@ git::preview_status() {
     fi
   elif [[ -f "$id" ]]; then
     printf '\e[31muntracked\e[0m\n\n'
-    command cat -- "$id"
+    git::_preview_lib
+    fzx::preview_body "$id"
+  elif [[ -d "$id" ]]; then
+    # a repository inside this one: git lists it whole
+    if [[ -e "${id%/}/.git" ]]; then
+      printf '\e[31muntracked\e[0m  a repository of its own\n\n'
+    else
+      printf '\e[31muntracked\e[0m\n\n'
+    fi
+    git::_preview_lib
+    fzx::preview_body "$id"
   else
     printf 'deleted: %s\n' "$id"
   fi

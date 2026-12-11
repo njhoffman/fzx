@@ -48,10 +48,11 @@ git::opts() {
     "--preview-window=right,60%,nohidden"
   )
   # the actions (components.tsv) get the module args too
-  FZX_ACTION_ARGS="$a {+1}"
-  # these act on stashes too: the commits as well (git::_stash_commits)
+  FZX_ACTION_ARGS="$a {+s1}"
+  # these act on stashes too: the commits as well (git::_stash_commits); in status the field is a renamed file's
+  # original path
   local name
-  for name in drop stash pick; do FZX_ACTION_ARGS_FOR["$name"]="$a {+1} $GIT_STASH_SEP {+3}"; done
+  for name in drop stash pick unstage; do FZX_ACTION_ARGS_FOR["$name"]="$a {+s1} $GIT_STASH_SEP {+s3}"; done
   # grep follows the query, as files:grep does: path, line, display
   if [[ "$FZX_MODE" == grep ]]; then
     FZX_OPTS+=(
@@ -67,7 +68,7 @@ git::opts() {
       "branches, tags: the log; log, reflog, stash: the commit's files; worktrees: status"
     fzx::bind "${FZX_KEYS[git.view]}" "transform:$(fzx::cb transform view)" "status, commit: preview the diff or the blame"
     if [[ "$FZX_MODE" == templates ]]; then
-      fzx::bind enter "execute($(fzx::cb action template "$a" '{+1}'))+transform($(fzx::cb transform template-done "$a"))" \
+      fzx::bind enter "execute($(fzx::cb action template "$a" '{+s1}'))+transform($(fzx::cb transform template-done "$a"))" \
         "add the selected templates to .gitignore"
     else
       fzx::bind "${FZX_KEYS[git.templates]}" "transform:$(fzx::cb transform templates "$a")" "status, clean: add templates to .gitignore"

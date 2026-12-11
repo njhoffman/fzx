@@ -229,6 +229,27 @@ git::_stash_commits() {
   done
 }
 
+# git::_renamed_from: the original paths of the renamed files among the status rows, into GIT_FROM
+git::_renamed_from() {
+  local p
+  GIT_FROM=()
+  for p in "${GIT_STASH_COMMITS[@]}"; do [[ -n "$p" ]] && GIT_FROM+=("$p"); done
+  return 0
+}
+
+# git::stash_files <path...>: stash the files' changes. A staged rename goes out of the index first, its two halves
+# named: git stash refuses a path that is in HEAD alone, and half of one stays behind
+git::stash_files() {
+  git::_renamed_from
+  if ((${#GIT_FROM[@]})); then
+    git::paths restore --staged -- "$@" "${GIT_FROM[@]}" || return
+  fi
+  git::paths stash push --include-untracked -- "$@" "${GIT_FROM[@]}" && return 0
+  local rc=$?
+  ((${#GIT_FROM[@]} == 0)) || git::paths add -A -- "$@" "${GIT_FROM[@]}"
+  return "$rc"
+}
+
 # git::_stashes <stash@{n}...>: their names now, into GIT_STASHES: one made or dropped since the list was read
 # shifts the others, so each is looked up by its row's commit (GIT_STASH_COMMITS, when given). Fails, naming
 # it, when one is gone: nothing is done then
@@ -356,7 +377,7 @@ git::action() {
   (($#)) || return 0
   case "$action:${FZX_MODE:-status}" in
     stage:status) git::paths add -- "$@" ;;
-    unstage:status) git::paths restore --staged -- "$@" ;;
+    unstage:status) git::_renamed_from; git::paths restore --staged -- "$@" "${GIT_FROM[@]}" ;;
     patch:status) git::paths add -p -- "$@" ;;
     edit:status | edit:commit | edit:grep) "${EDITOR:-vi}" -- "$@" ;;
     reset:log | reset:reflog) git::reset_to "$@" ;;
@@ -380,7 +401,7 @@ git::action() {
       git::g revert --no-edit "${refs[@]}"
       ;;
     branch:branches | branch:tags | branch:log | branch:reflog) git::new_branch "$1" ;;
-    stash:status) git::paths stash push --include-untracked -- "$@" ;;
+    stash:status) git::stash_files "$@" ;;
     stash:stash) git::stash_one pop "$1" ;;
     ignore:status) git::ignore "$@" ;;
     template:templates)
