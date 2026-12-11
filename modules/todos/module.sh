@@ -45,6 +45,8 @@ todos::opts() {
   )
   # the rest of the args seed the search ("p1" filters by priority, "bug" by category)
   ((${#query[@]})) && FZX_OPTS+=("--query=${query[*]}")
+  # no row named: fzf runs nothing that names one while the list is empty (the focused item is FZF_CURRENT_ITEM)
+  FZX_ACTION_ARGS_FOR['add']='{q}'
   FZX_ACTION_ARGS_FOR['copy']='{+4}'
   FZX_ACTION_ARGS_FOR['copy-line']='{+3}'
   # --paste PANE is fzx's --to PANE (lib/output.sh binds enter and ctrl-]), kept for /todo-pop and tmux's

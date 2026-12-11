@@ -59,6 +59,75 @@ todos::wip() {
   if [[ "$line" == "- [~] "* ]]; then todos::_mark "$1" '~' '- [ ] ' open; else todos::_mark "$1" ' ' '- [~] ' open; fi
 }
 
+# todos::_ask <prompt> <default> <var>: a line from the terminal on TODOS_FD, the default when it is blank; fails on
+# end of input (ctrl-d)
+todos::_ask() {
+  local _a
+  fzx::tty_read -r -e -p $'\e[1m'"$1"$'\e[0m ' _a <&"$TODOS_FD" || return 1
+  _a="${_a#"${_a%%[![:space:]]*}"}" _a="${_a%"${_a##*[![:space:]]}"}"
+  printf -v "$3" '%s' "${_a:-$2}"
+}
+
+# todos::_insert <file> <line> <item>: the item (its lines) added at the end of the section the line is in (0: of
+# the first section with an item); the file replaced in one step. Fails when it has no such section
+todos::_insert() {
+  local file tmp
+  file="$(readlink -f -- "$1")" || return
+  tmp="$(mktemp "${file%/*}/.todos-add.XXXXXX")" || return
+  # headings inside a code block are not headings (as in todos::parse)
+  if ! TODOS_ITEM="$3" awk -v at="$2" '
+    { line[NR] = $0 }
+    /^ ? ? ?(```|~~~)/ { fence = !fence }
+    # the section ends at the next heading
+    !fence && /^## / { head = NR; if (found && end == "") end = NR - 1 }
+    !head || end != "" { next }
+    at + 0 == 0 ? /^- \[[ xX~]\] / : NR == at + 0 { found = 1 }
+    END {
+      if (!found) exit 1
+      last = end == "" ? NR : end
+      while (last > 1 && line[last] ~ /^[ \t]*$/) last--
+      for (i = 1; i <= last; i++) print line[i]
+      if (line[last] ~ /^## /) print ""
+      print ENVIRON["TODOS_ITEM"]
+      for (i = last + 1; i <= NR; i++) print line[i]
+    }' "$file" > "$tmp" || ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+}
+
+# todos::add: an item, its title, priority and category asked, at the end of the focused item's section (with none
+# focused, of the first section with items in the TODO.md here). Ctrl-d, or no title, adds nothing
+todos::add() {
+  local file="" start=0 title prio cat cats=(bug feature refactor docs test chore perf) more=() today item
+  if [[ "${FZF_CURRENT_ITEM:-}" == *$'\x1f'*$'\x1f'* ]]; then
+    IFS=$'\x1f' read -r file start _ <<< "${FZF_CURRENT_ITEM%%$'\t'*}"
+  else
+    todos::args "${FZX_ARGS[@]}"
+    file="$(todos::here "${TODOS_DIR:-}")" || file=""
+  fi
+  [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: no TODO.md to add to\n' >&2; return 1; }
+  read -ra more <<< "$(sed -n 's/^Categories: *//p;/^## /q' "$file")"
+  cats+=("${more[@]}")
+  exec {TODOS_FD}< "${FZX_TTY:-/dev/tty}" || return
+  while :; do
+    todos::_ask "new item in ${file/#"$HOME"/\~}:" "" title && [[ -n "$title" ]] || break
+    # the bold lead ends at the first **
+    title="${title//\*\*/}"
+    while todos::_ask "priority 1-3 (2):" 2 prio && [[ ! "$prio" =~ ^p?[123]$ ]]; do prio=""; done
+    [[ -n "$prio" ]] || break
+    while todos::_ask "category: ${cats[*]} (feature):" feature cat && [[ " ${cats[*]} " != *" $cat "* ]]; do cat=""; done
+    [[ -n "$cat" ]] || break
+    printf -v today '%(%F)T' -1
+    item="- [ ] **$title** (p${prio#p}) [$cat] (added ${TODO_TODAY:-$today})"
+    exec {TODOS_FD}<&-
+    todos::_insert "$file" "$start" "$item" || { printf 'todos: no section in %s for it\n' "$file" >&2; return 1; }
+    return 0
+  done
+  exec {TODOS_FD}<&-
+  return 0
+}
+
 # todos::go_targets <id...>: the go built-in's targets (lib/go.sh), "FILE<tab>LINE" for each item
 todos::go_targets() {
   local id file start _title
@@ -68,7 +137,7 @@ todos::go_targets() {
   done
 }
 
-# todos::action <edit|done|wip|send|paste> <args...> (send: the ids, then their lines, as many of each)
+# todos::action <edit|add|done|wip|send|paste> <args...> (send: the ids, then their lines, as many of each)
 todos::action() {
   local action="${1:-}" id file start _title pane editor
   shift
@@ -83,6 +152,10 @@ todos::action() {
       ;;
     done)
       for id in "$@"; do todos::done "$id" || return; done
+      ;;
+    add)
+      if declare -F fzx::session_args > /dev/null && [[ -n "${FZX_SESSION_DIR:-}" ]]; then fzx::session_args; else FZX_ARGS=(); fi
+      todos::add
       ;;
     wip)
       for id in "$@"; do todos::wip "$id" || return; done

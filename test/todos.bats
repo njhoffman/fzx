@@ -388,9 +388,15 @@ watch_setup() {
 
 # watch_bg: the watcher in a process group of its own (WATCH_PID), over $SOCK and the list
 watch_bg() {
+  export FZX_WATCH_READY="$BATS_TEST_TMPDIR/watch-ready"
+  rm -f "$FZX_WATCH_READY"
   setsid bash -c 'source "$1/lib/core.sh"; fzx::require log; source "$2/source.sh"; todos::watch "$3" "$4"' _ \
     "$FZX_REPO" "$TODOS" "$SOCK" "$BATS_TEST_TMPDIR/list" 3>&- &
   WATCH_PID=$!
+  # until it sees changes
+  local i
+  for ((i = 0; i < 300; i++)); do [ -e "$FZX_WATCH_READY" ] && return 0; sleep 0.1; done
+  return 1
 }
 
 watch_stop() {
@@ -412,8 +418,6 @@ posts_reach() {
   command -v inotifywait > /dev/null || skip "inotifywait not installed"
   watch_setup
   watch_bg
-  # inotifywait sets its watches after it starts
-  sleep 1
   printf -- '- [ ] **Added.** (p2) [feature] by Claude\n' >> "$P/TODO.md"
   posts_reach 1
   [ "$(sort -u "$BATS_TEST_TMPDIR/posts")" = "track-current+reload($FZX _cb source)" ]
@@ -429,7 +433,6 @@ posts_reach() {
 @test "watcher: without inotifywait it polls the files, and ends when fzf's socket goes" {
   watch_setup
   FZX_TODOS_WATCH_INOTIFY=0 FZX_TODOS_WATCH_POLL=0.2 watch_bg
-  sleep 0.5
   [ ! -e "$BATS_TEST_TMPDIR/posts" ]
   printf -- '- [ ] **Added.** (p2) [feature] by Claude\n' >> "$P/TODO.md"
   posts_reach 1
@@ -629,4 +632,45 @@ just now" ]
     out="$(todos::updated "$2")"; kill "$!"; printf "%s\n" "$out"' _ "$FZX_REPO" "$BATS_TEST_TMPDIR/T.md"
   [ "$status" -eq 0 ]
   [[ "$output" == "$BATS_TEST_TMPDIR/T.md"$'\x1f'* && "$output" != *"not a child"* ]]
+}
+
+@test "add: an item at the end of the focused one's section, title, priority and category asked; ctrl-d adds nothing" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  # a wrong category is asked again; the file's own (module) is one
+  printf 'Fresh **thing**\n1\nnope\nmodule\n' > "$FZX_TTY"
+  FZF_CURRENT_ITEM="$P/TODO.md"$'\x1f7\x1fLow thing\trest' run "$TODOS/actions.sh" add -- query
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 17p "$P/TODO.md")" = '- [ ] **Fresh thing** (p1) [module] (added 2026-10-26)' ]
+  [ "$(sed -n 18,19p "$P/TODO.md")" = $'\n## 2. Later' ]
+  # the last section, at the end of the file; the defaults
+  printf 'Last one\n\n\n' > "$FZX_TTY"
+  FZF_CURRENT_ITEM="$P/TODO.md"$'\x1f21\x1fSomeday: maybe\trest' run "$TODOS/actions.sh" add --
+  [ "$(tail -n 1 "$P/TODO.md")" = '- [ ] **Last one** (p2) [feature] (added 2026-10-26)' ]
+  # an empty list: the TODO.md here
+  cd "$Q"
+  printf 'From nothing\n3\nbug\n' > "$FZX_TTY"
+  run "$TODOS/actions.sh" add -- q
+  [ "$(tail -n 1 "$Q/TODO.md")" = '- [ ] **From nothing** (p3) [bug] (added 2026-10-26)' ]
+  cp "$Q/TODO.md" "$BATS_TEST_TMPDIR/before"
+  printf 'Half\n' > "$FZX_TTY"
+  run "$TODOS/actions.sh" add -- q
+  [ "$status" -eq 0 ]
+  cmp "$Q/TODO.md" "$BATS_TEST_TMPDIR/before"
+}
+
+@test "done items dated from git blame: kept by commit, the same after another commit" {
+  cd "$P"
+  git config user.email t@t && git config user.name T
+  git add -A && git commit -qm one
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$P"
+  local first="$output"
+  compgen -G "$FZX_CACHE_DIR/todos/*.base" || find "$FZX_CACHE_DIR" -name '*.base' | grep -q .
+  printf '\n- [x] **More.** (p1) [bug] z\n' >> TODO.md
+  git commit -qam two
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$P"
+  local inc="$output"
+  rm -rf "$FZX_CACHE_DIR"
+  FZX_TOGGLES=done FZX_SORT=updated run lines_of "$P"
+  [ "$inc" = "$output" ]
+  [ "$inc" != "$first" ]
 }

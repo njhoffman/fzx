@@ -205,7 +205,14 @@ todos::_source() {
   ((${#files[@]})) || return 0
   # per file, its lines' last-change times (todos::updated), "file\x1fcache" lines: the updated sort's, and
   # when a done item without a (done ...) tag was ticked
-  [[ "${FZX_SORT:-urgency}" == updated || -n "$showdone" ]] && times="$(todos::updated "${files[@]}")"
+  if [[ "${FZX_SORT:-urgency}" == updated ]]; then
+    times="$(todos::updated "${files[@]}")"
+  elif [[ -n "$showdone" ]]; then
+    # only the files with such an item
+    local untagged=()
+    mapfile -t untagged < <(awk 'FNR == 1 { hit = 0 } !hit && /^- \[[xX]\]/ && !/\(done [0-9]/ { hit = 1; print FILENAME }' "${files[@]}")
+    ((${#untagged[@]})) && times="$(todos::updated "${untagged[@]}")"
+  fi
   [[ -n "$claims" ]] && mapfile -t reals < <(realpath -m -- "${files[@]}")
   for ((i = 0; i < ${#files[@]}; i++)); do
     todos::label "${files[i]}" label
@@ -284,7 +291,8 @@ todos::_source() {
 # are not changes) gives the author time; lines not committed yet, and files outside git, take the file's mtime. A
 # file whose own repository does not have it is looked up in the dotbare one. A cache is redone only when its
 # file's stamp changes (a commit leaves the file as it was, and its uncommitted lines' mtime is about the
-# commit's time); the files that need it are blamed in parallel (FZX_TODOS_BLAME_JOBS, default 8)
+# commit's time); the files that need it are blamed in parallel (FZX_TODOS_BLAME_JOBS, default 8). A second cache
+# (.base) holds the same for the file as it was last committed, so that an edit blames nothing further back
 todos::updated() {
   local dir="$FZX_CACHE_DIR/todos/updated" f mtime size cache have pids=() jobs=0 max="${FZX_TODOS_BLAME_JOBS:-8}"
   mkdir -p "$dir" 2> /dev/null || return 0
@@ -316,17 +324,47 @@ todos::_blame() {
       -c 'diff.fzxtodos.textconv=sed -E "s/ \((added [0-9]{4}-[0-9]{2}-[0-9]{2}|done [0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2})?)\)//g"' \
       "${blame[@]}" --textconv)
   fi
-  out="$(command git -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)" ||
-    { [[ -n "$cfg" && -d "$cfg" ]] && out="$(command git --git-dir="$cfg" --work-tree="$tree" -C "$d" "${blame[@]}" -- "$b" 2> /dev/null)"; } ||
-    out=""
+  # the commit that last changed the file, and its lines' times (the base cache): blamed from the base before
+  # it when that is an ancestor, so only the commits since are read
+  local git=(command git -C "$d") head="" base="$cache.base" had="" since=()
+  head="$("${git[@]}" log -1 --format=%H -- "$b" 2> /dev/null)" || head=""
+  if [[ -z "$head" && -n "$cfg" && -d "$cfg" ]]; then
+    git=(command git --git-dir="$cfg" --work-tree="$tree" -C "$d")
+    head="$("${git[@]}" log -1 --format=%H -- "$b" 2> /dev/null)" || head=""
+  fi
+  if [[ -n "$head" ]]; then
+    [[ -f "$base" ]] && read -r had < "$base"
+    if [[ "$had" != "$head" ]]; then
+      [[ "$had" =~ ^[0-9a-f]{40,64}$ ]] && "${git[@]}" merge-base --is-ancestor "$had" "$head" 2> /dev/null && since=("^$had")
+      if out="$("${git[@]}" "${blame[@]}" "${since[@]}" "$head" -- "$b" 2> /dev/null)"; then
+        { printf '%s\n' "$head"; todos::_blame_times "$had" "$base" 0 <<< "$out"; } > "$base.$BASHPID" && mv -f -- "$base.$BASHPID" "$base"
+      else
+        head=""
+      fi
+    fi
+  fi
+  out=""
+  [[ -n "$head" ]] && { out="$("${git[@]}" "${blame[@]}" "^$head" -- "$b" 2> /dev/null)" || out=""; }
   {
     printf '%s %s\n' "$mtime" "$size"
     if [[ -n "$out" ]]; then
-      awk -v mtime="${mtime%.*}" '/^[0-9a-f]{40} / { uncommitted = ($1 ~ /^0+$/) } /^author-time / { print (uncommitted ? mtime : $2) }' <<< "$out"
+      todos::_blame_times "$head" "$base" "${mtime%.*}" <<< "$out"
     else
       awk -v mtime="${mtime%.*}" '{ print mtime }' "$f"
     fi
-  } > "$cache.$$" && mv -f -- "$cache.$$" "$cache"
+  } > "$cache.$BASHPID" && mv -f -- "$cache.$BASHPID" "$cache"
+}
+
+# todos::_blame_times <commit> <base cache> <mtime>: git blame --line-porcelain on stdin -> an epoch per line: the
+# commit's own lines from the base cache (its first line the commit, then an epoch per line of the file there),
+# uncommitted ones the mtime, the rest their author time
+todos::_blame_times() {
+  awk -v commit="${1:--}" -v basefile="$2" -v mtime="$3" '
+    BEGIN {
+      if (commit != "-" && (getline l < basefile) > 0 && l == commit) while ((getline l < basefile) > 0) at[++n] = l
+    }
+    /^[0-9a-f]{40,64} / { uncommitted = ($1 ~ /^0+$/); known = ($1 == commit && n && ($2 in at)) ? at[$2] : "" }
+    /^author-time / { print (uncommitted ? mtime : known != "" ? known : $2) }'
 }
 
 # todos::since <var>: since when a done item is recent, an epoch, into <var>: FZX_TODOS_SINCE, else the system's
@@ -415,8 +453,11 @@ todos::watch() {
   fzx::reload_action "$(fzx::cb source)" act moved
   act="track-current+$act"
   if [[ "${FZX_TODOS_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
-    exec {fd}< <(exec inotifywait -m -q -e close_write -e moved_to -e create -e delete --format '%w%f' -- "${dirs[@]}" 2> /dev/null)
+    exec {fd}< <(exec inotifywait -m -e close_write -e moved_to -e create -e delete --format '%w%f' -- "${dirs[@]}" 2>&1)
     inotify=$!
+    # it says when it has set them
+    while read -r -t 10 -u "$fd" path && [[ "$path" != "Watches established"* ]]; do :; done
+    todos::_watch_ready
     while [[ -S "$sock" ]]; do
       if read -r -t 10 -u "$fd" path; then
         [[ -n "${watched[$path]:-}" ]] || continue
@@ -432,6 +473,7 @@ todos::watch() {
     exec {fd}<&-
   else
     sig="$(todos::_stamps "${files[@]}")"
+    todos::_watch_ready
     while [[ -S "$sock" ]]; do
       sleep "${FZX_TODOS_WATCH_POLL:-2}"
       now="$(todos::_stamps "${files[@]}")"
@@ -441,6 +483,9 @@ todos::watch() {
     done
   fi
 }
+
+# todos::_watch_ready: the watcher sees changes from now on (FZX_WATCH_READY, a file the tests wait for)
+todos::_watch_ready() { [[ -z "${FZX_WATCH_READY:-}" ]] || : > "$FZX_WATCH_READY"; }
 
 # todos::_stamps <files...>: what tells a changed file apart when polling: size, inode and modification time
 todos::_stamps() { command stat -c '%n %s %i %Y' -- "$@" 2> /dev/null; }
