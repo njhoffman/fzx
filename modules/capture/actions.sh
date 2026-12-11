@@ -72,8 +72,47 @@ capture::transform() {
         printf '%s\n' "$h"
       fi
       ;;
+    split)
+      # the fingers mode where fzf covers the pane: the list again in a split under it, this one ends
+      capture::args "$@" || return
+      capture::split && printf abort
+      ;;
+    stay)
+      # <pane> <up> <column> <length>: leave the pane at the match
+      local cmd job="" n
+      [[ "${1:-}" =~ ^%[0-9]+$ ]] || return 0
+      # the job that follows the list puts the pane back as it ends: the match is shown after that
+      fzx::bg_alive "$FZX_SESSION_DIR" job && fzx::bg_stop
+      for n in {1..50}; do
+        if [[ -z "$job" ]] || ! kill -0 -- "-$job" 2> /dev/null; then break; fi
+        sleep 0.02
+      done
+      if capture::fingers_cmd cmd; then
+        "$cmd" show-match "${@:1:4}" > /dev/null 2>&1
+        # the split closing resizes the pane, which drops the selection: the server makes it again after that
+        command tmux run-shell -b -d 0.3 "$(printf '%q ' "$cmd" show-match "${@:1:4}")"
+      fi
+      command tmux select-pane -t "$1" 2> /dev/null
+      printf abort
+      ;;
+    follow) capture::follow ;;
     *) return 2 ;;
   esac
+}
+
+# capture::split: the fingers mode in a split below CAPTURE_ORIGIN (FZX_CAPTURE_SPLIT_SIZE), with fzx's own places
+# (FZX_STATE_DIR and the like) and as if opened from that pane (FZX_ORIGIN_PANE)
+capture::split() {
+  local env=() v pane
+  for v in FZX_RUNTIME_DIR FZX_STATE_DIR FZX_CONFIG_DIR FZX_CACHE_DIR FZX_MODULE_PATH FZX_CAPTURE_FINGERS_CMD \
+    FZF_DEFAULT_OPTS_FILE PATH; do
+    [[ -n "${!v:-}" ]] && env+=(-e "$v=${!v}")
+  done
+  pane="$(command tmux split-window -v -P -F '#{pane_id}' -l "${FZX_CAPTURE_SPLIT_SIZE:-40%}" -t "$CAPTURE_ORIGIN" -c "$PWD" "${env[@]}" \
+    -e FZX_CAPTURE_SPLIT=1 -e "FZX_ORIGIN_PANE=$CAPTURE_ORIGIN" -e "FZF_DEFAULT_OPTS=${FZF_DEFAULT_OPTS:+$FZF_DEFAULT_OPTS }--height=100%" \
+    "$FZX_BIN" -m capture:fingers --pane "$CAPTURE_ORIGIN" 2> /dev/null)" || return
+  # a popup that closes gives the keys back to the pane under it: the server selects the split after that
+  command tmux run-shell -b -d 0.3 "tmux select-pane -t $pane"
 }
 
 # capture::action <paste|edit|open> [args...] -- <values...>

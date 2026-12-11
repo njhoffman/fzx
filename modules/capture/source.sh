@@ -7,6 +7,8 @@
 # Mode from $FZX_MODE: lines, urls, paths, words, hashes, ips, quoted, commands, emails, remotes, or a name in
 # FZX_CAPTURE_PATTERNS. Toggle visible: the screen only.
 # The pane: --pane %N (the one fzx was opened from), or the one alt-. / alt-, moved to (state/capture_pane).
+# Mode fingers: what tmux-fingers would hint, every match with its pattern (`tmux-fingers matches`); its rows add
+# "<TAB>up<TAB>column<TAB>length", the match's place for `tmux-fingers show-match`.
 # state/capture_scope (alt-s): pane, or every pane of the window or session, that pane first, each row with its pane.
 # Under fzx the origin pane is read before fzf starts (state/capture_snapshot), which may draw over it; again on a
 # reload when fzf does not.
@@ -15,7 +17,8 @@ declare -gA FZX_CAPTURE_PATTERNS
 
 # capture::args [--pane %N] [--]: the origin pane into CAPTURE_ORIGIN, the pane to read into CAPTURE_PANE
 capture::args() {
-  declare -g CAPTURE_ORIGIN="${FZX_TMUX_PANE:-${TMUX_PANE:-}}" CAPTURE_PANE=""
+  # a popup is a pane of its own in tmux 3.9: the one it was opened from comes first
+  declare -g CAPTURE_ORIGIN="${FZX_ORIGIN_PANE:-${FZX_TMUX_PANE:-${TMUX_PANE:-}}}" CAPTURE_PANE=""
   while (($#)); do
     case "$1" in
       --pane)
@@ -270,10 +273,105 @@ capture::extract() {
     }'
 }
 
+# capture::fingers_cmd <var>: the tmux-fingers that lists matches (2.11.0): FZX_CAPTURE_FINGERS_CMD, else the
+# one this tmux runs (its option @fingers-cli, a quoted path), else the one in $PATH; fails without one
+capture::fingers_cmd() {
+  local _c="${FZX_CAPTURE_FINGERS_CMD:-}"
+  [[ -n "$_c" ]] || _c="$(command tmux show-options -gqv @fingers-cli 2> /dev/null)"
+  [[ "$_c" == \'*\' ]] && _c="${_c:1:-1}"
+  _c="$(command -v -- "${_c:-tmux-fingers}")" || return 1
+  "$_c" 2> /dev/null | command grep -qw matches || return 1
+  printf -v "$1" '%s' "$_c"
+}
+
+# capture::fingers [--pane %N] [--]: the fingers mode's rows, the lowest match first
+capture::fingers() {
+  local cmd pane label vis off dim rst=$'\e[0m'
+  capture::args "$@" || return
+  capture::fingers_cmd cmd || { printf 'capture: fingers needs tmux-fingers 2.11.0 (FZX_CAPTURE_FINGERS_CMD)\n' >&2; return 2; }
+  vis=$'\e['"${FZX_COLORS[capture_visible]:-38;5;81}m" off=$'\e['"${FZX_COLORS[capture_offscreen]:-38;5;244}m"
+  dim=$'\e['"${FZX_COLORS[capture_pattern]:-38;5;176}m"
+  [[ -n "${NO_COLOR:+x}" ]] && vis="" off="" dim="" rst=""
+  capture::follow_start
+  while IFS=$'\t' read -r pane label; do
+    capture::geometry "$pane"
+    "$cmd" matches "$pane" | PANE_LABEL="$label" awk -F'\t' -v OFS='\t' -v pane="$pane" -v h="$CAPTURE_HEIGHT" -v s="$CAPTURE_SCROLL" \
+      -v only="$([[ " ${FZX_TOGGLES:-} " == *" visible "* ]] && echo 1)" -v vis="$vis" -v off="$off" -v dim="$dim" -v rst="$rst" '
+      {
+        y = h - 1 - $1; on = y >= -s && y <= h - 1 - s
+        if (only && !on) next
+        w = "↑" $4; pad = 6 - length($4)
+        l = ENVIRON["PANE_LABEL"] == "" ? "" : sprintf("%-12.12s  ", ENVIRON["PANE_LABEL"])
+        print $6, (on ? vis : off) w sprintf("%" (pad > 0 ? pad : 0) "s", "") rst dim sprintf("%-14.14s", $5) rst "  " l $6, y, pane, $1, $2, $3
+      }'
+  done < <(capture::panes)
+}
+
+# capture::_follows: the fzf on screen leaves the pane it lists in view: the split the fingers mode opens
+# (FZX_CAPTURE_SPLIT), or a split or float of fzx's own
+capture::_follows() {
+  local root="" place=""
+  [[ -n "${FZX_CAPTURE_SPLIT:-}" ]] && return 0
+  fzx::meta_get root root 2> /dev/null || root="$FZX_SESSION"
+  fzx::_kv_get "$FZX_SESSIONS_DIR/$root/state/placement" place 2> /dev/null || return 1
+  [[ "$place" == split:* || "$place" == float || "$place" == float:* ]]
+}
+
+# capture::follow_start: in a session, the job that shows the focused match in its pane (capture::follow), in a
+# process group of its own recorded in state/bg_pgid, which leaving the screen ends (fzx::bg_stop)
+capture::follow_start() {
+  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] || return 0
+  fzx::require session
+  capture::_follows || return 0
+  fzx::bg_alive "$FZX_SESSION_DIR" && return 0
+  setsid "$FZX_BIN" _cb transform follow < /dev/null > /dev/null 2>&1 &
+  printf '%s' "$!" > "$FZX_SESSION_DIR/state/bg_pgid"
+  # out of the job table: a bare wait in a subshell of this one would spin on it (bash 5.3)
+  disown
+}
+
+# capture::follow: until the session goes or this is stopped, show the match that the list writes into
+# state/capture_focus ("pane up column length", on focus). Only the last one counts, so moving fast skips those
+# in between. A pane that was not in copy mode leaves it at the end
+capture::follow() {
+  local dir="$FZX_SESSION_DIR/state" cmd last="" want pane up column length mode nap
+  capture::fingers_cmd cmd || return
+  declare -gA CAPTURE_ENTERED=()
+  trap 'capture::follow_end; exit 0' TERM HUP INT
+  exec {nap}<> <(:)
+  while [[ -d "$dir" ]]; do
+    read -rt 0.08 -u "$nap" _ || :
+    want=""
+    [[ -f "$dir/capture_focus" ]] && { read -r want < "$dir/capture_focus"; } 2> /dev/null
+    [[ "$want" != "$last" && "$want" =~ ^%[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]] || continue
+    last="$want"
+    read -r pane up column length <<< "$want"
+    if [[ -z "${CAPTURE_ENTERED[$pane]:-}" ]]; then
+      mode="$(command tmux display-message -p -t "$pane" '#{pane_in_mode}' 2> /dev/null)" || continue
+      CAPTURE_ENTERED[$pane]="$mode"
+    fi
+    "$cmd" show-match "$pane" "$up" "$column" "$length"
+  done
+  capture::follow_end
+}
+
+capture::follow_end() {
+  local pane
+  for pane in "${!CAPTURE_ENTERED[@]}"; do
+    if [[ "${CAPTURE_ENTERED[$pane]}" == 0 ]]; then
+      command tmux send-keys -t "$pane" -X cancel 2> /dev/null
+    else
+      command tmux send-keys -t "$pane" -X clear-selection 2> /dev/null
+    fi
+  done
+  CAPTURE_ENTERED=()
+}
+
 # capture::source [--pane %N] [--]
 capture::source() {
   local mode="${FZX_MODE:-lines}" vis off rst=$'\e[0m'
   case "$mode" in
+    fingers) capture::fingers "$@"; return ;;
     lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes) ;;
     *) [[ -n "${FZX_CAPTURE_PATTERNS[$mode]:-}" ]] || { printf 'capture: unknown mode: %s\n' "$mode" >&2; return 2; } ;;
   esac

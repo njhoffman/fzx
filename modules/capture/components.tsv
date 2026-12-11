@@ -13,6 +13,7 @@ mode  quoted    -  quoted strings, without their quotes   -
 mode  commands  -  commands typed at a prompt             -
 mode  emails    -  email addresses                        -
 mode  remotes   -  git remotes                            -
+mode  fingers   -  what tmux-fingers hints, shown in the pane as you move  restart
 toggle  visible  alt-v  only the visible screen (copy mode's view when scrolled)  -
 action  paste  alt-p  paste into the pane fzx was opened from (bracketed, no Enter)  silent
 action  edit   ctrl-e  edit in $EDITOR, then paste into the origin pane (emptied: nothing)  foreground
@@ -29,7 +30,7 @@ declare -gA FZX_CAPTURE_PATTERNS
 fzx::config_load "$dir" capture
 for name in "${!FZX_CAPTURE_PATTERNS[@]}"; do
   case "$name" in
-    lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes | *[!A-Za-z0-9_-]*) continue ;;
+    lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes | fingers | *[!A-Za-z0-9_-]*) continue ;;
   esac
   printf 'mode\t%s\t-\tmatches of FZX_CAPTURE_PATTERNS[%s]\t-\n' "$name" "$name"
 done | LC_ALL=C sort

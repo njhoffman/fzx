@@ -12,6 +12,7 @@ capture::manifest() {
   fzx::entry capture:commands "Commands typed in this pane"
   fzx::entry capture:emails "Email addresses in this pane"
   fzx::entry capture:remotes "Git remotes in this pane"
+  fzx::entry capture:fingers "tmux-fingers matches in this pane"
 }
 
 capture::applicable() { [[ -n "${TMUX:-}" ]] && command -v tmux > /dev/null; }
@@ -37,6 +38,7 @@ capture::summary() {
     quoted) printf '%s\n' "$(fzx::plural "$n" string)" ;;
     commands) printf '%s\n' "$(fzx::plural "$n" command)" ;;
     emails) printf '%s\n' "$(fzx::plural "$n" address addresses)" ;;
+    fingers) printf '%s\n' "$(fzx::plural "$n" match matches)" ;;
     remotes) printf '%s\n' "$(fzx::plural "$n" remote)" ;;
     *) printf '%s\n' "$n" ;;
   esac

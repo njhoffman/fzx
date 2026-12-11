@@ -7,7 +7,7 @@ setup() {
   setup_fzx
   load_libs # manifests run under the menu, with core (fzx::plural) loaded
   export FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null NO_COLOR=1
-  unset TMUX_PANE FZX_TMUX_PANE FZX_TOGGLES
+  unset TMUX_PANE FZX_TMUX_PANE FZX_TOGGLES FZX_ORIGIN_PANE FZX_CAPTURE_SPLIT FZX_CAPTURE_FINGERS_CMD
   CAP="$FZX_REPO/modules/capture"
   export TEST_TMUX_BIN="$(command -v tmux)" TEST_TMUX_SOCKET="$BATS_TEST_TMPDIR/tmux.sock"
   mkdir -p "$BATS_TEST_TMPDIR/bin"
@@ -316,4 +316,122 @@ extract() {
   fzx::state_set placement popup
   run src lines
   [[ "$output" == *second-text* ]]
+}
+
+# a tmux-fingers whose `matches` prints FINGERS_ROWS, and whose show-match is logged
+stub_fingers() {
+  export FZX_CAPTURE_FINGERS_CMD="$BATS_TEST_TMPDIR/bin/tmux-fingers"
+  cat > "$FZX_CAPTURE_FINGERS_CMD" << STUB
+#!/bin/sh
+case "\$1" in
+  matches) cat "$BATS_TEST_TMPDIR/rows" ;;
+  show-match) shift; tmux copy-mode -t "\$1"; echo "\$*" >> "$BATS_TEST_TMPDIR/shown" ;;
+  *) echo "  matches  lists the matches" ;;
+esac
+STUB
+  chmod +x "$FZX_CAPTURE_FINGERS_CMD"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' 2 5 8 0 ip 10.1.2.3 40 0 3 38 sha abc 41 0 3 39 sha abc > "$BATS_TEST_TMPDIR/rows"
+}
+wait_until() {
+  local n
+  for n in {1..150}; do "$@" && return 0; sleep 0.02; done
+  return 1
+}
+in_mode() { [[ "$(tmux display-message -p -t "$PANE" '#{pane_in_mode}')" == "$1" ]]; }
+shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" ]]; }
+
+@test "fingers: every match with how many lines up it is and its pattern; visible: the screen's" {
+  stub_fingers
+  run src fingers --pane "$PANE"
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 3 ]
+  [ "${lines[0]}" = $'10.1.2.3\t↑0     ip              10.1.2.3\t7\t'"$PANE"$'\t2\t5\t8' ]
+  [[ "${lines[1]}" == $'abc\t↑38    sha'*$'\t-31\t'"$PANE"$'\t40\t0\t3' ]]
+  FZX_TOGGLES=visible run src fingers --pane "$PANE"
+  [ "${#lines[@]}" -eq 1 ]
+}
+
+@test "fingers: without a tmux-fingers that lists matches it says so" {
+  FZX_CAPTURE_FINGERS_CMD=/nonexistent run src fingers --pane "$PANE"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"needs tmux-fingers 2.11.0"* ]]
+}
+
+@test "fingers: over the pane it moves to a split, in a split the pane follows; enter stays" {
+  stub_fzf
+  stub_fingers
+  run "$FZX" -m capture:fingers --pane "$PANE"
+  [ "$status" -eq 0 ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *"start:+transform("*"_cb transform split --pane "* ]]
+  [[ " ${FZF_ARGS[*]} " != *"focus:+execute-silent(echo"* ]]
+  FZX_CAPTURE_SPLIT=1 run "$FZX" -m capture:fingers --pane "$PANE"
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *"focus:+execute-silent(echo {4} {5} {6} {7} > "* ]]
+  [[ " ${FZF_ARGS[*]} " != *"transform split"* ]]
+  [[ "$(fzf_bind enter)" == *"transform stay {4} {5} {6} {7}"* ]]
+}
+
+@test "fingers: the split is made under the pane, with fzx in it" {
+  stub_fingers
+  printf '#!/bin/sh\necho "$FZX_CAPTURE_SPLIT $FZX_ORIGIN_PANE $*" > "%s/split"; sleep 5\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/fzx-stub"
+  chmod +x "$BATS_TEST_TMPDIR/bin/fzx-stub"
+  FZX_BIN="$BATS_TEST_TMPDIR/bin/fzx-stub" run bash -c "source '$CAP/actions.sh'; capture::transform split --pane '$PANE' --"
+  [ "$output" = abort ]
+  wait_until test -s "$BATS_TEST_TMPDIR/split"
+  [ "$(cat "$BATS_TEST_TMPDIR/split")" = "1 $PANE -m capture:fingers --pane $PANE" ]
+  [ "$(tmux list-panes -t "$PANE" | wc -l)" -eq 2 ]
+}
+
+@test "fingers: the pane shows the last focused match, and leaves copy mode at the end" {
+  stub_fingers
+  load_libs log session
+  fzx::session_create capture "$CAP"
+  follow() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config session; source '$CAP/source.sh'; capture::follow" & }
+  local state="$FZX_SESSION_DIR/state"
+  follow
+  echo "$PANE 2 5 8" > "$state/capture_focus"
+  wait_until shown_last "$PANE 2 5 8"
+  echo "$PANE 40 0 3" > "$state/capture_focus"
+  wait_until shown_last "$PANE 40 0 3"
+  wait_until in_mode 1
+  kill -TERM $!
+  wait_until in_mode 0
+}
+
+@test "fingers: in copy mode already, the pane is left in it" {
+  stub_fingers
+  load_libs log session
+  fzx::session_create capture "$CAP"
+  tmux copy-mode -t "$PANE"
+  bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config session; source '$CAP/source.sh'; capture::follow" &
+  echo "$PANE 2 5 8" > "$FZX_SESSION_DIR/state/capture_focus"
+  wait_until shown_last "$PANE 2 5 8"
+  kill -TERM $!
+  wait $! || :
+  in_mode 1
+}
+
+@test "in a popup, the pane it was opened from is read, not the popup's own" {
+  fill 'echo see https://example.com/origin'
+  TMUX_PANE=%99 FZX_ORIGIN_PANE="$PANE" run src urls
+  [ "$status" -eq 0 ]
+  [[ "$output" == *https://example.com/origin* ]]
+}
+
+@test "fingers: enter ends the job that follows the list and leaves the pane at the match" {
+  stub_fingers
+  load_libs log session
+  fzx::session_create capture "$CAP"
+  export FZX_SESSION FZX_SESSION_DIR FZX_CAPTURE_SPLIT=1
+  bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config session; source '$CAP/source.sh'; FZX_MODULE=capture FZX_MODULE_DIR='$CAP' FZX_BIN='$FZX' capture::follow_start"
+  echo "$PANE 40 0 3" > "$FZX_SESSION_DIR/state/capture_focus"
+  wait_until shown_last "$PANE 40 0 3"
+  local job
+  job="$(cat "$FZX_SESSION_DIR/state/bg_pgid")"
+  run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config session; source '$CAP/actions.sh'; capture::transform stay '$PANE' 2 5 8"
+  [ "$output" = abort ]
+  ! kill -0 -- "-$job" 2> /dev/null
+  in_mode 1
+  shown_last "$PANE 2 5 8"
 }

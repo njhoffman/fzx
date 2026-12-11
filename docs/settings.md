@@ -103,6 +103,8 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_CAPTURE_LINES` = `""`: how many lines of scrollback above the screen to read; "" reads all of it (the pane's history-limit)
 - `FZX_CAPTURE_PROMPT` = `"^(.*─)?(❯|λ) +|^[^ ]+@[^ ]+[^\$#%]*[\$#%] +|^(bash|sh|zsh)-[0-9.]+[\$#%] +|^[\$%] +"`: the commands mode: what comes before a command on its line, as an extended regex (tmux does not say where a prompt ends). A right-hand prompt, three blanks or more after the command, is left out
+- `FZX_CAPTURE_FINGERS_CMD` = `""`: the fingers mode: the tmux-fingers to ask (empty: the one this tmux runs), and the height of its split
+- `FZX_CAPTURE_SPLIT_SIZE` = `40%` (as above)
 
 ## claude
 

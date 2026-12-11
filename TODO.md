@@ -18,6 +18,9 @@ Reviewed: 2026-12-10
 
 ## 1. Next up
 
+- [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
+      its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
+
 ## 3. Keys and help
 
 - [x] **Keys from i3, tmux and autokey** (p2) [feature] (added 2026-10-21) (done 2026-12-05 08:01): scan ~/.config/i3/config, tmux's root table (-n binds;

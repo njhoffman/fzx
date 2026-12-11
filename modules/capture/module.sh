@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # capture: URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, the visible screen first, then the
-# scrollback, each row marked with where it was. `fzx -m capture[:mode] [--pane %N]`. alt-. / alt-, read
+# scrollback, or what tmux-fingers would hint (fingers: shown in the pane as you move), each row marked with where it was. `fzx -m capture[:mode] [--pane %N]`. alt-. / alt-, read
 # the window's next or previous pane, alt-s the whole window or session; enter prints the values, alt-p pastes them into the origin pane.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,6 +28,19 @@ capture::opts() {
     '--preview-window=right,50%,nohidden'
     "--header=$header"
   )
+  if fzx::in_session && [[ "${FZX_MODE:-}" == fingers ]]; then
+    # the match is shown in the pane itself: no preview (opts_build puts this in the session)
+    FZX_PREVIEW_LAYOUTS=("0:hidden")
+    FZX_OPTS+=('--preview-window=hidden')
+    if capture::_follows; then
+      local focus
+      printf -v focus '%q' "$FZX_SESSION_DIR/state/capture_focus"
+      FZX_OPTS+=(--bind "focus:+execute-silent(echo {4} {5} {6} {7} > $focus)")
+    else
+      FZX_OPTS+=(--bind "start:+transform($(fzx::cb transform split "$cb_args"))")
+    fi
+    fzx::bind enter "transform:$(fzx::cb transform stay '{4} {5} {6} {7}')" "fingers: leave the pane at the match"
+  fi
   FZX_ACTION_ARGS="$cb_args {+s1}"
   FZX_ACTION_ARGS_FOR['copy']='{+s1}'
   if fzx::in_session; then

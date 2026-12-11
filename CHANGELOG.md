@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.165.0] - 2026-12-11
+
+### Added
+- capture: a `fingers` mode (in the alt-o menu: "tmux-fingers matches in this pane") lists everything tmux-fingers would
+  hint in the pane and its whole scrollback, each with how many lines up it is and its pattern. It opens in a split, and
+  moving in the list scrolls the pane to the match and selects it; enter stays there, escape goes back. Needs
+  tmux-fingers 2.11.0.
+
+### Fixed
+- capture: from the alt-o popup in tmux 3.9, it reads the pane the popup was opened from, not the popup itself.
+
 ## [0.164.0] - 2026-12-11
 
 ### Changed

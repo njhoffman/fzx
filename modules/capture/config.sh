@@ -36,6 +36,13 @@ FZX_PERSIST=none
 FZX_COLORS[capture_visible]="38;5;81"
 FZX_COLORS[capture_offscreen]="38;5;244"
 
+# the pattern's name in the fingers mode
+FZX_COLORS[capture_pattern]="38;5;176"
+
+# the fingers mode: the tmux-fingers to ask (empty: the one this tmux runs), and the height of its split
+FZX_CAPTURE_FINGERS_CMD="${FZX_CAPTURE_FINGERS_CMD:-}"
+FZX_CAPTURE_SPLIT_SIZE="${FZX_CAPTURE_SPLIT_SIZE:-40%}"
+
 # the context of a hit under the list; to the right on wide terminals
 FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top" "150:right,50%")
 
