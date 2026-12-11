@@ -198,9 +198,9 @@ write_stats() {
   [ "$status" -eq 0 ]
   [[ "${lines[0]}" == MODULE* ]]
   [[ "${lines[1]}" =~ ^ps\ +2\  ]]
-  [[ "${lines[1]}" == *" 33.2s/1m05s "* ]]
-  [[ "${lines[1]}" == *" 2 200ms/300ms (1 failed) "* ]]
-  [[ "${lines[1]}" =~ \ 200\ +75%\ +1/1\ +1\ +1$ ]]
+  [[ "${lines[1]}" == *" 1.5s/1m05s "* ]]
+  [[ "${lines[1]}" == *" 2 100ms/300ms (1 failed) "* ]]
+  [[ "${lines[1]}" =~ \ 0\ +200\ +75%\ +1/1\ +1\ +1$ ]]
   [[ "${lines[2]}" =~ ^old\ +1\  ]]
   [[ "${lines[3]}" =~ ^git\ +0\  ]]
 }
@@ -291,4 +291,17 @@ prune_rows() {
   # 124: timed out, the watcher held the pipe
   [ "$status" -eq 0 ]
   [[ "$output" == *item-1-a* ]]
+}
+
+@test "stats: the median is not moved by one long run, and slow loads are counted" {
+  mkdir -p "$FZX_STATE_DIR"
+  local i now=$((EPOCHSECONDS * 1000))
+  for i in 1 2 3 4; do
+    printf '%s\tr%s\ts\tps\tuser\tstart\t0\t-\tps\n%s\tr%s\ts\tps\tuser\texit\t%s\t-\trc:0 accept\n' "$now" "$i" "$now" "$i" "$((i == 4 ? 90000000 : 2000))"
+    printf '%s\tr%s\ts\tps\tuser\tsource\t%s\t5\tmiss\n' "$now" "$i" "$((i * 600))"
+  done > "$STATS"
+  run "$FZX" stats
+  [[ "${lines[0]}" == *"RUN p50/p95"*"SOURCE n p50/p95"*"SLOW"* ]]
+  [[ "${lines[1]}" == *" 2.0s/25h00m "*" 4 1.2s/2.4s "* ]]
+  [[ "${lines[1]}" =~ 2\.4s\ +3\ +5\  ]]
 }

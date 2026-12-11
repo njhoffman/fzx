@@ -42,6 +42,8 @@ fzx::_awk_when() {
   fi
 }
 
+# fzx::stats: per module the median and 95th percentile of its runs and source loads (an fzx left open for days would
+# drown a mean), and how many loads took FZX_STATS_SLOW_MS or more
 # fzx::stats [--since DURATION] [--module NAME] [--raw]
 fzx::stats() {
   local since="" since_s=0 module="" raw=0 cutoff=0 when
@@ -82,7 +84,7 @@ fzx::stats() {
   fi
 
   fzx::_awk_when when
-  awk -F'\t' -v cutoff="$cutoff" -v module="$module" "$when"'
+  awk -F'\t' -v cutoff="$cutoff" -v module="$module" -v slowms="${FZX_STATS_SLOW_MS:-1000}" "$when"'
     function dur(ms) {
       if (ms < 1000) return sprintf("%dms", ms)
       if (ms < 60000) return sprintf("%.1fs", ms / 1000)
@@ -90,6 +92,14 @@ fzx::stats() {
       return sprintf("%dh%02dm", ms / 3600000, (ms % 3600000) / 60000)
     }
     function avg(sum, n) { return n ? sum / n : 0 }
+    # the p-th quantile (nearest rank) of a[m, 1..n]
+    function quant(a, m, n, p,   v, i, j, t, gap, r) {
+      for (i = 1; i <= n; i++) v[i] = a[m, i] + 0
+      for (gap = int(n / 2); gap > 0; gap = int(gap / 2))
+        for (i = gap + 1; i <= n; i++) { t = v[i]; for (j = i - gap; j > 0 && v[j] > t; j -= gap) v[j + gap] = v[j]; v[j + gap] = t }
+      r = int(p * n); if (r < p * n) r++
+      return v[r < 1 ? 1 : r]
+    }
     $1 < cutoff || (module != "" && $4 != module) { next }
     {
       m = $4; seen[m] = 1
@@ -98,10 +108,10 @@ fzx::stats() {
     $6 == "start"  { runs[m]++ }
     # an exit is credited to the module the tree started in
     $6 == "exit"   { rm = startmod[$2] != "" ? startmod[$2] : m
-                     exits[rm]++; tsum[rm] += $7; if ($7 > tmax[rm]) tmax[rm] = $7
+                     exits[rm]++; tdur[rm, exits[rm]] = $7
                      split($9, ex, " "); k = ex[2] == "hangup" || ex[2] == "term" ? "abort" : ex[2]; kind[rm, k]++ }
     $6 == "start"  { startmod[$2] = m }
-    $6 == "source" && $9 !~ /^fail/ { src[m]++; ssum[m] += $7; if ($7 > smax[m]) smax[m] = $7
+    $6 == "source" && $9 !~ /^fail/ { src[m]++; sdur[m, src[m]] = $7; if ($7 >= slowms) slow[m]++
                                       if ($8 != "-") { isum[m] += $8; in_[m]++ }
                                       if ($9 == "miss") miss[m]++ }
     $6 == "source" && $9 ~ /^fail/  { fail[m]++ }
@@ -116,14 +126,15 @@ fzx::stats() {
         a = order[j - 1]; b = order[j]
         if (runs[b] > runs[a] || (runs[b] == runs[a] && b < a)) { order[j - 1] = b; order[j] = a } else break
       }
-      fmt = "%-12s %5s  %-16s  %-15s  %-22s  %6s  %6s  %-15s  %7s  %4s\n"
-      printf fmt, "MODULE", "RUNS", "LAST USED", "RUN avg/max", "SOURCE n avg/max", "ITEMS", "CACHE", "ACCEPT/ABORT", "ACTIONS", "NAV"
+      fmt = "%-12s %5s  %-16s  %-15s  %-22s  %5s  %6s  %6s  %-15s  %7s  %4s\n"
+      printf fmt, "MODULE", "RUNS", "LAST USED", "RUN p50/p95", "SOURCE n p50/p95", "SLOW", "ITEMS", "CACHE", "ACCEPT/ABORT", "ACTIONS", "NAV"
       for (i = 1; i <= n; i++) {
         m = order[i]
         loads = hit[m] + miss[m]
         printf fmt, m, runs[m] + 0, when(int(last[m] / 1000)),
-          exits[m] ? dur(avg(tsum[m], exits[m])) "/" dur(tmax[m]) : "-",
-          src[m] ? sprintf("%d %s/%s", src[m], dur(avg(ssum[m], src[m])), dur(smax[m])) (fail[m] ? sprintf(" (%d failed)", fail[m]) : "") : (fail[m] ? sprintf("0 (%d failed)", fail[m]) : "-"),
+          exits[m] ? dur(quant(tdur, m, exits[m], 0.5)) "/" dur(quant(tdur, m, exits[m], 0.95)) : "-",
+          src[m] ? sprintf("%d %s/%s", src[m], dur(quant(sdur, m, src[m], 0.5)), dur(quant(sdur, m, src[m], 0.95))) (fail[m] ? sprintf(" (%d failed)", fail[m]) : "") : (fail[m] ? sprintf("0 (%d failed)", fail[m]) : "-"),
+          src[m] ? slow[m] + 0 : "-",
           in_[m] ? sprintf("%d", avg(isum[m], in_[m])) : "-",
           loads ? sprintf("%d%%", 100 * hit[m] / loads) : "-",
           exits[m] ? sprintf("%d/%d", kind[m, "accept"], kind[m, "abort"]) : "-",
