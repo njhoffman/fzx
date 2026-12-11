@@ -281,7 +281,12 @@ fzx::_pv_json() {
   size="$(stat -L -c %s -- "$1" 2> /dev/null || echo 0)"
   if ((size <= _FZX_PREVIEW_JSON_MAX)) && command -v jq > /dev/null; then
     _FZX_PV_RENDERER=jq
-    command jq -C . -- "$1" 2> /dev/null && return 0
+    # nothing of it until it is all read: what jq drew before an error would come twice
+    local out
+    if out="$(command jq -C . -- "$1" 2> /dev/null)"; then
+      printf '%s\n' "$out"
+      return 0
+    fi
   fi
   fzx::_pv_text "$@"
 }

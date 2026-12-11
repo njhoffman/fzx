@@ -572,3 +572,9 @@ render() {
   [ -e "$T/second" ]
   [ ! -e "$T/kept" ]
 }
+
+@test "json: a broken file is shown once, as text" {
+  printf '{"first": 1}\n{"second": \n' > "$D/broken.json"
+  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/broken.json' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [ "$(grep -c first <<< "$output")" -eq 1 ]
+}

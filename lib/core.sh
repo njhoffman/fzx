@@ -160,6 +160,18 @@ fzx::lock_wait() {
 # shellcheck disable=SC2034  # read by the manifests' awk programs
 FZX_AWK_PLURAL='function plural(n, w, p) { n += 0; return n " " (n == 1 ? w : (p != "" ? p : w "s")) }'
 
+# fzx::kill_tree <pid...>: end the processes and everything they started (a timeout's: killing the shell alone leaves
+# its gh, docker or curl running)
+fzx::kill_tree() {
+  local pids=()
+  mapfile -t pids < <(ps -eo pid=,ppid= | awk -v roots="$*" '
+    BEGIN { n = split(roots, r, " "); for (i = 1; i <= n; i++) want[r[i]] = 1 }
+    { up[$1] = $2 }
+    END { for (p in up) { q = p; d = 0; while (q in up && !(q in want) && d++ < 100) q = up[q]; if (q in want) print p } }')
+  ((${#pids[@]} == 0)) || kill "${pids[@]}" 2> /dev/null
+  return 0
+}
+
 # fzx::glyphs_plain [-z | FIELD...]: stdin without the codepoints that make fzf and the terminal (tmux, with
 # variation-selector-always-wide on) disagree on a row's width, so a row holding them pushes or pulls the border:
 # the emoji and text variation selectors (U+FE0F, U+FE0E: a heart then draws as text), skin tones (U+1F3FB-U+1F3FF),

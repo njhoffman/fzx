@@ -810,3 +810,18 @@ EOF2
   [ "$status" -eq 2 ]
   [[ "$output" == *"unknown transform: nope"* ]]
 }
+
+@test "refresh: a summary cut off takes what it started with it" {
+  mkdir -p "$BATS_TEST_TMPDIR/mods/zrun"
+  cat > "$BATS_TEST_TMPDIR/mods/zrun/manifest.sh" << 'EOF2'
+zrun::manifest() { fzx::entry zrun "runs something"; }
+zrun::summary() { sleep 4141; }
+EOF2
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods"
+  menu_session
+  FZX_SUMMARY_TIMEOUT=1 run "$FZX" _cb transform refresh
+  local i
+  for ((i = 0; i < 30; i++)); do pgrep -f '^sleep 4141$' > /dev/null || return 0; sleep 0.1; done
+  pkill -f '^sleep 4141$'
+  return 1
+}

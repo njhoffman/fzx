@@ -138,7 +138,7 @@ fzx::_menu_collect() {
     sp=$!
     trap 'kill "$sp"; exit 0' TERM
     wait "$sp"
-    kill "${pids[@]}"
+    fzx::kill_tree "${pids[@]}"
   ) &
   watcher=$!
   wait "${pids[@]}" 2> /dev/null
@@ -401,7 +401,7 @@ fzx::_summary_run() {
     sp=$!
     trap 'kill "$sp"; exit 0' TERM
     wait "$sp"
-    kill "$pid"
+    fzx::kill_tree "$pid"
   ) &
   local watcher=$!
   wait "$pid"
