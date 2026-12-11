@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.161.0] - 2026-12-10
+
+### Added
+- music: with musicman, `alt-R` adds songs like the selection (or a smart playlist's) to the Spotify playlist of
+  recommendations (musicman 1.129 or later), and `alt-W` picks albums by the artist that the library lacks, to
+  download.
+
 ## [0.160.0] - 2026-12-10
 
 ### Added

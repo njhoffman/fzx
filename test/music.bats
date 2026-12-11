@@ -62,7 +62,8 @@ case "$1" in
     fi
     ;;
   lsplaylists) printf 'chill\nBest\n' ;;
-  ls) awk -F'\t' -v f="$2" '$3 == f { print $6 "\t" $7 "\t" $2 "\t" $9 "\t" $5 "\t" $4 "\t" $8 "\tTrip-Hop" }' "$T/library.tsv" ;;
+  ls) [[ "$fmt" == *'%albumartist%|%artist%]' || "$fmt" == '[%artist%]' ]] && { awk -F'\t' -v f="$2" '$3 == f { print ($1 == "") ? $7 : $1 }' "$T/library.tsv"; exit; }
+    awk -F'\t' -v f="$2" '$3 == f { print $6 "\t" $7 "\t" $2 "\t" $9 "\t" $5 "\t" $4 "\t" $8 "\tTrip-Hop" }' "$T/library.tsv" ;;
   status)
     case "${2:-}" in
       '%songpos% %state%') echo "2 ${MPC_STATE:-playing}" ;;
@@ -427,6 +428,7 @@ JSON
 T="$BATS_TEST_TMPDIR"
 ( IFS='|'; echo "$*" ) >> "$T/musicman.calls"
 [[ " $* " == *" --files - "* ]] && echo "files: $(cat | tr '\n' ' ')" >> "$T/musicman.calls"
+[[ "$1 ${2:-}" == "recommend --files" ]] && echo "$(cat | tr '\n' ' ')" >> "$T/recommend.files"
 case "$1 ${2:-}" in
   "player back")
     if [[ "$*" == *"--peek --path"* ]]; then
@@ -772,4 +774,53 @@ files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
   local i
   for ((i = 0; i < 60; i++)); do compgen -G "$FZX_CACHE_DIR/music/tags/*.json" > /dev/null && return 0; sleep 0.1; done
   return 1
+}
+
+@test "recommend: the selection's songs go to musicman recommend, a smart playlist by name" {
+  smart_stubs
+  FZX_MODE=queue "$MUSIC/actions.sh" recommend -- 2 1 -- ms/she/01.mp3 z7/garden/04.mp3
+  FZX_MODE=albums "$MUSIC/actions.sh" recommend -- $'Mazzy Star\x1fAmong My Swan' -- "Mazzy Star - Among My Swan"
+  FZX_MODE=playlists "$MUSIC/actions.sh" recommend -- chill -- chill
+  FZX_MODE=smart "$MUSIC/actions.sh" recommend -- study -- context:Study
+  [ "$(cat "$BATS_TEST_TMPDIR/musicman.calls")" = "recommend|--files
+recommend|--files
+recommend|--files
+recommend|--smart|study" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/recommend.files")" = "ms/she/01.mp3 z7/garden/04.mp3 
+ms/swan/01.mp3 ms/swan/02.mp3 
+ms/she/01.mp3 z7/garden/10.mp3 " ]
+  FZX_MODE=artists run "$MUSIC/actions.sh" recommend -- Nobody -- Nobody
+  [ "$status" -eq 1 ] && [[ "$output" == *"no songs"* ]]
+}
+
+@test "discography: the missing albums of the row's artist; several artists, playlists and no musicman refused" {
+  smart_stubs
+  FZX_MODE=artists "$MUSIC/actions.sh" discography -- "Zero 7" -- "Zero 7"
+  FZX_MODE=albums "$MUSIC/actions.sh" discography -- $'Mazzy Star\x1fAmong My Swan' $'Mazzy Star\x1fShe Hangs Brightly' -- a b
+  FZX_MODE=queue "$MUSIC/actions.sh" discography -- 1 -- z7/garden/10.mp3
+  FZX_MODE=songs "$MUSIC/actions.sh" discography -- loose/single.mp3 -- loose/single.mp3
+  [ "$(cat "$BATS_TEST_TMPDIR/musicman.calls")" = "discography|Zero 7|--fzf
+discography|Mazzy Star|--fzf
+discography|Zero 7|--fzf
+discography|Someone|--fzf" ]
+  FZX_MODE=artists run "$MUSIC/actions.sh" discography -- "Zero 7" "Mazzy Star" -- "Zero 7" "Mazzy Star"
+  [ "$status" -eq 1 ] && [[ "$output" == *"one artist"* ]]
+  FZX_MODE=songs run "$MUSIC/actions.sh" discography -- gone.mp3 -- gone.mp3
+  [ "$status" -eq 1 ] && [[ "$output" == *"no artist"* ]]
+  FZX_MODE=playlists run "$MUSIC/actions.sh" discography -- chill -- chill
+  [ "$status" -eq 1 ]
+  FZX_MODE=smart run "$MUSIC/actions.sh" discography -- study -- x
+  [ "$status" -eq 1 ]
+  FZX_MUSIC_MUSICMAN=off FZX_MODE=artists run "$MUSIC/actions.sh" discography -- "Zero 7" -- "Zero 7"
+  [ "$status" -eq 1 ] && [[ "$output" == *"needs musicman"* ]]
+}
+
+@test "under fzx with musicman: recommend and discography have keys and get the files; without it neither" {
+  smart_stubs
+  stub_fzf
+  run "$FZX" -m music
+  [[ "$(fzf_bind alt-R)" == *"_cb action recommend -- {+s1} -- {+s3}"* ]]
+  [[ "$(fzf_bind alt-W)" == *"_cb action discography -- {+s1} -- {+s3}"* ]]
+  FZX_MUSIC_MUSICMAN=off run "$MUSIC/components.tsv"
+  [[ "$output" != *recommend* && "$output" != *discography* ]]
 }

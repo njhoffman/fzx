@@ -5,7 +5,8 @@
 # returns), or plays an album or playlist from the song under the cursor; alt-enter plays the selection,
 # alt-a adds it, alt-i plays it next. With musicman (smart.sh): `fzx -m music:smart`, its smart playlists, and
 # temporary playlists: enter on songs and alt-enter in the library modes remember what played (Spotify
-# too) and go back to it when they end, alt-B goes back at once, and the header shows the back point.
+# too) and go back to it when they end, alt-B goes back at once, and the header shows the back point; alt-R puts
+# songs like the selection into a Spotify playlist, alt-W picks albums of the artist to download.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
@@ -33,6 +34,8 @@ music::opts() {
   # queue: the files too, since a position is another song's once the queue has moved on
   FZX_ACTION_ARGS_FOR['play']="$a {+s1} -- {+s3}"
   FZX_ACTION_ARGS_FOR['remove']="$a {+s1} -- {+s3}"
+  FZX_ACTION_ARGS_FOR['recommend']="$a {+s1} -- {+s3}"
+  FZX_ACTION_ARGS_FOR['discography']="$a {+s1} -- {+s3}"
   # the songs' files, not the queue positions
   FZX_ACTION_ARGS_FOR['rate']="$a {+s3}"
   FZX_ACTION_ARGS_FOR['tags']="$a {+s3}"

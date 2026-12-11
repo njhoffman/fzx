@@ -56,6 +56,9 @@ music::queue_at() {
 #   are the files here (FZX_ACTION_ARGS_FOR)
 #   modes:    MPD's shuffle and repeat, picked in fzf (musicman player mpd shuffle|repeat)
 #   back:     musicman's player back: return to what played before the last side trip
+#   recommend: songs like the selected ones into the Spotify playlist of recommendations (musicman recommend,
+#   1.129+); discography: the albums of the rows' artist the library lacks, some picked and downloaded (musicman
+#   discography)
 # With musicman, play in the library modes is a temporary playlist (musicman player mpd play --files),
 # which goes back to what played when it ends (musicman 1.109+; before, by the back action), and add puts
 # the songs after the one playing, in MPD or Spotify. The smart mode (smart.sh): play, the main list; add; delete; save, the query as
@@ -71,7 +74,7 @@ music::action() {
     music::smart_action "$action" "$@"
     return
   fi
-  # play and remove: the rows' files after the ids
+  # play, remove, recommend and discography: the rows' files after the ids
   while (($#)) && [[ "$1" != -- ]]; do ids+=("$1"); shift; done
   (($#)) && shift && rows=("$@")
   set -- "${ids[@]}"
@@ -89,6 +92,16 @@ music::action() {
       ;;
     back) music::back ;;
     modes) music::modes ;;
+    recommend)
+      if [[ "${FZX_MODE:-queue}" == queue ]]; then
+        files=("${rows[@]}")
+      else
+        mapfile -t files < <(music::files "$@")
+      fi
+      ((${#files[@]})) || { printf 'music: no songs to look for others like\n' >&2; return 1; }
+      printf '%s\n' "${files[@]}" | music::shown musicman recommend --files
+      ;;
+    discography) music::discography ;;
     new | steps | push) printf 'music: %s works on smart playlists\n' "$action" >&2; return 1 ;;
     terms) printf 'music: terms edits a smart playlist\n' >&2; return 1 ;;
     add | insert)
@@ -142,6 +155,46 @@ music::action() {
     previous) command mpc -q prev ;;
     *) printf 'music: unknown action: %s\n' "$action" >&2; return 2 ;;
   esac
+}
+
+# music::shown <command...>: run it and keep its output on the terminal until a key is pressed (fzf draws over it)
+music::shown() {
+  local rc
+  command "$@"
+  rc=$?
+  [[ -t 1 && -n "${FZX_SESSION_DIR:-}" ]] || return "$rc"
+  printf '\n\e[2m(press a key)\e[0m'
+  IFS= read -rsn1 < /dev/tty || :
+  return "$rc"
+}
+
+# music::artist_of <var>: the one artist of the rows (music::action's ids and rows); fails with none or several
+music::artist_of() {
+  local _ao_i _ao_name
+  local -A _ao_all=()
+  for _ao_i in "${!ids[@]}"; do
+    [[ -n "${ids[_ao_i]}" ]] || continue
+    case "${FZX_MODE:-queue}" in
+      artists) _ao_name="${ids[_ao_i]}" ;;
+      albums | artist) _ao_name="${ids[_ao_i]%%"$MUSIC_US"*}" ;;
+      queue | songs | tracks) _ao_name="$(command mpc -f "$(music::artist_fmt)" ls "${rows[_ao_i]:-}" 2> /dev/null | command head -n 1)" ;;
+      *) printf 'music: not for %s\n' "$FZX_MODE" >&2; return 1 ;;
+    esac
+    [[ -n "$_ao_name" ]] && _ao_all["$_ao_name"]=1
+  done
+  case ${#_ao_all[@]} in
+    1) printf -v "$1" '%s' "${!_ao_all[@]}" ;;
+    0) printf 'music: no artist\n' >&2; return 1 ;;
+    *) printf 'music: one artist at a time\n' >&2; return 1 ;;
+  esac
+}
+
+# music::discography: the missing albums of the rows' artist, in musicman's own picker
+music::discography() {
+  local artist
+  music::mm_on || { printf 'music: the discography needs musicman\n' >&2; return 1; }
+  music::artist_of artist || return
+  music::on_tty music::shown musicman discography "$artist" --fzf
 }
 
 # music::play_files <files...>: play them: with musicman as a temporary playlist, else in place of the queue
@@ -206,6 +259,10 @@ music::smart_action() {
     push)
       (($#)) || return 0
       command musicman smart push "$@"
+      ;;
+    recommend)
+      [[ -n "${1:-}" ]] || return 0
+      music::shown musicman recommend --smart "$1"
       ;;
     delete)
       (($#)) || return 0
