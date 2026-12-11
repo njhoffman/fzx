@@ -33,6 +33,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends parallel zsh jq fd-find ripgrep gawk procps psmisc git curl python3 tmux sqlite3
+          # a release host's 5xx is no reason to fail the run
+          curl() { command curl --retry 5 --retry-all-errors --retry-delay 5 "$@"; }
           # fzf from its release: Ubuntu's is too old for fzx, and the live tests drive a real one
           curl -fsSL "https://github.com/junegunn/fzf/releases/download/v${FZF_VERSION}/fzf-${FZF_VERSION}-linux_amd64.tar.gz" | sudo tar -xz -C /usr/local/bin fzf
           # just from its release too: the tasks module's tests read [doc] attributes
@@ -53,7 +55,11 @@ jobs:
       - uses: leafo/gh-actions-luarocks@v4
       - name: Install prettypath
         run: |
-          git clone --depth 1 --branch "v${PRETTYPATH_VERSION}" https://github.com/njhoffman/prettypath "$RUNNER_TEMP/prettypath"
+          for try in 1 2 3 4 5; do
+            git clone --depth 1 --branch "v${PRETTYPATH_VERSION}" https://github.com/njhoffman/prettypath "$RUNNER_TEMP/prettypath" && break
+            rm -rf "$RUNNER_TEMP/prettypath"
+            sleep $((try * 5))
+          done
           # make installs the rockspec's dependencies (luv, lua-filesize) as well
           (cd "$RUNNER_TEMP/prettypath" && luarocks make prettypath-dev-4.rockspec)
           prettypath --version

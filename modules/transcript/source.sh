@@ -133,8 +133,11 @@ transcript::watch() {
   fzx::require opts
   reload="reload-sync($(fzx::cb source))"
   if [[ "${FZX_TRANSCRIPT_WATCH_INOTIFY:-1}" == 1 ]] && command -v inotifywait > /dev/null; then
-    exec {fd}< <(exec inotifywait -m -q -e modify -e close_write --format '%e' -- "$path" 2> /dev/null)
+    exec {fd}< <(exec inotifywait -m -e modify -e close_write --format '%e' -- "$path" 2>&1)
     inotify=$!
+    # it says when it has set its watch
+    while read -r -t 10 -u "$fd" now && [[ "$now" != "Watches established"* ]]; do :; done
+    [[ -z "${FZX_WATCH_READY:-}" ]] || : > "$FZX_WATCH_READY"
     while [[ -S "$sock" ]]; do
       if read -r -t 10 -u "$fd" _; then
         while read -r -t 0.5 -u "$fd" _; do :; done
@@ -149,6 +152,8 @@ transcript::watch() {
     exec {fd}<&-
   else
     size="$(command stat -c %s -- "$path" 2> /dev/null)"
+    # the tests wait for this file
+    [[ -z "${FZX_WATCH_READY:-}" ]] || : > "$FZX_WATCH_READY"
     while [[ -S "$sock" ]]; do
       sleep "${FZX_TRANSCRIPT_WATCH_POLL:-2}"
       now="$(command stat -c %s -- "$path" 2> /dev/null)"

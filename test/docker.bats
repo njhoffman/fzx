@@ -222,8 +222,11 @@ STUB
 
 @test "logs of several containers: ctrl-c leaves no follower behind" {
   printf '#!/usr/bin/env bash\n[[ "$1" == inspect ]] && { echo "/n"; exit; }\ntrap "" INT\necho $$ >> "%s/pids"\nexec sleep 47\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/docker"
+  # ctrl-c as a terminal's: a parallel suite starts its jobs with SIGINT ignored, which bash cannot undo
+  local SECONDS=0
   set -m
-  FZX_MODE=containers "$DOCKER/actions.sh" logs c1 c2 > /dev/null 2>&1 3>&- &
+  FZX_MODE=containers /usr/bin/python3 -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.argv[1], sys.argv[1:])' \
+    "$DOCKER/actions.sh" logs c1 c2 > /dev/null 2>&1 3>&- &
   local job=$! i
   set +m
   for ((i = 0; i < 100; i++)); do [ "$(cat "$BATS_TEST_TMPDIR/pids" 2> /dev/null | wc -l)" -eq 2 ] && break; sleep 0.1; done
@@ -231,6 +234,8 @@ STUB
   wait "$job" || :
   sleep 0.3
   for i in $(cat "$BATS_TEST_TMPDIR/pids"); do run kill -0 "$i"; [ "$status" -ne 0 ]; done
+  # not because they ended by themselves
+  ((SECONDS < 30))
 }
 
 @test "compose: by the project's own files; up and pull refuse when they are gone, the rest goes by its containers" {

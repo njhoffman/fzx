@@ -117,6 +117,8 @@ src() { bash "$TR/source.sh" "$@"; }
 # watch_bg: the watcher over $SOCK and the list file, in a process group of its own (WATCH_PID); curl records
 # the posts and answers fzf's state with position $BATS_TEST_TMPDIR/pos
 watch_bg() {
+  export FZX_WATCH_READY="$BATS_TEST_TMPDIR/watch-ready"
+  rm -f "$FZX_WATCH_READY"
   cat > "$BATS_TEST_TMPDIR/bin/curl" << STUB
 #!/usr/bin/env bash
 if [[ " \$* " == *" -X POST "* ]]; then printf '%s\n' "\${@: -1}" >> "$BATS_TEST_TMPDIR/posts"
@@ -129,6 +131,10 @@ STUB
   setsid bash -c 'source "$1/lib/core.sh"; fzx::require log; source "$2/source.sh"; transcript::watch "$3" "$4"' _ \
     "$FZX_REPO" "$TR" "$SOCK" "$BATS_TEST_TMPDIR/list" 3>&- &
   WATCH_PID=$!
+  # until it sees changes
+  local i
+  for ((i = 0; i < 300; i++)); do [ -e "$FZX_WATCH_READY" ] && return 0; sleep 0.1; done
+  return 1
 }
 
 posts_reach() {
@@ -144,7 +150,6 @@ posts_reach() {
   export FZX_TRANSCRIPT_WATCH_INOTIFY=0 FZX_TRANSCRIPT_WATCH_POLL=0.2
   echo 0 > "$BATS_TEST_TMPDIR/pos"
   watch_bg
-  sleep 0.5
   printf '{"type": "user"}\n' >> "$TRANS"
   posts_reach 1
   [ "$(sed -n 1p "$BATS_TEST_TMPDIR/posts")" = "reload-sync($FZX _cb source)+first" ]
