@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.165.1] - 2026-12-11
+
+### Fixed
+- Files open in the nvim already running whatever its socket is called (`nvim --listen`): one under another name than
+  `nvim.PID.N` was not found, and a second editor started.
+
 ## [0.165.0] - 2026-12-11
 
 ### Added

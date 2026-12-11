@@ -169,6 +169,9 @@ exit 0
 EOF
   printf '#!/bin/sh\nprintf "%%s\\n" "$PS_TABLE"\n' > "$BATS_TEST_TMPDIR/bin/ps"
   printf '#!/bin/sh\necho "nvim $*" >> "$GO_LOG"\n[ -z "$NVIM_FAIL" ]\n' > "$BATS_TEST_TMPDIR/bin/nvim"
+  # what listens ($SS_TABLE): never the machine's own nvims
+  printf '#!/bin/sh\nprintf "%%s\\n" "$SS_TABLE"\n' > "$BATS_TEST_TMPDIR/bin/ss"
+  export SS_TABLE=""
   chmod +x "$BATS_TEST_TMPDIR/bin/"*
   # %7 (the origin, a zsh), %8 (the window's last pane) and %9 (its active one) in @1
   export TMUX_PANES=$'%7 4001 @1 0 0\n%8 4002 @1 0 1\n%9 4003 @1 1 0'
@@ -270,4 +273,17 @@ mksock() {
   export PS_TABLE=$'4001 1 Ss\n4002 1 Ss\n4003 1 Ss\n4004 1 Ss\n5002 4002 T+'
   run "$FZX" builtin go notes.txt
   [[ "$(go_log)" != *"nvim --server"* && "$(go_log)" == *"fake-editor "* ]]
+}
+
+@test "nvim: one listening on a socket of another name (--listen) is found, not a plugin's socket nor a dead one's" {
+  nvim_setup
+  # left over by a process that is gone, and older than the pane's
+  mksock 6001
+  SS_TABLE="u_str LISTEN 0      32     /run/user/1000/fzf-lua.1.5002.0 11  * 0 users:((\"nvim\",pid=5002,fd=17))
+u_str LISTEN 0      32     /tmp/nvim_5_@5 my host 12  * 0 users:((\"nvim\",pid=5002,fd=14))
+u_str LISTEN 0      128    @abstract 13  * 0 users:((\"nvim\",pid=5002,fd=3))
+u_str LISTEN 0      128    /run/other 14  * 0 users:((\"python3\",pid=4003,fd=3))" run "$FZX" builtin go notes.txt:3
+  [ "$status" -eq 0 ]
+  [[ "$(go_log)" == *"nvim --server /tmp/nvim_5_@5 my host --remote-send <C-\\><C-n>:exe 'edit +3 '.fnameescape('$W/notes.txt')<CR>"*"select-pane -t %8" ]]
+  [[ "$(go_log)" != *"fzf-lua"* && "$(go_log)" != *"fake-editor"* ]]
 }

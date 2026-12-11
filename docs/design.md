@@ -537,8 +537,9 @@ relaunch loop in `fzx::run_new`; standalone, the action does it itself):
 Before either, files go to an nvim already running (`fzx::go_nvim`, `FZX_GO_NVIM`): the one fzx runs in
 (`$NVIM`, its `:terminal`; the file opens in the window before the terminal's), else one in a pane of the
 tmux window of the pane fzx was started from (`FZX_ORIGIN_PANE`, else `TMUX_PANE`; `session`: any window of
-its session, that window's first). Its server is found by its socket, `$XDG_RUNTIME_DIR/nvim.PID.N`, whose
-PID is a pane's process or under it (one `ps` walked up). Several: the origin pane's own, the window's active
+its session, that window's first). Its server is found by the socket its process listens on, whatever its name
+(`ss`, lib/nvim.sh: `nvim --listen`; without ss, `$XDG_RUNTIME_DIR/nvim.PID.N`), where the process is a pane's or
+under it (one `ps` walked up). Several: the origin pane's own, the window's active
 pane, its last one, then tmux's order. `nvim --server S --remote-send` gets `<C-\><C-n>` (out of insert or
 terminal mode) and `:exe 'badd '.fnameescape(...)` for the rest, then `:exe 'edit +LINE '.fnameescape(...)`
 for the first file, and its pane is selected. None found, `off`, or the keys refused: the editor as above.

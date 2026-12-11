@@ -24,7 +24,7 @@
 #
 # Files go to an nvim already running near fzx first (fzx::go_nvim, FZX_GO_NVIM): the one fzx runs in
 # ($NVIM, its :terminal), else one in a pane of the tmux window fzx was started from (session: anywhere in its
-# session), found through its socket ($XDG_RUNTIME_DIR/nvim.PID.N); its pane gets the focus. None: as above.
+# session), found through the socket it listens on (lib/nvim.sh); its pane gets the focus. None: as above.
 
 # fzx::go [args...]: the built-in action
 fzx::go() {
@@ -193,20 +193,13 @@ fzx::_go_nvim_fname() {
 
 # fzx::_go_nvim_find <server var> <pane var> <window|session>: an nvim server running in a pane of the
 # window (or session) of the pane fzx was started from (FZX_ORIGIN_PANE, else TMUX_PANE): its socket
-# ($XDG_RUNTIME_DIR/nvim.PID.N, nvim's default) and its pane. Several: that pane's own, then the window's
+# (lib/nvim.sh) and its pane. Several: that pane's own, then the window's
 # active pane, then its last one, then the rest in tmux's order (with session, that window's before the others').
+# A suspended one is passed over.
 fzx::_go_nvim_find() {
   local -n _gnf_server="$1" _gnf_pane="$2"
-  local scope="$3" ref="${FZX_ORIGIN_PANE:-${TMUX_PANE:-}}" panes sock pid best=""
-  local -A _sock=()
+  local scope="$3" ref="${FZX_ORIGIN_PANE:-${TMUX_PANE:-}}" panes best=""
   [[ -n "$ref" ]] || return 1
-  for sock in "${XDG_RUNTIME_DIR:-/nonexistent}"/nvim.*.* "${TMPDIR:-/tmp}/nvim.$USER"/*/nvim.*.*; do
-    [[ -S "$sock" ]] || continue
-    pid="${sock##*/nvim.}"
-    pid="${pid%%.*}"
-    [[ "$pid" =~ ^[0-9]+$ && -z "${_sock[$pid]:-}" ]] && _sock[$pid]="$sock"
-  done
-  ((${#_sock[@]})) || return 1
   local -a fmt=(-F '#{pane_id} #{pane_pid} #{window_id} #{pane_active} #{pane_last}')
   if [[ "$scope" == session ]]; then
     panes="$(tmux list-panes -s -t "$ref" "${fmt[@]}" 2> /dev/null)" || return 1
@@ -214,41 +207,22 @@ fzx::_go_nvim_find() {
     panes="$(tmux list-panes -t "$ref" "${fmt[@]}" 2> /dev/null)" || return 1
   fi
   [[ -n "$panes" ]] || return 1
-  # each socket's process up through its parents to a pane's process; the best ranked pane wins. One suspended
-  # (ctrl-z: it or a parent is stopped) is not on screen and does not answer
+  fzx::require nvim
   best="$(
-    {
-      printf 'P %s\n' "$ref"
-      printf '%s\n' "$panes" | sed 's/^/W /'
-      for pid in "${!_sock[@]}"; do printf 'S %s %s\n' "$pid" "${_sock[$pid]}"; done
-      ps -e -o pid=,ppid=,stat= | sed 's/^ */T /'
-    } | awk '
-      $1 == "P" { ref = $2; next }
-      $1 == "W" { n++; id[n] = $2; ppid[$3] = n; win[n] = $4; pa[n] = $5; pl[n] = $6; if ($2 == ref) rw = $4; next }
-      $1 == "S" { s[$2] = $3; next }
-      $1 == "T" { par[$2] = $3; if ($4 ~ /^T/) stopped[$2] = 1; next }
-      END {
-        for (p in s) {
-          q = p
-          for (k = 0; k < 64 && q != "" && q > 1; k++) {
-            if (q in stopped) break
-            if (q in ppid) {
-              i = ppid[q]
-              w = win[i] == rw
-              r = id[i] == ref ? 0 : (w && pa[i] == 1) ? 1 : (w && pl[i] == 1) ? 2 : (w ? 3 : 4)
-              r = r * 1000 + i
-              if (best == "" || r < best) { best = r; bs = s[p]; bp = id[i] }
-              break
-            }
-            q = par[q]
-          }
-        }
-        if (best != "") print bp " " bs
-      }'
+    fzx::nvim_panes <<< "$panes" | awk -F'\t' -v ref="$ref" -v panes="$panes" '
+      BEGIN { n = split(panes, l, "\n"); for (i = 1; i <= n; i++) { split(l[i], f, " "); if (f[1] == ref) rw = f[3] } }
+      $3 == 0 && $4 > 0 {
+        split($5, f, " ")
+        w = f[3] == rw
+        r = f[1] == ref ? 0 : (w && f[4] == 1) ? 1 : (w && f[5] == 1) ? 2 : (w ? 3 : 4)
+        r = r * 1000 + $4
+        if (best == "" || r < best) { best = r; out = f[1] "\t" $2 }
+      }
+      END { if (best != "") print out }'
   )"
   [[ -n "$best" ]] || return 1
-  _gnf_pane="${best%% *}"
-  _gnf_server="${best#* }"
+  _gnf_pane="${best%%$'\t'*}"
+  _gnf_server="${best#*$'\t'}"
 }
 
 # fzx::go_pending: the owner, once fzf is gone: carry out the go requests of its tree (or of the tree it
