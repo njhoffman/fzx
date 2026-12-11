@@ -390,11 +390,13 @@ fzx::output_binds() {
   else
     desc="print the selection"
   fi
-  close_act="become($(fzx::cb output once "$args"))"
+  fzx::cb_to _FZX_CB output once "$args"
+  close_act="become($_FZX_CB)"
   # enter asks the callback either way: the loop can be turned off (FZX_KEYS[output_loop]) while fzf runs,
   # and then it answers with the closing action, kept here
   fzx::meta_set output_close "$close_act"
-  enter_act="transform($(fzx::cb output loop "$args"))"
+  fzx::cb_to _FZX_CB output loop "$args"
+  enter_act="transform($_FZX_CB)"
   ((loop)) && desc+=", then reload and stay"
   fzx::_help_drop "$module" enter
   fzx::_help_drop fzx enter
@@ -413,7 +415,8 @@ fzx::output_binds() {
   # the target still there, checked as the cursor moves; appended, as FZX_TRACE's focus callback is. Without
   # a target it is unbound at start (every move would start a callback for nothing) and rebound when the
   # target key picks one (fzx::_output_pane_set); with FZX_TRACE logging focus it stays bound
-  FZX_OPTS+=(--bind "focus:+bg-transform($(fzx::cb output check))")
+  fzx::cb_to _FZX_CB output check
+  FZX_OPTS+=(--bind "focus:+bg-transform($_FZX_CB)")
   [[ -z "$pane" ]] && ! fzx::_output_focus_traced && FZX_OPTS+=(--bind "start:+unbind(focus)")
   fzx::meta_set enter "$desc"
   # the screen's own, for its callbacks: not exported, so the next screen sets its own
@@ -525,7 +528,8 @@ fzx::output_cb() {
   rm -f -- "$err"
   fzx::footer_note "$msg" "$color" act
   if ((rc == 0)); then
-    fzx::reload_action "$(fzx::cb source)" reload
+    fzx::cb_to _FZX_CB source
+    fzx::reload_action "$_FZX_CB" reload
     act+="+clear-selection+$reload"
   elif [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
     # gone: dropped, as the focus check does; the selection stays, and enter prints it from now on

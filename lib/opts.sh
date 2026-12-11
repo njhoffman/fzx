@@ -6,8 +6,16 @@
 # session-only verbs (mode, nav) are unavailable.
 # Arguments are appended unquoted so fzf can substitute placeholders ({1}, {+1}, {q}).
 fzx::cb() {
-  local verb="$1" cmd
-  shift
+  local _out
+  fzx::cb_to _out "$@" || return
+  printf '%s' "$_out"
+}
+
+# fzx::cb_to <var> <verb> [args...]: fzx::cb into a variable, without the subshell of $(fzx::cb ...): a launch binds
+# dozens of keys
+fzx::cb_to() {
+  local _cb_var="$1" verb="$2" cmd
+  shift 2
   if [[ -n "${FZX_STANDALONE:-}" ]]; then
     case "$verb" in
       load | source | search) printf -v cmd '%q ' "$FZX_MODULE_DIR/source.sh" "${FZX_ARGS[@]}" ;;
@@ -22,7 +30,7 @@ fzx::cb() {
     printf -v cmd '%q _cb %s ' "$FZX_BIN" "$verb"
   fi
   cmd+="$*"
-  printf '%s' "${cmd% }"
+  printf -v "$_cb_var" '%s' "${cmd% }"
 }
 
 # fzx::prompt <loaded|loading> <var>: FZX_PROMPT / FZX_PROMPT_LOADING with the icon colored for that
@@ -60,7 +68,8 @@ fzx::_prompt_binds() {
       fzx::meta_set "prompt.$_m" "$_p"
     done
     FZX_MODE="$_mode"
-    FZX_OPTS+=(--bind "load:transform-prompt:$(fzx::cb prompt)")
+    fzx::cb_to _FZX_CB prompt
+    FZX_OPTS+=(--bind "load:transform-prompt:$_FZX_CB")
   else
     FZX_OPTS+=(--bind "load:change-prompt($1)")
   fi
@@ -121,7 +130,8 @@ fzx::_trace_binds() {
   if [[ "$FZX_TRACE" == all ]]; then events=("${FZX_TRACE_EVENTS[@]}"); else IFS=', ' read -ra events <<< "$FZX_TRACE"; fi
   for ev in "${events[@]}"; do
     [[ " ${FZX_TRACE_EVENTS[*]} " == *" $ev "* ]] || { fzx::log warn "FZX_TRACE: unknown event $ev"; continue; }
-    FZX_OPTS+=(--bind "$ev:+bg-transform:$(fzx::cb trace "$ev")")
+    fzx::cb_to _FZX_CB trace "$ev"
+    FZX_OPTS+=(--bind "$ev:+bg-transform:$_FZX_CB")
   done
 }
 
@@ -153,7 +163,8 @@ fzx::_layout_binds() {
   # a preview that takes what the list leaves, after each result
   if [[ "${valid[*]} " == *"~ "* ]]; then
     fzx::meta_set preview_fit_rows "${FZX_PREVIEW_FIT_ROWS:-8}"
-    FZX_OPTS+=(--bind "result:+bg-transform:$(fzx::cb layout fit)")
+    fzx::cb_to _FZX_CB layout fit
+    FZX_OPTS+=(--bind "result:+bg-transform:$_FZX_CB")
   fi
 }
 
@@ -425,8 +436,10 @@ fzx::opts_build() {
   # start in the loading form; load (every reload, not just the first) switches to the loaded one
   [[ -n "$loading" ]] && FZX_OPTS+=("--prompt=$loading")
   fzx::_prompt_binds "$prompt"
-  FZX_OPTS+=(--bind "start:reload:$(fzx::cb load)")
-  fzx::reload_action "$(fzx::cb source)" act "" bind
+  fzx::cb_to _FZX_CB load
+  FZX_OPTS+=(--bind "start:reload:$_FZX_CB")
+  fzx::cb_to _FZX_CB source
+  fzx::reload_action "$_FZX_CB" act "" bind
   fzx::bind "${FZX_KEYS[reload_hard]}" "$act" "reload: run the source again"
   fzx::bind "${FZX_KEYS[wrap]}" toggle-wrap-word "wrap the list's rows"
   # (state/preview_wrap: changed from how it starts, for the layouts, lib/layout.sh)
@@ -445,8 +458,10 @@ fzx::opts_build() {
       "--listen=$FZX_SESSION_DIR/fzf.sock"
       "--border-label= $label "
     )
-    fzx::bind "${FZX_KEYS[reload_soft]}" "transform:$(fzx::cb nav resume)" "restart the interface, data from cache"
-    fzx::bind "${FZX_KEYS[back]}" "transform:$(fzx::cb nav back)" "back to the previous screen"
+    fzx::cb_to _FZX_CB nav resume
+    fzx::bind "${FZX_KEYS[reload_soft]}" "transform:$_FZX_CB" "restart the interface, data from cache"
+    fzx::cb_to _FZX_CB nav back
+    fzx::bind "${FZX_KEYS[back]}" "transform:$_FZX_CB" "back to the previous screen"
     # the menu has nowhere to go from itself
     [[ "$module" == menu || -z "${FZX_KEYS[menu]:-}" ]] ||
       fzx::bind "${FZX_KEYS[menu]}" "transform:$(fzx::cb nav menu)" "the main menu"
@@ -461,19 +476,24 @@ fzx::opts_build() {
       # alone would be dead until the list is read: untrack-current ends the wait
       local _esc=""
       fzx::id_nth _esc
-      fzx::bind "${FZX_KEYS[escape]}" "${_esc:+untrack-current+}transform:$(fzx::cb nav escape)" "back to the previous screen; quit at the root"
+      fzx::cb_to _FZX_CB nav escape
+      fzx::bind "${FZX_KEYS[escape]}" "${_esc:+untrack-current+}transform:$_FZX_CB" "back to the previous screen; quit at the root"
     fi
-    fzx::bind "${FZX_KEYS[popout]}" "transform:$(fzx::cb nav placement next)" "next placement: ${FZX_PLACEMENTS[*]}"
+    fzx::cb_to _FZX_CB nav placement next
+    fzx::bind "${FZX_KEYS[popout]}" "transform:$_FZX_CB" "next placement: ${FZX_PLACEMENTS[*]}"
     [[ -n "${FZX_KEYS[popup_toggle]:-}" ]] &&
       fzx::bind "${FZX_KEYS[popup_toggle]}" "transform:$(fzx::cb nav placement popup-toggle)" "popup or the plain terminal"
     if ((${#FZX_MODES[@]} > 1)); then
-      fzx::bind "${FZX_KEYS[mode_next]}" "transform:$(fzx::cb mode next)" "next mode"
-      fzx::bind "${FZX_KEYS[mode_prev]}" "transform:$(fzx::cb mode prev)" "previous mode"
+      fzx::cb_to _FZX_CB mode next
+      fzx::bind "${FZX_KEYS[mode_next]}" "transform:$_FZX_CB" "next mode"
+      fzx::cb_to _FZX_CB mode prev
+      fzx::bind "${FZX_KEYS[mode_prev]}" "transform:$_FZX_CB" "previous mode"
       # a mode row with a key jumps straight to that mode
       local _row _k _n _key _desc _flags
       while IFS=$'\t' read -r _k _n _key _desc _flags; do
         [[ -n "$_key" && "$_key" != - ]] || continue
-        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb mode "$_n")" "mode: ${_desc:-$_n}"
+        fzx::cb_to _FZX_CB mode "$_n"
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$_FZX_CB" "mode: ${_desc:-$_n}"
       done < <(fzx::comp_rows mode)
     fi
     # toggles with a key flip in place; sort keys cycle (and a sort row with a key selects it)
@@ -501,25 +521,31 @@ fzx::opts_build() {
         _FZX_BIND_SCOPE="$module" fzx::bind "$_shifted" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
     done < <(fzx::comp_rows toggle)
     if (($(fzx::comp_rows sort | wc -l) > 1)); then
-      fzx::bind "${FZX_KEYS[sort_next]}" "transform:$(fzx::cb sort next)" "next sort order"
-      fzx::bind "${FZX_KEYS[sort_prev]}" "transform:$(fzx::cb sort prev)" "previous sort order"
+      fzx::cb_to _FZX_CB sort next
+      fzx::bind "${FZX_KEYS[sort_next]}" "transform:$_FZX_CB" "next sort order"
+      fzx::cb_to _FZX_CB sort prev
+      fzx::bind "${FZX_KEYS[sort_prev]}" "transform:$_FZX_CB" "previous sort order"
       while IFS=$'\t' read -r _k _n _key _desc _flags; do
         [[ -n "$_key" && "$_key" != - ]] || continue
-        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb sort "$_n")" "sort: ${_desc:-$_n}"
+        fzx::cb_to _FZX_CB sort "$_n"
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$_FZX_CB" "sort: ${_desc:-$_n}"
       done < <(fzx::comp_rows sort)
     fi
     # a click on a column of the header row sorts by it, where the module has sorts to pick from
     if (($(fzx::comp_rows sort | wc -l) > 1)); then
-      FZX_OPTS+=(--bind "click-header:transform:$(fzx::cb sort click)")
+      fzx::cb_to _FZX_CB sort click
+      FZX_OPTS+=(--bind "click-header:transform:$_FZX_CB")
     fi
     # a click on the component line's modes, toggles, sort or scope
     [[ "${FZX_HEADER_POSITION:-footer}" == header ]] || FZX_OPTS+=(--bind "click-footer:transform:$(fzx::cb click)")
     # the search scope: which columns the query matches
     if fzx::comp_has scope && [[ -n "${FZX_KEYS[scope]:-}" ]]; then
-      fzx::bind "${FZX_KEYS[scope]}" "transform:$(fzx::cb scope next)" "next search scope: the columns the query matches"
+      fzx::cb_to _FZX_CB scope next
+      fzx::bind "${FZX_KEYS[scope]}" "transform:$_FZX_CB" "next search scope: the columns the query matches"
       while IFS=$'\t' read -r _k _n _key _desc _flags; do
         [[ -n "$_key" && "$_key" != - ]] || continue
-        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb scope "$_n")" "scope: ${_desc:-$_n}"
+        fzx::cb_to _FZX_CB scope "$_n"
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$_FZX_CB" "scope: ${_desc:-$_n}"
       done < <(fzx::comp_rows scope)
     fi
     # restore what the previous interface of this session saved before become()
@@ -599,7 +625,8 @@ fzx::opts_build() {
   fzx::_component_place
   # debug view in the preview; standalone has no session, so only the variables
   if fzx::in_session; then
-    fzx::bind "${FZX_KEYS[debug]}" "show-preview+preview:$(fzx::cb debug {})" "debug: session state, FZF_* and FZX_* variables"
+    fzx::cb_to _FZX_CB debug {}
+    fzx::bind "${FZX_KEYS[debug]}" "show-preview+preview:$_FZX_CB" "debug: session state, FZF_* and FZX_* variables"
   else
     fzx::bind "${FZX_KEYS[debug]}" "show-preview+preview:env | grep -E '^(FZX|FZF)_' | sort" "debug: FZX_* and FZF_* variables"
   fi

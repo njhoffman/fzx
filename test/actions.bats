@@ -495,3 +495,17 @@ SCRIPT
   "$FZX" -m dirs
   [[ "$(fzf_bind_last ctrl-y)" == *"{+s1}"* ]]
 }
+
+@test "an action whose description has no part for the mode is refused there, saying so" {
+  echo 'action  ping  alt-n  one, two: ping the items  silent,notify' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  kept
+  FZX_SESSION="$SID" run "$FZX" _cb action ping a
+  [ "$status" -eq 0 ]
+  [ "$(< "$COUNTER_FILE.actions")" = "ping a" ]
+  fzx::state_set mode three
+  FZX_SESSION="$SID" run "$FZX" _cb action ping b
+  [ "$status" -eq 2 ]
+  [ "$(< "$COUNTER_FILE.actions")" = "ping a" ]
+  FZX_SESSION="$SID" run "$FZX" _cb notify ping b
+  [[ "$output" == *"ping failed: ping: not in three"* ]]
+}

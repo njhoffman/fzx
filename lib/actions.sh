@@ -59,7 +59,8 @@ fzx::_action_preview_args() {
       --preview=*) _p="${FZX_OPTS[_i]#--preview=}" ;;
     esac
   done
-  _prefix="$(fzx::cb preview)"
+  fzx::cb_to _FZX_CB preview
+  _prefix="$_FZX_CB"
   [[ -n "$_p" && "$_p" == "$_prefix"* ]] || return 1
   _p="${_p#"$_prefix"}"
   printf -v "$1" '%s' "${_p# }"
@@ -70,11 +71,13 @@ fzx::_action_preview_args() {
 fzx::_action_cmd() {
   local __ac_name="$1" __ac_flags=",$2," __ac_args="$3" __ac_cmd
   if fzx::in_session; then
-    __ac_cmd="$(fzx::cb action "$__ac_name" "$__ac_args")"
+    fzx::cb_to _FZX_CB action "$__ac_name" "$__ac_args"
+    __ac_cmd="$_FZX_CB"
   elif [[ "$__ac_flags" == *,builtin,* ]]; then
     printf -v __ac_cmd 'FZX_MODULE_DIR=%q %q builtin %s %s' "$FZX_MODULE_DIR" "$FZX_BIN" "$__ac_name" "$__ac_args"
   else
-    __ac_cmd="$(fzx::cb action "$__ac_name" "$__ac_args")"
+    fzx::cb_to _FZX_CB action "$__ac_name" "$__ac_args"
+    __ac_cmd="$_FZX_CB"
   fi
   # under fzx the callback asks; standalone there is no callback, so the binding does
   if [[ "$__ac_flags" == *,confirm,* ]] && ! fzx::in_session; then
@@ -105,21 +108,25 @@ fzx::_action_bind_string() {
   if [[ "$_flags" == *,background,* ]] && fzx::in_session && ((!_asks)); then
     local _p=""
     [[ "$_flags" == *,reload,* || "$_flags" == *,restart,* ]] && fzx::prompt loading _p
-    printf -v "$3" '%sbg-transform(%s)' "${_p:+change-prompt($_p)+}" "$(fzx::cb notify "$_name" "$_args")"
+    fzx::cb_to _FZX_CB notify "$_name" "$_args"
+    printf -v "$3" '%sbg-transform(%s)' "${_p:+change-prompt($_p)+}" "$_FZX_CB"
     return
   fi
   if fzx::_action_notifies "$_name" "$2" && fzx::in_session && ((!_asks)); then
-    _act="transform($(fzx::cb notify "$_name" "$_args"))"
+    fzx::cb_to _FZX_CB notify "$_name" "$_args"
+    _act="transform($_FZX_CB)"
   elif [[ "$_flags" == *,silent,* || "$_flags" == *,notify,* || "$_flags" == *,background,* ]] && ((!_asks)); then
     _act="execute-silent($_cmd)"
   else
     _act="execute($_cmd)"
   fi
   if [[ "$_flags" == *,restart,* ]] && fzx::in_session; then
-    _act+="+transform($(fzx::cb nav restart))"
+    fzx::cb_to _FZX_CB nav restart
+    _act+="+transform($_FZX_CB)"
   elif [[ "$_flags" == *,reload,* || "$_flags" == *,restart,* ]]; then
     local _reload
-    fzx::reload_action "$(fzx::cb source)" _reload
+    fzx::cb_to _FZX_CB source
+    fzx::reload_action "$_FZX_CB" _reload
     _act+="+$_reload"
   fi
   printf -v "$3" '%s' "$_act"
@@ -204,5 +211,6 @@ fzx::actions_bind() {
     names="${groups[$args]}"
     menu+=("$names" "$args" "$FZX_ACTIONS_SEP")
   done
-  fzx::bind "${FZX_KEYS[actions]}" "transform:$(fzx::cb nav goto actions "${menu[@]}")" "actions menu for the selection"
+  fzx::cb_to _FZX_CB nav goto actions "${menu[@]}"
+  fzx::bind "${FZX_KEYS[actions]}" "transform:$_FZX_CB" "actions menu for the selection"
 }

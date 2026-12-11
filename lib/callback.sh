@@ -400,15 +400,21 @@ fzx::_cb_action() {
   fzx::require components
   fzx::comp_load_session
   if fzx::comp_field action "$name" flags flags; then
-    if [[ ",$flags," == *,confirm,* ]]; then
-      fzx::require builtin
-      fzx::comp_field action "$name" description desc
-      [[ "$desc" == - ]] && desc=""
-      # a mode-scoped description asks with the current mode's part
+    fzx::comp_field action "$name" description desc
+    [[ "$desc" == - ]] && desc=""
+    # a description with a part per mode: the current mode's; with none for it, the action is not for this mode
+    if [[ "$desc" =~ ^[A-Za-z0-9_-]+(,\ ?[A-Za-z0-9_-]+)*:\  ]]; then
       local mode="" modes=() row
       fzx::state_get mode mode 2> /dev/null || mode=""
       while IFS=$'\t' read -r _ row _; do modes+=("$row"); done < <(fzx::comp_rows mode)
-      ((${#modes[@]})) && fzx::mode_desc "$desc" "$mode" desc "${modes[@]}"
+      if ((${#modes[@]})) && ! fzx::mode_desc "$desc" "$mode" desc "${modes[@]}"; then
+        fzx::log info "action $name: not for mode $mode"
+        printf '%s: not in %s\n' "$name" "$mode" >&2
+        return 2
+      fi
+    fi
+    if [[ ",$flags," == *,confirm,* ]]; then
+      fzx::require builtin
       # the selection only: module args before a "--" are not what is acted on
       local shown=("${@:2}") i
       for ((i = ${#shown[@]} - 1; i >= 0; i--)); do
