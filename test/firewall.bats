@@ -14,6 +14,7 @@ setup() {
   mkdir -p "$STUBS" "$BATS_TEST_TMPDIR/apps"
   cat > "$STUBS/sudo" << 'STUB'
 #!/usr/bin/env bash
+[[ "$1" == -v ]] && { [[ -f "$BATS_TEST_TMPDIR/refuse" ]] && exit 1; rm -f "$BATS_TEST_TMPDIR/nosudo"; echo "sudo -v" >> "$BATS_TEST_TMPDIR/calls"; exit 0; }
 if [[ "$1" == -n ]]; then
   [[ -f "$BATS_TEST_TMPDIR/nosudo" ]] && { echo "sudo: a password is required" >&2; exit 1; }
   shift
@@ -238,4 +239,16 @@ ufw insert 3 deny out 25" ]
   [ -n "$text" ]
   FZX_MODE=rules "$FW/actions.sh" delete 3 -- "$text"
   grep -qx 'ufw --force delete 3' "$BATS_TEST_TMPDIR/calls"
+}
+
+@test "actions: an expired sudo is asked for before the rules are compared, not taken for a changed rule" {
+  touch "$BATS_TEST_TMPDIR/nosudo"
+  FZX_MODE=rules run "$FW/actions.sh" delete 2 -- "OpenSSH ALLOW IN 192.168.1.0/24"
+  [ "$status" -eq 0 ]
+  grep -qx 'sudo -v' "$BATS_TEST_TMPDIR/calls"
+  grep -qx 'ufw --force delete 2' "$BATS_TEST_TMPDIR/calls"
+  touch "$BATS_TEST_TMPDIR/nosudo" "$BATS_TEST_TMPDIR/refuse"
+  FZX_MODE=rules run "$FW/actions.sh" delete 2 -- "OpenSSH ALLOW IN 192.168.1.0/24"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"need root"* && "$output" != *"no longer"* ]]
 }

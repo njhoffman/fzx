@@ -82,6 +82,11 @@ firewall::_ask_add() {
 firewall::_unchanged() {
   local i rows
   ((${#FIREWALL_TEXTS[@]})) || return 0
+  # the list is read with sudo -n: an expired sudo asks here, or every rule would look changed
+  if ((EUID != 0)) && ! command sudo -n true 2> /dev/null && ! command sudo -v; then
+    printf 'firewall: the rules need root to be read\n' >&2
+    return 1
+  fi
   rows="$(FZX_SORT_HEADER=0 firewall::rules)"
   for i in "${!FIREWALL_IDS[@]}"; do
     [[ "${FIREWALL_IDS[i]}" =~ ^[0-9]+$ ]] || continue
@@ -102,7 +107,7 @@ firewall::action() {
   for id; do [[ -n "$id" && "$id" != - ]] && ids+=("$id"); done
   case "$action:$mode" in
     delete:rules)
-      firewall::_unchanged || return 1
+      firewall::_unchanged || { firewall::wait; return 1; }
       # rules added while ufw is off go by the rule itself; numbers shift down after a delete: the
       # highest first
       for id in "${ids[@]}"; do
