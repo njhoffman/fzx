@@ -33,3 +33,6 @@ FZX_MENU_GROUP=development
 
 # a run is its directory (a failure: with its number), kept under the cursor across the timed reload
 FZX_ID_NTH=1
+
+# the flaky mode: how many of a project's latest runs it compares
+FZX_TESTS_FLAKY_RUNS=20

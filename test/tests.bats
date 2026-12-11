@@ -241,3 +241,17 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   FZX_TESTS_CMD=nonexistent-test-progress run tests::applicable tests
   [ "$status" -ne 0 ]
 }
+
+@test "flaky: tests that passed in some of a project's runs and failed in others, with the counts and the load" {
+  local d e
+  d="$(run_dir beta 20261202T100000Z-5 '"root": "'"$BETA"'", "pid": 1, "load": 3' \
+    '{"t": "result", "n": 1, "status": "pass", "name": "first", "file": "test/x.bats"}' \
+    '{"t": "result", "n": 3, "status": "pass", "name": "second breaks", "file": "test/x.bats"}' \
+    '{"t": "result", "n": 4, "status": "fail", "name": "always", "file": "test/x.bats"}' '{"t": "end", "status": 1}')"
+  printf '%s\tbeta\t20261202T100000Z-5\tbats\tfailed(1)\t2\t1\t0\t3\t60\t1796205600\thost\tbats test\n' "$d" >> "$TP/list.tsv"
+  run rows flaky
+  [ "${#lines[@]}" -eq 1 ]
+  # the latest failure's run and number
+  [ "$(cut -f1 <<< "$output")" = "$B1"$'\x1f'2 ]
+  [[ "$output" == *"second breaks"*"failed 1 of 2"* ]]
+}

@@ -4,7 +4,8 @@
 # directory, or for a failing test the directory, \x1f and the test's number; line is PROJECT/ID (a failure:
 # with its number, name and telling line); state running, passed, failed or aborted.
 # Modes: runs (active first, then newest), projects (each one's latest run), failures (the failing tests of each
-# project's latest run, from its events.jsonl), timeline (newest first, the day on its first run).
+# project's latest run, from its events.jsonl), flaky (tests that passed in some of a project's last
+# FZX_TESTS_FLAKY_RUNS runs and failed in others), timeline (newest first, the day on its first run).
 # Toggles: active (running only), failed (failed or aborted only), here (runs whose root is this repository's).
 # While a run is going, a watcher reloads the list every FZX_TESTS_INTERVAL seconds (tests::watch_start).
 
@@ -39,6 +40,30 @@ tests::failures() {
     | [(.n | tostring), .name, ($tell | sub("^\\s+"; ""))] | @tsv' -- "$1/events.jsonl" 2> /dev/null
 }
 
+# tests::flaky <run dirs, newest first>: "dir<TAB>n<TAB>name<TAB>counts" per test of these runs (one project's) that
+# passed in some and failed in others, the most often failed first: dir and n its latest failure's, the counts with
+# the load of the runs it failed in and of those it passed in
+tests::flaky() {
+  local i=0 d
+  for d; do
+    i=$((i + 1))
+    command awk -v i="$i" '/^\{"t": "(start|result|end)"/ { print i "\t" $0 }' "$d/events.jsonl" 2> /dev/null
+  done | command jq -rR 'index("\t") as $i | .[:$i] as $run | (.[$i + 1:] | fromjson? // empty)
+      | if .t == "result" then select(.status == "pass" or .status == "fail") | [$run, .status, (.n | tostring), (.file // ""), .name]
+        else select(.load != null) | [$run, .t, (.load | tostring), "", ""] end | @tsv' |
+    command awk -F'\t' '
+      $2 == "start" || $2 == "end" { if ($3 + 0 > load[$1]) load[$1] = $3 + 0; next }
+      { k = $4 "\t" $5; if (!(k in name)) { name[k] = $5; order[++n] = k } runs[k] = runs[k] " " $1 ":" ($2 == "fail") }
+      $2 == "fail" { fails[k]++; if (!(k in last) || $1 < last[k]) { last[k] = $1; num[k] = $3 } }
+      $2 == "pass" { passes[k]++ }
+      function mean(k, want,  a, i, c, p, s, m) { m = split(runs[k], a, " "); for (i = 1; i <= m; i++) { split(a[i], p, ":"); if (p[2] == want && (p[1] in load)) { s += load[p[1]]; c++ } } return c ? sprintf("%.0f", s / c) : "" }
+      END { for (i = 1; i <= n; i++) { k = order[i]; if (!fails[k] || !passes[k]) continue
+        lf = mean(k, 1); lp = mean(k, 0)
+        printf "%d\t%d\t%s\t%s\tfailed %d of %d%s\n", fails[k], last[k], num[k], name[k], fails[k], fails[k] + passes[k],
+          (lf != "" && lp != "" ? ", load " lf " (passed: " lp ")" : "") } }' |
+    LC_ALL=C sort -t$'\t' -k1,1nr -k2,2n | while IFS=$'\t' read -r _ i d; do printf '%s\t%s\n' "${!i}" "$d"; done
+}
+
 tests::source() {
   local cmd list here="" roots="" runs=() active=0 p failures=""
   cmd="$(tests::cmd)" || { printf 'tests: test-progress is not installed (FZX_TESTS_CMD)\n' >&2; return 2; }
@@ -61,6 +86,19 @@ tests::source() {
       { seen[$2] = 1 }
       here != "" && root[$1] != here { next }
       $7 > 0 { print $1 }' <<< "$list")
+  fi
+  # flaky: over each project's latest runs, read when one of them has failures
+  if [[ "${FZX_MODE:-runs}" == flaky ]]; then
+    local dirs=()
+    while IFS=$'\t' read -r _ p; do
+      IFS=$'\x1f' read -ra dirs <<< "$p"
+      failures+="$(tests::flaky "${dirs[@]}")"$'\n'
+    done < <(command awk -F'\t' -v max="${FZX_TESTS_FLAKY_RUNS:-20}" -v here="$here" -v roots="$roots" '
+      BEGIN { n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] } }
+      here != "" && root[$1] != here { next }
+      $5 == "running" || c[$2] >= max { next }
+      { c[$2]++; dirs[$2] = dirs[$2] (dirs[$2] == "" ? "" : "\037") $1; failed[$2] += $7; if (c[$2] == 1) order[++np] = $2 }
+      END { for (i = 1; i <= np; i++) if (failed[order[i]] && c[order[i]] > 1) print order[i] "\t" dirs[order[i]] }' <<< "$list")
   fi
   local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
   local cr=$'\e['"${FZX_COLORS[tests_running]:-38;5;221}m" cp=$'\e['"${FZX_COLORS[tests_passed]:-38;5;114}m"
@@ -105,7 +143,7 @@ tests::source() {
       if (length($4) > wk) wk = length($4)
     }
     END {
-      if (mode == "failures") {
+      if (mode == "failures" || mode == "flaky") {
         for (i = 1; i <= nf; i++) {
           if (split(fl[i], f, "\t") < 3 || !(f[1] in keep)) continue
           c = keep[f[1]]

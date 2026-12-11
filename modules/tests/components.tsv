@@ -4,6 +4,7 @@
 mode    runs       -       every run, active ones first, then newest first                       default
 mode    projects   -       each project's latest run                                              -
 mode    failures   -       the failing tests of each project's latest run                         -
+mode    flaky      -       tests that passed in some of the latest runs and failed in others       -
 mode    timeline   -       runs by day, newest first                                              -
 toggle  active     alt-1   only runs still going                                                  -
 toggle  failed     alt-2   only failed or aborted runs                                            -
