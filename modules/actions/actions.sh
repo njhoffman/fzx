@@ -42,7 +42,11 @@ actions::action() {
   actions::argv "$2" "${FZX_ARGS[@]}" || :
   # the parent reloads when it comes back: its next load runs the source instead of the cache
   [[ "$flags" == *,reload,* || "$flags" == *,restart,* ]] && fzx::_kv_set "$dir/state/fresh" 1
-  env -u FZX_MODE -u FZX_TOGGLES -u FZX_SORT FZX_SESSION="${dir##*/}" \
+  # fzf's variables are the menu's own here: the action sees the parent's query and how many it had selected
+  local select="" query=""
+  fzx::state_get parent_select select 2> /dev/null || select=0
+  fzx::state_get parent_query query 2> /dev/null || query=""
+  FZF_SELECT_COUNT="$select" FZF_QUERY="$query" env -u FZX_MODE -u FZX_TOGGLES -u FZX_SORT FZX_SESSION="${dir##*/}" \
     "$FZX_BIN" _cb action "$2" "${ACTIONS_ARGV[@]}"
 }
 

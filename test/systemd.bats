@@ -145,8 +145,8 @@ stub_systemctl() {
 @test "systemd: every action key is bound and listed in the header" {
   stub_fzf
   run "$FZX" -m systemd
-  [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action restart {+1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
-  [ "$(fzf_bind ctrl-l)" = "ctrl-l:execute($FZX _cb action journal {+1})" ]
+  [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action restart {+s1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
+  [ "$(fzf_bind ctrl-l)" = "ctrl-l:execute($FZX _cb action journal {+s1})" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=alt-s start  ctrl-x stop  alt-R restart  alt-L reload  alt-e enable  alt-d disable  ctrl-l journal  ctrl-e edit "* ]]
 }
@@ -256,7 +256,7 @@ stub_systemctl() {
   run "$FZX" -m systemd
   [ "$status" -eq 0 ]
   [[ "$(fzf_bind alt-u)" == *'_cb toggle files'* ]]
-  [[ "$(fzf_bind alt-L)" == *'_cb action reload {+1}'* ]]
+  [[ "$(fzf_bind alt-L)" == *'_cb action reload {+s1}'* ]]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
 }

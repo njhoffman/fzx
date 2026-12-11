@@ -212,9 +212,9 @@ ufw insert 3 deny out 25" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header-lines=1 "* && " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* ]]
   [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action delete {+1} -- {+2})+"*"reload("* ]]
-  [[ "$(fzf_bind alt-a)" == "alt-a:execute($FZX _cb action allow {+1})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-a)" == "alt-a:execute($FZX _cb action allow {+s1})+"*"reload("* ]]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
-  [[ "$(fzf_bind alt-n)" == "alt-n:execute($FZX _cb action add {+1})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-n)" == "alt-n:execute($FZX _cb action add {+s1})+"*"reload("* ]]
   [[ "$(fzf_bind alt-I)" == "alt-I:execute($FZX _cb action insert {1} -- {2})+"*"reload("* ]]
 }
 

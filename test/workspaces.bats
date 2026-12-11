@@ -127,7 +127,7 @@ workspace forget $HOME/notes" ]
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* && " ${FZF_ARGS[*]} " == *" --with-nth=5 "* ]]
   [[ "$(fzf_bind alt-enter)" == *"open"* && "$(fzf_bind alt-enter)" == *"become"* ]]
   [[ "$(fzf_bind alt-x)" == *"kill"* && "$(fzf_bind alt-d)" == *"forget"* && "$(fzf_bind alt-R)" == *"reset"* ]]
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action main {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action main {+s1})" ]
   # a picker prints the key on enter
   FZX_PRINT=1 run "$FZX" -m workspaces
   run fzf_bind enter

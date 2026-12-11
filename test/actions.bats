@@ -476,3 +476,22 @@ SCRIPT
   kept
   [ "$(fzf_bind_last f5)" = "f5:execute-silent($FZX _cb action mark {+1})+reload($FZX _cb source)" ]
 }
+
+@test "actions menu: an action sees the query and the selection count of the screen it acts on" {
+  cat >> "$FZX_CONFIG_DIR/modules/counter/components.tsv" <<< 'action  see  alt-v  see it  foreground'
+  kept
+  local child out
+  out="$(FZX_SESSION="$SID" FZF_SELECT_COUNT=3 FZF_QUERY='typed text' "$FZX" _cb nav goto actions see a --fzx--)"
+  child="${out##*--resume }" child="${child%% *}"
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$child/state/parent_select")" = 3 ]
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$child/state/parent_query")" = "typed text" ]
+}
+
+@test "ids: an action gets a field's own blanks, a list in columns the trimmed field" {
+  "$FZX" -m counter
+  [[ "$(fzf_bind alt-m)" == *"action mark {+s1})"* ]] || [[ "$(fzf_bind alt-m)" == *"action mark {+1})"* ]]
+  "$FZX" -m ps
+  [[ "$(fzf_bind_last ctrl-y)" == *"{+1}"* ]]
+  "$FZX" -m dirs
+  [[ "$(fzf_bind_last ctrl-y)" == *"{+s1}"* ]]
+}

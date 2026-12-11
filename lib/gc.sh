@@ -47,7 +47,8 @@ fzx::gc() {
   done
 
   if [[ -d "$FZX_CACHE_DIR" ]]; then
-    files="$(find "$FZX_CACHE_DIR" -type f -mtime "+$((FZX_CACHE_MAX_AGE_DAYS - 1))" -print -delete 2> /dev/null | wc -l)"
+    # not the locks (fzx::lock), which are never written: one deleted while held no longer keeps a second scan out
+    files="$(find "$FZX_CACHE_DIR" -type f ! -name "*.lock" -mtime "+$((FZX_CACHE_MAX_AGE_DAYS - 1))" -print -delete 2> /dev/null | wc -l)"
     find "$FZX_CACHE_DIR" -mindepth 1 -type d -empty -delete 2> /dev/null
   fi
 

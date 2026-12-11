@@ -23,7 +23,7 @@ audio::opts() {
     --preview "$(fzx::cb preview '{1}' '{2}')"
     "--preview-window=right,40%,nohidden"
   )
-  FZX_ACTION_ARGS="$a {+1}"
+  FZX_ACTION_ARGS="$a {+s1}"
   if [[ -n "$AUDIO_MOVE" ]]; then
     what="$(audio::json sink-inputs 2> /dev/null | command jq -r --argjson i "$AUDIO_MOVE" \
       '.[] | select(.index == $i) | .properties["application.name"] // empty' 2> /dev/null)"

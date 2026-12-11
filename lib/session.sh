@@ -14,7 +14,8 @@ fzx::session_create() {
   fzx::meta_set root "$FZX_SESSION"
   fzx::meta_set owner_pid "$$"
   fzx::meta_set owner_start "$start"
-  fzx::log info "session created module=$1 args=${*:3} cwd=$PWD"
+  fzx::log_args "${@:3}"
+  fzx::log info "session created module=$1 args=$FZX_LOGGED cwd=$PWD"
 }
 
 # fzx::session_create_child <module> <module_dir> [args...]; child of the attached session.
@@ -29,7 +30,10 @@ fzx::session_create_child() {
   fzx::meta_set root "$root"
   fzx::meta_set owner_pid "$owner"
   fzx::meta_set owner_start "$owner_start"
-  fzx::log info "session created module=$1 args=${*:3} parent=$parent"
+  # what a private screen opens shows its rows too
+  [[ "${_FZX_PRIVATE:-0}" == 1 ]] && fzx::meta_set private 1
+  fzx::log_args "${@:3}"
+  fzx::log info "session created module=$1 args=$FZX_LOGGED parent=$parent"
 }
 
 fzx::_session_new() {
@@ -85,6 +89,10 @@ fzx::session_attach() {
   FZX_SESSION="$sid"
   FZX_SESSION_DIR="$FZX_SESSIONS_DIR/$sid"
   export FZX_SESSION FZX_SESSION_DIR
+  # its rows stay out of the log (fzx::log_args)
+  _FZX_PRIVATE=0
+  [[ -f "$FZX_SESSION_DIR/meta/private" ]] && _FZX_PRIVATE=1
+  return 0
 }
 
 # destroy the attached session and every session whose root it is

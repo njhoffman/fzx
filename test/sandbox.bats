@@ -244,7 +244,7 @@ target_up() {
   run "$FZX" -m sandbox
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* ]]
-  [[ "$(fzf_bind enter)" == *"action apply {+1}"* ]]
+  [[ "$(fzf_bind enter)" == *"action apply {+s1}"* ]]
   [[ "$(fzf_bind alt-x)" == *unset* && "$(fzf_bind alt-l)" == *relaunch* && "$(fzf_bind alt-e)" == *export* ]]
   [[ "$(fzf_bind alt-D)" == *defaults* && "$(fzf_bind alt-i)" == *input* && "$(fzf_bind alt-R)" == *reset* ]]
   source "$SB/manifest.sh"

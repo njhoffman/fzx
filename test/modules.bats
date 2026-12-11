@@ -91,7 +91,7 @@ need() { command -v "$1" > /dev/null || skip "$1 not installed"; }
   stub_fzf
   cd "$TREE"
   run "$FZX" -m files
-  [ "$(fzf_bind ctrl-e)" = "ctrl-e:execute($FZX _cb action edit {+1})" ]
+  [ "$(fzf_bind ctrl-e)" = "ctrl-e:execute($FZX _cb action edit {+s1})" ]
   [ "$(fzf_bind alt-up)" = "alt-up:transform:$FZX _cb nav goto --ancestor files:files $(cd "$BATS_TEST_TMPDIR" && pwd -P)" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* && " ${FZF_ARGS[*]} " == *" --scheme=path "* ]]
@@ -115,7 +115,7 @@ need() { command -v "$1" > /dev/null || skip "$1 not installed"; }
   echo 'action  edit  f4  =  =' > "$FZX_CONFIG_DIR/modules/files/components.tsv"
   cd "$TREE"
   run "$FZX" -m files
-  [ "$(fzf_bind f4)" = "f4:execute($FZX _cb action edit {+1})" ]
+  [ "$(fzf_bind f4)" = "f4:execute($FZX _cb action edit {+s1})" ]
   run fzf_bind ctrl-e
   [ "$status" -eq 1 ]
 }

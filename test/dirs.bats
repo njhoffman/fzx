@@ -97,8 +97,8 @@ bookmarks() {
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = all ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *bookmarks* && " ${FZF_ARGS[*]} " != *frecent* ]]
-  [[ "$(fzf_bind alt-m)" == *"_cb action mark {+1}"* ]]
-  [[ "$(fzf_bind alt-x)" == *"unmark {+1}"* ]]
+  [[ "$(fzf_bind alt-m)" == *"_cb action mark {+s1}"* ]]
+  [[ "$(fzf_bind alt-x)" == *"unmark {+s1}"* ]]
   bookmarks
   run "$FZX" -m dirs:bookmarks
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = bookmarks ]

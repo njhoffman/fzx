@@ -261,3 +261,24 @@ set_modes() {
   [[ "$output" == *to-stderr* ]]
   [ "$(grep -c to-stderr "$FZX_STATE_DIR/fzx.log")" -eq 1 ]
 }
+
+@test "source: a writer that fails (a full disk) keeps the old cache; a flood of errors is cut short in the log" {
+  mkdir -p "$BATS_TEST_TMPDIR/m" "$BATS_TEST_TMPDIR/b" "$FZX_CONFIG_DIR"
+  printf 'errs::source() { seq 1 50000 >&2; echo row; }\n' > "$BATS_TEST_TMPDIR/m/source.sh"
+  touch "$BATS_TEST_TMPDIR/m/config.sh"
+  printf errs > "$FZX_SESSION_DIR/meta/module"
+  printf %s "$BATS_TEST_TMPDIR/m" > "$FZX_SESSION_DIR/meta/module_dir"
+  echo FZX_LOG_STDERR_KB=4 > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" _cb source reload
+  [ "$status" -eq 0 ]
+  local i
+  for ((i = 0; i < 50; i++)); do grep -q 'more lines left out' "$FZX_STATE_DIR/fzx.log" && break; sleep 0.1; done
+  grep -q 'stderr of errs' "$FZX_STATE_DIR/fzx.log"
+  grep -q 'more lines left out' "$FZX_STATE_DIR/fzx.log"
+  [ "$(wc -c < "$FZX_STATE_DIR/fzx.log")" -lt 20000 ]
+  printf '#!/bin/sh\ncat > /dev/null\nexit 1\n' > "$BATS_TEST_TMPDIR/b/tee"
+  chmod +x "$BATS_TEST_TMPDIR/b/tee"
+  PATH="$BATS_TEST_TMPDIR/b:$PATH" run "$FZX" _cb source reload
+  [ "$status" -ne 0 ]
+  grep -q 'source failed' "$FZX_STATE_DIR/fzx.log"
+}

@@ -256,10 +256,10 @@ STUB
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* && " ${FZF_ARGS[*]} " == *" --header-lines=1 "* ]]
-  [[ "$(fzf_bind alt-c)" == "alt-c:execute($FZX _cb action connect {+1})+"*"+reload("* ]]
-  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disconnect {+1})+"*"+reload("* ]]
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action remove {+1})+"*"+reload("* ]]
-  [[ "$(fzf_bind alt-P)" == "alt-P:transform($FZX _cb notify power {+1})+"*"+reload("* ]]
+  [[ "$(fzf_bind alt-c)" == "alt-c:execute($FZX _cb action connect {+s1})+"*"+reload("* ]]
+  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disconnect {+s1})+"*"+reload("* ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action remove {+s1})+"*"+reload("* ]]
+  [[ "$(fzf_bind alt-P)" == "alt-P:transform($FZX _cb notify power {+s1})+"*"+reload("* ]]
 }
 
 @test "menu: two entries where bluez answers; the summary names what is connected" {

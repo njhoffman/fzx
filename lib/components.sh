@@ -95,11 +95,11 @@ fzx::comp_save() {
 # "hidden" go into FZX_MODES_HIDDEN instead: never cycled to, only opened by name (a drill-down such as
 # git:commit), and a session opened in one has that mode alone
 fzx::_comp_modes() {
-  local row kind name flags def=""
+  local row name flags def=""
   FZX_MODES=() FZX_MODES_HIDDEN=()
   for row in "${FZX_COMP[@]}"; do
-    IFS=$'\t' read -r kind name _ _ flags <<< "$row"
-    [[ "$kind" == mode ]] || continue
+    [[ "$row" == mode$'\t'* ]] || continue
+    IFS=$'\t' read -r _ name _ _ flags <<< "$row"
     if [[ ",$flags," == *,hidden,* ]]; then
       FZX_MODES_HIDDEN+=("$name")
       continue
@@ -134,8 +134,8 @@ fzx::comp_has() {
 fzx::comp_field() {
   local _row _k _n _key _desc _flags
   for _row in "${FZX_COMP[@]}"; do
+    [[ "$_row" == "$1"$'\t'"$2"$'\t'* ]] || continue
     IFS=$'\t' read -r _k _n _key _desc _flags <<< "$_row"
-    [[ "$_k" == "$1" && "$_n" == "$2" ]] || continue
     case "$3" in
       key) printf -v "$4" '%s' "$_key" ;;
       description) printf -v "$4" '%s' "$_desc" ;;
@@ -167,6 +167,7 @@ fzx::comp_current() {
     _have_state=1
   fi
   for _row in "${FZX_COMP[@]}"; do
+    [[ "$_row" == toggle$'\t'* || "$_row" == sort$'\t'* ]] || continue
     IFS=$'\t' read -r _k _n _ _ _f <<< "$_row"
     if [[ "$_k" == toggle ]] && ((!_have_state)) && [[ ",$_f," == *,on,* ]]; then
       _t+="${_t:+ }$_n"
@@ -229,13 +230,15 @@ fzx::mode_has_header() {
 # names.
 fzx::_comp_mode_names() {
   local _row _k _n _d _modes=() _names=()
+  # the rows are taken apart by expansions: a read of each from a here-string is most of a callback's time
   for _row in "${FZX_COMP[@]}"; do
-    IFS=$'\t' read -r _k _n _ _ <<< "$_row"
-    [[ "$_k" == mode ]] && _modes+=("$_n")
+    [[ "$_row" == mode$'\t'* ]] || continue
+    _n="${_row#*$'\t'}"
+    _modes+=("${_n%%$'\t'*}")
   done
   for _row in "${FZX_COMP[@]}"; do
+    [[ "$_row" == "$1"$'\t'* ]] || continue
     IFS=$'\t' read -r _k _n _ _d _ <<< "$_row"
-    [[ "$_k" == "$1" ]] || continue
     ((${#_modes[@]})) && ! fzx::mode_desc "$_d" "${FZX_MODE:-}" _d "${_modes[@]}" && continue
     _names+=("$_n")
   done

@@ -392,8 +392,8 @@ EOF
   stub_fzf
   run "$FZX" -m packages
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind alt-i)" == "alt-i:execute($FZX _cb action install {+1})"*"reload($FZX _cb source)" ]]
-  [[ "$(fzf_bind alt-x)" == *"_cb action remove {+1}"* ]]
+  [[ "$(fzf_bind alt-i)" == "alt-i:execute($FZX _cb action install {+s1})"*"reload($FZX _cb source)" ]]
+  [[ "$(fzf_bind alt-x)" == *"_cb action remove {+s1}"* ]]
   [[ "$(fzf_bind alt-m)" == *'_cb toggle manual'* ]]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=alt-i install  alt-u upgrade  alt-x remove "* ]]

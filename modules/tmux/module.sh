@@ -20,7 +20,7 @@ tmux::opts() {
     --preview "$(fzx::cb preview "$args" '{1}' '{2}' '{3}' '{5}')"
     '--preview-window=right,60%,nohidden'
   )
-  FZX_ACTION_ARGS="$args {+1}"
+  FZX_ACTION_ARGS="$args {+s1}"
   # run reads the key row's metadata (table, key, command), the row under the cursor
   FZX_ACTION_ARGS_FOR['run']="$args {3}"
   # a session's name or a window's target, not its $N or @N

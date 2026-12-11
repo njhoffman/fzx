@@ -476,7 +476,7 @@ chat_watch_until() {
   run grep -rlE 'Sam Lee|hello all' "$FZX_STATE_DIR" "$FZX_CACHE_DIR"
   [ "$status" -ne 0 ]
   # and the log still says what ran
-  grep -q 'cb preview rc=0' "$FZX_STATE_DIR/fzx.log"
+  grep -q 'cb preview ([0-9]* args) rc=0' "$FZX_STATE_DIR/fzx.log"
 }
 
 @test "sms: copies as everywhere, ctrl-y the name and alt-y the row; the menu entry and a count" {

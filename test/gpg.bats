@@ -99,7 +99,7 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
   stub_fzf
   run "$FZX" -m gpg
   [[ "$(fzf_bind ctrl-y)" == *"copy"* ]]
-  [[ "$(fzf_bind alt-x)" == *"_cb action delete {+1}"* ]]
+  [[ "$(fzf_bind alt-x)" == *"_cb action delete {+s1}"* ]]
 }
 
 @test "menu: applicable with a keyring (secret with a secret key); the counts" {

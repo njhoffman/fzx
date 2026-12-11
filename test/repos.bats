@@ -176,10 +176,10 @@ repos_fn() {
   local sid bind
   sid="$(basename "$(session_dirs)")"
   bind="$(fzf_binds ctrl-r | tail -1)"
-  [[ "$bind" == "ctrl-r:"*"bg-transform($FZX _cb notify rescan {+1})" ]]
+  [[ "$bind" == "ctrl-r:"*"bg-transform($FZX _cb notify rescan {+s1})" ]]
   # enter is go, the default action's row says so; a picker (FZX_PRINT=1) prints, and the enter row says that
   [ ! -e "$FZX_RUNTIME_DIR/sessions/$sid/meta/enter" ]
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action go {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action go {+s1})" ]
   local psid
   FZX_PRINT=1 "$FZX" --keep -m repos
   psid="$(basename "$(ls -td "$FZX_RUNTIME_DIR"/sessions/*/ | head -1)")"

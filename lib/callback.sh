@@ -109,11 +109,8 @@ fzx::callback() {
   [[ "$verb" == layout && "${1:-}" == fit ]] && level=debug
   ((rc == 0)) || level=error
   # FZX_LOG_ARGS=0: a module whose rows hold private text keeps them out of the log
-  if [[ "${FZX_LOG_ARGS:-1}" == 0 ]]; then
-    fzx::log "$level" "cb $verb rc=$rc $((end - start))ms"
-  else
-    fzx::log "$level" "cb $verb${*:+ $*} rc=$rc $((end - start))ms"
-  fi
+  fzx::log_args "$@"
+  fzx::log "$level" "cb $verb${FZX_LOGGED:+ $FZX_LOGGED} rc=$rc $((end - start))ms"
   if ((${#_FZX_STAT[@]})); then
     fzx::require stats
     # FZX_MODE inherited from fzf's environment goes stale after an in-place mode switch: resolve it,
@@ -149,13 +146,14 @@ fzx::_cb_actions() {
   # shellcheck disable=SC2094  # the file is read once its writer is done
   exec {_w}> "$_file" {_r}< "$_file"
   rm -f -- "$_file"
-  "$@" 1>&"$_w" 2>> "$FZX_LOG_FILE"
+  # stderr first: a process substitution after the other would have the copy of fzf's pipe bash keeps to restore
+  "$@" 2> >(exec {_w}>&- {_r}<&-; fzx::_cb_stderr) 1>&"$_w"
   _rc=$?
   exec {_w}>&-
   IFS= read -r -d '' -u "$_r" _out || :
   exec {_r}<&-
   # FZX_LOG_ARGS=0: their names alone, in a module whose rows hold private text
-  if [[ "${FZX_LOG_ARGS:-1}" == 0 && -n "$_out" ]]; then
+  if [[ ("${FZX_LOG_ARGS:-1}" == 0 || "${_FZX_PRIVATE:-0}" == 1) && -n "$_out" ]]; then
     fzx::log debug "actions: ${_out%%[(:]*}..."
   else
     fzx::log debug "actions: ${_out:-<none>}"
@@ -317,6 +315,21 @@ fzx::freeze_rows() {
     }'
 }
 
+# fzx::_cb_stderr: a callback's error output (stdin) into the log, under a line that says whose it is: the first
+# FZX_LOG_STDERR_KB, then how many lines were left out, so that one that repeats itself for ever does not push
+# everything else out of it. Costs a read when there is none
+fzx::_cb_stderr() {
+  local line="" n
+  # a process substitution has its parent's descriptors: no pipe of fzf's or a caller's is to wait for this, which
+  # reads for as long as a process the callback left running has the other end
+  exec > /dev/null 2>&1 3>&-
+  IFS= read -r line || [[ -n "$line" ]] || return 0
+  fzx::log warn "stderr of $FZX_MODULE${FZX_MODE:+:$FZX_MODE}:"
+  { printf '%s\n' "$line"; head -c "$((${FZX_LOG_STDERR_KB:-64} * 1024))"; } >> "$FZX_LOG_FILE"
+  n="$(wc -l)"
+  ((n == 0)) || fzx::log warn "stderr of $FZX_MODULE${FZX_MODE:+:$FZX_MODE}: ${n// /} more lines left out"
+}
+
 # fzx::_cb_source <miss|reload|search>: run the module source, streaming to fzf while writing the cache;
 # the cache is only replaced on success. A search's row is its own event, so the source stats count loads.
 fzx::_cb_source() {
@@ -332,7 +345,7 @@ fzx::_cb_source() {
     # runs without fd 3: a watcher it leaves running (todos, sandbox, bluetooth) would otherwise hold fzf's
     # pipe open, so the reload never ends and load (the loaded prompt) never comes
     local count="$FZX_SESSION_DIR/count.$BASHPID"
-    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     rc="${PIPESTATUS[0]}"
     lines=-
     [[ -s "$count" ]] && read -r lines < "$count"
@@ -345,15 +358,22 @@ fzx::_cb_source() {
   fzx::data_key view
   fzx::data_path data "$view"
   tmp="$data.$BASHPID"
-  "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE" | fzx::freeze_rows | tee -- "$tmp"
-  rc="${PIPESTATUS[0]}"
+  "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
+  # the source's status, else the first of the others to fail: tee (a full disk) leaves the rows cut short
+  local ps=("${PIPESTATUS[@]}")
+  rc="${ps[0]}"
+  ((rc)) || rc="${ps[1]}"
+  ((rc)) || rc="${ps[2]}"
   if ((rc != 0)); then
     rm -f -- "$tmp"
     fzx::log error "source failed mode=$FZX_MODE rc=$rc, cache kept"
     _FZX_STAT=("$event" - "fail:$rc")
     return "$rc"
   fi
-  mv -f -- "$tmp" "$data"
+  if ! mv -f -- "$tmp" "$data"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
   lines="$(fzx::_cb_count < "$data")"
   fzx::log info "source: mode=$FZX_MODE ${lines// /} lines"
   _FZX_STAT=("$event" "${lines// /}" "$why")
@@ -368,7 +388,8 @@ fzx::_cb_source() {
 
 # fzx::_cb_trace <event>: log an fzf event with what fzf exports about it (FZX_TRACE); prints no action
 fzx::_cb_trace() {
-  fzx::log info "event ${1:-?} query=${FZF_QUERY@Q} pos=${FZF_POS:-} matches=${FZF_MATCH_COUNT:-}/${FZF_TOTAL_COUNT:-}" \
+  fzx::log_args "${FZF_QUERY@Q}"
+  fzx::log info "event ${1:-?} query=$FZX_LOGGED pos=${FZF_POS:-} matches=${FZF_MATCH_COUNT:-}/${FZF_TOTAL_COUNT:-}" \
     "selected=${FZF_SELECT_COUNT:-} size=${FZF_COLUMNS:-}x${FZF_LINES:-} key=${FZF_KEY:-} action=${FZF_ACTION:-}"
 }
 
@@ -451,7 +472,8 @@ fzx::_cb_notify() {
   fi
   cat -- "$err" >> "$FZX_LOG_FILE" 2> /dev/null || :
   rm -f -- "$err"
-  fzx::log info "notify $name rc=$_FZX_NOTIFY_RC: $msg"
+  fzx::log_args "$msg"
+  fzx::log info "notify $name rc=$_FZX_NOTIFY_RC: $FZX_LOGGED"
   fzx::footer_note "$msg" "$color" act
   # a background action (lib/actions.sh) reloads or restarts only now that it is done
   local flags="" pre="" post=""

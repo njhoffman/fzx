@@ -80,7 +80,7 @@ setup() {
   run "$FZX" -m sessions
   [ "$status" -eq 0 ]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform enter {1}" ]
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action delete {+1})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action delete {+s1})+"*"reload("* ]]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --no-sort "* ]]
   source "$SES/manifest.sh"

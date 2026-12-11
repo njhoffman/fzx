@@ -257,14 +257,14 @@ EOF2
   cd "$A"
   run "$FZX" -m tasks -- --paste %3
   [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action line {+1})" ]
-  [[ "$(fzf_bind alt-x)" == *"_cb action run {+1}"* ]]
+  [[ "$(fzf_bind alt-x)" == *"_cb action run {+s1}"* ]]
   # fzx's own --to does the same, and --loop stays open
   printf '#!/usr/bin/env bash\n[[ "$1" == display-message ]] && echo %%3\nexit 0\n' > "$STUBS/tmux"
   chmod +x "$STUBS/tmux"
   TMUX=x TMUX_PANE=%1 run "$FZX" -m tasks --to %3 --loop
   [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action line {+1})" ]
   run "$FZX" -m tasks
-  [[ "$(fzf_bind enter)" == *"_cb action run {+1}"* ]]
+  [[ "$(fzf_bind enter)" == *"_cb action run {+s1}"* ]]
   run fzf_bind alt-x
   [ "$status" -eq 1 ]
 }
@@ -288,9 +288,9 @@ EOF2
   stub_fzf
   cd "$A"
   run "$FZX" -m tasks
-  [[ "$(fzf_bind enter)" == *"_cb action run {+1}"* ]]
-  [[ "$(fzf_bind ctrl-t)" == *"_cb action pick {+1}"* ]]
-  [[ "$(fzf_bind alt-enter)" == *"_cb action args {+1}"* ]]
+  [[ "$(fzf_bind enter)" == *"_cb action run {+s1}"* ]]
+  [[ "$(fzf_bind ctrl-t)" == *"_cb action pick {+s1}"* ]]
+  [[ "$(fzf_bind alt-enter)" == *"_cb action args {+s1}"* ]]
   load_libs log config menu
   fzx::menu_entries tasks "$TASKS"
   [ "$(tasks::summary tasks)" = "6 here, 0 picked" ]

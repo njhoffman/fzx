@@ -8,6 +8,13 @@ export FZX_LOG_LEVEL FZX_LOG_FILE
 
 [[ -d "${FZX_LOG_FILE%/*}" ]] || mkdir -p "${FZX_LOG_FILE%/*}" 2> /dev/null
 
+# fzx::log_args <args...>: the arguments as the log may hold them, into FZX_LOGGED: themselves, or how many there
+# are where they are private (FZX_LOG_ARGS=0, or a session of such a module or opened from one: meta/private)
+fzx::log_args() {
+  # shellcheck disable=SC2034  # read by the callers
+  if [[ "${FZX_LOG_ARGS:-1}" == 0 || "${_FZX_PRIVATE:-0}" == 1 ]]; then FZX_LOGGED="($# args)"; else FZX_LOGGED="$*"; fi
+}
+
 # fzx::log <debug|info|warn|error> <message...>
 fzx::log() {
   local level="$1"

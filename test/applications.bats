@@ -159,8 +159,8 @@ gtk-launch kde-tool.desktop" ]
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* ]]
-  [[ "$(fzf_bind enter)" == "enter:become($FZX _cb action launch {+1})"* ]]
-  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:execute-silent($FZX _cb action launch-stay {+1})"* ]]
+  [[ "$(fzf_bind enter)" == "enter:become($FZX _cb action launch {+s1})"* ]]
+  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:execute-silent($FZX _cb action launch-stay {+s1})"* ]]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
 }
 

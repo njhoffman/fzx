@@ -305,7 +305,7 @@ fzx::_output_exprs() {
 fzx::_output_placeholders() {
   local _exprs=() _e _p='{+n} --'
   fzx::_output_exprs "$1" _exprs
-  for _e in "${_exprs[@]}"; do _p+=" {+$_e}"; done
+  for _e in "${_exprs[@]}"; do _p+=" {+${_e:+s}$_e}"; done
   printf -v "$2" '%s' "$_p"
 }
 

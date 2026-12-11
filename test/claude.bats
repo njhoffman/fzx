@@ -217,8 +217,8 @@ STUB
   fzf_binds start | grep -qxF "start:+bg-transform:$FZX _cb transform refresh"
   [ "$(fzf_bind alt-l)" = "alt-l:transform:$FZX _cb nav goto git {1}" ]
   [ "$(fzf_bind alt-t)" = "alt-t:transform:$FZX _cb nav goto todos --dir {1}" ]
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action claude {+1})" ]
-  [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action resume {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action claude {+s1})" ]
+  [ "$(fzf_bind alt-enter)" = "alt-enter:become($FZX _cb action resume {+s1})" ]
   run fzf_bind ctrl-o
   [ "$status" -ne 0 ]
   run fzf_bind alt-O

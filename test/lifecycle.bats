@@ -360,3 +360,11 @@ two_placements() {
   [[ "$output" != *"syntax error"* ]]
   [ "$status" -eq 130 ]
 }
+
+@test "gc: an old lock file stays, an old cache file goes" {
+  mkdir -p "$FZX_CACHE_DIR/x"
+  touch -d '2020-01-01' "$FZX_CACHE_DIR/x/a.lock" "$FZX_CACHE_DIR/x/a.rows"
+  "$FZX" gc
+  [ -e "$FZX_CACHE_DIR/x/a.lock" ]
+  [ ! -e "$FZX_CACHE_DIR/x/a.rows" ]
+}

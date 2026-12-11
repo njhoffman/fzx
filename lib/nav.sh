@@ -626,7 +626,8 @@ fzx::_nav_goto() {
     keyed="$target"
   fi
   if ((ancestor)) && [[ "$keyed" == "$module" ]] && fzx::_nav_ancestor "$module" child "$@"; then
-    fzx::log info "nav goto $target $* -> ancestor $child"
+    fzx::log_args "$@"
+    fzx::log info "nav goto $target $FZX_LOGGED -> ancestor $child"
     _FZX_STAT=(nav - "goto:$target")
     fzx::_nav_become "$child" "$mode"
     return
@@ -635,13 +636,19 @@ fzx::_nav_goto() {
   key="${key%% *}"
   local index="$FZX_SESSION_DIR/children/$key"
   if fzx::_kv_get "$index" child && [[ -d "$FZX_SESSIONS_DIR/$child/meta" ]]; then
-    fzx::log info "nav goto $target $* -> existing $child"
+    fzx::log_args "$@"
+    fzx::log info "nav goto $target $FZX_LOGGED -> existing $child"
   else
     fzx::session_create_child "$module" "$dir" "$@" || return 1
     child="$FZX_SESSION"
     fzx::_kv_set "$index" "$child"
     # the stats row and log belong to the session the user navigated from
     fzx::session_attach "$parent"
+  fi
+  # the actions menu's actions run from the menu's own fzf: what this one had typed and selected
+  if [[ "$module" == actions ]]; then
+    fzx::_kv_set "$FZX_SESSIONS_DIR/$child/state/parent_select" "${FZF_SELECT_COUNT:-0}"
+    fzx::_kv_set "$FZX_SESSIONS_DIR/$child/state/parent_query" "${FZF_QUERY:-}"
   fi
   _FZX_STAT=(nav - "goto:$target")
   fzx::_nav_become "$child" "$mode"

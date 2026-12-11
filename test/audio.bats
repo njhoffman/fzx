@@ -172,7 +172,7 @@ set-sink-input-mute 900 toggle" ]
   run "$FZX" -m audio:sinks --move 816
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=move spotify to: enter picks the output "* ]]
-  [[ "$(fzf_bind alt-up)" == *"_cb action up --move 816 -- {+1}"* ]]
+  [[ "$(fzf_bind alt-up)" == *"_cb action up --move 816 -- {+s1}"* ]]
 }
 
 @test "menu: four entries; players only with playerctl; summaries" {

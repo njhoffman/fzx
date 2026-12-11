@@ -22,8 +22,9 @@
 #               it is silent
 #   reload-key  set by lib/components.sh for a row whose key is "reload": bound to FZX_KEYS[reload_hard]
 #               in place of fzx's plain reload, which leaves the help
-# Arguments: the module's opts hook may set FZX_ACTION_ARGS (all of its actions, default {+1}) and
-# FZX_ACTION_ARGS_FOR[name] (one action, built-ins included). Built-ins default to copy {+1},
+# Arguments: the module's opts hook may set FZX_ACTION_ARGS (all of its actions, default {+s1}: s keeps a
+# field's leading and trailing blanks, which fzf otherwise trims; {+1} with no --delimiter) and
+# FZX_ACTION_ARGS_FOR[name] (one action, built-ins included). Built-ins default to copy {+s1},
 # copy-line {+} and view the preview's own arguments.
 # The actions menu says what enter does: the default action's row carries the mark, else an enter row
 # (meta/enter) names the module's own enter binding or FZX_ENTER_DESC (set in the opts hook).
@@ -33,7 +34,7 @@ FZX_ACTIONS_SEP=--fzx--
 
 # fzx::action_args <name> <flags> <var>: the placeholder string the action is called with
 fzx::action_args() {
-  local _a _def='{+1}'
+  local _a _def='{+s1}'
   if [[ -n "${FZX_ACTION_ARGS_FOR[$1]:-}" ]]; then
     _a="${FZX_ACTION_ARGS_FOR[$1]}"
   elif [[ ",$2," == *,builtin,* ]]; then

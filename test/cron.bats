@@ -356,10 +356,10 @@ sudoedit -- $BATS_TEST_TMPDIR/etc/cron.daily/logrotate SUDO_EDITOR=nvim +1" ]
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
-  [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
-  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disable {+1} -- {+2})+"*"reload("* ]]
-  [[ "$(fzf_bind alt-enter)" == "alt-enter:execute($FZX _cb action run {+1} -- {+2})"* ]]
-  [[ "$(fzf_bind ctrl-e)" == "ctrl-e:execute($FZX _cb action edit {+1})+"*"reload("* ]]
+  [[ "$(fzf_bind ctrl-y)" == *"copy {+s2}"* ]]
+  [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disable {+s1} -- {+s2})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-enter)" == "alt-enter:execute($FZX _cb action run {+s1} -- {+s2})"* ]]
+  [[ "$(fzf_bind ctrl-e)" == "ctrl-e:execute($FZX _cb action edit {+s1})+"*"reload("* ]]
 }
 
 @test "menu: entries where crontab is installed; your crontab's entries counted" {

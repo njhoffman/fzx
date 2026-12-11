@@ -541,7 +541,7 @@ fzx::opts_build() {
 
   # the module's opts hook may set these for its action bindings (lib/actions.sh)
   # shellcheck disable=SC2034
-  FZX_ACTION_ARGS='{+1}'
+  FZX_ACTION_ARGS='{+s1}'
   # shellcheck disable=SC2034
   declare -gA FZX_ACTION_ARGS_FOR=()
   local own_enter=0
@@ -549,6 +549,11 @@ fzx::opts_build() {
     _FZX_BIND_SCOPE="$module"
     "$module::opts" || return 1
     _FZX_BIND_SCOPE=fzx
+    # columns split on blanks (no --delimiter): a field's own blanks are padding
+    if [[ "$FZX_ACTION_ARGS" == '{+s1}' && " ${FZX_OPTS[*]} " != *" --delimiter"* ]]; then
+      FZX_ACTION_ARGS='{+1}'
+      [[ -n "${FZX_ACTION_ARGS_FOR[copy]:-}" ]] || FZX_ACTION_ARGS_FOR['copy']='{+1}'
+    fi
     fzx::require actions
     fzx::_module_bound "$module" enter && own_enter=1
   fi
@@ -581,7 +586,7 @@ fzx::opts_build() {
   # the menus have no actions, but the yank keys still report in the footer rather than reach fzfrc's, which
   # copy hidden fields and report by notify-send
   if fzx::in_session; then
-    local _copy_args='{+1}'
+    local _copy_args='{+s1}'
     [[ -n "${FZX_ACTION_ARGS_FOR[copy]:-}" ]] && _copy_args="${FZX_ACTION_ARGS_FOR[copy]}"
     fzx::comp_field action copy key _ ||
       fzx::bind ctrl-y "transform($(fzx::cb notify copy "$_copy_args"))" "copy the selection"

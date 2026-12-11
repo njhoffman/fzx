@@ -102,11 +102,11 @@ i3-msg -- [con_id=21] kill' ]
 @test "under fzx: enter focuses a window, switches a workspace, shows a scratchpad window" {
   stub_fzf
   run "$FZX" -m i3
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action focus {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action focus {+s1})" ]
   run "$FZX" -m i3:workspaces
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action switch {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action switch {+s1})" ]
   run "$FZX" -m i3:scratchpad
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action show {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action show {+s1})" ]
 }
 
 @test "menu: applicable when i3 answers; the counts" {

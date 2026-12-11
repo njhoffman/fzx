@@ -209,9 +209,9 @@ wait_for() {
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* && " ${FZF_ARGS[*]} " == *" --with-nth=2 "* ]]
-  [[ "$(fzf_bind enter)" == *"notify clip {+1}"* ]]
+  [[ "$(fzf_bind enter)" == *"notify clip {+s1}"* ]]
   [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform:$FZX _cb transform fields {1}" ]]
-  [[ "$(fzf_bind alt-c)" == *"otp"* && "$(fzf_bind alt-t)" == "alt-t:become("*"type {+1})" ]]
+  [[ "$(fzf_bind alt-c)" == *"otp"* && "$(fzf_bind alt-t)" == "alt-t:become("*"type {+s1})" ]]
   [[ "$(fzf_bind alt-n)" == *"generate {q}"* && "$(fzf_bind alt-x)" == *"remove"* && "$(fzf_bind ctrl-e)" == *"edit"* ]]
   run "$FZX" -m pass:fields --entry web/mail --dry-run
   [ "$status" -eq 0 ]

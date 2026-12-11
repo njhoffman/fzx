@@ -116,6 +116,11 @@ fzx::run_resume() {
   local sid="$1" dry_run="$2" mode="${3:-}"
   fzx::session_attach "$sid" || fzx::die 2 "no such session: ${sid:-<FZX_SESSION unset>}"
   fzx::log info "session resumed${mode:+ mode=$mode}"
+  # its lists are of the directory it was made in (and cached as that directory's)
+  local cwd=""
+  fzx::meta_get cwd cwd 2> /dev/null || cwd=""
+  [[ -z "$cwd" || "$cwd" == "$PWD" ]] || cd -- "$cwd" 2> /dev/null ||
+    printf 'fzx: the directory of the session is gone: %s\n' "$cwd" >&2
   fzx::_launch "$dry_run" "$mode"
 }
 
@@ -165,6 +170,11 @@ fzx::_launch() {
   fzx::session_args
 
   fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
+  # for the callbacks that read no config, and the screens opened from here
+  if [[ "${FZX_LOG_ARGS:-1}" == 0 ]]; then
+    fzx::meta_set private 1
+    _FZX_PRIVATE=1
+  fi
   # shellcheck source=/dev/null
   source "$FZX_MODULE_DIR/module.sh" || fzx::die 1 "cannot load $FZX_MODULE_DIR/module.sh"
 

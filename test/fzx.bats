@@ -477,3 +477,11 @@ setup() {
   run "$FZX" config -m nope
   [ "$status" -eq 2 ]
 }
+
+@test "--resume: in the directory the session was started in" {
+  mkdir "$BATS_TEST_TMPDIR/there" && cd "$BATS_TEST_TMPDIR/there"
+  "$FZX" --keep -m counter
+  cd /
+  STUB_FZF_RUN='pwd > "$BATS_TEST_TMPDIR/pwd"' "$FZX" --resume "$(basename "$(session_dirs)")"
+  [ "$(cat "$BATS_TEST_TMPDIR/pwd")" = "$(cd "$BATS_TEST_TMPDIR/there" && pwd)" ]
+}

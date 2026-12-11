@@ -129,10 +129,10 @@ STUB
 @test "under fzx: enter inserts (and still prints in a picker), alt-n new, alt-x asks" {
   stub_fzf
   run "$FZX" -m snippets
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+s1})" ]
   [[ "$(fzf_bind alt-n)" == *"_cb action new {q})"* ]]
   FZX_PRINT=1 run "$FZX" -m snippets
-  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+1})" ]
+  [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+s1})" ]
 }
 
 @test "menu: saved always, history once something was pasted; the counts" {

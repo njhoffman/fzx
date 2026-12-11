@@ -192,8 +192,8 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform enter {1} {2}" ]
   ! fzf_bind change || false
   [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2} {3} {4} {5} {6}" ]
-  [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+1})" ]
-  [ "$(fzf_bind alt-L)" = "alt-L:execute($FZX _cb action library {+1})" ]
+  [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+s1})" ]
+  [ "$(fzf_bind alt-L)" = "alt-L:execute($FZX _cb action library {+s1})" ]
   [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
   run "$YT_DIR/module.sh"
   [ "$(fzf_bind change)" = "change:reload:sleep 0.5; $YT_DIR/source.sh" ]
@@ -367,12 +367,12 @@ FORMATS_JSON='{"title":"First video","formats":[
   stub_fzf
   run "$FZX" -m youtube
   [ "$(fzf_bind alt-F)" = "alt-F:transform:$FZX _cb transform formats {1}" ]
-  [ "$(fzf_bind alt-d)" = "alt-d:execute($FZX _cb action download {+1})" ]
+  [ "$(fzf_bind alt-d)" = "alt-d:execute($FZX _cb action download {+s1})" ]
   run "$FZX" -m youtube:formats --url https://youtu.be/dQw4w9WgXcQ
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " != *" --disabled "* ]]
   [ "$(fzf_bind enter)" = "enter:execute($FZX _cb action download {1} {+2})" ]
   [ "$(fzf_bind alt-d)" = "alt-d:execute($FZX _cb action download {1} {+2})" ]
-  [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+1})" ]
+  [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+s1})" ]
 }
