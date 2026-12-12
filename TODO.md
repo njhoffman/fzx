@@ -1328,7 +1328,7 @@ docs/design.md's new-module checklist.
       browser, applications, pass counts characters not cells (278 of 9169 browser rows misalign; workspaces' awk under
       LC_ALL=C counts bytes). Fix: header rows through lib/header.sh everywhere; one short-age helper; a shared awk
       `cells()` for padding.
-- [~] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11):
+- [x] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:22):
       17 of 52 modules set --multi; bluetooth, applications, browser, ps, repos, systemd, logs, dirs do not though their
       actions say "the selected ..." (global default in opts_build, or per module). tasks' run/args/edit and sandbox's
       apply take `$1` and drop the other marks silently.

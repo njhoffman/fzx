@@ -519,3 +519,16 @@ SCRIPT
   FZX_SESSION="$SID" run "$FZX" _cb notify ping b
   [[ "$output" == *"ping failed: ping: not in three"* ]]
 }
+
+@test "--multi on every screen whatever fzf's defaults say, so actions take every marked item; a module's --no-multi wins" {
+  stub_fzf
+  FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE=/dev/null run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
+  # menu picks one: its own --no-multi comes after, which fzf takes
+  FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE=/dev/null run "$FZX" -m menu
+  read_fzf_args
+  local i last=""
+  for i in "${FZF_ARGS[@]}"; do [[ "$i" == --multi || "$i" == --no-multi ]] && last="$i"; done
+  [ "$last" = --no-multi ]
+}

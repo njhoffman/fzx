@@ -12,6 +12,7 @@ All notable changes to fzx are recorded here. The format follows
 - An empty list says why instead of showing nothing: no containers, no paste buffers, no hosts, no stashes, nothing to commit, no crontab, no TODO.md, no test runs and others; the grep modes say what to type, then which pattern matched nothing (`fzx::note_row`, `fzx::or_note`).
 - Previews share one layout: a bold title with a dim note, then labels padded to the widest and values wrapped to the preview's width (`fzx::pv_title`, `fzx::pv_kv`). i3 windows, network interfaces, routes and wifi (no longer raw `ip` and `nmcli` output) and glyphs follow it now; ssh, packages, aws, sessions and music use the shared labels. Colors: `pv_title`, `pv_label`.
 - Lists line up and read alike: docker's volumes, networks and compose have header rows and sort by name; fzx's times and stats headers match every other list's; git's branches, stash and reflog show short ages (5m, 3h, 12d, 4mo) as other lists do; names with wide characters or emoji no longer push the columns after them out in browser, applications, pass and workspaces.
+- Every screen allows marking several items (tab), whatever your fzf defaults say, so actions on "the selected" items act on all of them in bluetooth, applications, browser, ps, repos, systemd, logs, dirs and docker too; screens that pick one keep a single selection.
 
 ### Fixed
 

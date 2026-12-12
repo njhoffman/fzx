@@ -355,8 +355,10 @@ FZX_SIDE_PANE="${FZX_SIDE_PANE:-split}"
 # off, never: $EDITOR always starts, as it does when there is none
 FZX_GO_NVIM="${FZX_GO_NVIM:-window}"
 
-# base fzf options for every module
+# base fzf options for every module. --multi: actions take every marked item ({+...}), whatever the fzf defaults
+# say; a module that picks one adds --no-multi after it
 FZX_FZF_OPTS=(
   --ansi
   "--with-shell=bash -c"
+  --multi
 )
