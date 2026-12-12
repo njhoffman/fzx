@@ -62,8 +62,14 @@ STUB
   fzx::paste_record tmux "newer"
   run env FZX_MODE=saved "$SNP/source.sh"
   [ "${#lines[@]}" -eq 2 ]
-  [[ "${lines[0]}" == *$'\talpha '*"line one  (+1 lines)" ]]
+  [[ "${lines[0]}" == *$'\talpha '*"line one  (+1 line)" ]]
   [[ "${lines[1]}" == *$'\tzeta '*" z" ]]
+  # one line with a final newline (and blank lines after it) has no count; three lines say +2
+  fzx::snippet_save beta $'only\n\n'
+  fzx::snippet_save gamma $'a\nb\nc'
+  run env FZX_MODE=saved "$SNP/source.sh"
+  [[ "${lines[1]}" == *$'\tbeta '*" only" ]]
+  [[ "${lines[2]}" == *$'\tgamma '*" a  (+2 lines)" ]]
   run env FZX_MODE=history "$SNP/source.sh"
   [[ "${lines[0]}" == *.tmux$'\t'*"tmux"*"newer" && "${lines[1]}" == *.capture$'\t'*"older" ]]
 }

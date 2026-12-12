@@ -4,13 +4,19 @@
 #   history  "id<TAB>display": what fzx pasted, newest first: when, from where, the text's first line
 
 # snippets::_line <file> <var>: the file's first line (shown as text: control characters dropped), with a
-# mark when more follow
+# mark when more follow (trailing blank lines not counted). No fork: this runs once per row.
 snippets::_line() {
-  local _sl_first _sl_n
-  IFS= read -r _sl_first < "$1" || :
-  _sl_n="$(awk 'END { print NR }' "$1")"
-  _sl_first="${_sl_first//[[:cntrl:]]/}"
-  ((_sl_n > 1)) && _sl_first+="  (+$((_sl_n - 1)) lines)"
+  local _sl_first="" _sl_n
+  local -a _sl_lines=()
+  mapfile -t _sl_lines < "$1"
+  _sl_n=${#_sl_lines[@]}
+  while ((_sl_n > 1)) && [[ -z "${_sl_lines[_sl_n - 1]//[[:space:]]/}" ]]; do ((_sl_n--)); done
+  ((_sl_n)) && _sl_first="${_sl_lines[0]//[[:cntrl:]]/}"
+  if ((_sl_n == 2)); then
+    _sl_first+="  (+1 line)"
+  elif ((_sl_n > 2)); then
+    _sl_first+="  (+$((_sl_n - 1)) lines)"
+  fi
   printf -v "$2" '%s' "$_sl_first"
 }
 

@@ -1209,7 +1209,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:52): source.sh:143
       `%-8s`: histdb-isearch (97 rows), menuselect, listscroll push the columns out of line and preview.sh:27's
       `substr(d, 1, 27)` cuts their key. Fix: size to the widest keymap in the END block; cut at the second field.
-- [ ] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11): media.name
+- [~] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11): media.name
       (source.sh:68, the streams preview) and playerctl's artist/title (source.sh:92) are other people's text; a
       newline in a title starts a stray row. Fix: rows and preview through fzx::glyphs_plain; tabs/newlines replaced.
 - [ ] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11): source.sh:27 starts each call
@@ -1218,12 +1218,12 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08):
       actions.sh:48-56 `${FZX_SESSION_DIR:-/tmp}/transcript_view.$$`, predictable standalone and left on early return
       (:44). Fix: fzx::mktemp and cleanup on every path.
-- [ ] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11): snippets::_line (source.sh:11) runs awk per
+- [x] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): snippets::_line (source.sh:11) runs awk per
       entry (219 forks for 200 pastes, strace); a single-line entry reads "(+1 lines)". Fix: one awk over all files
       (FNR==1/ENDFILE) or `mapfile -n 2`; fzx::plural for the count.
 - [ ] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11): accept-nth=1 gives "audio#1"; the
       target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh.
-- [ ] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11): source.sh:55
+- [~] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11): source.sh:55
       `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
       the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
 - [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):

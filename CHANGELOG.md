@@ -18,6 +18,7 @@ All notable changes to fzx are recorded here. The format follows
 - glyphs: --to and --loop work: enter on a glyph sends it to the pane (and stays open with --loop); in the blocks mode enter still opens the block.
 - actions: the preview of an action whose description depends on the mode shows the current mode's text, as the list does, not every mode's.
 - menu: the preview reads toggles by the entry's mode as it does actions (a toggle of other modes left out), and the sort and search scope headings show the keys FZX_KEYS binds (ctrl-_ included) instead of fixed ones.
+- snippets: rows count a text's lines without a process per row, say "+1 line", and leave trailing blank lines out of the count.
 
 ### Changed
 
