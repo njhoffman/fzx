@@ -21,7 +21,7 @@ glyphs::escape() {
 glyphs::update() {
   local file="$FZX_CACHE_DIR/glyphs/glyphnames.json" tmp
   mkdir -p -- "${file%/*}" || return
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return
   printf 'downloading %s\n' "$FZX_GLYPHS_NERD_URL"
   if ! command curl -fsSL -m 60 -o "$tmp" -- "$FZX_GLYPHS_NERD_URL" ||
     ! command jq -e '.METADATA.version and (length > 100)' -- "$tmp" > /dev/null 2>&1; then
@@ -37,7 +37,7 @@ glyphs::update() {
 glyphs::gitmoji_update() {
   local file="$FZX_CACHE_DIR/glyphs/gitmojis.json" tmp
   mkdir -p -- "${file%/*}" || return
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return
   printf 'downloading %s\n' "$FZX_GLYPHS_GITMOJI_URL"
   if ! command curl -fsSL -m 60 -o "$tmp" -- "$FZX_GLYPHS_GITMOJI_URL" ||
     ! command jq -e '(.gitmojis | length > 10) and (.gitmojis[0] | .emoji and .code)' -- "$tmp" > /dev/null 2>&1; then

@@ -91,7 +91,8 @@ packages::_cached() {
     return 0
   fi
   mkdir -p -- "${file%/*}"
-  tmp="$(mktemp "$file.XXXXXX")"
+  # from fzx::mktemp: fzf kills a reload part way, and gc removes what that leaves
+  fzx::mktemp tmp || return
   "${@:3}" > "$tmp"
   rc=$?
   if ((rc)); then

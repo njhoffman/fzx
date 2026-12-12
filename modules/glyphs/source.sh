@@ -55,7 +55,8 @@ glyphs::cached() {
   file="$FZX_CACHE_DIR/glyphs/$name"
   if [[ ! -s "$file" || "$src" -nt "$file" ]]; then
     mkdir -p -- "${file%/*}" || return
-    tmp="$file.$BASHPID"
+    # from fzx::mktemp: fzf kills a build part way, and gc removes what that leaves
+    fzx::mktemp tmp || return
     if ! "$@" > "$tmp"; then
       rm -f -- "$tmp"
       return 1

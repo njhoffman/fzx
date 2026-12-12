@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- packages, glyphs and transcript: their temp files come from fzx::mktemp, so a cache build, download or reload
+  that fzf kills part way leaves nothing gc does not remove; transcript view and text no longer use a predictable
+  name in /tmp, nor leave their file when no session is resolved.
+
 ## [0.187.0] - 2026-12-12
 
 ### Fixed

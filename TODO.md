@@ -989,7 +989,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       9.5s (fzx), 11.9s (theme) under load; FZX_PERSIST=none pays it every open; manifest.sh:31's summary runs past
       FZX_SUMMARY_TIMEOUT. Fix: cache the table in the cache dir keyed by the config files' mtimes; serve fzx mode,
       theme_fzx_table and the summary from it.
-- [ ] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11): source.sh:94
+- [x] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:94
       (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
       17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
 - [ ] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
@@ -1161,7 +1161,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       VISITS column, `column=VISITS` on the sort row.
 - [ ] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11): config.sh:32 says
       "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
-- [ ] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11): source.sh:58,
+- [x] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:58,
       actions.sh:24/40 `$file.$BASHPID`. Fix: fzx::mktemp, or remove stale ones before building.
 - [x] **transcript: long sessions cost seconds of CPU per reload and per focus change** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:37):
       source.sh:82, preview.sh:16 and :25 each run claude-log over the whole transcript: on a 90 MB transcript the
@@ -1201,7 +1201,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11): source.sh:27 starts each call
       with an empty session id, refused with 409 and resent (2 curl, 4-5 jq forks per focus). Fix: keep
       X-Transmission-Session-Id in the cache dir; the 409 path when stale.
-- [ ] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11):
+- [x] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08):
       actions.sh:48-56 `${FZX_SESSION_DIR:-/tmp}/transcript_view.$$`, predictable standalone and left on early return
       (:44). Fix: fzx::mktemp and cleanup on every path.
 - [ ] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11): snippets::_line (source.sh:11) runs awk per
@@ -1309,6 +1309,13 @@ docs/design.md's new-module checklist.
       (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
       note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
       `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
+- [ ] **temp files: about 60 writers name theirs `$file.$BASHPID` or `$file.$$` beside the target** (p3) [refactor] (added 2026-12-12):
+      fzf kills reloads and previews part way, and those names are left where gc never looks (github source, issues,
+      runs, notifications; aws, youtube, dirs, repos, sandbox, shell, history, man and git previews/sources; lib/rows.sh,
+      callback.sh, render.sh, stats.sh, snapshot.sh, ...: `grep -rnE '\.\$BASHPID"|\.\$\$"' lib modules`). Found while
+      converting packages, glyphs and transcript (0.187.1). Fix: fzx::mktemp then mv, module by module, and widen
+      the list in test/lib.bats "temp files come from fzx::mktemp" until it covers lib and modules whole. Not a gc
+      sweep of `*.<digits>`: real caches end that way (colors' fzx_table.0).
 
 ## Completed
 

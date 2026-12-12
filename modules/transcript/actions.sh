@@ -44,24 +44,28 @@ transcript::action() {
       ;;
     view | text)
       if [[ "$action" == text || -n "${NO_COLOR:+x}" ]]; then colors=(--no-color); else transcript::colors c; fi
+      if [[ "${FZX_MODE:-log}" != sessions ]]; then
+        transcript::_entry_path path || { printf 'transcript: no session resolved\n' >&2; return 1; }
+      fi
+      local tmp
+      fzx::mktemp tmp || return 1
       {
         for id; do
           if [[ "${FZX_MODE:-log}" == sessions ]]; then
             CLAUDE_LOG_COLORS="$c" "$cmd" --session "$id" --kinds prompt,reply,recap --plain "${colors[@]}"
           else
-            transcript::_entry_path path || { printf 'transcript: no session resolved\n' >&2; return 1; }
             CLAUDE_LOG_COLORS="$c" "$cmd" --file "$path" --show "$id" "${colors[@]}"
           fi
           printf '\n'
         done
-      } > "${FZX_SESSION_DIR:-/tmp}/transcript_view.$$"
+      } > "$tmp"
       if [[ "$action" == view ]]; then
-        ${PAGER:-less -R} "${FZX_SESSION_DIR:-/tmp}/transcript_view.$$"
+        ${PAGER:-less -R} "$tmp"
       else
         fzx::require builtin
-        fzx::clip < "${FZX_SESSION_DIR:-/tmp}/transcript_view.$$" && printf 'copied %d entr%s\n' "$#" "$( (($# == 1)) && echo y || echo ies)"
+        fzx::clip < "$tmp" && printf 'copied %d entr%s\n' "$#" "$( (($# == 1)) && echo y || echo ies)"
       fi
-      rm -f -- "${FZX_SESSION_DIR:-/tmp}/transcript_view.$$"
+      rm -f -- "$tmp"
       ;;
     pane)
       [[ -n "${TMUX:-}" ]] || { printf 'transcript: pane needs tmux\n' >&2; return 1; }

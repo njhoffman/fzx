@@ -521,6 +521,14 @@ STUB
   done
 }
 
+# a temp file named after its target and a pid is left behind when fzf kills its writer, where gc never looks;
+# fzx::mktemp's are removed once their pid is gone. The modules listed are converted (TODO.md: the rest)
+@test "temp files come from fzx::mktemp in the modules converted so far" {
+  local bad
+  bad="$(cd "$FZX_REPO/modules" && grep -nE '(^|[^:])mktemp |\.\$BASHPID"|\.\$\$"' packages/*.sh glyphs/*.sh transcript/*.sh || :)"
+  [ -z "$bad" ] || { printf 'not from fzx::mktemp:\n%s\n' "$bad"; return 1; }
+}
+
 @test "pause: on a terminal a failure waits for a key, red, once; rc 0 does not wait; none waits dim; off a terminal nothing" {
   load_libs
   run fzx::pause 3

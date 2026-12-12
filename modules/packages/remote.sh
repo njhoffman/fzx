@@ -194,7 +194,8 @@ packages::_info_write() {
   local file tmp
   file="$(packages::_info_file "$1" "$2")"
   mkdir -p -- "${file%/*}"
-  tmp="$(mktemp "$file.XXXXXX")"
+  # from fzx::mktemp: fzf kills a preview part way, and gc removes what that leaves
+  fzx::mktemp tmp || return
   if "$3" "$2" > "$tmp" && [[ -s "$tmp" ]]; then
     mv -f -- "$tmp" "$file"
   else

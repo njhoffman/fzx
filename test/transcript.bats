@@ -107,6 +107,17 @@ src() { bash "$TR/source.sh" "$@"; }
   [[ "$output" == *"needs tmux"* ]]
 }
 
+@test "actions: view and text write their file through fzx::mktemp, and leave nothing, even with no session" {
+  run bash "$TR/actions.sh" text -- 1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no session resolved"* ]]
+  printf '%s' "$TRANS" > "$FZX_SESSION_DIR/state/transcript_path"
+  PAGER=cat run bash "$TR/actions.sh" view -- 1
+  [ "$output" = "show 1 --no-color" ]
+  [ -z "$(find "$FZX_SESSION_DIR" /tmp -maxdepth 1 -name 'transcript_view.*' 2> /dev/null)" ]
+  [ -z "$(ls -A "$FZX_CACHE_DIR/tmp" 2> /dev/null)" ]
+}
+
 @test "under fzx: an entry is its id across reloads; enter, alt-p, alt-c bound; enter on an entry pages it" {
   stub_fzf
   run "$FZX" -m transcript --session s1 --keep
