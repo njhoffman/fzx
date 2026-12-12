@@ -518,19 +518,37 @@ git::_stdin_status() {
 # there, else the top's
 git::_stdin_abs() {
   local -n _sa="$1"
-  local d
+  local d dir="."
+  [[ "$_sa" == */* ]] && dir="${_sa%/*}"
   if [[ -e "$PWD/$_sa" ]]; then
     d="$PWD/$_sa"
   elif [[ -e "$2/$_sa" ]]; then
     d="$2/$_sa"
-  elif [[ -d "$PWD/$(dirname -- "$_sa")" ]]; then
+  elif [[ -d "$PWD/$dir" ]]; then
     d="$PWD/$_sa"
   else
     d="$2/$_sa"
   fi
-  # ../ made plain, as the status mode's paths are
-  d="$(realpath -m -s -- "$d")"
+  # ../ made plain, as the status mode's paths are (realpath -m -s, without a process per line)
+  git::_norm d
   _sa="$d"
+}
+
+# git::_norm <var>: an absolute path with ".", ".." and repeated or trailing slashes resolved by name (no
+# symbolic links followed), as realpath -m -s does
+git::_norm() {
+  local -n _gn="$1"
+  local IFS=/ part
+  local -a parts out=()
+  read -ra parts <<< "$_gn"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      "" | .) ;;
+      ..) ((${#out[@]})) && unset 'out[-1]' ;;
+      *) out+=("$part") ;;
+    esac
+  done
+  _gn="/${out[*]}"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

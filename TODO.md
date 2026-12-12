@@ -993,9 +993,9 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       git::summary. Fix: entries with summaries (`git diff --name-only | wc -l`, the ls-files count).
 - [x] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
       preview.sh:397, :399 github::limits `gh api rate_limit` (~0.6s) per focus. Fix: cache 10-30s in the cache dir.
-- [ ] **git: piped `git status` forks per line** (p3) [perf] (added 2026-12-11): source.sh:527 realpath and :521 dirname
+- [x] **git: piped `git status` forks per line** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:59): source.sh:527 realpath and :521 dirname
       per path (~2000 forks for 1000 lines). Fix: one awk pass, or normalise in bash.
-- [ ] **git: the clean preview walks a whole directory twice on every focus** (p3) [perf] (added 2026-12-11):
+- [~] **git: the clean preview walks a whole directory twice on every focus** (p3) [perf] (added 2026-12-11):
       preview.sh:136-137 `find | wc -l` then find, sort, head; node_modules rows walk 100k files per move. Fix: one
       `find -type f | head -n 10001` for both (count shown as 10000+).
 - [x] **colors: colors:fzx and the first colors:theme load take seconds** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:34): source.sh:63

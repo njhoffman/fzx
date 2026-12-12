@@ -25,6 +25,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Changed
 
 - systemd: the unit-file list is kept between loads until a unit directory, an enable link or a service file changes; a load (and fzf-tab's Tab) takes about 0.25s instead of 1-4s.
+- git: piped `git status` output is read without two processes per line (realpath and dirname); a thousand-line status opens at once.
 
 ## [0.192.0] - 2026-12-12
 

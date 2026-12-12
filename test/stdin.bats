@@ -274,3 +274,15 @@ STUB
       "$2" --filter "" --delimiter="$(printf "\t")" --with-nth=-1 --accept-nth=2..-2' _ "$FZX_REPO" "$fzf"
   [ "$output" = $'a\tb\tc\nplain' ]
 }
+
+@test "rows: git status paths with ../ are made plain without a process per line" {
+  local d="$FZX_REPO/modules" stubs="$BATS_TEST_TMPDIR/stubs"
+  mkdir -p "$stubs"
+  for c in realpath dirname; do printf '#!/bin/sh\necho %s >> "%s/forks"\nexit 1\n' "$c" "$BATS_TEST_TMPDIR" > "$stubs/$c"; done
+  chmod +x "$stubs"/*
+  run bash -c "cd '$FZX_REPO/lib' && PATH='$stubs':\$PATH FZX_MODE=status; source '$d/git/source.sh'; git::stdin_rows" <<< $' M ../README.md\n?? ../test/./fixtures//x\n D gone/dir/f'
+  [ "${lines[0]%%$'\t'*}" = "$FZX_REPO/README.md" ]
+  [ "${lines[1]%%$'\t'*}" = "$FZX_REPO/test/fixtures/x" ]
+  [ "${lines[2]%%$'\t'*}" = "$FZX_REPO/gone/dir/f" ]
+  [ ! -e "$BATS_TEST_TMPDIR/forks" ]
+}
