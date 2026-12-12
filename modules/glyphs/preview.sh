@@ -35,29 +35,24 @@ glyphs::grid() {
 
 # glyphs::preview <glyph> <code points> <name> <group> (gitmoji: <:code:> <code points> <name> <description>)
 glyphs::preview() {
-  local g="${1:-}" cps="${2:-}" name="${3:-}" group="${4:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
+  local g="${1:-}" cps="${2:-}" name="${3:-}" group="${4:-}" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   local c bytes esc="" u="" html="" cp first last
-  [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
+  [[ -n "${NO_COLOR:+x}" ]] && d="" r=""
   [[ -n "$g" ]] || return 0
+  fzx::require pv
   if [[ "${FZX_MODE:-}" == gitmoji ]]; then
-    # the :code: and description over the emoji, made from its code points
-    printf '%s%s%s  %s\n' "$b" "$g" "$r" "$group"
+    # the :code: and description as the title, over the emoji, made from its code points
+    fzx::pv_title "$g" "$group"
     group=gitmoji g=""
     for cp in $cps; do printf -v c '%b' "$(printf '\\U%08X' $((16#$cp)))"; g+="$c"; done
   fi
   if [[ "${FZX_MODE:-}" == blocks ]]; then
     first="${cps%%..*}" last="${cps##*..}"
-    printf '%s%s%s  %sU+%s..U+%s%s\n\n' "$b" "$name" "$r" "$d" "$first" "$last" "$r"
+    fzx::pv_title "$name" "U+$first..U+$last"
     first=$((16#$first)) last=$((16#$last))
     ((last - first > 255)) && last=$((first + 255))
     glyphs::grid "$first" "$last"
     return 0
-  fi
-  if [[ -z "${NO_COLOR:+x}" ]]; then
-    printf '\n   %s   \e[38;5;203m%s\e[0m   \e[38;5;114m%s\e[0m   \e[38;5;75m%s\e[0m   \e[30;48;5;254m %s \e[0m   \e[97;48;5;236m %s \e[0m\n\n' \
-      "$g" "$g" "$g" "$g" "$g" "$g"
-  else
-    printf '\n   %s\n\n' "$g"
   fi
   for cp in $cps; do
     c=$((16#$cp))
@@ -66,10 +61,16 @@ glyphs::preview() {
     if ((c > 0xFFFF)); then printf -v cp '\\U%08X' "$c"; else printf -v cp '\\u%04X' "$c"; fi
     esc+="$cp"
   done
+  [[ "${FZX_MODE:-}" == gitmoji ]] || fzx::pv_title "${name:-$u}" "$u"
+  # the glyph on the terminal's background, in colors, and on light and dark ones
+  if [[ -z "${NO_COLOR:+x}" ]]; then
+    printf '   %s   \e[38;5;203m%s\e[0m   \e[38;5;114m%s\e[0m   \e[38;5;75m%s\e[0m   \e[30;48;5;254m %s \e[0m   \e[97;48;5;236m %s \e[0m\n\n' \
+      "$g" "$g" "$g" "$g" "$g" "$g"
+  else
+    printf '   %s\n\n' "$g"
+  fi
   bytes="$(printf '%s' "$g" | od -An -tx1 | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/\([0-9a-f][0-9a-f]\)/\\x\1/g; s/ //g')"
-  printf '%sname%s     %s\n%scode%s     %s\n%sgroup%s    %s\n' "$d" "$r" "$name" "$d" "$r" "$u" "$d" "$r" "$group"
-  printf '%sescape%s   %s  %s(bash $'"'"'...'"'"', zsh, python)%s\n%sutf-8%s    %s\n%shtml%s     %s\n' \
-    "$d" "$r" "$esc" "$d" "$r" "$d" "$r" "$bytes" "$d" "$r" "$html"
+  fzx::pv_kv code "$u" group "$group" escape "$esc  $d(bash \$'...', zsh, python)$r" utf-8 "$bytes" html "$html"
   # neighbours: only for a single code point
   [[ "$cps" == *" "* ]] && return 0
   c=$((16#$cps))

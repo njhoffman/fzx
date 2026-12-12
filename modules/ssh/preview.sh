@@ -35,14 +35,20 @@ ssh::preview() {
   local key="${SSH_DEST#*@}"
   h="$key"
   [[ -z "$SSH_PORT" ]] || key="[$h]:$SSH_PORT"
-  printf '%s%s%s\n\n' "$b" "${t#ssh://}" "$r"
-  command ssh -G "$t" 2> /dev/null | awk -v d="$dim" -v r="$r" '
-    $1 ~ /^(hostname|user|port|identityfile|proxyjump|proxycommand|forwardagent)$/ && !seen[$1]++ { printf "%s%-14s%s %s\n", d, $1, r, substr($0, length($1) + 2) }'
+  local kv=() k v
+  fzx::require pv
+  fzx::pv_title "${t#ssh://}"
+  # what ssh would use: the first value of each (ssh -G repeats some)
+  while read -r k v; do
+    case "$k" in hostname | user | port | identityfile | proxyjump | proxycommand | forwardagent) ;; *) continue ;; esac
+    [[ " ${kv[*]} " == *" $k "* ]] || kv+=("$k" "$v")
+  done < <(command ssh -G "$t" 2> /dev/null)
   if command ssh-keygen -F "$key" -f "${FZX_SSH_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}" > /dev/null 2>&1; then
-    printf '%s%-14s%s %sin known_hosts%s\n' "$dim" known "$r" "$ok" "$r"
+    kv+=(known "${ok}in known_hosts$r")
   else
-    printf '%s%-14s%s not in known_hosts (ssh asks to trust its key)\n' "$dim" known "$r"
+    kv+=(known "not in known_hosts (ssh asks to trust its key)")
   fi
+  fzx::pv_kv "${kv[@]}"
   [[ -f "$db" ]] && command -v sqlite3 > /dev/null || return 0
   q="${h//\'/\'\'}"
   printf '\n%slast commands%s\n' "$b" "$r"

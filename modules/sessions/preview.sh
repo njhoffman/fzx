@@ -24,7 +24,8 @@ sessions::preview() {
     *) printf '%sits owner is gone and it was not kept: enter opens a copy (gc removes it)%s\n' "$d" "$r" ;;
   esac
   echo
-  row() { [[ -n "$2" ]] && printf '%s%-10s%s %s\n' "$d" "$1" "$r" "$2"; }
+  fzx::require pv
+  row() { fzx::pv_kv -w 10 "$1" "$2"; }
   v=""; fzx::_kv_get "$dir/meta/module" v || :; row module "$v"
   v=""; fzx::_kv_get "$dir/state/mode" v || :; row mode "$v"
   if [[ -s "$dir/meta/args" ]]; then

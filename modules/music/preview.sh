@@ -153,11 +153,12 @@ music::song() {
   music::cover "$file" "$(music::cover_rows "$(($(printf '%s\n' "$text" | command wc -l) + rows + 2))")"
   printf '%s\n' "$text"
   [[ -n "$now" ]] || tags="$(music::musicman "$file")"
+  declare -F fzx::pv_kv > /dev/null || fzx::require pv
   if [[ -n "$tags" ]]; then
     printf '\n'
     while IFS=$'\t' read -r name value; do
       [[ "$name" == rating ]] && value="$MP_RT$(music::stars "$value")$MP_R"
-      printf '%s%-8s%s  %s\n' "$MP_D" "$name" "$MP_R" "$value"
+      fzx::pv_kv -w 9 "$name" "$value"
     done <<< "$tags"
   fi
   printf '\n%s\n' "$MP_D$file$MP_R"

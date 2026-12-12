@@ -118,7 +118,7 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   FZX_MODE=gitmoji run "$GLYPHS/preview.sh" ':zap:' '26A1 FE0F' zap 'Improve performance.'
   [ "${lines[0]}" = ":zap:  Improve performance." ]
   [ "${lines[1]}" = "   ⚡️" ]
-  [[ "$output" == *"group    gitmoji"* ]]
+  [[ "$output" == *"group  gitmoji"* ]]
   # alt-Y: the emoji itself
   "$GLYPHS/actions.sh" emoji "26A1 FE0F" 1F3A8
   [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'⚡️\n🎨' ]
@@ -138,11 +138,12 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
 @test "preview: the glyph, its codes and escapes, and a grid of its neighbours with it marked" {
   src unicode > /dev/null
   run "$GLYPHS/preview.sh" ☃ 2603 snowman "Miscellaneous Symbols"
-  [[ "$output" == *"name     snowman"* ]]
-  [[ "$output" == *"code     U+2603"* ]]
-  [[ "$output" == *'escape   \u2603 '* ]]
-  [[ "$output" == *'utf-8    \xe2\x98\x83'* ]]
-  [[ "$output" == *'html     &#x2603;'* ]]
+  # the name and code points as the title, labels padded to the widest
+  [ "${lines[0]}" = "snowman  U+2603" ]
+  [[ "$output" == *"code   U+2603"* ]]
+  [[ "$output" == *'escape \u2603 '* ]]
+  [[ "$output" == *'utf-8  \xe2\x98\x83'* ]]
+  [[ "$output" == *'html   &#x2603;'* ]]
   # the rows of 16 around it: only its own has a character the list names; the others are dots and left out
   [[ "$output" == *"02600  ·  ·  · [☃] ·  "* && "$output" != *"025F0 "* && "$output" != *"02610 "* ]]
   # without the unicode list every code point is shown; marked in reverse with colors
@@ -159,10 +160,10 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
     [ "$(LC_ALL=C.UTF-8 awk '{ print length($0) }' <<< "$l")" -le 30 ]
   done <<< "$output"
   run "$GLYPHS/preview.sh" 😀 1F600 "grinning face" Emoticons
-  [[ "$output" == *'escape   \U0001F600 '* ]]
+  [[ "$output" == *'escape \U0001F600 '* ]]
   # a sequence: every code point, no grid
   run "$GLYPHS/preview.sh" 👨‍👩‍👧 "1F468 200D 1F469 200D 1F467" "family" "People & Body / family"
-  [[ "$output" == *"code     U+1F468 U+200D U+1F469 U+200D U+1F467"* && "$output" != *"1F460 "* ]]
+  [[ "$output" == *"code   U+1F468 U+200D U+1F469 U+200D U+1F467"* && "$output" != *"1F460 "* ]]
   FZX_MODE=blocks run "$GLYPHS/preview.sh" "Basic Latin" 0000..007F "Basic Latin" -
   [ "${lines[0]}" = "Basic Latin  U+0000..U+007F" ]
   [[ "$output" == *"00040 "*" A "* ]]

@@ -265,7 +265,9 @@ What a module ships with, beyond the scripts above:
   (f1 lists them). Order toggles by how often they are used: alt-1 .. alt-8 follow the table. Copies and
   other silent actions whose effect is not visible get the `notify` flag (the copy built-ins have it).
 - **Preview**: `preview.sh` draws from the item's fields, colors through `FZX_COLORS` (no hard-coded
-  escapes, nothing that reads as bright yellow), icons through `fzx::icon` / `fzx::icon_label`. `NO_COLOR` needs no
+  escapes, nothing that reads as bright yellow), icons through `fzx::icon` / `fzx::icon_label`. Its layout:
+  `fzx::pv_title TEXT [NOTE]` (bold, cut to the width, a blank line after), then `fzx::pv_kv LABEL VALUE ...`
+  (lib/pv.sh: labels padded to the widest, dim; values wrapped to FZF_PREVIEW_COLUMNS under their column). `NO_COLOR` needs no
   check of its own: fzx strips the SGR escapes from every module's rows and previews (`fzx::sgr_strip`, in the
   source and preview callbacks and `fzx rows` / `preview-item`), so a tool's `--color=always` is fine too.
 - **The item**: `FZX_ID_NTH` in `config.sh`, the fields whose value is unique to a row (its id).

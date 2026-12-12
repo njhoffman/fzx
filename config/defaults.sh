@@ -185,6 +185,9 @@ declare -gA FZX_COLORS=(
   [menu_summary]="38;5;244"
   [menu_group]="1;38;5;244"
   [dim]="38;5;244"
+  # previews' shared layout (lib/pv.sh): the title, and the labels before the values (empty: dim's)
+  [pv_title]="1"
+  [pv_label]=""
   # the shortcuts page (f1): keycaps, and the section titles for this screen, fzx, global, free keys and the keys
   # taken before fzf (tmux, i3, the terminal); help_age: how old the version at its top is
   [help_key]="1;38;5;255;48;5;236"

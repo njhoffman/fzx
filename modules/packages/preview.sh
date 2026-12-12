@@ -22,7 +22,8 @@ packages::_title() {
 # packages::_kv <key> <value>: one field, the key dim and padded; nothing for an empty value
 packages::_kv() {
   [[ -n "$2" ]] || return 0
-  printf '%s%-12s\e[0m %s\n' "$(packages::_c key "${FZX_COLORS[dim]:-38;5;244}")" "$1" "$2"
+  declare -F fzx::pv_kv > /dev/null || fzx::require pv
+  fzx::pv_kv -w 12 "$1" "$2"
 }
 
 # packages::_keys: "key: value" lines on stdin with the keys dim (other lines as they are)

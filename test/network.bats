@@ -42,6 +42,9 @@ case "$*" in
   route) printf 'default via 192.168.1.1 dev wlan0 proto dhcp src 192.168.1.5 metric 600\n192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.5\n' ;;
   '-6 route') printf 'fe80::/64 dev wlan0 proto kernel metric 1024\n' ;;
   'route show default') printf 'default via 192.168.1.1 dev wlan0 proto dhcp\n' ;;
+  '-j -s addr show dev wlan0') printf '%s\n' '[{"ifname":"wlan0","operstate":"UP","mtu":1500,"address":"dc:21:5c:df:0a:1b","addr_info":[{"family":"inet","local":"192.168.1.5","prefixlen":24},{"family":"inet6","local":"fe80::1","prefixlen":64}],"stats64":{"rx":{"bytes":2147483648,"packets":10,"errors":0},"tx":{"bytes":2048,"packets":3,"errors":1}}}]' ;;
+  '-j -d route show default dev wlan0') printf '%s\n' '[{"type":"unicast","dst":"default","gateway":"192.168.1.1","protocol":"dhcp","scope":"global","prefsrc":"192.168.1.5","metric":600,"flags":[]}]' ;;
+  '-br addr show dev wlan0') printf 'wlan0 UP 192.168.1.5/24 fe80::1/64\n' ;;
 esac
 EOF
   stub nmcli << 'EOF'
@@ -252,4 +255,23 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   [[ "$output" == *"printer.local"*"192.168.1.20:80"* ]]
   run env FZX_MODE=ports "$NET/preview.sh" "-/tcp/22"
   [[ "$output" == *"not yours"* ]]
+}
+
+@test "preview: interfaces and routes in the shared layout, a title then labels; raw ip output when -j fails" {
+  export FZF_PREVIEW_COLUMNS=60 NO_COLOR=1
+  stub nmcli 'exit 1'
+  FZX_MODE=interfaces run "$NET/preview.sh" wlan0
+  [ "${lines[0]}" = "wlan0  up  mtu 1500" ]
+  # (lines leaves out the blank one after the title)
+  [[ "$output" == "wlan0  up  mtu 1500"$'\n\n'"mac "* ]]
+  [ "${lines[1]}" = "mac      dc:21:5c:df:0a:1b" ]
+  [ "${lines[2]}" = "ipv4     192.168.1.5/24" ]
+  [ "${lines[4]}" = "received 2 GiB, 10 packets" ]
+  [ "${lines[5]}" = "sent     2 KiB, 3 packets, 1 errors" ]
+  FZX_MODE=routes run "$NET/preview.sh" "default dev wlan0"
+  [ "${lines[0]}" = "default  unicast" ]
+  [[ "$output" == *$'\ndevice    wlan0\n'* && "$output" == *$'\naddresses 192.168.1.5/24 fe80::1/64'* ]]
+  # no JSON (an old ip): its own text
+  FZX_MODE=interfaces run "$NET/preview.sh" eth9
+  [ "$status" -eq 0 ]
 }

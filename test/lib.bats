@@ -585,3 +585,21 @@ STUB
   # NUL-separated
   [ "$(NO_COLOR=1 fzx::or_note -z 1 none < /dev/null | od -An -c | tr -s ' ')" = ' \t n o n e \0' ]
 }
+
+@test "pv_title and pv_kv: a title cut to the width with its note when it fits; labels padded, values wrapped under their column" {
+  load_libs pv
+  export NO_COLOR=1 FZF_PREVIEW_COLUMNS=30
+  run fzx::pv_title "a title much longer than thirty columns" note
+  [ "${lines[0]}" = "a title much longer than thir…" ]
+  run fzx::pv_title short "the note"
+  [ "$output" = "short  the note" ]
+  # an empty value is skipped, and does not widen the labels
+  run fzx::pv_kv name foo "unused label" "" long "one two three four five six seven * eight"
+  [ "${lines[0]}" = "name foo" ]
+  [ "${lines[1]}" = "long one two three four five" ]
+  [ "${lines[2]}" = "     six seven * eight" ]
+  # several lines stay several, under the value column; colors do not count toward the width
+  unset NO_COLOR
+  run fzx::pv_kv k $'l1\n\e[1mbold\e[0m'
+  [ "${lines[1]}" = $'  \e[1mbold\e[0m' ]
+}

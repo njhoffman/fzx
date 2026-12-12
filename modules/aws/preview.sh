@@ -10,7 +10,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 # aws::_row <label> <value>: one line, left out when AWS sent no value
 aws::_row() {
   [[ -n "$2" && "$2" != None ]] || return 0
-  printf '%s%-10s%s %s\n' "$_D" "$1" "$_R" "$2"
+  declare -F fzx::pv_kv > /dev/null || fzx::require pv
+  fzx::pv_kv -w 10 "$1" "$2"
 }
 
 # aws::_cached <key> <command...>: the command's output, kept in the session while it is younger than

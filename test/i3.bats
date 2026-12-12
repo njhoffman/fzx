@@ -92,9 +92,11 @@ i3-msg -- [con_id=21] kill' ]
 }
 
 @test "preview: a window's properties; a workspace's windows" {
-  FZX_MODE=windows run "$I3M/preview.sh" 11
-  [[ "$output" == *"title      zsh: ~/src"* && "$output" == *"size       1920x1080+0+0"* && "$output" == *"marks      main"* ]]
-  FZX_MODE=workspaces run "$I3M/preview.sh" 1
+  NO_COLOR=1 FZX_MODE=windows run "$I3M/preview.sh" 11
+  # the title first, the class after it, then the labels padded to the widest
+  [[ "${lines[0]}" == "zsh: ~/src"* ]]
+  [[ "$output" == *"size       1920x1080+0+0"* && "$output" == *"marks      main"* ]]
+  NO_COLOR=1 FZX_MODE=workspaces run "$I3M/preview.sh" 1
   [ "${lines[0]}" = "workspace 1" ]
   [[ "$output" == *"Alacritty"*"zsh: ~/src"* && "$output" == *"firefox"* && "$output" != *Slack* ]]
 }

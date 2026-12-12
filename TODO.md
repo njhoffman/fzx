@@ -1313,7 +1313,7 @@ docs/design.md's new-module checklist.
       text). git:grep and files:grep give no "type to grep" hint. Fix: `fzx::note_row [-z] <id fields> MESSAGE` (dim,
       after any header row, skipped by rows and actions), used by every source; failures through the failing-source
       item above.
-- [~] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11): most draw a
+- [x] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:03): most draw a
       bold title, a blank line, then dim aligned labels (audio, bluetooth, browser, kdeconnect, packages, sessions,
       ssh, workspaces, displays, firewall, docker). Deviating: i3 (no title, no color), network's interfaces, routes
       and wifi (raw `ip`/`nmcli` output), glyphs (starts blank). 20 previews hand-roll `%-Ns` tables (packages %-12s,

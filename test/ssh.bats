@@ -117,9 +117,9 @@ src() { "$SSHM/source.sh"; }
 @test "preview: ssh -G's settings once each, known_hosts, the commands that named the host" {
   run "$SSHM/preview.sh" me@desk desk
   [ "${lines[0]}" = "me@desk" ]
-  [[ "$output" == *"hostname       10.0.0.5"* && "$output" == *"identityfile   ~/.ssh/id_ed25519"* ]]
+  [[ "$output" == *"hostname     10.0.0.5"* && "$output" == *"identityfile ~/.ssh/id_ed25519"* ]]
   [[ "$output" != *id_rsa* ]]
-  [[ "$output" == *"known          in known_hosts"* ]]
+  [[ "$output" == *"known        in known_hosts"* ]]
   [[ "$output" == *"ssh me@desk | tee log"* && "$output" == *"ssh desk ls echo hi"* && "$output" != *"git.lan"* ]]
   # the host as a word: not inside a longer name or a path, and _ is no wildcard; host:path and ssh:// count
   sqlite3 "$FZX_SSH_HISTDB" "insert into commands values (20, 'ssh desk-alias'), (21, 'scp ~/desk/x far:/tmp'),
