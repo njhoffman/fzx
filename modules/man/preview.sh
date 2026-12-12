@@ -153,23 +153,23 @@ man::zsh_entry() {
 # preview (fzf-tab's, on every cursor move) reads an entry out of it instead of rendering the page again. A
 # page that cannot be kept is rendered into a temporary file
 man::zsh_page() {
-  local _page="$1" _src _key _dir _f _tmp
+  local _page="$1" _src _key _dir _f _tmp _plain
   man::where "$_page" _src || return 1
   _key="$(stat -c '%n %Y' -- "$_src" 2> /dev/null | cksum | cut -d' ' -f1)"
   _dir="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man"
   _f="$_dir/page-$_page-${MANWIDTH:-80}-$_key"
   if [[ ! -s "$_f" || ! -f "$_f.plain" ]]; then
-    if mkdir -p -- "$_dir" 2> /dev/null; then
-      _tmp="$_f.$$"
-    else
-      _tmp="$(mktemp)" _f="$_tmp"
-    fi
+    fzx::mktemp _tmp || return 1
+    fzx::mktemp _plain || return 1
     MAN_KEEP_FORMATTING=1 command man "$_page" > "$_tmp" 2> /dev/null
-    man::plain < "$_tmp" > "$_tmp.plain"
-    if [[ "$_tmp" != "$_f" ]]; then
-      mv -f -- "$_tmp.plain" "$_f.plain" && mv -f -- "$_tmp" "$_f"
+    man::plain < "$_tmp" > "$_plain"
+    if mkdir -p -- "$_dir" 2> /dev/null && mv -f -- "$_plain" "$_f.plain" && mv -f -- "$_tmp" "$_f"; then
       # the page at other widths, or of an older zsh, goes
       find "$_dir" -maxdepth 1 -name "page-$_page-*" ! -name "page-$_page-${MANWIDTH:-80}-*" -mmin +1440 -delete 2> /dev/null
+    else
+      # not kept: read from the temporary files (gc removes them)
+      mv -f -- "$_plain" "$_tmp.plain" 2> /dev/null
+      _f="$_tmp"
     fi
   fi
   printf -v "$2" '%s' "$_f"

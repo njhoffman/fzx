@@ -114,13 +114,14 @@ man::zsh_index() {
 # takes tens of milliseconds, and fzf-tab's previews look pages up on every cursor move); asked again when the
 # remembered file is gone (an upgrade moved it)
 man::where() {
-  local _wdir="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man" _wfile=""
+  local _wdir="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man" _wfile="" _wtmp
   [[ -f "$_wdir/where-$1" ]] && read -r _wfile < "$_wdir/where-$1"
   if [[ -z "$_wfile" || ! -f "$_wfile" ]]; then
     _wfile="$(command man -w -- "$1" 2> /dev/null | head -n 1)"
     [[ -n "$_wfile" ]] || return 1
-    mkdir -p -- "$_wdir" 2> /dev/null && printf '%s\n' "$_wfile" > "$_wdir/where-$1.$$" &&
-      mv -f -- "$_wdir/where-$1.$$" "$_wdir/where-$1"
+    if mkdir -p -- "$_wdir" 2> /dev/null && fzx::mktemp _wtmp; then
+      printf '%s\n' "$_wfile" > "$_wtmp" && mv -f -- "$_wtmp" "$_wdir/where-$1"
+    fi
   fi
   printf -v "$2" '%s' "$_wfile"
 }
