@@ -89,6 +89,18 @@ wait_for() {
   [[ "$output" == *"no password-store at /nonexistent"* ]]
 }
 
+@test "entries: a header row over the names when the view has one, so the first entry stays an entry (fzx rows)" {
+  FZX_SORTED_SHOW=header run "$FZX" rows pass < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == $'\tNAME'*"AGE" ]]
+  [[ "${lines[1]}" == $'bank\tbank '* && "${lines[2]}" == $'web/mail\tweb/mail '* ]]
+  # a store of one entry lists it
+  rm "$STORE/web/mail.gpg"
+  FZX_SORTED_SHOW=header run "$FZX" rows pass < /dev/null
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ] && [[ "${lines[1]}" == $'bank\t'* ]]
+}
+
 @test "fields: decrypted once into their names, values masked; blank lines left out; no secret in the rows" {
   run rows fields --entry web/mail
   [ "$status" -eq 0 ]
