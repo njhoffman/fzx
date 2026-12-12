@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # i3: windows, workspaces and the scratchpad (i3-msg). `fzx -m i3[:workspaces|:scratchpad]`. Enter focuses a
 # window, switches to a workspace or shows a scratchpad window, then closes; alt-m moves windows to a
-# workspace, alt-s sends them to the scratchpad, alt-t toggles floating, alt-x closes them; workspaces: alt-O
+# workspace, alt-s sends them to the scratchpad, alt-t toggles floating, ctrl-x closes them; workspaces: alt-O
 # moves one to another output, alt-R renames it.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

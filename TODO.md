@@ -1258,7 +1258,7 @@ The scan's survey (key per action, confirm flags, sorts and rows per module) is 
 the conventions below are the majority forms, each with the modules that deviate. Settle each, then record it in
 docs/design.md's new-module checklist.
 
-- [~] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11): alt-x removes/deletes in 14
+- [x] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:34): alt-x removes/deletes in 14
       modules (bluetooth, docker, firewall, fzftab, fzx, gpg, kdeconnect, music, packages, pass, sessions, snippets,
       torrents), ctrl-x ends something running in aws, docker, network, systemd, tmux, torrents, nvim. Deviating:
       recent:remove and history:delete on ctrl-x; i3:kill, workspaces:kill and tests:stop on alt-x.

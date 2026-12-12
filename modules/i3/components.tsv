@@ -9,7 +9,7 @@ action  switch      -      workspaces: switch to the workspace and close (enter)
 action  move        alt-m  windows, scratchpad: move to a workspace (asks which)                  foreground,asks,reload
 action  scratch     alt-s  windows: send to the scratchpad                                        notify,reload
 action  float       alt-t  windows: toggle floating                                               notify,reload
-action  kill        alt-x  windows, scratchpad: close the windows                                 confirm,reload
+action  kill        ctrl-x  windows, scratchpad: close the windows                                 confirm,reload
 action  output      alt-O  workspaces: move to another output (asks which)                        foreground,asks,reload
 action  rename      alt-R  workspaces: rename (asks the name)                                     foreground,asks,reload
 action  copy        ctrl-y  copy the ids (windows: con ids, workspaces: names)                     silent,builtin

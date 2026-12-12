@@ -16,4 +16,4 @@ action  insert     -          put the command on the command line               
 action  run        alt-enter  run the command (the zsh widget accepts the line)  print
 action  cd         alt-c      put "cd DIR && COMMAND" on the line: the directory it last ran in  print
 action  copy       ctrl-y     copy the commands                                 silent,notify
-action  delete     ctrl-x     forget every run of the selected commands         confirm,reload
+action  delete     alt-x      forget every run of the selected commands         confirm,reload

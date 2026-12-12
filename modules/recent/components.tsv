@@ -30,5 +30,5 @@ printf 'sort\tpath\t-\tby path\t-\n'
 printf 'action\tgo\t-\t%s\tdefault,become,builtin\n' "go there: a text file in \$EDITOR, a directory as the shell's directory, anything else with xdg-open"
 # shellcheck disable=SC2016  # $EDITOR is text in the description
 printf 'action\tedit\tctrl-e\topen in $EDITOR\tforeground\n'
-[[ -z "$forgettable" ]] || printf 'action\tremove\tctrl-x\t%s: forget the selected entries\tnotify,reload\n' "$forgettable"
+[[ -z "$forgettable" ]] || printf 'action\tremove\talt-x\t%s: forget the selected entries\tnotify,reload\n' "$forgettable"
 exit 0
