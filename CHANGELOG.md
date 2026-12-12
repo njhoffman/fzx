@@ -11,7 +11,8 @@ All notable changes to fzx are recorded here. The format follows
 
 - Keys: alt-x removes everywhere and ctrl-x stops or kills: recent's forget and history's delete move to alt-x; i3's and workspaces' kill and tests' stop move to ctrl-x.
 - nvim: ctrl-x on an instance with nothing unsaved asks before quitting it, as it does when something is unsaved.
-- Keys: rename is alt-R (pass, tmux), edit ctrl-e (applications), run and rerun alt-enter (kdeconnect, tests, github), new alt-n (files, todos, git's new branch), follow ctrl-l (logs, tests), save alt-s (colors, fzftab, displays, snippets), reset alt-X (workspaces, sandbox); displays' power moves to ctrl-alt-o and colors' SGR copy has no key.
+- Keys: rename is alt-R (pass, tmux), edit ctrl-e (applications), run and rerun alt-enter (kdeconnect, tests, github), new alt-N (files, todos, git's new branch), follow ctrl-l (logs, tests), save alt-s (colors, fzftab, displays, snippets), reset alt-X (workspaces, sandbox); displays' power moves to ctrl-alt-o and colors' SGR copy has no key.
+- alt-n and alt-p mark the item and move down or up on every screen, and no module may take them. Their actions moved: new, add and generate to alt-N (snippets, firewall, torrents, pass, fzftab), next and previous to alt-. and alt-, (audio, music), bluetooth pair alt-i, kdeconnect ping alt-I, tmux paste alt-v, capture paste alt-V, displays primary alt-P, git patch alt-P, transcript pane alt-t, github narrow alt-H, glyphs names alt-m, colors sample alt-S, man nvim alt-V, shell help alt-h.
 
 ## [0.196.0] - 2026-12-12
 

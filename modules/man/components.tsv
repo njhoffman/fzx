@@ -5,5 +5,5 @@ mode    content   -  search the text of the pages as you type (a regular express
 mode    tldr      -  tldr pages (tealdeer), common and this platform's    -
 mode    zsh       -  the zsh manual: options, builtins, parameters, widgets (enter: the page at the entry)  -
 action  open      -       open the page in the pager (zsh: less, at the entry; content: less, at the match)  foreground,default
-action  nvim      alt-n   open the page in nvim (:Man, zsh: at the entry; tldr pages as markdown)  foreground
+action  nvim      alt-V   open the page in nvim (:Man, zsh: at the entry; tldr pages as markdown)  foreground
 action  copy      ctrl-y  copy the names                                  silent,builtin

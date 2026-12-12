@@ -136,7 +136,7 @@ STUB
   stub_fzf
   run "$FZX" -m snippets
   [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+s1})" ]
-  [[ "$(fzf_bind alt-n)" == *"_cb action new {q})"* ]]
+  [[ "$(fzf_bind alt-N)" == *"_cb action new {q})"* ]]
   FZX_PRINT=1 run "$FZX" -m snippets
   [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+s1})" ]
 }

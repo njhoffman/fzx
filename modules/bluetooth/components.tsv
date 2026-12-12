@@ -5,7 +5,7 @@ mode    all         -       every device bluez knows, the ones a scan found incl
 toggle  scan        alt-s   all: keep scanning; devices show as they are found (stops when you leave the mode)  -
 action  connect     alt-c   connect (the output stays on a failure)                            foreground,reload
 action  disconnect  alt-d   disconnect                                                         notify,reload
-action  pair        alt-p   pair, trust and connect (asks for a PIN when the device wants one)  foreground,reload
+action  pair        alt-i   pair, trust and connect (asks for a PIN when the device wants one)  foreground,reload
 action  trust       alt-t   trust or untrust (each device flips)                               notify,reload
 action  remove      alt-x   unpair and forget the devices                                      foreground,confirm,reload
 action  power       alt-P   power the controller on or off                                     notify,reload

@@ -125,7 +125,7 @@ src() { bash "$TR/source.sh" "$@"; }
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --id-nth=1 "* && " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* ]]
   [[ "$(fzf_bind enter)" == "enter:transform:$FZX _cb transform enter {1} {2}"* ]]
-  [[ "$(fzf_bind alt-p)" == *"pane"* && "$(fzf_bind alt-c)" == *"text"* && "$(fzf_bind alt-v)" == *"view"* ]]
+  [[ "$(fzf_bind alt-t)" == *"pane"* && "$(fzf_bind alt-c)" == *"text"* && "$(fzf_bind alt-v)" == *"view"* ]]
   # ctrl-y runs this module's copy (the entry's text), not the built-in (its place: "1")
   [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy {+s1}"* ]]
   local sid

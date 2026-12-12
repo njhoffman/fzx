@@ -694,7 +694,7 @@ names() {
   stub_fzf
   run "$FZX" -m files:grep "$B"
   [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action rename {+s1})+"* ]]
-  [[ "$(fzf_bind alt-n)" == "alt-n:execute($FZX _cb action new {q})+"* ]]
+  [[ "$(fzf_bind alt-N)" == "alt-N:execute($FZX _cb action new {q})+"* ]]
 }
 
 @test "new: a file, or a directory for a name ending in /, under the screen's directory; never over one" {

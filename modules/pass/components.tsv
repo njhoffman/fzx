@@ -9,7 +9,7 @@ action  clip      -       copy the password (fields: the field's value; an otpau
 action  otp       alt-c   copy the entry's one-time code (pass otp), cleared the same way                 silent,notify
 action  type      alt-t   type the password (fields: the field) into the window the focus goes back to, once this closes (X11: refused if the focus stays here)  become
 action  edit      ctrl-e  pass edit on the terminal                                                       foreground,reload
-action  generate  alt-n   a new entry named by the query: pass generate, then copied (an existing name is refused)  confirm,reload
+action  generate  alt-N   a new entry named by the query: pass generate, then copied (an existing name is refused)  confirm,reload
 action  rename    alt-R   pass mv: asks for the new name                                                  asks,reload
 action  remove    alt-x   entries: pass rm the entries                                                    confirm,silent,notify,reload
 action  copy      ctrl-y  copy the entries' names (never a secret)                                        silent,builtin

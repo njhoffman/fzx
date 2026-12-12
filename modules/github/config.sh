@@ -23,7 +23,7 @@ FZX_COLORS[github_icon_prs]="38;5;141"
 FZX_COLORS[github_icon_notifications]="38;5;75"
 
 FZX_KEYS[github.into]=ctrl-o   # repos, mine, starred: the repository's hub (files, issues, PRs, runs); code: its files
-FZX_KEYS[github.narrow]=alt-p  # code: search only the repository under the cursor; the others: its code
+FZX_KEYS[github.narrow]=alt-H  # code: search only the repository under the cursor; the others: its code
 FZX_KEYS[github.filter]=ctrl-t # repos, code: filter the results with fzf instead of searching, and back
 
 # results per search (gh search --limit, at most 100 for code)

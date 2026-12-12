@@ -11,7 +11,7 @@ setup() {
   cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
 action  mark   alt-m  mark the items      silent,reload
 action  edit   alt-e  edit the items      foreground,restart
-action  pick   alt-p  print a value       print
+action  pick   alt-y  print a value       print
 action  zap    alt-z  zap the items       silent,reload,confirm
 action  open   -      open the item       become,default
 EOF2
@@ -47,7 +47,7 @@ fake_clipboard() {
   run "$FZX" -m counter
   [ "$(fzf_bind alt-m)" = "alt-m:execute-silent($FZX _cb action mark {+1})+reload($FZX _cb source)" ]
   [ "$(fzf_bind alt-e)" = "alt-e:execute($FZX _cb action edit {+1})+transform($FZX _cb nav restart)" ]
-  [ "$(fzf_bind alt-p)" = "alt-p:become($FZX _cb action pick {+1})" ]
+  [ "$(fzf_bind alt-y)" = "alt-y:become($FZX _cb action pick {+1})" ]
   # confirm needs the terminal, so it runs in the foreground even when flagged silent
   [ "$(fzf_bind alt-z)" = "alt-z:execute($FZX _cb action zap {+1})+reload($FZX _cb source)" ]
   # the default action takes enter; without a key it has no other binding
@@ -148,12 +148,12 @@ fake_clipboard() {
 }
 
 @test "notify: a row flagged notify runs through the callback; standalone it stays execute-silent" {
-  echo 'action  ping  alt-n  ping the items  silent,notify,reload' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  echo 'action  ping  alt-j  ping the items  silent,notify,reload' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   run "$FZX" -m counter
-  [ "$(fzf_bind alt-n)" = "alt-n:transform($FZX _cb notify ping {+1})+reload($FZX _cb source)" ]
+  [ "$(fzf_bind alt-j)" = "alt-j:transform($FZX _cb notify ping {+1})+reload($FZX _cb source)" ]
   run "$FZX_REPO/test/fixtures/modules/counter/module.sh"
   local dir="$FZX_REPO/test/fixtures/modules/counter"
-  [ "$(fzf_bind alt-n)" = "alt-n:execute-silent($dir/actions.sh ping {+1})+reload($dir/source.sh)" ]
+  [ "$(fzf_bind alt-j)" = "alt-j:execute-silent($dir/actions.sh ping {+1})+reload($dir/source.sh)" ]
 }
 
 @test "notify callback: copies, then the message and the timed return of the component line" {
@@ -305,7 +305,7 @@ menu_open() {
   # silent+reload, foreground+restart, print, become+default (no key), a built-in (no key)
   [ "${lines[0]}" = $'mark\t↯ ↻ mark          alt-m    mark the items' ]
   [ "${lines[1]}" = $'edit\t▶ ↻ edit          alt-e    edit the items' ]
-  [ "${lines[2]}" = $'pick\t⇥   pick          alt-p    print a value' ]
+  [ "${lines[2]}" = $'pick\t⇥   pick          alt-y    print a value' ]
   [ "${lines[3]}" = $'open\t⇥   open                 ⏎ open the item' ]
   [ "${lines[4]}" = $'copy-line\t↯   copy-line     alt-y    copy the whole lines' ]
   # no icons: the name starts the row
@@ -364,7 +364,7 @@ menu_open() {
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb source
   [[ "$output" != *$'\e['* ]]
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb preview pick
-  [[ "$output" != *$'\e['* && "$output" == *$'flags\n  print       replaces fzf and prints a value\n\n'* && "$output" == *"key    alt-p"* ]]
+  [[ "$output" != *$'\e['* && "$output" == *$'flags\n  print       replaces fzf and prints a value\n\n'* && "$output" == *"key    alt-y"* ]]
 }
 
 @test "actions menu: mode-scoped descriptions show the parent's mode's part; idle actions are left out" {
@@ -531,4 +531,11 @@ SCRIPT
   local i last=""
   for i in "${FZF_ARGS[@]}"; do [[ "$i" == --multi || "$i" == --no-multi ]] && last="$i"; done
   [ "$last" = --no-multi ]
+}
+
+@test "alt-n and alt-p mark and move on every screen; a module cannot take them (FZX_RESERVED_KEYS)" {
+  echo 'action  ping  alt-n  ping the items  silent' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  run "$FZX" -m counter
+  [ "$(fzf_bind alt-n)" = "alt-n:toggle+down" ]
+  [ "$(fzf_bind alt-p)" = "alt-p:toggle+up" ]
 }

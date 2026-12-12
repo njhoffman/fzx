@@ -5,7 +5,7 @@
 # of them (all). The preview is the entry in full: a prompt with its turn (length, tool calls, files changed, last
 # reply), a reply with the tool calls after it and their output, a tool call's input and result. The list follows
 # the transcript as the session writes it: on the newest entry it moves to each new one, elsewhere it stays put.
-# Enter reads the entry in the pager; in sessions it opens that session. alt-p goes to the session's tmux pane,
+# Enter reads the entry in the pager; in sessions it opens that session. alt-t goes to the session's tmux pane,
 # alt-c copies the entries' text.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

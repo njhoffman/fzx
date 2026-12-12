@@ -63,8 +63,8 @@ fi
 row action rate alt-* 'queue, songs, tracks: rate the selected songs (musicman, asks for 0-5 in half steps)' foreground,reload
 row action tags alt-t 'queue, songs, tracks: pick their context, mood and picks values (musicman)' foreground,reload
 row action pause alt-m 'play or pause' silent,reload
-row action next alt-n 'the next song' silent,reload
-row action previous alt-p 'the previous song' silent,reload
+row action next alt-. 'the next song' silent,reload
+row action previous alt-, 'the previous song' silent,reload
 if ((mm)); then
   row action copy ctrl-y "copy the files (artists, playlists: names; albums: \"artist - album\"; smart: the search terms)" silent,builtin
 else

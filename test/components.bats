@@ -180,11 +180,11 @@ load_own() {
 
 @test "the same verb takes the same key in every module (docs/design.md, Keys)" {
   run bash -c '
-    declare -A want=([rename]=alt-R [edit]=ctrl-e [run]=alt-enter [rerun]=alt-enter [new]=alt-n [add]=alt-n
+    declare -A want=([rename]=alt-R [edit]=ctrl-e [run]=alt-enter [rerun]=alt-enter [new]=alt-N [add]=alt-N
       [follow]=ctrl-l [save]=alt-s [reset]=alt-X)
-    # the exceptions, settled 2026-12-12: music'"'"'s alt-n is the next song (its new: alt-N); colors'"'"' reset
-    # drops one pending value (alt-x, as a removal)
-    declare -A skip=([music:new]=1 [music:add]=1 [colors:reset]=1)
+    # the exceptions: colors'"'"' reset drops one pending value (alt-x, as a removal); music'"'"'s add puts songs in
+    # the queue (alt-a), it makes nothing new
+    declare -A skip=([colors:reset]=1 [music:add]=1)
     bad=()
     for t in "$1"/modules/*/components.tsv; do
       m="${t%/components.tsv}"; m="${m##*/}"

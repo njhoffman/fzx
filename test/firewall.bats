@@ -243,7 +243,7 @@ ufw insert 3 deny out 25" ]
   [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action delete {+1} -- {+2})+"*"reload("* ]]
   [[ "$(fzf_bind alt-a)" == "alt-a:execute($FZX _cb action allow {+s1})+"*"reload("* ]]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
-  [[ "$(fzf_bind alt-n)" == "alt-n:execute($FZX _cb action add {+s1})+"*"reload("* ]]
+  [[ "$(fzf_bind alt-N)" == "alt-N:execute($FZX _cb action add {+s1})+"*"reload("* ]]
   [[ "$(fzf_bind alt-I)" == "alt-I:execute($FZX _cb action insert {1} -- {2})+"*"reload("* ]]
 }
 

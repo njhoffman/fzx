@@ -8,6 +8,6 @@ toggle  monitors  alt-1      sources: the outputs' monitors too                 
 action  up        alt-up     volume up (FZX_AUDIO_STEP)                                             silent,reload
 action  down      alt-down   volume down                                                            silent,reload
 action  mute      alt-m      sinks, sources, streams: mute or unmute; players: play or pause        silent,reload
-action  next      alt-n      players: the next track                                                silent,reload
-action  previous  alt-p      players: the previous track                                            silent,reload
+action  next      alt-.      players: the next track                                                silent,reload
+action  previous  alt-,      players: the previous track                                            silent,reload
 action  copy      ctrl-y     copy the names (streams: indexes)                                      silent,builtin

@@ -2,7 +2,7 @@
 # pass: the password-store's entries (`fzx -m pass`), by name or most recently changed. Nothing decrypts
 # until an action asks: enter copies the password (pass -c, cleared after PASSWORD_STORE_CLIP_TIME), ctrl-o
 # opens the entry's fields (pass:fields --entry NAME: user, url, otp... with their values hidden; enter copies
-# one), alt-c the one-time code, alt-t types it into the window the focus goes back to, ctrl-e edits, alt-n
+# one), alt-c the one-time code, alt-t types it into the window the focus goes back to, ctrl-e edits, alt-N
 # generates an entry named by the query, alt-R renames, alt-x removes, ctrl-y copies names.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

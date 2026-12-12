@@ -8,7 +8,7 @@ mode    chat           -       one SMS conversation (--thread DEVICE/THREAD): wh
 sort    state          -       devices: connected first                                   default
 sort    recent         -       sms: newest first                                          default,desc,column=DATE
 sort    name           -       devices, sms: by name                                      -
-action  ping       alt-p   devices: send a ping                                           notify
+action  ping       alt-I   devices: send a ping                                           notify
 action  ring       alt-i   devices: ring it, to find it                                   notify
 action  clipboard  alt-v   devices: send this computer's clipboard                        notify
 action  share      alt-s   devices: share a file or URL (asked for)                       foreground

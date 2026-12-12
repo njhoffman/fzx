@@ -19,4 +19,4 @@ action  reset   alt-x   theme: back to the value without the theme (pending unti
 action  revert  alt-z   theme: drop every unsaved change                   confirm,reload
 action  save    alt-s   theme: save the changes to ~/.config/fzx/theme.sh, then restart in them  notify,restart
 action  colors  alt-c   theme: copy fzx's fzf colors as a --color option   silent,notify
-action  sample  alt-p   theme: open or close a sample fzf in the pending colors (tmux split)  silent,notify
+action  sample  alt-S   theme: open or close a sample fzf in the pending colors (tmux split)  silent,notify

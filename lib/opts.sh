@@ -475,6 +475,9 @@ fzx::opts_build() {
   # not in the menus, whose ids mean nothing outside fzx
   [[ "$module" == menu || "$module" == actions || -z "${FZX_KEYS[print]:-}" ]] ||
     fzx::bind "${FZX_KEYS[print]}" accept "print the selection and close"
+  # marking several items (--multi in the base options): a module with --no-multi gets nothing from them
+  [[ -z "${FZX_KEYS[mark_down]:-}" ]] || fzx::bind "${FZX_KEYS[mark_down]}" toggle+down "mark the item and move down"
+  [[ -z "${FZX_KEYS[mark_up]:-}" ]] || fzx::bind "${FZX_KEYS[mark_up]}" toggle+up "mark the item and move up"
 
   if fzx::in_session; then
     fzx::session_title label

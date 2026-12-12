@@ -5,7 +5,7 @@
 # source), and the command lines whose lists fzx modules draw.
 # `fzx -m fzftab[:cycle|:colors|:settings|:seen|:sources]`. Enter changes a color in the value picker
 # (colors:pick) or a setting in its values list (fzftab:values), alt-e a pattern's or cycle color's second color
-# (alt-E clears it), alt-n adds a pattern from the query (or a cycle color), alt-x removes, alt-up/alt-down
+# (alt-E clears it), alt-N adds a pattern from the query (or a cycle color), alt-x removes, alt-up/alt-down
 # order; edits wait until alt-s saves them, and open shells read the file at their next prompt.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,7 +35,7 @@ fzftab::opts() {
   # every mode: fzx switches modes in place, keeping the launch's binds; the transform reads the mode
   fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}' '{4}')" \
     "groups, cycle: change the color in the value picker; seen: give the name a color of its own"
-  fzx::bind alt-n "transform:$(fzx::cb transform new)" \
+  fzx::bind alt-N "transform:$(fzx::cb transform new)" \
     "groups: a new pattern, the query as a zsh glob (*name*); cycle: one more color, at the end"
   fzx::bind alt-e "transform:$(fzx::cb transform edit2 '{1}' '{5}' '{6}')" \
     "groups, cycle: the second color (the words after the first of a multi-word name) in the value picker"

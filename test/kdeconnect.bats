@@ -689,7 +689,7 @@ chat_watch_until() {
   stub_fzf
   run "$FZX" -m kdeconnect
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind alt-p)" == *'_cb notify ping'* ]]
+  [[ "$(fzf_bind alt-I)" == *'_cb notify ping'* ]]
   [[ "$(fzf_bind alt-m)" == *'_cb action sms'* ]]
   [[ "$(fzf_bind alt-l)" == *'lock'* ]]
   [[ "$(fzf_bind alt-v)" == *'_cb notify clipboard'* ]]

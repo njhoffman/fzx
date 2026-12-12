@@ -12,7 +12,7 @@ displayd &&
 cat << 'EOF'
 toggle  all       alt-a  outputs: the disconnected ones too                                       -
 action  power     ctrl-alt-o  outputs: turn on (its preferred mode, right of one that is on) or off; the last one on stays on  notify,reload
-action  primary   alt-p  outputs: make it the primary output                                      notify,reload
+action  primary   alt-P  outputs: make it the primary output                                      notify,reload
 action  place     alt-m  outputs: place it next to another output that is on (asks where, and next to which)  foreground,asks,reload
 action  rotate    alt-R  outputs: rotate it (asks: normal, left, right, inverted)                 foreground,asks,reload
 action  set       -      modes: use this mode and rate (enter)                                    notify,reload

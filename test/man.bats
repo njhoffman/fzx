@@ -167,7 +167,7 @@ STUB
   run "$FZX" -m man
   [ "$status" -eq 0 ]
   [[ "$(fzf_bind enter)" == *'_cb action open'* ]]
-  [[ "$(fzf_bind alt-n)" == *'_cb action nvim'* ]]
+  [[ "$(fzf_bind alt-V)" == *'_cb action nvim'* ]]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --tiebreak=begin,index "* ]]
 }

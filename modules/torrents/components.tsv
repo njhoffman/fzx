@@ -10,7 +10,7 @@ sort    ratio     -  highest ratio first                                      de
 action  toggle    -       pause, or resume what is paused                     default,notify,reload
 action  start     alt-s   resume                                              notify,reload
 action  stop      ctrl-x  pause                                               notify,reload
-action  add       alt-n   add a magnet link, a .torrent file or its URL (asked)  foreground,reload
+action  add       alt-N   add a magnet link, a .torrent file or its URL (asked)  foreground,reload
 action  magnet    alt-m   copy the magnet links                               notify
 action  verify    alt-v   check the downloaded data again                     notify,reload
 action  announce  -       ask the trackers for more peers                     notify

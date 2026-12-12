@@ -21,6 +21,10 @@ declare -gA FZX_KEYS=(
   [wrap]=ctrl-w
   [preview_wrap]=alt-w
   [back]=alt-left
+  # marking several items: mark the one under the cursor and move down or up (with tab and shift-tab, which
+  # move the other way round); reserved, so no module takes them
+  [mark_down]=alt-n
+  [mark_up]=alt-p
   [menu]=alt-o
   [escape]=esc
   [popout]="ctrl-^"
@@ -58,9 +62,9 @@ FZX_KEYS_OUTSIDE="${FZX_KEYS_OUTSIDE-tmux i3 alacritty}"
 # the key fzf gets (target)
 FZX_KEYS_REMAP_SHOW=original
 
-# keys modules may not take: scrolling, query editing, the wrap toggles (ctrl-w, alt-w) and print (ctrl-]). A module binding on one of these is skipped with a warning in the log (fzx's own keys are not
+# keys modules may not take: scrolling, query editing, marking (alt-n, alt-p), the wrap toggles (ctrl-w, alt-w) and print (ctrl-]). A module binding on one of these is skipped with a warning in the log (fzx's own keys are not
 # checked); drop a key from the list to let modules have it
-FZX_RESERVED_KEYS=(ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n up down alt-b alt-f alt-w scroll-up scroll-down "ctrl-]")
+FZX_RESERVED_KEYS=(ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n alt-n alt-p up down alt-b alt-f alt-w scroll-up scroll-down "ctrl-]")
 
 # size and position of a plain popup (fzf's --popup on tmux/Zellij) and float (a floating tmux pane, tmux
 # new-pane) by the width of the whole tmux window (not the calling pane: they cover its splits), else the

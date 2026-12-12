@@ -1287,7 +1287,9 @@ docs/design.md's new-module checklist.
       snippets): pick one.
       Decided 2026-12-12: save is alt-s everywhere (network's wifi scan keeps alt-s: it has no save); tests' rerun goes to alt-enter, workspaces' and sandbox's reset to alt-X.
       Also decided: displays' power is ctrl-alt-o (ctrl-o stays its drill into the modes), colors' SGR copy has no key;
-      git's revert, displays' rotate and music's recommend keep alt-R (no rename there); music keeps alt-N for new.
+      git's revert, displays' rotate and music's recommend keep alt-R (no rename there). Later the same day: alt-n and
+      alt-p are for marking (toggle+down, toggle+up) on every screen and reserved, so new and add are alt-N, next and
+      previous alt-. and alt-,, and the other alt-n/alt-p actions moved (see the 0.197.0 CHANGELOG).
 - [~] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11):
       ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
       plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,

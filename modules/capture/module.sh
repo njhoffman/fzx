@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # capture: URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, the visible screen first, then the
 # scrollback, or what tmux-fingers would hint (fingers: shown in the pane as you move), each row marked with where it was. `fzx -m capture[:mode] [--pane %N]`. alt-. / alt-, read
-# the window's next or previous pane, alt-s the whole window or session; enter prints the values, alt-p pastes them into the origin pane.
+# the window's next or previous pane, alt-s the whole window or session; enter prints the values, alt-V pastes them into the origin pane.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh

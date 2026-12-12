@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # glyphs: Nerd Font glyphs, Unicode characters and blocks, and emoji, by name. `fzx -m glyphs[:unicode|:blocks|
-# :emoji|:gitmoji]`, `fzx -m glyphs:unicode --block NAME`. Enter prints the glyph; alt-c, alt-n and alt-e copy its code
+# :emoji|:gitmoji]`, `fzx -m glyphs:unicode --block NAME`. Enter prints the glyph; alt-c, alt-m and alt-e copy its code
 # points, name or escape; in blocks enter opens the block.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

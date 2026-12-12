@@ -3,7 +3,7 @@
 # the theme selector over every color setting, fzf's and fzx's.
 # `fzx -m colors[:16|:names|:fzx|:theme]`. Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
 # In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
-# ~/.config/fzx/theme.sh; alt-p shows them in a sample fzf in a tmux split; alt-t lists base16 presets
+# ~/.config/fzx/theme.sh; alt-S shows them in a sample fzf in a tmux split; alt-t lists base16 presets
 # (colors:presets), enter there sets fzf's keys to one.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

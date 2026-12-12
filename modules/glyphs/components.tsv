@@ -7,7 +7,7 @@ mode    emoji    -       emoji by name, with their group and subgroup           
 mode    gitmoji  -       gitmoji for commit messages: enter prints the :code:, alt-Y copies the emoji  -
 action  copy     ctrl-y  copy the glyphs                                                            silent,builtin
 action  code     alt-c   copy the code points (U+EB99)                                              silent,notify
-action  name     alt-n   copy the names (nerd: nf-cod-account)                                      silent,notify
+action  name     alt-m   copy the names (nerd: nf-cod-account)                                      silent,notify
 action  escape   alt-e   copy them as escapes (, \U0001F600 above FFFF)                       silent,notify
 action  emoji    alt-Y   gitmoji: copy the emoji itself (enter and ctrl-y give its :code:)         silent,notify
 action  update   alt-U   nerd, gitmoji: download the latest Nerd Font glyph names or gitmoji table   foreground,reload
