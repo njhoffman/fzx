@@ -997,7 +997,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
 - [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;
       play, add, insert, back are notify. Fix: `notify,reload`.
-- [ ] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11):
+- [x] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12):
       components.tsv:37-39 unscoped. Fix: scope as the musicman rows are.
 - [ ] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11): preview.sh:214-216 runs
       album_songs three times; the song preview resolves music_dir and md5sum twice (song ~550ms, album ~650ms). A
@@ -1012,7 +1012,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       pipeline subshell. Fix: `${PIPESTATUS[0]}`.
 - [ ] **aws: ec2 and rds rows within a state keep the API's order** (p3) [feature] (added 2026-12-11): source.sh:144,
       services.sh:153 sort on the rank alone. Fix: key `rank "\t" tolower(label)`.
-- [ ] **recent: remove is offered in nvim mode and fails silently** (p3) [bug] (added 2026-12-11): components.tsv:27
+- [x] **recent: remove is offered in nvim mode and fails silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): components.tsv:27
       unscoped, silent. Fix: scope it to fasd, zlua, dirs, fasd-dirs, visited; `notify,reload`.
 - [ ] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11):
       preview.sh:152 `snap info` (0.9s). Fix: keep it a minute in the session, as aws::_cached does.
@@ -1087,7 +1087,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **history: with FZX_HISTORY_MULTILINE=0 the list appears only when complete** (p3) [bug] (added 2026-12-11):
       source.sh:309 always pipes through `fzx::glyphs_plain -z`, so sed holds the whole output: first byte 0.7s
       (multiline 1) against 3.3s (0). Fix: -z only when FZX_HISTORY_MULTILINE=1.
-- [ ] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11): source.sh:41,
+- [x] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): source.sh:41,
       history::session prints "" so the query reads `history.session =  group by` ("near group: syntax error",
       reproduced with HOST=nohost). Fix: fall back to -1, or a "-" row.
 - [ ] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11): manifest.sh:19 counts

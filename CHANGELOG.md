@@ -8,6 +8,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- history: the session mode on a host with no history shows an empty list instead of an SQL error.
+- music: without musicman, add and insert are offered only in the library modes, not in the queue, where they
+  failed.
+- recent: remove (ctrl-x) is offered only in the modes whose tool can forget an entry (not nvim), and reports
+  what happened.
 - aws: an instance's console output (ctrl-l in ec2) that fails reports the failure; it always succeeded.
 - music: removing songs from the queue reports success or failure, as play, add and insert do.
 - fonts and browser: the module comment names alt-Y for copying font files; the Firefox setting describes the

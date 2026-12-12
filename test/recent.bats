@@ -42,6 +42,14 @@ STUB
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = nvim ]
 }
 
+@test "remove: offered where the tool can forget an entry, not in nvim; it reports what happened" {
+  FZX_COMPONENTS_ALL=1 run "$RECENT/components.tsv"
+  local row
+  row="$(grep -P '^action\tremove\t' <<< "$output")"
+  [[ "$(cut -f4 <<< "$row")" == "fasd, zlua, dirs, fasd-dirs, visited: "* ]]
+  [ "$(cut -f5 <<< "$row")" = notify,reload ]
+}
+
 @test "sort: the ranking (score underlined) or by path (path underlined)" {
   run bash -c "'$RECENT/source.sh' | sed '1!d' | cut -f2"
   [[ "$output" == *$'\e[4m200\e[0m'* ]]

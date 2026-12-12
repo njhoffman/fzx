@@ -824,3 +824,9 @@ discography|Someone|--fzf" ]
   FZX_MUSIC_MUSICMAN=off run "$MUSIC/components.tsv"
   [[ "$output" != *recommend* && "$output" != *discography* ]]
 }
+
+@test "without musicman, add and insert are not offered in the queue, where the songs already are" {
+  FZX_MUSIC_MUSICMAN=off run "$MUSIC/components.tsv"
+  [[ "$(grep -P '^action\tadd\t' <<< "$output" | cut -f4)" == "songs, artists, albums, playlists, artist, tracks: "* ]]
+  [[ "$(grep -P '^action\tinsert\t' <<< "$output" | cut -f4)" == "songs, artists, albums, playlists, artist, tracks: "* ]]
+}

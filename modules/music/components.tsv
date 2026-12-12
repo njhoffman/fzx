@@ -36,8 +36,9 @@ if ((mm)); then
   row action insert alt-i "$lib: play the selection next" notify
 else
   row action play alt-enter 'replace the queue with the selection and play it (queue: play the song)' notify,reload
-  row action add alt-a 'add the selection to the end of the queue' notify
-  row action insert alt-i 'play the selection next' notify
+  # not in the queue, where the songs are already
+  row action add alt-a "$lib: add the selection to the end of the queue" notify
+  row action insert alt-i "$lib: play the selection next" notify
 fi
 row action remove alt-x 'queue: remove the selected songs' notify,reload
 if ((mm)); then

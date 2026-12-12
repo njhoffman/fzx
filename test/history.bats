@@ -94,6 +94,12 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   [[ "$output" == *'false'* && "$output" != *'ls -la'* ]]
 }
 
+@test "session on a host with no history: an empty list, not an SQL error" {
+  HOST=nohost run src session
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'syntax error'* && "$output" != *'make test'* ]]
+}
+
 @test "a header row (FZX_SORTED_SHOW=header): the columns over the rows (the host in global), NUL-ended multi-line" {
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   FZX_SORT=frequent FZX_SORT_DESC=1 run src global

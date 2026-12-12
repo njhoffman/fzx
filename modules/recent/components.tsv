@@ -11,7 +11,13 @@ source "$dir/source.sh"
 def=default
 # has <cmd>: on PATH, or every row for the man page
 has() { fzx::comp_all || command -v "$1" > /dev/null; }
-mode() { printf 'mode\t%s\t-\t%s\t%s\n' "$1" "$2" "$def"; def=-; }
+# forgettable: the modes listed whose tool can forget an entry (not nvim's frecency database)
+forgettable=""
+mode() {
+  printf 'mode\t%s\t-\t%s\t%s\n' "$1" "$2" "$def"
+  def=-
+  [[ "$1" == nvim ]] || forgettable+="${forgettable:+, }$1"
+}
 { fzx::comp_all || [[ -f "$FZX_RECENT_NVIM_DB" ]]; } && has sqlite3 && mode nvim "files opened in nvim (telescope-frecency)"
 has fasd && mode fasd "frecent files (fasd)"
 zl=""
@@ -24,5 +30,5 @@ printf 'sort\tpath\t-\tby path\t-\n'
 printf 'action\tgo\t-\t%s\tdefault,become,builtin\n' "go there: a text file in \$EDITOR, a directory as the shell's directory, anything else with xdg-open"
 # shellcheck disable=SC2016  # $EDITOR is text in the description
 printf 'action\tedit\tctrl-e\topen in $EDITOR\tforeground\n'
-printf 'action\tremove\tctrl-x\tforget the selected entries (fasd, zoxide, z.lua)\tsilent,reload\n'
+[[ -z "$forgettable" ]] || printf 'action\tremove\tctrl-x\t%s: forget the selected entries\tnotify,reload\n' "$forgettable"
 exit 0

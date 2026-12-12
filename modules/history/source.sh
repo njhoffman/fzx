@@ -38,7 +38,13 @@ history::session() {
 history::where() {
   local dir real
   case "$1" in
-    session) printf 'history.session = %s' "$(history::session)" ;;
+    session)
+      # a host with no history has no session: -1 matches nothing, where an empty value is a syntax error
+      local session
+      session="$(history::session)"
+      [[ "$session" =~ ^[0-9]+$ ]] || session=-1
+      printf 'history.session = %s' "$session"
+      ;;
     directory)
       dir="${PWD%/}" real="$(pwd -P)"
       # histdb stores the logical $PWD; match the resolved path as well (a symlinked checkout)
