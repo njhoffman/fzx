@@ -855,6 +855,12 @@ clone_here() {
   src issues "" > /dev/null
   github::action checkout -- https://github.com/o/r/pull/40
   [ "$(tail -1 "$BATS_TEST_TMPDIR/item.calls")" = "pr checkout 40 in $HERE" ]
+  # an issue: a branch made on GitHub, so it asks first (n: nothing; y: made and checked out)
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'ny' > "$FZX_TTY"
+  github::action checkout -- https://github.com/o/r/issues/12
+  [ "$(grep -c "issue develop" "$BATS_TEST_TMPDIR/item.calls")" -eq 0 ]
+  grep -q "create a branch for issue #12 on GitHub (o/r)" "$FZX_TTY"
   github::action checkout -- https://github.com/o/r/issues/12
   [ "$(tail -1 "$BATS_TEST_TMPDIR/item.calls")" = "issue develop 12 --checkout in $HERE" ]
   # another repository: its ghq clone
@@ -928,6 +934,10 @@ clone_here() {
   run "$FZX" _cb mode starred
   [[ "$output" == *"transform-header("*"+enable-search+"* && "$output" != *change-header* ]]
   [ "$(< "$FZX_SESSION_DIR/meta/header")" = "your stars, last starred first" ]
+  # the order the header names follows the sort
+  fzx::state_set sort stars
+  FZX_SORT=stars run "$FZX" _cb mode starred
+  [ "$(< "$FZX_SESSION_DIR/meta/header")" = "your stars, most stars first" ]
 }
 
 @test "menu: issues and prs summaries from the last list only" {

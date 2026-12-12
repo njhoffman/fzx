@@ -965,7 +965,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **git: a staged rename's status preview shows the whole file as new** (p3) [bug] (added 2026-12-11):
       modules/git/preview.sh:47 `diff --cached -- NEW` without -M or the original path ({3} holds it). Fix:
       `diff -M --cached -- ORIG NEW` as the commit and diff modes do.
-- [~] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11): module.sh:25, :32 say
+- [x] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03): module.sh:25, :32 say
       "last pushed first" / "last starred first" under FZX_SORT=stars. Fix: the phrase from FZX_SORT.
 - [ ] **fzx: history rows cut a multibyte item mid-character and pad by bytes** (p3) [bug] (added 2026-12-11):
       modules/fzx/source.sh:82 `%.60s`, :79 `%-28s` count bytes; a CJK cursor line ends in broken UTF-8. A subshell
@@ -979,7 +979,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
       them in notifications, though design.md says notification rows take their subject's actions. Fix: add
       `notifications` to those scopes.
-- [~] **github: alt-k on an issue creates a branch on GitHub without asking** (p3) [bug] (added 2026-12-11):
+- [x] **github: alt-k on an issue creates a branch on GitHub without asking** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03):
       actions.sh:242 `gh issue develop N --checkout` writes to the remote, unconfirmed. Fix: confirm for issue rows,
       naming the remote branch.
 - [ ] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11): manifest.sh:4-16,

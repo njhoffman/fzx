@@ -221,6 +221,10 @@ github::item_action() {
         if [[ "$GH_ITEM" == pr ]]; then
           (cd -- "$dir" && command gh pr checkout "$GH_NUMBER") || rc=$?
         else
+          # gh issue develop makes the branch on GitHub first: ask
+          fzx::require builtin
+          fzx::confirm "create a branch for issue #$GH_NUMBER on GitHub ($repo), named after the issue, and check it out?" ||
+            return 0
           (cd -- "$dir" && command gh issue develop "$GH_NUMBER" --checkout) || rc=$?
         fi
         fzx::pause "$rc" && fzx::pause

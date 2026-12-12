@@ -14,6 +14,7 @@ All notable changes to fzx are recorded here. The format follows
 - fzftab: alt-x and alt-E no longer flash the terminal.
 - colors: alt-s and alt-e on preset rows say there is nothing to copy instead of reporting a copy; they are offered only in the modes whose rows have SGR.
 - aws, fonts: the console, login and folder actions show their failures in the footer; fonts says when there is no font file to open the folder of.
+- github: the mine and starred headers name the order the sort gives (most stars first, by name).
 
 ### Changed
 
@@ -21,6 +22,7 @@ All notable changes to fzx are recorded here. The format follows
 - cron: the list and the preview read every next run with one `date` (a preview's runs: 124 ms to 45 ms).
 - colors: the theme and presets previews no longer name keys, which went stale when rebound; f1 lists them.
 - aws: ec2 instances and RDS databases sort by name within each state.
+- github: alt-k on an issue asks before gh makes its branch on GitHub.
 
 ## [0.189.0] - 2026-12-12
 

@@ -15,6 +15,15 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # github::header <var>: the header of the current mode (and toggles), for the launch and for in-place
 # switches (github::refresh)
+# github::_order_phrase <listed>: how mine and starred are ordered under FZX_SORT (listed: the phrase given)
+github::_order_phrase() {
+  case "${FZX_SORT:-listed}" in
+    stars) printf 'most stars first' ;;
+    name) printf 'by name' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 github::header() {
   local _h="" _tkey=""
   case "${FZX_MODE:-repos}" in
@@ -22,14 +31,14 @@ github::header() {
       _h="$GITHUB_REPO"
       [[ "$GITHUB_REF" != HEAD ]] && _h+=" @ ${GITHUB_REF:0:12}"
       ;;
-    mine) _h="${GITHUB_OWNER:-your} repositories, last pushed first" ;;
+    mine) _h="${GITHUB_OWNER:-your} repositories, $(github::_order_phrase "last pushed first")" ;;
     repo) github::hub_header _h ;;
     runs)
       local _repo=""
       github::scope_repo _repo 2> /dev/null || _repo="no repository"
       _h="workflow runs of $_repo, latest first"
       ;;
-    starred) _h="your stars, last starred first" ;;
+    starred) _h="your stars, $(github::_order_phrase "last starred first")" ;;
     notifications)
       fzx::comp_field toggle read key _tkey 2> /dev/null || _tkey=""
       _h="your unread notifications, latest first${_tkey:+ ($_tkey: read ones too)}"
