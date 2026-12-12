@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - Piped input is no longer left in the runtime directory when fzx stops before its session starts (an unknown module, --submit without --to); fzx gc removes spools whose fzx died.
+- actions: its preview run on its own says it needs an fzx screen instead of failing on a missing function; a test runs every module's preview and actions on their own.
 
 ## [0.190.0] - 2026-12-12
 

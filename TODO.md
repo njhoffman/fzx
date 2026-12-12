@@ -917,7 +917,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       (bin/fzx:351) spools before module_find, `--to` and `--submit` checks; their fzx::die leaves stdin.* (the EXIT
       trap is set only in run_new, lib/run.sh:23). Verified: `seq 5 | fzx -m nosuchmodule`. Fix: the trap right after
       spooling; gc removes stdin.* whose writer pid is gone.
-- [ ] **recent and dirs: previews broken when run standalone (fzx preview-item, module.sh)** (p3) [bug] (added 2026-12-11):
+- [x] **recent and dirs: previews broken when run standalone (fzx preview-item, module.sh)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:10):
       recent/preview.sh:5 sources files/preview.sh, which loads lib/core.sh only in its own guard: "fzx::require:
       command not found" (`fzx preview-item recent ...`, `bash modules/dirs/preview.sh ~/.config`). 11 preview.sh files
       never load core when run directly (actions, colors, dirs, glyphs, logs, recent, stdin, systemd, tmux, todos,
