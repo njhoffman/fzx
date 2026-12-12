@@ -62,8 +62,12 @@ shell::action() {
       shell::edit_at "$file" "_$name"
       ;;
     rescan:completions)
-      printf '\e[2masking zsh-complete for every completion binding (this takes a while)...\e[0m\n'
-      shell::completions_refresh || shell::_say "shell: zsh-complete failed: the old list stays"
+      # in the background: the list stays usable and reloads when zsh-complete is done
+      if shell::completions_refresh_bg; then
+        printf 'asking zsh-complete again; the list reloads when it is done\n'
+      else
+        printf 'zsh-complete is already being asked\n'
+      fi
       ;;
     status:completions)
       shell::zsh_complete p || { shell::_say "shell: zsh-complete not found"; return 0; }

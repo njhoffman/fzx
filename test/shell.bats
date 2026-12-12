@@ -240,7 +240,7 @@ stub_zsh_complete() {
 #!/usr/bin/env bash
 echo "zsh-complete $*" >> "$BATS_TEST_TMPDIR/zc.calls"
 case "$1" in
-  list) [[ -f "$BATS_TEST_TMPDIR/zc.fail" ]] && exit 1; cat "$BATS_TEST_TMPDIR/zc.tsv" ;;
+  list) sleep "${ZC_SLEEP:-0}"; [[ -f "$BATS_TEST_TMPDIR/zc.fail" ]] && exit 1; cat "$BATS_TEST_TMPDIR/zc.tsv" ;;
   status) echo "status of $2" ;;
 esac
 STUB
@@ -269,15 +269,49 @@ STUB
   [[ "${lines[0]}" == $'linked\tcompletion\tlinked '*" system "*" _linked "*" /usr/share/zsh/_linked" ]]
   FZX_TOGGLES=all run src completions
   [ "${#lines[@]}" -eq 4 ] && [[ "$output" == *notinstalled* ]]
-  # one zsh-complete call: the list is kept; once older than the TTL it is asked again
+  # one zsh-complete call: the list is kept; once older than the TTL it is served still and asked again in the
+  # background, once while that runs
   [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 1 ]
-  touch -d '2 days ago' "$FZX_CACHE_DIR/shell/completions.tsv"
+  local file="$FZX_CACHE_DIR/shell/completions.tsv" i
+  touch -d '2 days ago' "$file"
+  export ZC_SLEEP=1
   run src completions
+  [ "$(grep -c $'\tcompletion\t' <<< "$output")" -eq 3 ]
+  run src completions
+  for ((i = 0; i < 100; i++)); do [[ ! -d "$file.lock" ]] && break; sleep 0.1; done
+  [ ! -d "$file.lock" ]
   [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 2 ]
+  # fresh again
+  (($(date +%s) - $(stat -c %Y "$file") < 60))
   # a failing zsh-complete keeps the old list
-  touch -d '2 days ago' "$FZX_CACHE_DIR/shell/completions.tsv" "$BATS_TEST_TMPDIR/zc.fail"
+  unset ZC_SLEEP
+  touch -d '2 days ago' "$file" "$BATS_TEST_TMPDIR/zc.fail"
   run src completions
-  [ "$(grep -c $'\tcompletion\t' <<< "$output")" -eq 3 ] && [[ "$output" == *"list --tsv failed"* ]]
+  [ "$(grep -c $'\tcompletion\t' <<< "$output")" -eq 3 ]
+  for ((i = 0; i < 100; i++)); do [[ ! -d "$file.lock" ]] && break; sleep 0.1; done
+  grep -q $'^active\ttool\t' "$file"
+  # a lock left by a refresh that died is taken over
+  rm -f "$BATS_TEST_TMPDIR/zc.fail"
+  mkdir "$file.lock" && echo 999999 > "$file.lock/pid"
+  run src completions
+  for ((i = 0; i < 100; i++)); do [[ ! -d "$file.lock" ]] && break; sleep 0.1; done
+  [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 4 ]
+}
+
+@test "completions: a background refresh reloads the session's fzf when it is done" {
+  stub_zsh_complete
+  dump_shell
+  run src completions
+  local file="$FZX_CACHE_DIR/shell/completions.tsv" i
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess"
+  mkdir -p "$FZX_SESSION_DIR"
+  /usr/bin/python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$FZX_SESSION_DIR/fzf.sock"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${@: -1}" >> "%s/posts"\n' "$BATS_TEST_TMPDIR" > "$STUBS/curl"
+  chmod +x "$STUBS/curl"
+  touch -d '2 days ago' "$file"
+  run src completions
+  for ((i = 0; i < 100; i++)); do [[ -s "$BATS_TEST_TMPDIR/posts" ]] && break; sleep 0.1; done
+  [[ "$(cat "$BATS_TEST_TMPDIR/posts")" == "track-current+reload-sync("*"_cb source)" ]]
 }
 
 @test "completions: preview, edit the file, rescan, status; no zsh-complete" {
@@ -295,7 +329,11 @@ STUB
   [ "$(head -1 "$BATS_TEST_TMPDIR/editor.args")" = '+/\v^\s*(function\s+)?\V_tool\v(\s*\(\))?\s*\{' ]
   [ "$(tail -1 "$BATS_TEST_TMPDIR/editor.args")" = "$BATS_TEST_TMPDIR/comp/_tool" ]
   FZX_MODE=completions run "$SH/actions.sh" rescan ""
+  [[ "$output" == *"list reloads when it is done"* ]]
+  local i
+  for ((i = 0; i < 100; i++)); do [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 2 ] && break; sleep 0.1; done
   [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 2 ]
+  for ((i = 0; i < 100; i++)); do [[ ! -d "$FZX_CACHE_DIR/shell/completions.tsv.lock" ]] && break; sleep 0.1; done
   PAGER=cat FZX_MODE=completions run "$SH/actions.sh" status tool
   [[ "$output" == *"status of tool"* ]]
   FZX_MODE=commands run "$SH/actions.sh" rescan ""

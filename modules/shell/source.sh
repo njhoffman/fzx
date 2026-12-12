@@ -221,15 +221,46 @@ shell::completions_refresh() {
   fi
 }
 
-# shell::completions_rows: the cached list (read again once older than FZX_SHELL_COMPLETIONS_TTL), one row
-# per command: "name<TAB>provider<TAB>function<TAB>path<TAB>upstream<TAB>revision<TAB>bindings", the main
-# function the command's own (_name) when it has several
+# shell::completions_refresh_bg: shell::completions_refresh detached (a session of its own: fzf ending a reload
+# does not end it), once at a time (the lock holds its pid; a dead one's lock is taken over); when it is done
+# the session's fzf, if it is still there, reloads. False when one is already running
+shell::completions_refresh_bg() {
+  local file lock pid="" sock=""
+  shell::completions_file file
+  lock="$file.lock"
+  mkdir -p -- "${file%/*}" || return 1
+  if ! mkdir -- "$lock" 2> /dev/null; then
+    read -r pid < "$lock/pid" 2> /dev/null
+    [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null && return 1
+    rm -rf -- "$lock"
+    mkdir -- "$lock" 2> /dev/null || return 1
+  fi
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && sock="$FZX_SESSION_DIR/fzf.sock"
+  # shellcheck disable=SC2016  # the inner script's own variables
+  setsid -f bash -c '
+    dir="$1" lock="$2" sock="$3"
+    printf "%s\n" "$$" > "$lock/pid"
+    trap "rm -rf -- \"$lock\"" EXIT
+    source "$dir/../../lib/core.sh" && fzx::require log config && fzx::config_load "$dir" shell && source "$dir/source.sh"
+    shell::completions_refresh || exit
+    [[ -n "$sock" && -S "$sock" ]] || exit 0
+    fzx::require opts
+    command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "track-current+reload-sync($(fzx::cb source))"
+  ' _ "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" "$lock" "$sock" < /dev/null > /dev/null 2>&1
+}
+
+# shell::completions_rows: the cached list, one row per command: "name<TAB>provider<TAB>function<TAB>path<TAB>
+# upstream<TAB>revision<TAB>bindings", the main function the command's own (_name) when it has several. Older
+# than FZX_SHELL_COMPLETIONS_TTL it is served still and read again in the background (zsh-complete takes
+# minutes); only a missing list is waited for
 shell::completions_rows() {
   local file mtime
   shell::completions_file file
-  mtime="$(stat -c %Y -- "$file" 2> /dev/null)" || mtime=0
-  if ((EPOCHSECONDS - mtime >= ${FZX_SHELL_COMPLETIONS_TTL:-86400})); then
-    shell::completions_refresh || [[ -s "$file" ]] || return 1
+  if [[ ! -s "$file" ]]; then
+    shell::completions_refresh || return 1
+  else
+    mtime="$(stat -c %Y -- "$file" 2> /dev/null)" || mtime=0
+    ((EPOCHSECONDS - mtime < ${FZX_SHELL_COMPLETIONS_TTL:-86400})) || shell::completions_refresh_bg || :
   fi
   awk -F'\t' -v OFS='\t' '
     $1 != "active" { next }

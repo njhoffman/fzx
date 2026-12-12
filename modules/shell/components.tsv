@@ -9,7 +9,7 @@ toggle  exported    alt-2   params: exported ones only                          
 toggle  reveal      alt-3   params: show the values of exported secrets (FZX_SHELL_SECRETS)          -
 toggle  all         alt-4   completions: every binding, not only the commands you have               -
 action  edit        ctrl-e  functions: the file at the definition; commands: a script; completions: the completion file, in $EDITOR  foreground
-action  rescan      alt-R   completions: ask zsh-complete for the list again (it takes a while)     foreground,reload
+action  rescan      alt-R   completions: ask zsh-complete for the list again, in the background (reloads when done)  notify
 action  status      alt-i   completions: zsh-complete status (provider, origin, errors) in the pager  foreground
 action  help        alt-n   the tldr or man page in the pager (an alias: its command's; a builtin: zshbuiltins)  foreground
 action  value       alt-Y   params: copy the values (masked ones skipped)                            silent,notify
