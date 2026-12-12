@@ -632,7 +632,7 @@ STUB
   run "$FZX" -m aws
   [ "$status" -eq 0 ]
   [[ "$(fzf_bind alt-a)" == *'_cb toggle running'* ]]
-  [[ "$(fzf_bind alt-O)" == *'_cb action console'* ]]
+  [[ "$(fzf_bind alt-O)" == *'_cb notify console'* && "$(fzf_bind alt-L)" == *'_cb notify login'* ]]
   [[ "$(fzf_bind ctrl-l)" == *'_cb action logs'* ]]
   [[ "$(fzf_bind alt-i)" == *'_cb action inspect'* ]]
   [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy {+3}"* ]]

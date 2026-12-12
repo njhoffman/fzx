@@ -13,6 +13,7 @@ All notable changes to fzx are recorded here. The format follows
 - fzftab: the preview no longer writes the working copy (it read and rewrote it several times per focus, racing a reload); temporary files are named per process.
 - fzftab: alt-x and alt-E no longer flash the terminal.
 - colors: alt-s and alt-e on preset rows say there is nothing to copy instead of reporting a copy; they are offered only in the modes whose rows have SGR.
+- aws, fonts: the console, login and folder actions show their failures in the footer; fonts says when there is no font file to open the folder of.
 
 ### Changed
 

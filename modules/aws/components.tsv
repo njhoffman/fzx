@@ -17,11 +17,11 @@ toggle  running  alt-a  ec2: only running instances                             
 sort    state    -      ec2: running first; rds: available first                     default
 sort    name     -      ec2, logs, ecs, eks, rds, cache, profiles, volumes, vpcs, subnets, sgs, db-subnets, cache-subnets: by name  -
 sort    size     -      logs: most stored data first                                 desc
-action  console  alt-O  ec2, logs, ecs, eks, rds, cache, volumes, vpcs, subnets, sgs, db-subnets, cache-subnets: open in the AWS console  silent
+action  console  alt-O  ec2, logs, ecs, eks, rds, cache, volumes, vpcs, subnets, sgs, db-subnets, cache-subnets: open in the AWS console  notify
 action  logs     ctrl-l  ec2: console output in the pager; logs: follow, several merged (ctrl-c returns)  foreground
 action  inspect  alt-i  ec2, logs, ecs, eks, rds, cache, volumes, vpcs, subnets, sgs, db-subnets, cache-subnets: the API's JSON in the pager  foreground
 action  start    alt-s   ec2: start the instances                                    confirm,reload
 action  stop     ctrl-x  ec2: stop the instances                                     confirm,reload
 action  reboot   alt-R   ec2: reboot the instances                                   confirm,reload
 action  use      alt-u   profiles: use this one for every list, from now on          silent,reload
-action  login    alt-L   profiles: aws-vault login: the console in the browser       silent
+action  login    alt-L   profiles: aws-vault login: the console in the browser       notify

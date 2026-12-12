@@ -94,6 +94,10 @@ STUB
   [ "$(cat "$BATS_TEST_TMPDIR/calls")" = "xdg-open $BATS_TEST_TMPDIR/f" ]
   run "$FONTS/actions.sh" bogus
   [ "$status" -eq 2 ]
+  # no file to open: a failure that says so (the footer shows it)
+  run "$FONTS/actions.sh" folder /nonexistent.ttf
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no font file"* ]]
 }
 
 @test "under fzx: families accepted, the preview gets the sample file, alt-O the files" {
@@ -103,7 +107,8 @@ STUB
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* ]]
   [[ "$(fzf_flag --preview)" == *"preview {1} {2}"* ]]
-  [[ "$(fzf_bind alt-O)" == "alt-O:execute-silent($FZX _cb action folder {+2})"* ]]
+  # notify: its failure shows in the footer
+  [[ "$(fzf_bind alt-O)" == "alt-O:transform($FZX _cb notify folder {+2})"* ]]
   [[ "$(fzf_bind alt-m)" == *toggle* ]]
 }
 

@@ -1013,7 +1013,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       components.tsv:16-17 unscoped; presets rows have empty fields 3 and 4. Fix: scope them; fail "nothing to copy".
 - [x] **colors: hard-coded key hints in the theme and presets previews** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 05:59): preview.sh:48,
       :143 go stale under remapped keys. Fix: from `fzx::comp_rows action`, or drop them (f1 lists them).
-- [~] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11): aws components.tsv:22, :29,
+- [x] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:00): aws components.tsv:22, :29,
       fonts :7 are `silent`. Fix: `notify`.
 - [x] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): actions.sh:110-113 sets rc inside a
       pipeline subshell. Fix: `${PIPESTATUS[0]}`.
