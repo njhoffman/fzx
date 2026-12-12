@@ -399,9 +399,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_WORD_NTHS[sessions]` = `4`: a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
 - `FZX_WORD_NTHS[windows]` = `4` (as above)
 - `FZX_WORD_NTHS[panes]` = `4` (as above)
-- `FZX_WORD_NTHS[keys]` = `none`: the reference modes list whole command lines (bindings, commands, option lines): no word a shell takes
-- `FZX_WORD_NTHS[commands]` = `none` (as above)
-- `FZX_WORD_NTHS[options]` = `none` (as above)
+- `FZX_WORD_NTHS[keys]` = `none`: the reference modes: a command's or an option's name (their id; variables, styles, formats, status and hooks too); a key binding's row is its whole bind-key line, no word a shell takes
 
 ## todos
 
