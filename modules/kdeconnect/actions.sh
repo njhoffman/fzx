@@ -81,20 +81,44 @@ kdeconnect::_sms() {
   fi
   fzx::require builtin
   fzx::confirm "send from $name to $number: \"$message\"" || return 0
-  kdeconnect::cli -d "$1" --destination "$number" "--send-sms=$message"
+  kdeconnect::_send sms "$1" "$number" <<< "$message"
 }
 
-# kdeconnect::reply <device> <thread>: send stdin as a message in the thread (replyToConversation, which takes
+# kdeconnect::_send <sms|text|keys|reply> <device> [number | thread]: stdin (its last newline dropped) to the device
+# over D-Bus: an SMS to the number, text shared, keys typed, a reply in the thread (replyToConversation, which takes
 # groups too). The text goes to python on stdin, never on a command line, where any user here could read it
-kdeconnect::reply() {
+kdeconnect::_send() {
   timeout "${FZX_KDECONNECT_TIMEOUT:-15}" python3 -c '
 import sys
 import dbus
-device = dbus.SessionBus().get_object("org.kde.kdeconnect", "/modules/kdeconnect/devices/" + sys.argv[1])
-conversations = dbus.Interface(device, "org.kde.kdeconnect.device.conversations")
-conversations.replyToConversation(dbus.Int64(int(sys.argv[2])), sys.stdin.read(), dbus.Array([], signature="v"))
-' "$1" "$2"
+kind, device, arg = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "")
+text = sys.stdin.read()
+if kind != "reply" and text.endswith("\n"):
+    text = text[:-1]
+path = "/modules/kdeconnect/devices/" + device
+bus = dbus.SessionBus()
+def plugin(name):
+    obj = bus.get_object("org.kde.kdeconnect", path + ("" if name == "conversations" else "/" + name), introspect=False)
+    return dbus.Interface(obj, "org.kde.kdeconnect.device." + name)
+nothing = dbus.Array([], signature="v")
+try:
+    if kind == "sms":
+        plugin("sms").sendSms(dbus.Array([dbus.Struct((arg,), signature="s")], signature="v"), text, nothing,
+                              signature="avsav")
+    elif kind == "text":
+        plugin("share").shareText(text, signature="s")
+    elif kind == "keys":
+        plugin("remotekeyboard").sendKeyPress(text, 0, False, False, False, signature="sibbb")
+    else:
+        plugin("conversations").replyToConversation(dbus.Int64(int(arg)), text, nothing, signature="xsav")
+except dbus.DBusException as e:
+    print("kdeconnect: " + (e.get_dbus_message() or e.get_dbus_name() or str(e)), file=sys.stderr)
+    sys.exit(1)
+' "$1" "$2" "${3:-}"
 }
+
+# kdeconnect::reply <device> <thread>: send stdin as a message in the thread
+kdeconnect::reply() { kdeconnect::_send reply "$1" "$2"; }
 
 # kdeconnect::transform <chat DEVICE/THREAD | send | chat-watch>
 #   chat        enter in the sms list: the thread's chat screen, a child session (esc returns to the list)
@@ -187,11 +211,15 @@ kdeconnect::action() {
       kdeconnect::_on_terminal
       fzx::tty_read -r -e -p $'\e[1mtext:\e[0m ' line < "${FZX_KDECONNECT_TTY:-/dev/tty}" || return 0
       [[ -n "$line" ]] || return 0
-      if [[ "$action" == text ]]; then
-        kdeconnect::_each share "${ids[@]}" -- "--share-text=$line" || rc=$?
-      else
-        kdeconnect::_each remotekeyboard "${ids[@]}" -- "--send-keys=$line" || rc=$?
-      fi
+      local plugin=share
+      [[ "$action" == text ]] || plugin=remotekeyboard
+      for id in "${ids[@]}"; do
+        if kdeconnect::_ready "$id" "$plugin"; then
+          kdeconnect::_send "$action" "$id" <<< "$line" || rc=$?
+        else
+          rc=1
+        fi
+      done
       fzx::pause "$rc" || :
       ;;
     sms:devices)

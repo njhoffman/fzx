@@ -7,6 +7,8 @@ KC="$(readlink -f "$BATS_TEST_DIRNAME/../modules/kdeconnect")"
 
 setup() {
   setup_fzx
+  # never the real session bus: a test that missed a stub would talk to the user's kdeconnectd
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=$BATS_TEST_TMPDIR/no-bus"
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   CALLS="$BATS_TEST_TMPDIR/calls"
   cat > "$BATS_TEST_TMPDIR/bin/kdeconnect-cli" << STUB
@@ -346,7 +348,7 @@ chat_session() {
   [[ "$output" == 'change-header:send to Sam Lee: "see you at 7"?'* ]]
   FZF_QUERY='see you at 7' FZX_SESSION="$sid" run "$FZX" _cb transform send
   [ "$output" = 'clear-query+change-header:sent to Sam Lee; it shows here when the phone reports it' ]
-  [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'phone1\n11' ]
+  [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'reply\nphone1\n11' ]
   # the text exactly, no newline added
   [ "$(od -An -c "$BATS_TEST_TMPDIR/py.in" | tr -s ' ')" = ' s e e y o u a t 7' ]
   # sent once: the next enter asks again
@@ -555,41 +557,50 @@ chat_watch_until() {
   [ ! -s "$CALLS" ]
 }
 
-@test "text and keys: the typed line whole, even with a dash first; nothing typed cancels" {
+@test "text and keys: the typed line whole, even with a dash first, on python's stdin; nothing typed cancels" {
+  stub_reply
   typed '--not an option'
   act devices text phone1
-  grep -qxF 'cli -d phone1 --share-text=--not an option' "$CALLS"
+  [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'text\nphone1' ]
+  [ "$(cat "$BATS_TEST_TMPDIR/py.in")" = '--not an option' ]
   typed 'hello there'
   act devices keys phone1
-  grep -qxF 'cli -d phone1 --send-keys=hello there' "$CALLS"
-  : > "$CALLS"
+  [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'keys\nphone1' ]
+  [ "$(cat "$BATS_TEST_TMPDIR/py.in")" = 'hello there' ]
+  # never on a command line
+  ! grep -q 'hello there\|not an option' "$CALLS" || false
+  rm -f "$BATS_TEST_TMPDIR/py.in"
   typed ''
   run act devices keys phone1
   [ "$status" -eq 0 ]
-  [ ! -s "$CALLS" ]
+  [ ! -e "$BATS_TEST_TMPDIR/py.in" ]
 }
 
-@test "sms: sent only on y, the number tidied, shown first; a bad number or no answer sends nothing" {
+@test "sms: sent only on y, the number tidied, shown first, the text on python's stdin; a bad number or no answer sends nothing" {
+  stub_reply
+  local sent="$BATS_TEST_TMPDIR/py.in"
   typed '+1 (555) 123-4567' 'see you soon'
   printf 'n' > "$FZX_TTY"
   run act devices sms phone1
   [ "$status" -eq 0 ]
   grep -qF 'send from Fold to +15551234567: "see you soon"' "$FZX_TTY"
-  ! grep -q -- '--send-sms' "$CALLS" || false
+  [ ! -e "$sent" ]
   printf 'y' > "$FZX_TTY"
   act devices sms phone1
-  grep -qxF 'cli -d phone1 --destination +15551234567 --send-sms=see you soon' "$CALLS"
-  : > "$CALLS"
+  [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'sms\nphone1\n+15551234567' ]
+  [ "$(cat "$sent")" = 'see you soon' ]
+  ! grep -q 'see you soon' "$CALLS" || false
+  rm -f "$sent"
   typed 'not a number' 'hello'
   printf 'y' > "$FZX_TTY"
   run act devices sms phone1
   [ "$status" -eq 1 ]
   [[ "$output" == *'not a phone number'* ]]
-  ! grep -q -- '--send-sms' "$CALLS" || false
+  [ ! -e "$sent" ]
   typed '5551234' ''
   run act devices sms phone1
   [ "$status" -eq 0 ]
-  ! grep -q -- '--send-sms' "$CALLS" || false
+  [ ! -e "$sent" ]
 }
 
 @test "on a terminal, a foreground action's errors reach it and not fzx's log, where stderr goes" {
@@ -602,6 +613,7 @@ chat_watch_until() {
 }
 
 @test "what is typed goes in no history file" {
+  stub_reply
   typed '5551234' 'a private message'
   printf 'y' > "$FZX_TTY"
   act devices sms phone1
