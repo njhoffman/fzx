@@ -6,14 +6,24 @@ bluetooth::manifest() {
   fzx::entry bluetooth:all "Every Bluetooth device in range or known"
 }
 
+# the objects as JSON: busctl's own, or its text form turned into it where busctl cannot write a device's
+# number-keyed ManufacturerData (bluetooth::objects); either way jq reads them
+bluetooth::_objects() {
+  declare -F bluetooth::objects > /dev/null || {
+    # shellcheck source=./source.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
+  }
+  bluetooth::objects
+}
+
 bluetooth::applicable() {
-  command -v bluetoothctl > /dev/null && command -v busctl > /dev/null &&
-    command busctl --json=short call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects > /dev/null 2>&1
+  command -v bluetoothctl > /dev/null && command -v busctl > /dev/null && command -v jq > /dev/null &&
+    command busctl call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects > /dev/null 2>&1
 }
 
 # bluetooth::summary <target>: the controller's power and the connected devices
 bluetooth::summary() {
-  command busctl --json=short call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects 2> /dev/null |
+  bluetooth::_objects 2> /dev/null |
     command jq -r '.data[0] | [.[]] as $o |
       ([$o[] | .["org.bluez.Adapter1"] // empty][0].Powered.data) as $p |
       [$o[] | .["org.bluez.Device1"] // empty | select(.Connected.data == true) | (.Alias.data // .Name.data)] as $c |

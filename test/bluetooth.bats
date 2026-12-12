@@ -273,3 +273,16 @@ STUB
   touch "$BATS_TEST_TMPDIR/nobluez"
   ! bluetooth::applicable bluetooth || false
 }
+
+@test "menu: a device whose ManufacturerData busctl cannot write as JSON keeps the entry and its summary" {
+  cat > "$STUBS/busctl" << 'STUB'
+#!/usr/bin/env bash
+if [[ "$1" == --json=short ]]; then echo "Failed to create new json object: Invalid argument" >&2; exit 1; fi
+cat "$BATS_TEST_TMPDIR/objects.txt"
+STUB
+  chmod +x "$STUBS/busctl"
+  printf '%s\n' 'a{oa{sa{sv}}} 2 "/org/bluez/hci0" 1 "org.bluez.Adapter1" 1 "Powered" b true "/org/bluez/hci0/dev_AA" 1 "org.bluez.Device1" 3 "Alias" s "Lamp" "Connected" b true "ManufacturerData" a{qv} 1 76 ay 1 2' > "$BATS_TEST_TMPDIR/objects.txt"
+  source "$BT/manifest.sh"
+  bluetooth::applicable bluetooth
+  [ "$(bluetooth::summary bluetooth)" = "1 connected: Lamp" ]
+}
