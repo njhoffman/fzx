@@ -28,8 +28,10 @@ section() {
   local titles
   titles="$(printf '%s\n' "$output" | grep '^▌' | cut -d' ' -f2 | tr '\n' ' ')"
   [ "$titles" = "components ps fzx global free " ]
-  # the version opens the page
-  [ "${lines[0]}" = "fzx $(< "$FZX_REPO/VERSION")" ]
+  # the version opens the page, with how long ago it came out
+  local v
+  v="$(< "$FZX_REPO/VERSION")"
+  [[ "${lines[0]}" == "fzx $v" || "${lines[0]}" == "fzx $v ("*")" ]]
   run section ps
   [[ "$output" =~ ctrl-x\ +action:\ send\ SIGTERM ]]
   [[ "$output" =~ ctrl-o\ +open\ the\ children ]]
@@ -250,3 +252,32 @@ section() {
   [[ "$output" =~ \^R\ +reload ]]
 }
 
+@test "f1: the version's age: its tag's date, else its CHANGELOG section's day, else nothing" {
+  local root="$BATS_TEST_TMPDIR/root" age
+  mkdir -p "$root"
+  git -C "$root" init -q
+  git -C "$root" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+  GIT_COMMITTER_DATE="@$((EPOCHSECONDS - 4 * 86400 - 60))" git -C "$root" -c user.name=t -c user.email=t@t tag -a v1.2.0 -m v1.2.0
+  printf '## [1.3.0] - %s\n\n## [1.1.0] - %s\n\n## [1.0.0] - %s\n' "$(date +%F)" "$(date -d yesterday +%F)" \
+    "$(date -d '400 days ago' +%F)" > "$root/CHANGELOG.md"
+  load_libs log
+  FZX_ROOT="$root" fzx::version_age 1.2.0 age
+  [ "$age" = "4 days ago" ]
+  FZX_ROOT="$root" fzx::version_age 1.3.0 age
+  [ "$age" = today ]
+  FZX_ROOT="$root" fzx::version_age 1.1.0 age
+  [ "$age" = yesterday ]
+  FZX_ROOT="$root" fzx::version_age 1.0.0 age
+  [ "$age" = "1 year ago" ]
+  FZX_ROOT="$root" fzx::version_age 2.0.0 age
+  [ -z "$age" ]
+  # a dot in the version matches only a dot
+  FZX_ROOT="$root" fzx::version_age 1x3x0 age
+  [ -z "$age" ]
+  local s w
+  for s in "0:just now" "59:just now" "60:1 minute ago" "7200:2 hours ago" "86400:1 day ago" \
+    "$((59 * 86400)):59 days ago" "$((90 * 86400)):3 months ago" "$((800 * 86400)):2 years ago"; do
+    fzx::_age_words "${s%%:*}" w
+    [ "$w" = "${s#*:}" ]
+  done
+}

@@ -374,8 +374,12 @@ fzx::keys_page() {
   local row version
   # the f1 page (a screen's module given) opens with the version
   if [[ -n "$module" ]]; then
+    local age=""
     fzx::version version
-    printf '%sfzx %s%s\n' "$d" "$version" "$r"
+    fzx::version_age "$version" age
+    printf '%sfzx %s%s' "$d" "$version" "$r"
+    [[ -n "$age" ]] && printf ' %s(%s)%s' $'\e['"${FZX_COLORS[help_age]:-38;5;114}m" "$age" "$r"
+    printf '\n'
   fi
   if [[ "$layout" == grid ]]; then
     fzx::_keys_grid

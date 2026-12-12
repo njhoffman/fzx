@@ -163,13 +163,14 @@ declare -gA FZX_COLORS=(
   [menu_group]="1;38;5;244"
   [dim]="38;5;244"
   # the shortcuts page (f1): keycaps, and the section titles for this screen, fzx, global, free keys and the keys
-  # taken before fzf (tmux, i3, the terminal)
+  # taken before fzf (tmux, i3, the terminal); help_age: how old the version at its top is
   [help_key]="1;38;5;255;48;5;236"
   [help_module]="1;38;5;45"
   [help_fzx]="1;38;5;213"
   [help_global]="1;38;5;110"
   [help_free]="1;38;5;114"
   [help_outside]="1;38;5;209"
+  [help_age]="38;5;114"
   # the prompt icon once the list is loaded, and while it loads
   [prompt_loaded]="38;5;45;1"
   [prompt_loading]="38;5;240"

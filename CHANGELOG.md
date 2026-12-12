@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.169.0] - 2026-12-11
+
+### Added
+
+- The f1 page says how long ago its version came out, next to it (`fzx 0.169.0 (5 minutes ago)`): from the version's
+  tag, else its CHANGELOG section's date; colored by `FZX_COLORS[help_age]`.
+
 ## [0.168.0] - 2026-12-11
 
 ### Added

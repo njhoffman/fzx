@@ -83,6 +83,43 @@ fzx::version() {
   printf -v "$1" '%s' "${_v:-unknown}"
 }
 
+# fzx::version_age <version> <var>: how long ago that version came out, "4 days ago": its tag's date (vX.Y.Z,
+# in FZX_ROOT's git repository), else the date of its CHANGELOG.md section (by the day: "today"); empty when
+# neither is known
+fzx::version_age() {
+  local _va_v="$1" _va_t="" _va_day="" _va_d _va_n _va_u
+  if [[ -d "$FZX_ROOT/.git" || -f "$FZX_ROOT/.git" ]] && command -v git > /dev/null; then
+    _va_t="$(git -C "$FZX_ROOT" for-each-ref --format='%(creatordate:unix)' "refs/tags/v$_va_v" 2> /dev/null)"
+  fi
+  if [[ ! "$_va_t" =~ ^[0-9]+$ ]]; then
+    _va_t=""
+    [[ -r "$FZX_ROOT/CHANGELOG.md" ]] &&
+      _va_day="$(sed -n "s/^## \[${_va_v//./\\.}\] - \([0-9-]*\).*/\1/p" "$FZX_ROOT/CHANGELOG.md" | head -n 1)"
+    [[ "$_va_day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { printf -v "$2" ''; return 0; }
+    # whole days between the calendar dates
+    _va_d=$((($(date -d "$(date +%F)" +%s) - $(date -d "$_va_day" +%s) + 43200) / 86400))
+    if ((_va_d <= 0)); then printf -v "$2" 'today'; elif ((_va_d == 1)); then printf -v "$2" 'yesterday'; else
+      fzx::_age_words "$((_va_d * 86400))" "$2"
+    fi
+    return 0
+  fi
+  fzx::_age_words "$((EPOCHSECONDS - _va_t))" "$2"
+}
+
+# fzx::_age_words <seconds> <var>: "just now", "5 minutes ago", "3 hours ago", "4 days ago", "2 months ago", "1 year ago"
+fzx::_age_words() {
+  local _aw_s="$1" _aw_n _aw_u
+  ((_aw_s < 0)) && _aw_s=0
+  if ((_aw_s < 60)); then printf -v "$2" 'just now'; return 0
+  elif ((_aw_s < 3600)); then _aw_n=$((_aw_s / 60)) _aw_u=minute
+  elif ((_aw_s < 86400)); then _aw_n=$((_aw_s / 3600)) _aw_u=hour
+  elif ((_aw_s < 60 * 86400)); then _aw_n=$((_aw_s / 86400)) _aw_u=day
+  elif ((_aw_s < 365 * 86400)); then _aw_n=$((_aw_s / (30 * 86400))) _aw_u=month
+  else _aw_n=$((_aw_s / (365 * 86400))) _aw_u=year
+  fi
+  printf -v "$2" '%s ago' "$(fzx::plural "$_aw_n" "$_aw_u")"
+}
+
 # milliseconds since epoch into the named variable (no subshell)
 fzx::now_ms() {
   local _us="${EPOCHREALTIME//[.,]/}"

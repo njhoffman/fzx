@@ -89,8 +89,9 @@ Reviewed: 2026-12-10
       ftb-tmux-popup, with a minimum size (`FZX_POPUP_MIN`) so it never gets too small; in ctrl-^'s cycle, and
       what a plain popup of menu and actions does (`FZX_POPUP_FIT=1`). Piping's popups use it.
       Done (0.168.0): lib/fit.sh, `--fit`, test/fit.bats.
-- [~] **f1: how old the version is** (p3) [feature] (added 2026-12-11): next to `fzx X.Y.Z` at the top of the f1 page,
+- [x] **f1: how old the version is** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:37): next to `fzx X.Y.Z` at the top of the f1 page,
       highlighted, how long ago that version was released (`fzx 0.167.0 (4 days ago)`).
+      Done (0.169.0): fzx::version_age (lib/core.sh), the tag's date, else the CHANGELOG section's day.
 - [ ] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
 - [x] **fzf sandbox** (p3) [feature] (done 2026-12-02 17:21): a mode for trying fzf options live: a target fzf started with `--listen`,
