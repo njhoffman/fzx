@@ -224,6 +224,12 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   kill -0 -- "-$pgid"
   for ((i = 0; i < 100; i++)); do [[ -s "$BATS_TEST_TMPDIR/posts" ]] && break; sleep 0.1; done
   [ "$(head -1 "$BATS_TEST_TMPDIR/posts")" = "track-current+reload-sync($FZX _cb source)" ]
+  # no second reload before the first is in (the stub fzf runs none): then one, the interval after it
+  sleep 1
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/posts")" -eq 1 ]
+  : > "$dir/state/tests_loaded"
+  for ((i = 0; i < 50; i++)); do [ "$(wc -l < "$BATS_TEST_TMPDIR/posts")" -ge 2 ] && break; sleep 0.1; done
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/posts")" -eq 2 ]
   # the run ends: the next load stops it
   sed -i '1s/\trunning\t/\tpassed\t/' "$TP/list.tsv"
   FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
@@ -254,4 +260,38 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   # the latest failure's run and number
   [ "$(cut -f1 <<< "$output")" = "$B1"$'\x1f'2 ]
   [[ "$output" == *"second breaks"*"failed 1 of 2"* ]]
+}
+
+@test "flaky and failures: a finished run's outcomes are kept (read again when it changes); no watcher" {
+  local d kept
+  d="$(run_dir beta 20261202T100000Z-5 '"root": "'"$BETA"'", "pid": 1, "load": 3' \
+    '{"t": "result", "n": 1, "status": "pass", "name": "first", "file": "test/x.bats"}' \
+    '{"t": "result", "n": 3, "status": "pass", "name": "second breaks", "file": "test/x.bats"}' '{"t": "end", "status": 0}')"
+  printf '%s\tbeta\t20261202T100000Z-5\tbats\tpassed\t2\t0\t0\t2\t60\t1796205600\thost\tbats test\n' "$d" >> "$TP/list.tsv"
+  run rows flaky
+  [[ "$output" == *"second breaks"*"failed 1 of 2"* ]]
+  kept="$FZX_CACHE_DIR/tests/outcomes/${d//\//%}"
+  [ -s "$kept" ]
+  # the kept outcomes are read, not the run's events, while the run is unchanged
+  sed -i 's/"name": "second breaks"/"name": "renamed"/' "$d/events.jsonl"
+  touch -d '-1 hour' "$d/events.jsonl"
+  run rows flaky
+  [[ "$output" == *"second breaks"* && "$output" != *renamed* ]]
+  touch "$d/events.jsonl"
+  run rows flaky
+  [[ "$output" != *"second breaks"*"failed 1 of 2"* ]]
+  # a run still going (no end yet) is read every time, never kept
+  local going
+  going="$(run_dir beta 20261202T120000Z-6 '"root": "'"$BETA"'", "pid": 1, "load": 2' \
+    '{"t": "result", "n": 3, "status": "fail", "name": "second breaks", "file": "test/x.bats"}')"
+  printf '%s\tbeta\t20261202T120000Z-6\tbats\tfailed(1)\t1\t1\t0\t2\t60\t1796209200\thost\tbats test\n' "$going" >> "$TP/list.tsv"
+  run rows flaky
+  [ ! -e "$FZX_CACHE_DIR/tests/outcomes/${going//\//%}" ]
+  # flaky and failures start no watcher, even with a run going
+  stub_fzf
+  run "$FZX" -m tests:flaky --keep
+  local sid
+  sid="$(basename "$(session_dirs | head -1)")"
+  FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
+  [ ! -e "$FZX_RUNTIME_DIR/sessions/$sid/state/bg_pgid" ]
 }

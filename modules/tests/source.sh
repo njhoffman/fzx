@@ -30,6 +30,34 @@ tests::roots() {
     command jq -rR 'index("\t") as $i | [.[:$i], ((.[$i + 1:] | fromjson? // {}) | .root // "")] | @tsv'
 }
 
+# tests::_kept_file <kind> <run dir> <fn> <var>: a file holding fn's output for a run: kept under
+# FZX_CACHE_DIR/tests/KIND once the run has ended (a finished run's events do not change), else a temporary one
+# (fzx::mktemp) read this time only. Named from the run's path: no fork for a run already kept
+tests::_kept_file() {
+  local _kind="$1" _dir="$2" _fn="$3" _file _tmp
+  _file="$FZX_CACHE_DIR/tests/$_kind/${_dir//\//%}"
+  if [[ -f "$_file" && "$_file" -nt "$_dir/events.jsonl" ]]; then
+    printf -v "$4" '%s' "$_file"
+    return 0
+  fi
+  if command tail -n 1 -- "$_dir/events.jsonl" 2> /dev/null | command grep -q '"t": *"end"' &&
+    mkdir -p -- "${_file%/*}" 2> /dev/null; then
+    "$_fn" "$_dir" > "$_file.$BASHPID" && mv -f -- "$_file.$BASHPID" "$_file"
+    printf -v "$4" '%s' "$_file"
+    return 0
+  fi
+  fzx::mktemp _tmp
+  "$_fn" "$_dir" > "$_tmp"
+  printf -v "$4" '%s' "$_tmp"
+}
+
+# tests::_kept <kind> <run dir> <fn>: fn's output for a run, through tests::_kept_file
+tests::_kept() {
+  local _f
+  tests::_kept_file "$@" _f
+  command cat -- "$_f"
+}
+
 # tests::failures <run dir>: "n<TAB>name<TAB>telling line" per failing test of the run: the first message line
 # that is not bats' "(in test file ...)" location
 tests::failures() {
@@ -40,17 +68,26 @@ tests::failures() {
     | [(.n | tostring), .name, ($tell | sub("^\\s+"; ""))] | @tsv' -- "$1/events.jsonl" 2> /dev/null
 }
 
+# tests::_outcomes <run dir>: "status<TAB>n<TAB>file<TAB>name" per passed or failed test, and "start|end<TAB>load"
+tests::_outcomes() {
+  command awk '/^\{"t": "(start|result|end)"/' "$1/events.jsonl" 2> /dev/null |
+    command jq -rR 'fromjson? // empty
+      | if .t == "result" then select(.status == "pass" or .status == "fail") | [.status, (.n | tostring), (.file // ""), .name]
+        else select(.load != null) | [.t, (.load | tostring), "", ""] end | @tsv'
+}
+
 # tests::flaky <run dirs, newest first>: "dir<TAB>n<TAB>name<TAB>counts" per test of these runs (one project's) that
 # passed in some and failed in others, the most often failed first: dir and n its latest failure's, the counts with
 # the load of the runs it failed in and of those it passed in
 tests::flaky() {
-  local i=0 d
+  local d f files=()
   for d; do
-    i=$((i + 1))
-    command awk -v i="$i" '/^\{"t": "(start|result|end)"/ { print i "\t" $0 }' "$d/events.jsonl" 2> /dev/null
-  done | command jq -rR 'index("\t") as $i | .[:$i] as $run | (.[$i + 1:] | fromjson? // empty)
-      | if .t == "result" then select(.status == "pass" or .status == "fail") | [$run, .status, (.n | tostring), (.file // ""), .name]
-        else select(.load != null) | [$run, .t, (.load | tostring), "", ""] end | @tsv' |
+    tests::_kept_file outcomes "$d" tests::_outcomes f
+    files+=("$f")
+  done
+  ((${#files[@]})) || return 0
+  # each run's outcomes after its place in the list (1: the newest)
+  command awk 'BEGIN { for (k = 1; k < ARGC; k++) at[ARGV[k]] = k } { print at[FILENAME] "\t" $0 }' "${files[@]}" |
     command awk -F'\t' '
       $2 == "start" || $2 == "end" { if ($3 + 0 > load[$1]) load[$1] = $3 + 0; next }
       { k = $4 "\t" $5; if (!(k in name)) { name[k] = $5; order[++n] = k } runs[k] = runs[k] " " $1 ":" ($2 == "fail") }
@@ -69,6 +106,8 @@ tests::source() {
   cmd="$(tests::cmd)" || { printf 'tests: test-progress is not installed (FZX_TESTS_CMD)\n' >&2; return 2; }
   list="$("$cmd" list --tsv -n "${FZX_TESTS_RUNS:-400}" 2> /dev/null)"
   [[ $'\n'"$list" == *$'\t'running$'\t'* ]] && active=1
+  # flaky and failures read finished runs: nothing to follow
+  [[ "${FZX_MODE:-runs}" == flaky || "${FZX_MODE:-runs}" == failures ]] && active=0
   tests::watch_start "$active"
   if [[ " ${FZX_TOGGLES:-} " == *" here "* ]]; then
     here="$(command git rev-parse --show-toplevel 2> /dev/null)" || here="$PWD"
@@ -79,7 +118,7 @@ tests::source() {
   if [[ "${FZX_MODE:-runs}" == failures ]]; then
     while IFS=$'\t' read -r p; do
       [[ -n "$p" ]] || continue
-      failures+="$(tests::failures "$p" | command awk -v p="$p" '{ print p "\t" $0 }')"$'\n'
+      failures+="$(tests::_kept failures "$p" tests::failures | command awk -v p="$p" '{ print p "\t" $0 }')"$'\n'
     done < <(command awk -F'\t' -v here="$here" -v roots="$roots" '
       BEGIN { n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] } }
       ($2 in seen) { next }
@@ -166,6 +205,9 @@ tests::source() {
           cj, wj, J[i], r, d, wk, K[i], r, counts(i), d, dur(E[i]), r, when, J[i], I[i], St[i]
       }
     }' <<< "$list"
+  # the watcher waits for this before its next interval (tests::watch)
+  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && : > "$FZX_SESSION_DIR/state/tests_loaded"
+  return 0
 }
 
 # tests::watch_start <active>: in a session, while a run is going (active 1), the watcher that reloads the list
@@ -185,16 +227,23 @@ tests::watch_start() {
   disown
 }
 
-# tests::watch <fzf socket>: until the socket goes, every FZX_TESTS_INTERVAL seconds a reload-sync (the old
-# rows stay until the new ones are in) that keeps the focused run (--id-nth=1). The load that finds nothing
-# running stops this watcher
+# tests::watch <fzf socket>: until the socket goes, FZX_TESTS_INTERVAL seconds after the last reload ended a
+# reload-sync (the old rows stay until the new ones are in) that keeps the focused run (--id-nth=1): a source
+# slower than the interval does not pile reloads up. The load that finds nothing running stops this watcher
 tests::watch() {
-  local sock="$1" act
+  local sock="$1" act mark="$FZX_SESSION_DIR/state/tests_posted" done="$FZX_SESSION_DIR/state/tests_loaded" i
   fzx::require opts
   act="track-current+reload-sync($(fzx::cb source))"
   while [[ -S "$sock" ]]; do
     sleep "${FZX_TESTS_INTERVAL:-2}"
+    : > "$mark"
     command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$act" > /dev/null 2>&1 || break
+    # until that reload is in (a minute at most: fzf may have dropped it)
+    for ((i = 0; i < 600; i++)); do
+      [[ -S "$sock" ]] || return 0
+      [[ "$done" -nt "$mark" ]] && break
+      sleep 0.1
+    done
   done
 }
 
