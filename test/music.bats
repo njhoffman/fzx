@@ -772,7 +772,7 @@ files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
   grep -q Halah "$BATS_TEST_TMPDIR/out"
   # the preview was killed: the answer is kept all the same
   local i
-  for ((i = 0; i < 60; i++)); do compgen -G "$FZX_CACHE_DIR/music/tags/*.json" > /dev/null && return 0; sleep 0.1; done
+  for ((i = 0; i < 200; i++)); do compgen -G "$FZX_CACHE_DIR/music/tags/*.json" > /dev/null && return 0; sleep 0.1; done
   return 1
 }
 

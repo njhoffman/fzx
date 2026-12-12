@@ -134,3 +134,37 @@ line_for() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --footer="*one*two*three* ]]
 }
+
+@test "views with a header row print one first (else the first item is lost to --header-lines): every mode listed offline" {
+  # the modules FZX_BENCH_NAMED_ONLY names (remote, slow or with side effects) are left out; a mode whose source
+  # fails or prints nothing here passes. A header row: no word (or "-"), the sort arrow, or a column title
+  local probe="$BATS_TEST_TMPDIR/probe.sh" skip d m targets=()
+  cat > "$probe" << 'EOF'
+#!/usr/bin/env bash
+exec < /dev/null
+source "$2/lib/core.sh" && fzx::require log config rows || { echo "$1: fzx did not load"; exit 1; }
+if [[ "$1" != *:* ]]; then
+  # a module: each of its modes (FZX_MODES, whatever its components.tsv generates)
+  (fzx::_rows_load "$1" > /dev/null 2>&1; printf '%s\n' "${FZX_MODES[@]}") | while read -r mode; do
+    [[ -n "$mode" ]] && timeout 8 bash "$0" "$1:$mode" "$2"
+  done
+  exit 0
+fi
+fzx::_rows_load "$1" 2> /dev/null || exit 0
+((${_FZX_ROWS[header]:-0})) || exit 0
+line="$(fzx::_rows_source 2> /dev/null | head -1)"
+[[ -z "$line" || "$line" == *[↑↓]* ]] && exit 0
+w="$(printf '%s\n' "$line" | fzx::_rows_awk '{ print word($0) }')"
+[[ -z "$w" || "$w" == - || "$w" =~ ^[A-Z%]+$ ]] && exit 0
+printf '%s: the first row is an item (%s)\n' "$1" "$w"
+EOF
+  skip=" $(bash -c 'source "$1"; echo "${FZX_BENCH_NAMED_ONLY[*]}"' _ "$FZX_REPO/config/defaults.sh") "
+  for d in "$FZX_REPO"/modules/*/; do
+    m="${d%/}" m="${m##*/}"
+    [[ "$skip" == *" $m "* ]] || targets+=("$m")
+  done
+  ((${#targets[@]} > 20))
+  export FZX_SORTED_SHOW=header
+  run bash -c 'printf "%s\n" "${@:3}" | xargs -P 8 -I{} timeout 60 bash "$1" {} "$2"' _ "$probe" "$FZX_REPO" "${targets[@]}"
+  [ -z "$output" ] || { printf '%s\n' "$output"; return 1; }
+}
