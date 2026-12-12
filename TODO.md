@@ -984,7 +984,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       naming the remote branch.
 - [x] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:14): manifest.sh:4-16,
       git::summary. Fix: entries with summaries (`git diff --name-only | wc -l`, the ls-files count).
-- [ ] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11):
+- [x] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
       preview.sh:397, :399 github::limits `gh api rate_limit` (~0.6s) per focus. Fix: cache 10-30s in the cache dir.
 - [ ] **git: piped `git status` forks per line** (p3) [perf] (added 2026-12-11): source.sh:527 realpath and :521 dirname
       per path (~2000 forks for 1000 lines). Fix: one awk pass, or normalise in bash.
@@ -1021,7 +1021,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       services.sh:153 sort on the rank alone. Fix: key `rank "\t" tolower(label)`.
 - [x] **recent: remove is offered in nvim mode and fails silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): components.tsv:27
       unscoped, silent. Fix: scope it to fasd, zlua, dirs, fasd-dirs, visited; `notify,reload`.
-- [ ] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11):
+- [x] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
       preview.sh:152 `snap info` (0.9s). Fix: keep it a minute in the session, as aws::_cached does.
 - [x] **fonts: docs: the module comment names the wrong key** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): module.sh:3 says alt-y;
       copy-files is alt-Y.

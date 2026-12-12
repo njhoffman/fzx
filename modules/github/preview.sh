@@ -16,9 +16,22 @@ github::show() { fzx::render_text --name "$2" --style numbers "${@:3}" -- "$1"; 
 github::markdown() { fzx::render_markdown -- "$1"; }
 
 # github::limits: the search rate limits left (the rate_limit endpoint itself is free)
+# (asking takes about half a second: kept FZX_GITHUB_LIMITS_TTL, 20s, in the cache dir, so moving through the
+# list asks once)
 github::limits() {
+  # (the name in a variable: in a redirection of an external command, $BASHPID would be the child's)
+  local file="$FZX_CACHE_DIR/github/rate_limit" tmp
+  tmp="$file.$BASHPID"
+  if fzx::file_fresh "$file" "${FZX_GITHUB_LIMITS_TTL:-20s}"; then
+    cat -- "$file"
+    return 0
+  fi
+  mkdir -p -- "${file%/*}" 2> /dev/null
   command gh api rate_limit --jq '.resources |
-    "searches left: \(.search.remaining)/\(.search.limit), code \(.code_search.remaining)/\(.code_search.limit) (per minute)"' 2> /dev/null
+    "searches left: \(.search.remaining)/\(.search.limit), code \(.code_search.remaining)/\(.code_search.limit) (per minute)"' \
+    2> /dev/null > "$tmp" && [[ -s "$tmp" ]] && mv -f -- "$tmp" "$file"
+  # kept: the new value; else what gh printed (nothing when it failed), not an older one
+  if [[ -f "$tmp" ]]; then cat -- "$tmp"; rm -f -- "$tmp"; else cat -- "$file"; fi
 }
 
 # GITHUB_JQ_ITEM: jq's pick: the list's item at index $i when it is the row's ($row, its url), else the one that is:

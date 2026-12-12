@@ -256,6 +256,21 @@ EOF
   [ "$output" = "apt: no package nothere" ]
 }
 
+@test "packages: an installed snap's info is asked once a minute in a session; a failure is not kept" {
+  stub_cmd snap '[[ "$1" == info && -n "${STUB_SNAP_FAIL:-}" ]] && { echo "error: cannot reach the store"; exit 1; }; echo "name: yq"'
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/session"
+  mkdir -p "$FZX_SESSION_DIR"
+  STUB_SNAP_FAIL=1 run "$MODS/packages/preview.sh" snap:yq
+  [[ "$output" == *"cannot reach the store"* ]]
+  run "$MODS/packages/preview.sh" snap:yq
+  run "$MODS/packages/preview.sh" snap:yq
+  [ "$(printf '%s\n' "$output" | plain)" = "name: yq" ]
+  [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq 2 ]
+  # past the time: asked again
+  FZX_PACKAGES_SNAP_TTL=0s run "$MODS/packages/preview.sh" snap:yq
+  [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq 3 ]
+}
+
 @test "packages: previews of the other managers, read locally" {
   stub_cmd snap 'echo "name: yq"'
   stub_cmd flatpak 'echo "ID: org.a.App"'

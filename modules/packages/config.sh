@@ -63,3 +63,5 @@ FZX_ID_NTH=1
 # a registry search (npm, crates.io, PyPI, RubyGems): results from each, and the seconds each may take
 FZX_PACKAGES_SEARCH_LIMIT="${FZX_PACKAGES_SEARCH_LIMIT:-20}"
 FZX_PACKAGES_NET_TIMEOUT="${FZX_PACKAGES_NET_TIMEOUT:-10}"
+# an installed snap's preview (snap info asks the store) is kept this long in the session
+FZX_PACKAGES_SNAP_TTL="${FZX_PACKAGES_SNAP_TTL:-60s}"

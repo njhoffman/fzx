@@ -18,6 +18,10 @@ All notable changes to fzx are recorded here. The format follows
 
 - git: menu entries for the diff and blame modes, with the changed and tracked file counts.
 
+### Changed
+
+- github: the searches left in the search and error previews are asked once in FZX_GITHUB_LIMITS_TTL (20s), not on every move; packages: an installed snap's preview is kept FZX_PACKAGES_SNAP_TTL (60s) in the session.
+
 ## [0.190.0] - 2026-12-12
 
 ### Fixed

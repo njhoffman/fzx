@@ -144,7 +144,7 @@ fzx::file_fresh() {
   local _ttl _mtime
   [[ -f "$1" ]] && fzx::parse_duration "$2" _ttl || return 1
   _mtime="$(stat -c %Y -- "$1" 2> /dev/null)" || return 1
-  (($(date +%s) - _mtime < _ttl))
+  ((EPOCHSECONDS - _mtime < _ttl))
 }
 
 # fzx::plural <n> <word> [plural]: prints "n word", or "n plural" (default: word plus "s") unless n is 1; no

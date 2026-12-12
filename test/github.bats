@@ -455,6 +455,23 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   [[ "$(fzf_bind change)" == "change:reload:sleep 1; $GH_DIR/source.sh" ]]
 }
 
+@test "the rate limit the search and error previews show is asked once in FZX_GITHUB_LIMITS_TTL" {
+  load_libs log
+  source "$GH_DIR/preview.sh" || :
+  # a gh in front of the stub that counts rate_limit calls
+  local real
+  real="$(command -v gh)"
+  mkdir -p "$BATS_TEST_TMPDIR/count"
+  printf '#!/usr/bin/env bash\n[[ "$*" == *rate_limit* ]] && echo x >> "%s/limits"\nexec "%s" "$@"\n' "$BATS_TEST_TMPDIR" "$real" > "$BATS_TEST_TMPDIR/count/gh"
+  chmod +x "$BATS_TEST_TMPDIR/count/gh"
+  PATH="$BATS_TEST_TMPDIR/count:$PATH"
+  [ "$(github::limits)" = "searches left: 29/30, code 9/10 (per minute)" ]
+  [ "$(github::limits)" = "searches left: 29/30, code 9/10 (per minute)" ]
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/limits")" -eq 1 ]
+  FZX_GITHUB_LIMITS_TTL=0s github::limits > /dev/null
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/limits")" -eq 2 ]
+}
+
 @test "menu: applicable with gh logged in; the summary is the searches left" {
   load_libs log config menu
   fzx::menu_entries github "$GH_DIR"

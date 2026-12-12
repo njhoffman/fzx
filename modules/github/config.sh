@@ -35,6 +35,8 @@ FZX_GITHUB_CACHE_TTL="${FZX_GITHUB_CACHE_TTL:-1h}"
 # issue, pull request, notification and workflow run lists (and a repository's hub) (they change more often) are kept this long; an action on one
 # drops them
 FZX_GITHUB_ISSUES_TTL="${FZX_GITHUB_ISSUES_TTL:-2m}"
+# the searches left that the search and error previews show are asked again after this long
+FZX_GITHUB_LIMITS_TTL="${FZX_GITHUB_LIMITS_TTL:-20s}"
 # a pull request's review threads in its preview: how many lines of the diff above each thread's comments
 FZX_GITHUB_HUNK_LINES=4
 # recent searches per mode, kept in $FZX_STATE_DIR/github/history-<mode>

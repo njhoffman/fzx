@@ -222,6 +222,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_GITHUB_LIMIT` = `100`: results per search (gh search --limit, at most 100 for code)
 - `FZX_GITHUB_CACHE_TTL` = `1h`: a search, your repositories and your stars are served from $FZX_CACHE_DIR/github for this long (90, 90s, 5m, 2h, 1d; ctrl-r does not refresh them: star/unstar does, or `fzx gc`); file contents and trees are cached by their sha and never expire
 - `FZX_GITHUB_ISSUES_TTL` = `2m`: issue, pull request, notification and workflow run lists (and a repository's hub) (they change more often) are kept this long; an action on one drops them
+- `FZX_GITHUB_LIMITS_TTL` = `20s`: the searches left that the search and error previews show are asked again after this long
 - `FZX_GITHUB_HUNK_LINES` = `4`: a pull request's review threads in its preview: how many lines of the diff above each thread's comments
 - `FZX_GITHUB_HISTORY_MAX` = `200`: recent searches per mode, kept in $FZX_STATE_DIR/github/history-<mode>
 - `FZX_GITHUB_CLONE_SSH` = `mine`: clones (alt-c, `clone`, `repos --clone-missing`) over ssh: mine (your own repositories, which you push to), always or never
@@ -310,6 +311,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_PACKAGES_GEM_DIRS` = `("user:$HOME/.local/share/gem/ruby/*" "system:/var/lib/gems/*" "system:/usr/local/lib/ruby/gems/*")`: gem homes listed in the gem mode, "scope:glob" (scope user or system); the gems apt installs under /usr/lib/ruby and rubygems-integration belong to apt and are left out
 - `FZX_PACKAGES_SEARCH_LIMIT` = `20`: a registry search (npm, crates.io, PyPI, RubyGems): results from each, and the seconds each may take
 - `FZX_PACKAGES_NET_TIMEOUT` = `10` (as above)
+- `FZX_PACKAGES_SNAP_TTL` = `60s`: an installed snap's preview (snap info asks the store) is kept this long in the session
 
 ## pass
 
