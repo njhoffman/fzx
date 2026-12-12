@@ -38,7 +38,13 @@ fzx::snap_binds() {
   # the shell fzf starts runs it: placeholders come quoted
   pre="execute-silent(d=$dir; cp -- {+f} \$d/sel 2> /dev/null; cp -- {f} \$d/cur 2> /dev/null; printf %s {q} > \$d/q;"
   pre+=" printf %s \"\${FZF_SELECT_COUNT:-0}\" > \$d/n; date +%s%3N > \$d/at)+"
-  keys=(enter "${FZX_KEYS[escape]:-esc}" "${FZX_KEYS[print]:-}" "${FZX_KEYS[actions]:-}" "${FZX_KEYS[menu]:-}")
+  keys=(enter)
+  # each of these may be a comma list (FZX_KEYS[escape]="esc,ctrl-g")
+  for _k in "${FZX_KEYS[escape]:-esc}" "${FZX_KEYS[print]:-}" "${FZX_KEYS[actions]:-}" "${FZX_KEYS[menu]:-}"; do
+    [[ -n "$_k" ]] || continue
+    fzx::split_keys "$_k" _ks
+    keys+=("${_ks[@]}")
+  done
   while IFS=$'\t' read -r _k _n _key _d _f; do
     [[ -n "$_key" && "$_key" != - ]] || continue
     fzx::split_keys "$_key" _ks

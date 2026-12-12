@@ -927,7 +927,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       modules/fzx/source.sh:40-41 strips only double quotes; tmux/config.sh:13 `FZX_COLORS[tmux_icon]='38;5;34'` gives
       `\e['38;5;34'm` (`fzx rows fzx`); shell's shell_param_icon too. Fix: strip either quote, or `fzx::module_icon`
       sourcing the config layers; make tmux's quoting consistent.
-- [ ] **Snapshot keys: a comma-list escape, print, actions or menu key is not split** (p3) [bug] (added 2026-12-11):
+- [x] **Snapshot keys: a comma-list escape, print, actions or menu key is not split** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:19):
       lib/snapshot.sh:41 uses FZX_KEYS[escape|print|actions|menu] whole; `FZX_KEYS[escape]="esc,ctrl-g"` matches
       neither key. From the code. Fix: fzx::split_keys.
 - [ ] **Launch: split_keys walks every key a character at a time, and bind's duplicate check is quadratic** (p3) [perf] (added 2026-12-11):

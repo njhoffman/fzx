@@ -87,6 +87,12 @@ entry() {
   [[ "$(fzf_bind esc)" != *execute-silent* ]]
   FZX_SNAPSHOTS=0 run "$FZX" -m counter
   [[ "$(fzf_bind esc)" == "esc:abort" ]]
+  # a comma list: every key in it copies first
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_KEYS[escape]="esc,ctrl-g"\n' >> "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m counter
+  [[ "$(fzf_bind esc)" == "esc:execute-silent(d="*")+abort" ]]
+  [[ "$(fzf_bind ctrl-g)" == "ctrl-g:execute-silent(d="*")+abort" ]]
 }
 
 @test "save: a tree's newest screen that is not a menu, its state less the running screen's; menus and other trees ignored" {

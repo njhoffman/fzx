@@ -13,6 +13,7 @@ All notable changes to fzx are recorded here. The format follows
 - actions: its preview run on its own says it needs an fzx screen instead of failing on a missing function; a test runs every module's preview and actions on their own.
 - fzx: history rows color a module's icon right when its color is written in single quotes (tmux's was), or with no quotes or a comment after it.
 - git: a staged rename's status preview diffs against the path it came from, not as a whole new file.
+- Snapshots: an escape, print, actions or menu key set as a comma list (esc,ctrl-g) copies the screen on each of its keys.
 
 ### Added
 
