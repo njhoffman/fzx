@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.199.1] - 2026-12-12
+
+### Fixed
+
+- man's zsh page cache writes its temporary files where fzx's gc finds them.
+
 ## [0.199.0] - 2026-12-12
 
 ### Changed
