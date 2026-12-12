@@ -72,3 +72,6 @@ FZX_TODOS_BLAME_JOBS="${FZX_TODOS_BLAME_JOBS:-8}"
 
 # 0: the watcher polls even where inotifywait is installed
 FZX_TODOS_WATCH_INOTIFY="${FZX_TODOS_WATCH_INOTIFY:-1}"
+
+# fzx rows (a shell completion list, lib/rows.sh): items are lines of TODO files, no word a shell takes
+FZX_WORD_NTH=none

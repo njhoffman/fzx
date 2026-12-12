@@ -38,3 +38,7 @@ declare -gA FZX_WORD_NTHS
 FZX_WORD_NTHS[sessions]=4
 FZX_WORD_NTHS[windows]=4
 FZX_WORD_NTHS[panes]=4
+# the reference modes list whole command lines (bindings, commands, option lines): no word a shell takes
+FZX_WORD_NTHS[keys]=none
+FZX_WORD_NTHS[commands]=none
+FZX_WORD_NTHS[options]=none

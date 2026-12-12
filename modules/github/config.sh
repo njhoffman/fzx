@@ -83,3 +83,6 @@ FZX_FREEZE_COLS[starred]=43
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1,2,3
+
+# fzx rows (lib/rows.sh): rows whose second field is "error" (a failed listing or search) are not completions
+FZX_ROWS_KIND_NTH=2

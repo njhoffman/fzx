@@ -45,3 +45,6 @@ FZX_MENU_GROUP=system
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+
+# fzx rows (a shell completion list, lib/rows.sh): entries are schedules and commands, no word a shell takes
+FZX_WORD_NTH=none

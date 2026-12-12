@@ -24,3 +24,6 @@ FZX_ID_NTH=1
 
 # a plain popup is sized to the rows (lib/fit.sh)
 FZX_POPUP_FIT=1
+
+# fzx rows (a shell completion list, lib/rows.sh): the module's name (field 4), not the entry's internal id
+FZX_WORD_NTH=4

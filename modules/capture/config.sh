@@ -48,3 +48,6 @@ FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top" "150:right,50%")
 
 # the menu group this module is listed under (menu mode groups)
 FZX_MENU_GROUP=terminal
+
+# fzx rows (a shell completion list, lib/rows.sh): pane text by line, no word a shell takes
+FZX_WORD_NTH=none

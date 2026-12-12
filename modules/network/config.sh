@@ -40,3 +40,7 @@ FZX_MENU_GROUP=system
 
 # without root the ids can be empty, so with the text: kept under the cursor across reloads
 FZX_ID_NTH=1,2
+
+# fzx rows (lib/rows.sh): an interface completes to its name (field 1), not its address
+declare -gA FZX_WORD_NTHS
+FZX_WORD_NTHS[interfaces]=1
