@@ -21,6 +21,7 @@ All notable changes to fzx are recorded here. The format follows
 - snippets: rows count a text's lines without a process per row, say "+1 line", and leave trailing blank lines out of the count.
 - gpg: user ids gpg escapes (`\x3a` for a colon, accented letters as `\xNN` bytes) are shown decoded; rows no longer start a subshell each.
 - audio: stream titles and player tracks with emoji or a tab no longer misalign or split rows; previews clean them the same way.
+- glyphs: in a preview narrower than 54 columns the neighbour grid shows 8 code points to a row instead of being cut off.
 
 ### Changed
 

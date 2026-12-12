@@ -149,6 +149,15 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   rm "$FZX_CACHE_DIR/glyphs/unicode.tsv"
   run env -u NO_COLOR "$GLYPHS/preview.sh" ☃ 2603 snowman "Miscellaneous Symbols"
   [[ "$output" == *"025F0"*"02600"*$'\e[7m☃\e[0m'*"02610"* ]]
+  # a preview narrower than 54 columns: 8 to a row, so no row is cut off
+  FZF_PREVIEW_COLUMNS=40 run "$GLYPHS/preview.sh" ☃ 2603 snowman "Miscellaneous Symbols"
+  [[ "$output" == *" 0  1  2  3  4  5  6  7 "$'\n'* && "$output" != *" 8  9 "* ]]
+  [[ "$output" == *"02600 "*"[☃]"* && "$output" == *"02608 "* ]]
+  local l
+  while IFS= read -r l; do
+    [[ "$l" =~ ^[0-9A-F]{5}\  ]] || continue
+    [ "$(LC_ALL=C.UTF-8 awk '{ print length($0) }' <<< "$l")" -le 30 ]
+  done <<< "$output"
   run "$GLYPHS/preview.sh" 😀 1F600 "grinning face" Emoticons
   [[ "$output" == *'escape   \U0001F600 '* ]]
   # a sequence: every code point, no grid

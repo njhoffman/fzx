@@ -1162,7 +1162,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       array; icon lookup only when drawn.
 - [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
       ("494 entries", list 226). Fix: count the source (cached), or "N desktop files".
-- [ ] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11):
+- [x] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:05):
       54-column grid, preview right at 45% from 100 columns. Fix: breakpoint ~125, or 8 per row under 56.
 - [x] **glyphs: --to and --loop do nothing** (p3) [feature] (added 2026-12-11) (done 2026-12-12 07:27): module.sh:30's own enter transform. Fix:
       answer the output callback when FZX_OUTPUT_PANE or FZX_LOOP is set.

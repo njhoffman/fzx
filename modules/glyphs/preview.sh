@@ -6,22 +6,25 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# glyphs::grid <first> <last> [mark]: the code points first..last (numbers), 16 to a row under a hex header,
+# glyphs::grid <first> <last> [mark]: the code points first..last (numbers), 16 to a row under a hex header (8
+# when the preview is narrower than the 54 columns 16 take),
 # the mark reversed ([x] under NO_COLOR); with the unicode list built, code points it does not name are dim
 # dots (private use stays: the Nerd Font glyphs live there); rows with nothing to show are left out
 glyphs::grid() {
   local first="$1" last="$2" mark="${3:--1}" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' on=$'\e[7m' off=$'\e[0m'
   local known="$FZX_CACHE_DIR/glyphs/unicode.tsv"
   [[ -n "${NO_COLOR:+x}" ]] && d="" r="" on="[" off="]"
+  local per=16
+  ((${FZF_PREVIEW_COLUMNS:-80} < 54)) && per=8
   [[ -s "$known" ]] || known=/dev/null
-  LC_ALL=C awk -F'\t' -v first="$first" -v last="$last" -v mark="$mark" -v d="$d" -v r="$r" -v on="$on" -v off="$off" \
+  LC_ALL=C awk -F'\t' -v per="$per" -v first="$first" -v last="$last" -v mark="$mark" -v d="$d" -v r="$r" -v on="$on" -v off="$off" \
     -v all="$([[ "$known" == /dev/null ]] && echo 1 || echo 0)" "$GLYPHS_AWK_UTF8"'
     { have[hex($2)] = 1 }
     END {
-      printf "%s      ", d; for (i = 0; i < 16; i++) printf " %X ", i; printf "%s\n", r
-      for (row = first - first % 16; row <= last; row += 16) {
+      printf "%s      ", d; for (i = 0; i < per; i++) printf " %X ", i; printf "%s\n", r
+      for (row = first - first % per; row <= last; row += per) {
         line = ""; shown = 0
-        for (c = row; c < row + 16; c++) {
+        for (c = row; c < row + per; c++) {
           if (c < first || c > last || (c >= 55296 && c <= 57343) || c < 33 || (c >= 127 && c < 161)) { line = line "   "; continue }
           g = utf8(c); shown++
           if (c == mark) line = line (on == "[" ? "[" g "]" : " " on g off " ")
