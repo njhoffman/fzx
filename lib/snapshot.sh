@@ -108,7 +108,7 @@ fzx::snap_save() {
 # query, layout, the preview, a module's own view); not what only the running screen needs
 fzx::_snap_keeps() {
   case "$1" in
-    bg_pgid | current | fresh | relaunch | adopt | restore | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | *.*) return 1 ;;
+    bg_pgid | current | fresh | relaunch | adopt | restore | ready | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | *.*) return 1 ;;
   esac
   return 0
 }

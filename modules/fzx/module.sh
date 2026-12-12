@@ -16,10 +16,15 @@ fzx::opts() {
     --accept-nth=1
     --no-sort
     --preview "$(fzx::cb preview '{1}')"
-    "--preview-window=right,45%,nohidden"
   )
+  if [[ "$FZX_MODE" == times ]]; then
+    FZX_OPTS+=(--header-lines=1 "--preview-window=right,55%,nohidden")
+  else
+    FZX_OPTS+=("--preview-window=right,45%,nohidden")
+  fi
   if fzx::in_session; then
-    fzx::bind enter "transform:$(fzx::cb transform open '{1}')" "open the entry again, cursor and selection put back"
+    fzx::bind enter "transform:$(fzx::cb transform open '{1}')" \
+      "history: open the entry again, cursor and selection put back; times: open the module"
   fi
 }
 

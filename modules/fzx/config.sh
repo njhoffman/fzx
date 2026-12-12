@@ -7,6 +7,7 @@ declare -gA FZX_COLORS FZX_ICON_MODES
 # prompt icon (Nerd Font, nf-md-history); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰋚"
 FZX_ICON_MODES[history]="󰋚"
+FZX_ICON_MODES[times]="󱎫"
 # the icon's color in the menu
 FZX_COLORS[fzx_icon]="38;5;180"
 

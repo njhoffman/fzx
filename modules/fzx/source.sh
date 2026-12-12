@@ -32,6 +32,8 @@ fzx::_fm_icons() {
   done
   ((${#_files[@]})) || return 0
   while IFS=$'\t' read -r _m _i _c; do
+    # $'\U...' in a config: its escapes
+    [[ "$_i" == "\$'"* ]] && { _i="${_i#"\$'"}" && _i="${_i%"'"}" && printf -v _i '%b' "$_i"; }
     [[ -n "$_i" ]] && __fi["$_m"]=$'\e['"${_c:-0}m$_i"$'\e[0m'
   done < <(awk '
     FNR == 1 { n = split(FILENAME, p, "/"); m = p[n - 1]; mods[m] = 1 }
@@ -82,9 +84,57 @@ fzx::_fm_history() {
   done
 }
 
+# fzx::_fm_dur <ms> <var>: "84ms", "1.4s", "2m05s"; "-" stays
+fzx::_fm_dur() {
+  local _ms="$1" _o
+  if [[ ! "$_ms" =~ ^[0-9]+$ ]]; then _o=-
+  elif ((_ms < 1000)); then _o="${_ms}ms"
+  elif ((_ms < 60000)); then printf -v _o '%d.%ds' $((_ms / 1000)) $((_ms % 1000 / 100))
+  elif ((_ms < 3600000)); then printf -v _o '%dm%02ds' $((_ms / 60000)) $((_ms % 60000 / 1000))
+  else printf -v _o '%dh%02dm' $((_ms / 3600000)) $((_ms % 3600000 / 60000)); fi
+  printf -v "$2" '%s' "$_o"
+}
+
+# fzx::_fm_table <file>: fzx::stats_modules into FILE (a session's times.tsv, which the preview reads)
+fzx::_fm_table() {
+  fzx::require stats
+  fzx::stats_modules > "$1"
+}
+
+# times: a header row, then a row per module that has run or loaded, most runs first: icon, module, runs, last
+# use, slow source loads, source p50 and p95
+fzx::_fm_times() {
+  local table m runs last p50 p95 slow src now ago icon a b c d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" bo=$'\e[1m' r=$'\e[0m'
+  local -A icons=()
+  [[ -n "${NO_COLOR:+x}" ]] && d="" bo="" r=""
+  if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR" ]]; then
+    table="$FZX_SESSION_DIR/times.tsv"
+  else
+    fzx::mktemp table
+    trap 'rm -f -- "$table"' RETURN
+  fi
+  fzx::_fm_table "$table"
+  fzx::_fm_icons icons
+  fzx::now_ms now
+  printf '\t%s  %-14s %6s  %9s  %5s  %8s  %8s%s\n' "$d " module runs "last used" slow "src p50" "src p95" "$r"
+  while IFS=$'\t' read -r m runs last _ _ src p50 p95 _ slow _; do
+    [[ "$m" == module ]] && continue
+    ((runs > 0 || src > 0)) || continue
+    fzx::_fm_ago "$last" "$now" ago
+    fzx::_fm_dur "$p50" a
+    fzx::_fm_dur "$p95" b
+    c="$slow"
+    ((src > 0)) || c=-
+    icon="${icons[$m]:-}"
+    [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && icon="$(printf '%s' "$icon" | sed $'s/\e\\[[0-9;]*m//g')"
+    printf '%s\t%s\t%s %s%-14s%s %6s  %9s  %5s  %8s  %8s\n' "$runs" "$m" "${icon:- }" "$bo" "$m" "$r" "$runs" "$ago ago" "$c" "$a" "$b"
+  done < "$table" | sort -t$'\t' -k1,1nr -k2,2 | cut -f2-
+}
+
 fzx::source() {
   case "${FZX_MODE:-history}" in
     history) fzx::_fm_history ;;
+    times) fzx::_fm_times ;;
     *)
       printf 'fzx: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

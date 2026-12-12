@@ -244,7 +244,8 @@ fzx::_launch() {
   fzx::_placement "$dry_run"
 
   fzx::require stats
-  export FZX_STATS FZX_STATS_FILE
+  # callbacks load no config: the preview sampling goes through the environment
+  export FZX_STATS FZX_STATS_FILE FZX_STATS_PREVIEW_SLOW_MS FZX_STATS_PREVIEW_SAMPLE
   if ((!dry_run)); then
     local root
     fzx::meta_get root root || root="$FZX_SESSION"
@@ -252,6 +253,9 @@ fzx::_launch() {
     if [[ -n "${_FZX_OWNER:-}" && -z "${_FZX_STARTED:-}" ]]; then
       _FZX_STARTED=1
       fzx::stat start 0 - "$FZX_MODULE${FZX_ARGS[*]:+ ${FZX_ARGS[*]}}"
+      local _pl=""
+      fzx::state_get placement _pl 2> /dev/null || _pl=""
+      fzx::stat placement 0 - "${_pl:-inline}"
     fi
   fi
 

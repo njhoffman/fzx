@@ -5,7 +5,8 @@
 # fzx::callback <load|source|search|preview|action|transform|mode|nav|layout|prompt> [args...]
 # search: source for a live search (a change:reload bind, once per keystroke), its stats row a search event
 # transform <name> [args]: <module>::transform from actions.sh, which prints fzf actions
-# Handlers describe their stats row in _FZX_STAT=(event count detail [mode]); preview never does.
+# Handlers describe their stats row in _FZX_STAT=(event count detail [mode]); a preview's is the dispatcher's
+# (sampled), and a screen's first load adds a ready row.
 fzx::callback() {
   local verb="${1:-}" start end rc
   shift
@@ -115,6 +116,27 @@ fzx::callback() {
   # FZX_LOG_ARGS=0: a module whose rows hold private text keeps them out of the log
   fzx::log_args "$@"
   fzx::log "$level" "cb $verb${FZX_LOGGED:+ $FZX_LOGGED} rc=$rc $((end - start))ms"
+  # previews: every slow one, and a sample of the rest (they run on every cursor move)
+  if [[ "$verb" == preview && "${FZX_STATS:-1}" == 1 ]]; then
+    if ((end - start >= ${FZX_STATS_PREVIEW_SLOW_MS:-300})); then
+      _FZX_STAT=(preview - slow)
+    elif ((RANDOM % ${FZX_STATS_PREVIEW_SAMPLE:-5} == 0)); then
+      _FZX_STAT=(preview - sample)
+    fi
+  fi
+  # a screen's first load: the time from its start to its first rows (ready)
+  if [[ "$verb" == load && "${FZX_STATS:-1}" == 1 && ! -e "$FZX_SESSION_DIR/state/ready" ]]; then
+    : > "$FZX_SESSION_DIR/state/ready"
+    local _st=""
+    if fzx::meta_get started_ms _st && [[ "$_st" =~ ^[0-9]+$ ]] && ((${#_FZX_STAT[@]})); then
+      local -a _keep=("${_FZX_STAT[@]}")
+      fzx::require stats
+      fzx::session_modes
+      fzx::session_mode FZX_MODE
+      fzx::stat ready "$((end - _st))" - first
+      _FZX_STAT=("${_keep[@]}")
+    fi
+  fi
   if ((${#_FZX_STAT[@]})); then
     fzx::require stats
     # FZX_MODE inherited from fzf's environment goes stale after an in-place mode switch: resolve it,

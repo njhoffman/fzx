@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.180.0] - 2026-12-11
+
+### Added
+
+- `fzx -m fzx:times`: per module its icon, runs, last use, slow source loads and source p50/p95, most runs first;
+  the preview sets every figure beside the module's rank and the median of the modules, explains the fields, and
+  gives advice where the figures call for it (slow loads with no cache or a cold one, a p95 far above the p50,
+  failures, slow previews, slow first rows, large lists, runs mostly aborted). Enter opens the module.
+- More stats: previews (every one of `FZX_STATS_PREVIEW_SLOW_MS`=300 or more, and one in
+  `FZX_STATS_PREVIEW_SAMPLE`=5 of the rest), the time from a screen's start to its first rows (`ready`), and the
+  placement a run opened in.
+
 ## [0.179.0] - 2026-12-11
 
 ### Added

@@ -41,6 +41,8 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_STATS` = `1`: usage statistics in $FZX_STATE_DIR/stats.tsv (see `fzx stats`); 0 turns recording off
 - `FZX_STATS_MAX_AGE_DAYS` = `90`: once the stats file passes 1 MiB, `fzx gc` drops rows older than this many days
 - `FZX_STATS_SLOW_MS` = `1000`: fzx stats: a source load of this many ms or more counts as slow
+- `FZX_STATS_PREVIEW_SLOW_MS` = `300`: a preview of this many ms or more counts as slow (previews run on every cursor move); every slow preview is recorded, and one in FZX_STATS_PREVIEW_SAMPLE of the others, for the times (fzx:times)
+- `FZX_STATS_PREVIEW_SAMPLE` = `5` (as above)
 - `FZX_SORTED_STYLE` = `underdashed`: how the column a list is sorted by (ps, docker, tmux, ...) is drawn on top of its own color: decorations, space-separated, from   bold dim italic underline blink reverse overline underdouble undercurl underdotted underdashed The last four need a terminal that has underline styles (kitty, WezTerm, foot, ...; tmux passes them on), others show a plain underline; fzf drops overline. "" adds nothing. Setting FZX_COLORS[sorted] (raw SGR parameters) instead overrides both settings.
 - `FZX_SORTED_UNDERLINE_COLOR` = `#6e6e6e`: the color of its underline: #rrggbb, a 256-color number, or "" for the text's own color
 - `FZX_SORTED_SHOW` = `header`: where the sort shows: header (a header row naming the columns, the sorted one marked; the rows plain), rows (the sorted column in every row, as above, and no header rows), or both. With header or both, every module that sorts by a column shows a header row in the modes that have a sort (switching between modes with and without one restarts fzf, which cannot change its header lines in place)

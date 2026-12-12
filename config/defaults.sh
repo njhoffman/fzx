@@ -159,6 +159,10 @@ FZX_STATS="${FZX_STATS:-1}"
 FZX_STATS_MAX_AGE_DAYS=90
 # fzx stats: a source load of this many ms or more counts as slow
 FZX_STATS_SLOW_MS=1000
+# a preview of this many ms or more counts as slow (previews run on every cursor move); every slow preview is
+# recorded, and one in FZX_STATS_PREVIEW_SAMPLE of the others, for the times (fzx:times)
+FZX_STATS_PREVIEW_SLOW_MS="${FZX_STATS_PREVIEW_SLOW_MS:-300}"
+FZX_STATS_PREVIEW_SAMPLE="${FZX_STATS_PREVIEW_SAMPLE:-5}"
 
 # SGR parameters (the part between ESC[ and m) for what fzx draws itself
 declare -gA FZX_COLORS=(
