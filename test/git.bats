@@ -693,6 +693,12 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   # the preview, of a file and of a directory
   FZX_MODE=clean run "$GIT_DIR_MOD/preview.sh" -- "$REAL/newdir"
   [[ "$output" == *"removed whole"*"1 files"*"inner/f"* ]]
+  # a huge directory is walked once and stops past 10000 files
+  mkdir -p "$REAL/big"
+  (cd "$REAL/big" && seq -f 'f%05g' 10005 | xargs touch)
+  FZX_MODE=clean FZF_PREVIEW_LINES=3 run "$GIT_DIR_MOD/preview.sh" -- "$REAL/big"
+  [[ "$output" == *"removed whole"*"10000+ files"* ]]
+  [ "${#lines[@]}" -eq 4 ]
   FZX_MODE=clean run "$GIT_DIR_MOD/preview.sh" -- "$REAL/one.tmp"
   [[ "$output" == *a* ]]
   # needs no FZX_GIT_DESTRUCTIVE: a no keeps them, a yes removes the chosen one only

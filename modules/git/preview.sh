@@ -131,13 +131,18 @@ git::preview_grep() {
   rm -rf -- "$tmp"
 }
 
-# git::preview_clean <absolute path>: what would go: a file's contents, a directory's files
+# git::preview_clean <absolute path>: what would go: a file's contents, a directory's files (one walk, stopped
+# past 10000 files: node_modules runs to hundreds of thousands, and this runs on every move)
 git::preview_clean() {
-  local id="$1"
+  local id="$1" files n
   [[ -n "$id" ]] || return 0
   if [[ -d "$id" ]]; then
-    printf '\e[31mremoved whole:\e[0m %s files\n\n' "$(command find "$id" -type f | wc -l)"
-    (cd -- "$id" && command find . -type f | sed 's:^\./::' | sort | head -n "${FZF_PREVIEW_LINES:-40}")
+    files="$(cd -- "$id" && command find . -type f -printf '%P\n' 2> /dev/null | head -n 10001)"
+    n=0
+    [[ -n "$files" ]] && n="$(wc -l <<< "$files")"
+    ((n > 10000)) && n="10000+"
+    printf '\e[31mremoved whole:\e[0m %s files\n\n' "$n"
+    [[ -n "$files" ]] && sort <<< "$files" | head -n "${FZF_PREVIEW_LINES:-40}"
   elif [[ -f "$id" ]]; then
     git::_preview_lib
     fzx::preview_body "$id"
