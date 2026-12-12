@@ -172,10 +172,11 @@ tasks::scan_all() {
   self="$(readlink -f "${BASH_SOURCE[0]}")"
   # each scan into its own file (scans sharing one stdout would interleave mid-line), then merged by
   # repository, each keeping its file order
-  local parts="$file.$$.d"
-  mkdir -p -- "$parts"
+  local parts tmp
+  fzx::mktemp parts -d || { fzx::unlock "$lock"; return 1; }
+  fzx::mktemp tmp || { rm -rf -- "$parts"; fzx::unlock "$lock"; return 1; }
   { tasks::repos | xargs -r -d '\n' -P "${FZX_TASKS_JOBS:-8}" -I{} "$self" --scan {} "$parts"; } {lock}>&-
-  find "$parts" -type f -exec cat -- {} + | sort -s -t $'\t' -k1,1 > "$file.$$" && mv -f -- "$file.$$" "$file"
+  find "$parts" -type f -exec cat -- {} + | sort -s -t $'\t' -k1,1 > "$tmp" && mv -f -- "$tmp" "$file"
   rm -rf -- "$parts"
   fzx::unlock "$lock"
 }

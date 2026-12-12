@@ -106,7 +106,8 @@ fzx::_rows_source() {
     mkdir -p -- "${file%/*}" 2> /dev/null || file=""
   fi
   if [[ -n "$file" ]]; then
-    local tmp="$file.$BASHPID"
+    local tmp
+    fzx::mktemp tmp || return 1
     fzx::_rows_timed | tee -- "$tmp"
     rc="${PIPESTATUS[0]}"
     if ((rc == 0)); then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi

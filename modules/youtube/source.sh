@@ -26,9 +26,9 @@ youtube::history_file() { printf '%s/youtube/history' "$FZX_STATE_DIR"; }
 youtube::history_add() {
   local file tmp
   file="$(youtube::history_file)"
-  tmp="$file.$BASHPID"
   mkdir -p -- "${file%/*}" || return
   [[ -f "$file" ]] || : > "$file"
+  fzx::mktemp tmp || return 1
   # one awk, no pipe: fzx runs with pipefail, where head closing early or an empty grep would fail it
   # (the query through the environment: awk -v would expand backslash escapes in it)
   Q="$1" awk -v max="${FZX_YOUTUBE_HISTORY_MAX:-200}" 'BEGIN { q = ENVIRON["Q"]; print q; n = 1 } $0 != q && n < max { print; n++ }' \
@@ -55,7 +55,7 @@ youtube::search() {
     fi
   fi
   mkdir -p -- "${file%/*}" || return
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   # flat: the search page only, one request; tabs and newlines in the fields would break the line format
   command yt-dlp --flat-playlist --no-warnings --dump-json -- "ytsearch${FZX_YOUTUBE_RESULTS:-30}:$1" |
     command jq -r '[.url // ("https://www.youtube.com/watch?v=" + .id), .title, .channel // .uploader,
@@ -98,7 +98,7 @@ youtube::formats() {
     return 0
   fi
   mkdir -p -- "${file%/*}" || return
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   command yt-dlp -J --no-warnings --no-playlist -- "$1" |
     command jq -r '.title as $t | (.formats // []) | reverse[]
       | select((.vcodec // "") != "none" or (.acodec // "") != "none")

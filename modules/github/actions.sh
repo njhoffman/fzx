@@ -13,8 +13,9 @@ github::uri() {
 
 # github::download <owner/name> <ref> <path> <target>: one file's contents (the contents API, raw)
 github::download() {
-  local tmp="$4.$BASHPID"
+  local tmp
   mkdir -p -- "${4%/*}" || return
+  fzx::mktemp tmp || return 1
   if github::api "repos/$1/contents/$(github::uri "$3")?ref=$(github::uri "$2")" > "$tmp"; then
     mv -f -- "$tmp" "$4"
   else

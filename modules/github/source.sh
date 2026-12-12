@@ -75,7 +75,7 @@ github::cached() {
   shift
   if [[ ! -f "$file" ]]; then
     mkdir -p -- "${file%/*}" || return
-    tmp="$file.$BASHPID"
+    fzx::mktemp tmp || return 1
     if ! "$@" > "$tmp"; then
       rm -f -- "$tmp"
       return 1
@@ -108,9 +108,9 @@ github::history_file() { printf '%s/github/history-%s' "$FZX_STATE_DIR" "$1"; }
 github::history_add() {
   local file tmp
   file="$(github::history_file "$1")"
-  tmp="$file.$BASHPID"
   mkdir -p -- "${file%/*}" || return
   [[ -f "$file" ]] || : > "$file"
+  fzx::mktemp tmp || return 1
   Q="$2" awk -v max="${FZX_GITHUB_HISTORY_MAX:-200}" 'BEGIN { q = ENVIRON["Q"]; print q; n = 1 } $0 != q && n < max { print; n++ }' \
     "$file" > "$tmp" && mv -f -- "$tmp" "$file"
 }
@@ -160,7 +160,7 @@ github::search() {
   github::fresh "$_file" "${FZX_GITHUB_CACHE_TTL:-1h}" && return 0
   [[ "$1" == code ]] && _kind=code _fields="$GITHUB_CODE_FIELDS" && ((_limit > 100)) && _limit=100
   mkdir -p -- "${_file%/*}" || return
-  _tmp="$_file.$BASHPID"
+  fzx::mktemp _tmp || return 1
   # one argument per word: gh quotes an argument holding spaces, which would make the qualifiers
   # (language:go stars:>100) plain text; "quoted phrases" stay one argument
   local _words=()
@@ -210,7 +210,7 @@ github::list() {
   printf -v "$2" '%s' "$_file"
   github::fresh "$_file" "${FZX_GITHUB_CACHE_TTL:-1h}" && return 0
   mkdir -p -- "${_file%/*}" || return
-  _tmp="$_file.$BASHPID"
+  fzx::mktemp _tmp || return 1
   # REST, a page of 100 at a time (gh repo list's GraphQL takes several times as long)
   local _path='user/starred?per_page=100'
   if [[ "$1" == mine ]]; then

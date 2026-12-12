@@ -26,7 +26,7 @@ github::fetch_json() {
   declare -g GITHUB_ERROR=""
   github::fresh "$_file" "$_ttl" && return 0
   mkdir -p -- "${_file%/*}" || return
-  _tmp="$_file.$BASHPID"
+  fzx::mktemp _tmp || return 1
   "$@" > "$_tmp" 2> "$_tmp.err"
   _rc=$?
   if ((_rc != 0)) || [[ ! -s "$_tmp" ]]; then

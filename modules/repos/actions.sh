@@ -22,7 +22,7 @@ repos::refresh() {
     return 1
   fi
   repos::lock "$cache" lock || return 1
-  tmp="$cache.$BASHPID"
+  fzx::mktemp tmp || return 1
   # the scan's commands without the lock's fd (fzx::lock): only this shell holds it
   { repos::scan_all | sort > "$tmp"; } {lock}>&-
   fzx::unlock "$lock"
@@ -39,7 +39,7 @@ repos::rescan() {
   local cache tmp lock
   cache="$(repos::cache_file)"
   repos::lock "$cache" lock || return 0
-  tmp="$cache.$BASHPID"
+  fzx::mktemp tmp || return 1
   { { repos::scan_all "$@"; [[ -f "$cache" ]] && cat -- "$cache"; } |
     awk -F'\t' '!seen[$1]++' | sort > "$tmp"; } {lock}>&-
   mv -f -- "$tmp" "$cache"

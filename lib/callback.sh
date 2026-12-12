@@ -486,7 +486,9 @@ fzx::_cb_source() {
   _FZX_STAT=("$event" "${lines// /}" "$why")
 
   if [[ "$persist" == cache:* ]] && fzx::_cb_persistent_path file; then
-    if ! { mkdir -p -- "${file%/*}" && cp -f -- "$data" "$file.$BASHPID" && mv -f -- "$file.$BASHPID" "$file"; }; then
+    local ptmp=""
+    if ! { mkdir -p -- "${file%/*}" && fzx::mktemp ptmp && cp -f -- "$data" "$ptmp" && mv -f -- "$ptmp" "$file"; }; then
+      [[ -n "$ptmp" ]] && rm -f -- "$ptmp"
       fzx::log warn "could not write persistent cache $file"
     fi
   fi

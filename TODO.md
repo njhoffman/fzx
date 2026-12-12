@@ -982,7 +982,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       source.sh:122-127, :166. Fix: pad to the widest plain counts string; right-align dur().
 - [x] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): runs.sh:172-175 hand-padded labels
       (13 vs 14 columns). Fix: pad every label to 14 in jq.
-- [ ] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11):
+- [~] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11):
       components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
       them in notifications, though design.md says notification rows take their subject's actions. Fix: add
       `notifications` to those scopes.
@@ -1006,7 +1006,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:94
       (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
       17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
-- [ ] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
+- [~] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
       FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
       reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
 - [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;
@@ -1110,7 +1110,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:16): six sqlite3
       processes on a 33MB database; the median query (:74) ~100ms. Fix: one sqlite3 call with several selects, or
       window functions.
-- [ ] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then
+- [~] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then
       history::format (mawk coloring every word) ~5.9s under load. Fix: cache the formatted columns next to the
       .rows cache; redraw only the age column on open.
 - [x] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:20): source.sh:294-296's
@@ -1229,7 +1229,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):
       actions.sh:52, preview.sh:100 standalone print "fzx::in_session: command not found". Fix: source.sh's guard.
 
-- [ ] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11):
+- [~] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11):
       `just bench` on minerva (0.182.0, load ~6, 120 targets): median rows 229ms, median preview 312ms. Failed: logs
       and logs:units previews (rc 124, the bench's limit), dirs and recent previews (rc 127: the standalone-preview
       core-load item above), man:tldr preview (rc 1); the 15 `rows failed (rc 1)` are lists with nothing there (no
@@ -1323,7 +1323,7 @@ docs/design.md's new-module checklist.
       (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
       note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
       `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
-- [ ] **temp files: about 60 writers name theirs `$file.$BASHPID` or `$file.$$` beside the target** (p3) [refactor] (added 2026-12-12):
+- [x] **temp files: about 60 writers name theirs `$file.$BASHPID` or `$file.$$` beside the target** (p3) [refactor] (added 2026-12-12) (done 2026-12-12 09:05):
       fzf kills reloads and previews part way, and those names are left where gc never looks (github source, issues,
       runs, notifications; aws, youtube, dirs, repos, sandbox, shell, history, man and git previews/sources; lib/rows.sh,
       callback.sh, render.sh, stats.sh, snapshot.sh, ...: `grep -rnE '\.\$BASHPID"|\.\$\$"' lib modules`). Found while

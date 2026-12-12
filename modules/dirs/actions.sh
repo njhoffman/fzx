@@ -10,7 +10,7 @@ dirs::_write_bookmarks() {
   local file tmp
   file="$(dirs::bookmarks_file)"
   mkdir -p -- "${file%/*}"
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   command cat > "$tmp" && mv -f -- "$tmp" "$file"
 }
 
@@ -84,7 +84,7 @@ dirs::transform() {
   dirs::all_file file
   # one walk at a time
   fzx::lock "$file.lock" lock || return 0
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   dirs::all {lock}>&- > "$tmp" 2> /dev/null
   # fd fails for a directory it may not read; a list came all the same
   if (($? > 1)) || [[ ! -s "$tmp" ]]; then

@@ -198,8 +198,8 @@ man::cheat() {
   if ! fzx::file_fresh "$file" "${FZX_MAN_CHEAT_TTL:-1d}"; then
     # the cursor may only be passing: fzf kills this when it moves on
     sleep 0.3
-    tmp="$file.$BASHPID"
     mkdir -p -- "${file%/*}"
+    fzx::mktemp tmp || return 1
     if command curl -fsSL --max-time 8 -A curl -- "${FZX_MAN_CHEAT_URL%/}/$enc?T" > "$tmp" 2> /dev/null && [[ -s "$tmp" ]]; then
       mv -f -- "$tmp" "$file"
     else

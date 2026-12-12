@@ -523,9 +523,17 @@ STUB
 
 # a temp file named after its target and a pid is left behind when fzf kills its writer, where gc never looks;
 # fzx::mktemp's are removed once their pid is gone. The modules listed are converted (TODO.md: the rest)
-@test "temp files come from fzx::mktemp in the modules converted so far" {
+@test "temp files come from fzx::mktemp: fzf kills sources and previews, and gc sweeps only its directory" {
   local bad
-  bad="$(cd "$FZX_REPO/modules" && grep -nE '(^|[^:])mktemp |\.\$BASHPID"|\.\$\$"' packages/*.sh glyphs/*.sh transcript/*.sh || :)"
+  # left out, each for a reason: the session directory goes whole with the session; stats installs with ln (its
+  # filesystem); a session's render files and menu listings live in the session; gc trims the log itself; stdin
+  # files are swept by gc by name; the zsh dumps have no fzx::mktemp; editors open a named file and remove it;
+  # music's musicman fetch outlives the preview and cleans up after itself; dirs' walk name is its own lock;
+  # tasks' scans write into a directory from fzx::mktemp; todos' and files' edits replace the user's file in place
+  bad="$(cd "$FZX_REPO" && grep -rnE '(^|[^:])mktemp |\.\$BASHPID|\.\$\$' lib modules |
+    grep -vE '^[^:]+:[0-9]+: *#' | grep -v 'FZX_SESSION_DIR' |
+    grep -vE '^(lib/(core|stats|gc|stdin|builtin)\.sh|modules/[a-z]+/dump\.zsh|modules/(shell|tmux|todos|files)/actions\.sh):' |
+    grep -vE '^(lib/callback\.sh:.*"\$data\.|lib/menu\.sh:.*"\$f\.|lib/render\.sh:.*_save_file|lib/session\.sh:.*"\$1\.|modules/dirs/source\.sh:.*\.walk\.|modules/music/preview\.sh:.*\.tmp\.|modules/tasks/source\.sh:.*scan\.XXXXXX)' || :)"
   [ -z "$bad" ] || { printf 'not from fzx::mktemp:\n%s\n' "$bad"; return 1; }
 }
 

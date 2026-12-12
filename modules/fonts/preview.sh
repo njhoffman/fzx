@@ -20,16 +20,19 @@ fonts::sample() {
   img="$dir/$key.png"
   if [[ ! -s "$img" || "$file" -nt "$img" ]]; then
     mkdir -p -- "$dir" || return 0
+    local tmp
+    fzx::mktemp tmp || return 0
     # label: treats % as an escape and a leading @ as a file to read
     text="$(printf '%b' "${FZX_FONTS_SAMPLE:-The quick brown fox}")"
     text="${text//%/%%}"
     [[ "$text" == @* ]] && text=" $text"
     if ! command magick -background "${FZX_FONTS_SAMPLE_BG:-none}" -fill "${FZX_FONTS_SAMPLE_FG:-#d0d0d0}" \
-      -font "$file" -pointsize "${FZX_FONTS_SAMPLE_POINTS:-48}" "label:$text" "$img.$BASHPID.png" 2> /dev/null; then
-      rm -f -- "$img.$BASHPID.png"
+      -font "$file" -pointsize "${FZX_FONTS_SAMPLE_POINTS:-48}" "label:$text" "$tmp.png" 2> /dev/null; then
+      rm -f -- "$tmp.png" "$tmp"
       return 0
     fi
-    mv -f -- "$img.$BASHPID.png" "$img"
+    mv -f -- "$tmp.png" "$img"
+    rm -f -- "$tmp"
   fi
   command chafa --format="${FZX_PREVIEW_IMAGE_FORMAT:-symbols}" --size="${cols}x$rows" --animate=off -- "$img" 2> /dev/null
   printf '\n'

@@ -255,7 +255,7 @@ lib() {
   [ ! -s "$FZX_SESSION_DIR/state/theme_pending" ]
   run zsh -f -c 'setopt extended_glob; [[ "files [git]" == ${~1} && "files g" != ${~1} ]]' _ 'files \[git\]'
   [ "$status" -eq 0 ]
-  grep -q 'BASHPID' "$FZFTAB/source.sh"
+  grep -q 'fzx::mktemp' "$FZFTAB/source.sh"
   ! grep -q '\.tmp"' "$FZFTAB/source.sh" "$FZFTAB/actions.sh"
 }
 

@@ -193,15 +193,17 @@ fzx::_render_nvcat() {
     cat -- "$cache"
     return 0
   fi
-  fzx::_render_nvcat_run "$cols" "$ft" "$file" > "$cache.$$"
+  local tmp
+  fzx::mktemp tmp || { fzx::_render_nvcat_run "$cols" "$ft" "$file"; return; }
+  fzx::_render_nvcat_run "$cols" "$ft" "$file" > "$tmp"
   rc=$?
   # a failed render keeps nothing (the caller falls back to bat), nor does an empty one
-  if ((rc == 0)) && [[ -s "$cache.$$" ]] && mv -f -- "$cache.$$" "$cache" 2> /dev/null; then
+  if ((rc == 0)) && [[ -s "$tmp" ]] && mv -f -- "$tmp" "$cache" 2> /dev/null; then
     cat -- "$cache"
     return 0
   fi
-  ((rc == 0)) && cat -- "$cache.$$"
-  rm -f -- "$cache.$$"
+  ((rc == 0)) && cat -- "$tmp"
+  rm -f -- "$tmp"
   return "$rc"
 }
 

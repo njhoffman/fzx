@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Fixed
+
+- Lists and previews that fzf stops part way (moving on, closing) no longer leave temporary files beside their caches: every cache writer takes its temporary file from fzx's own directory, which `fzx gc` clears once the process is gone.
+
 ## [0.193.1] - 2026-12-12
 
 ### Changed

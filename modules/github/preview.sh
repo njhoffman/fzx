@@ -19,13 +19,12 @@ github::markdown() { fzx::render_markdown -- "$1"; }
 # (asking takes about half a second: kept FZX_GITHUB_LIMITS_TTL, 20s, in the cache dir, so moving through the
 # list asks once)
 github::limits() {
-  # (the name in a variable: in a redirection of an external command, $BASHPID would be the child's)
   local file="$FZX_CACHE_DIR/github/rate_limit" tmp
-  tmp="$file.$BASHPID"
   if fzx::file_fresh "$file" "${FZX_GITHUB_LIMITS_TTL:-20s}"; then
     cat -- "$file"
     return 0
   fi
+  fzx::mktemp tmp || return 1
   mkdir -p -- "${file%/*}" 2> /dev/null
   command gh api rate_limit --jq '.resources |
     "searches left: \(.search.remaining)/\(.search.limit), code \(.code_search.remaining)/\(.code_search.limit) (per minute)"' \
@@ -224,8 +223,7 @@ github::item_details() {
   # with a marker paragraph, replaced after rendering by a header line (github::timeline_heads)
   md="${view%.json}$t.${FZX_ICONS:-nerd}.md"
   heads="${view%.json}$t.heads.json"
-  # the temporary name taken here: $BASHPID in a redirection would be the child's
-  tmp="$md.$BASHPID"
+  fzx::mktemp tmp || return 1
   local hunk="${FZX_GITHUB_HUNK_LINES:-4}"
   [[ -f "$heads" ]] || { command jq --slurpfile th "$threads" --argjson hunk "$hunk" "$GITHUB_JQ_TIMELINE"'
     [entries($th[0] // []; $hunk) | {type, who, assoc, what, at, path, line, outdated, resolved, n}]' -- "$view" > "$tmp" &&
@@ -250,6 +248,7 @@ github::item_details() {
         (if .item then .item | reactions | select(. != "") | "\n" + . else empty end))' -- "$view" > "$tmp" &&
       mv -f -- "$tmp" "$md"
   }
+  rm -f -- "$tmp"
   printf '\n'
   github::markdown "$md" | github::timeline_heads "$heads"
 }

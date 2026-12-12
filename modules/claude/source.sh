@@ -33,7 +33,7 @@ claude::refresh() {
     return 1
   fi
   claude::lock "$cache" lock || return 1
-  tmp="$cache.$BASHPID"
+  fzx::mktemp tmp || return 1
   if ! claude::scan > "$tmp" {lock}>&- || [[ ! -s "$tmp" ]]; then
     rm -f -- "$tmp"
     fzx::unlock "$lock"

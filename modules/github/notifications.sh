@@ -16,7 +16,7 @@ github::notifications() {
   printf -v "$1" '%s' "$_file"
   github::fresh "$_file" "${FZX_GITHUB_ISSUES_TTL:-2m}" && return 0
   mkdir -p -- "${_file%/*}" || return
-  _tmp="$_file.$BASHPID"
+  fzx::mktemp _tmp || return 1
   # one page of 50 (the most the API gives): all=true would otherwise page through years of them
   command gh api "notifications?all=$_all&per_page=50" 2> "$_tmp.err" | command jq '[.[] |
     .repository.full_name as $repo | .subject.type as $type |

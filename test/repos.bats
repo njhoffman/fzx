@@ -238,7 +238,7 @@ repos_fn() {
   [ -z "$output" ]
 }
 
-@test "a scan killed mid-way (fzf leaving) holds no lock: the next refresh scans and clears its partial file" {
+@test "a scan killed mid-way (fzf leaving) holds no lock: the next refresh scans; its partial file is gc's" {
   mkdir -p "$FZX_CACHE_DIR/repos"
   # an older fzx's directory lock is replaced
   mkdir "$FZX_CACHE_DIR/repos/scan.lock"
@@ -249,8 +249,8 @@ repos_fn() {
   FZX_REPO="$FZX_REPO" REPOS="$REPOS" PATH="$BATS_TEST_TMPDIR/slow:$PATH" setsid bash -c 'echo $$ > "$1/pgid"; shift; "$@"' _ "$BATS_TEST_TMPDIR" \
     bash -c "$(declare -f repos_fn); repos_fn repos::refresh force" &
   local i
-  for ((i = 0; i < 50; i++)); do compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" > /dev/null && break; sleep 0.1; done
-  compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" > /dev/null
+  for ((i = 0; i < 50; i++)); do compgen -G "$FZX_CACHE_DIR/tmp/[0-9]*" > /dev/null && break; sleep 0.1; done
+  compgen -G "$FZX_CACHE_DIR/tmp/[0-9]*" > /dev/null
   run flock -n "$FZX_CACHE_DIR/repos/scan.lock" true
   [ "$status" -ne 0 ]
   kill -KILL -- "-$(< "$BATS_TEST_TMPDIR/pgid")"
@@ -262,5 +262,10 @@ repos_fn() {
   run repos_fn repos::refresh force
   [ "$status" -eq 0 ]
   [ "$(wc -l < "$FZX_CACHE_DIR/repos/status")" -eq 3 ]
-  ! compgen -G "$FZX_CACHE_DIR/repos/status.[0-9]*" || false
+  ! compgen -G "$FZX_CACHE_DIR/repos/status.*" || false
+  # the killed scan's file names a process that is gone: gc's to remove
+  local f
+  for f in "$FZX_CACHE_DIR"/tmp/*; do
+    [ ! -d "/proc/$(basename "${f%%.*}")" ]
+  done
 }

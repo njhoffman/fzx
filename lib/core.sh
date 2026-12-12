@@ -82,7 +82,7 @@ fzx::mktemp() {
   local __mk_var="$1" __mk_path __mk_dir="$FZX_CACHE_DIR/tmp" __mk_pid="$BASHPID"
   shift
   [[ -d "$__mk_dir" ]] || mkdir -p -- "$__mk_dir" 2> /dev/null || __mk_dir="${TMPDIR:-/tmp}"
-  __mk_path="$(mktemp "$@" "$__mk_dir/$__mk_pid.XXXXXX")" || return
+  __mk_path="$(mktemp "$@" "$__mk_dir/$__mk_pid.XXXXXX" 2> /dev/null)" || return
   printf -v "$__mk_var" '%s' "$__mk_path"
 }
 

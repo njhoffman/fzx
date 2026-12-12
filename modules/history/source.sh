@@ -141,7 +141,7 @@ history::raw_cached() {
     history::raw "$where" recent
     return
   }
-  tmp="$rows.$BASHPID"
+  fzx::mktemp tmp || return 1
   # tee -p: the cache is written whole even when fzf stops reading (a quick pick)
   local -a ps
   if [[ -n "$cached" ]] && ((cached <= now_last && count == upto)); then

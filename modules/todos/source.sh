@@ -357,8 +357,9 @@ todos::_blame() {
     [[ -f "$base" ]] && read -r had < "$base"
     if [[ "$had" != "$head" ]]; then
       [[ "$had" =~ ^[0-9a-f]{40,64}$ ]] && "${git[@]}" merge-base --is-ancestor "$had" "$head" 2> /dev/null && since=("^$had")
-      if out="$("${git[@]}" "${blame[@]}" "${since[@]}" "$head" -- "$b" 2> /dev/null)"; then
-        { printf '%s\n' "$head"; todos::_blame_times "$had" "$base" 0 <<< "$out"; } > "$base.$BASHPID" && mv -f -- "$base.$BASHPID" "$base"
+      local btmp
+      if out="$("${git[@]}" "${blame[@]}" "${since[@]}" "$head" -- "$b" 2> /dev/null)" && fzx::mktemp btmp; then
+        { printf '%s\n' "$head"; todos::_blame_times "$had" "$base" 0 <<< "$out"; } > "$btmp" && mv -f -- "$btmp" "$base"
       else
         head=""
       fi
@@ -366,6 +367,8 @@ todos::_blame() {
   fi
   out=""
   [[ -n "$head" ]] && { out="$("${git[@]}" "${blame[@]}" "^$head" -- "$b" 2> /dev/null)" || out=""; }
+  local ctmp
+  fzx::mktemp ctmp || return 1
   {
     printf '%s %s\n' "$mtime" "$size"
     if [[ -n "$out" ]]; then
@@ -373,7 +376,7 @@ todos::_blame() {
     else
       awk -v mtime="${mtime%.*}" '{ print mtime }' "$f"
     fi
-  } > "$cache.$BASHPID" && mv -f -- "$cache.$BASHPID" "$cache"
+  } > "$ctmp" && mv -f -- "$ctmp" "$cache"
 }
 
 # todos::_blame_times <commit> <base cache> <mtime>: git blame --line-porcelain on stdin -> an epoch per line: the

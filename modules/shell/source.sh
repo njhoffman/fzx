@@ -75,13 +75,14 @@ shell::env() {
 # shell::save_env <file>: this process's environment (fzx's, before fzf adds its own), NUL-separated and
 # owner-only, without the variables fzx itself exports
 shell::save_env() {
-  local n
+  local n tmp
+  fzx::mktemp tmp || return 1
   (
     umask 077
     for n in $(compgen -e); do
       [[ "$n" =~ ^FZX_(ROOT|RUNTIME_DIR|STATE_DIR|CONFIG_DIR|CACHE_DIR|MODULE_PATH|LOG_LEVEL|LOG_FILE|SESSION|SESSION_DIR|MODE|MODULE|MODULE_DIR|TOGGLES|SORT|STATS|STATS_FILE|SPLIT_PANE|DIRSTACK)$ ]] && continue
       printf '%s=%s\0' "$n" "${!n}"
-    done > "$1.$BASHPID" && mv -f -- "$1.$BASHPID" "$1"
+    done > "$tmp" && mv -f -- "$tmp" "$1"
   )
 }
 
@@ -213,7 +214,7 @@ shell::completions_refresh() {
   shell::zsh_complete z || { printf 'shell: zsh-complete not found (FZX_SHELL_ZSH_COMPLETE)\n' >&2; return 1; }
   shell::completions_file file
   mkdir -p -- "${file%/*}" || return 1
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   if (cd ~ && NO_COLOR=1 "$z" list --tsv) > "$tmp" 2> /dev/null && grep -q $'^kind\tcommand\t' <<< "$(head -1 "$tmp")"; then
     mv -f -- "$tmp" "$file"
   else

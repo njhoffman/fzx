@@ -114,8 +114,9 @@ man::zsh_cached() {
   key="$(stat -c '%n %Y' -- "${files[@]}" 2> /dev/null | cksum | cut -d' ' -f1)"
   f="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man/zsh-$key.tsv"
   if [[ ! -s "$f" ]]; then
-    if ! mkdir -p -- "${f%/*}" || ! man::zsh_index > "$f.$$" || ! mv -f -- "$f.$$" "$f"; then
-      rm -f -- "$f.$$"
+    local tmp=""
+    if ! mkdir -p -- "${f%/*}" || ! fzx::mktemp tmp || ! man::zsh_index > "$tmp" || ! mv -f -- "$tmp" "$f"; then
+      [[ -n "$tmp" ]] && rm -f -- "$tmp"
       man::zsh_index
       return
     fi

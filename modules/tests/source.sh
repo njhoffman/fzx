@@ -42,7 +42,9 @@ tests::_kept_file() {
   fi
   if command grep -q '"t": *"end"' <<< "$(command tail -n 1 -- "$_dir/events.jsonl" 2> /dev/null)" &&
     mkdir -p -- "${_file%/*}" 2> /dev/null; then
-    "$_fn" "$_dir" > "$_file.$BASHPID" && mv -f -- "$_file.$BASHPID" "$_file"
+    local _tmp
+    fzx::mktemp _tmp || return 1
+    "$_fn" "$_dir" > "$_tmp" && mv -f -- "$_tmp" "$_file"
     printf -v "$4" '%s' "$_file"
     return 0
   fi

@@ -48,8 +48,9 @@ fzx::_complete_cached() {
     fi
   fi
   list="$(fzx::complete _targets)"
-  { mkdir -p -- "$FZX_CACHE_DIR" && printf '%(%s)T\t%s\n%s\n' -1 "$FZX_ROOT:$FZX_MODULE_PATH" "$list" > "$cache.$$" &&
-    mv -f -- "$cache.$$" "$cache"; } 2> /dev/null || :
+  local tmp
+  { mkdir -p -- "$FZX_CACHE_DIR" && fzx::mktemp tmp && printf '%(%s)T\t%s\n%s\n' -1 "$FZX_ROOT:$FZX_MODULE_PATH" "$list" > "$tmp" &&
+    mv -f -- "$tmp" "$cache"; } 2> /dev/null || :
   printf '%s\n' "$list"
 }
 

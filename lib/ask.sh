@@ -6,7 +6,7 @@
 fzx::ask_remember() {
   local file="$1" tmp
   mkdir -p -- "${file%/*}"
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   { [[ -f "$file" ]] && grep -vxF -- "$2" "$file"; printf '%s\n' "$2"; } | tail -n "${3:-200}" > "$tmp"
   mv -f -- "$tmp" "$file"
 }

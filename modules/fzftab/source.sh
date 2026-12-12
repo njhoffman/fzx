@@ -144,7 +144,9 @@ fzftab::_write() {
   done
   [[ "$1" == - ]] && { printf '%s' "$out"; return 0; }
   # a name of this process's own: two callbacks writing at once never share one
-  printf '%s' "$out" > "$1.$BASHPID" && mv -f -- "$1.$BASHPID" "$1"
+  local tmp
+  fzx::mktemp tmp || return 1
+  printf '%s' "$out" > "$tmp" && mv -f -- "$tmp" "$1"
 }
 
 # fzftab::glob_quote <name> <var>: the name as a zsh pattern that matches only itself (extended_glob's

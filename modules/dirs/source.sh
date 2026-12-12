@@ -89,7 +89,7 @@ dirs::all_listed() {
   fi
   : > "$st/dirs_listed"
   mkdir -p -- "${file%/*}"
-  tmp="$file.$BASHPID"
+  fzx::mktemp tmp || return 1
   # -p: kept whole though fzf stops reading
   dirs::all | tee -p -- "$tmp" 2> /dev/null
   ps=("${PIPESTATUS[@]}")

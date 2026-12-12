@@ -223,6 +223,8 @@ network::services_cache() {
     ((EPOCHSECONDS - _mtime < _ttl)) && return 0
   fi
   mkdir -p -- "${_file%/*}"
+  local _tmp
+  fzx::mktemp _tmp || return 1
   timeout "${FZX_NETWORK_SERVICES_TIMEOUT:-8}" avahi-browse -artpk 2> /dev/null |
     awk -F';' '
       # avahi escapes a name byte as \DDD (decimal) and a dot or backslash with a backslash
@@ -244,8 +246,8 @@ network::services_cache() {
         if (!(k in row)) order[++n] = k
         row[k] = unescape($4) "\t" $5 "\t" $7 "\t" $8 "\t" $9 "\t" txt; v6[k] = $3 == "IPv6"
       }
-      END { for (i = 1; i <= n; i++) print row[order[i]] }' > "$_file.$$"
-  mv -f -- "$_file.$$" "$_file"
+      END { for (i = 1; i <= n; i++) print row[order[i]] }' > "$_tmp"
+  mv -f -- "$_tmp" "$_file"
 }
 
 # network::services: the cached mDNS services, by name

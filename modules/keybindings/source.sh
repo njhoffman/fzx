@@ -26,15 +26,17 @@ keybindings::zsh_dump() {
     return 2
   }
   mkdir -p -- "${file%/*}"
+  local tmp
+  fzx::mktemp tmp || return 1
   # the marker cuts whatever the user's startup files print. setsid: an interactive zsh takes the terminal
   # (its foreground process group), which would stop fzf; in a new session it has no terminal to take
   timeout 20 setsid -w zsh -ic "source ${KEYS_DIR@Q}/dump.zsh; print -r -- @@FZX@@; fzx-keys-dump" < /dev/null 2> /dev/null |
-    sed '0,/^@@FZX@@$/d' > "$file.$$"
-  if [[ -s "$file.$$" ]]; then
-    mv -f -- "$file.$$" "$file"
+    sed '0,/^@@FZX@@$/d' > "$tmp"
+  if [[ -s "$tmp" ]]; then
+    mv -f -- "$tmp" "$file"
     command cat -- "$file"
   else
-    rm -f -- "$file.$$"
+    rm -f -- "$tmp"
     printf 'keybindings: could not read the bindings from zsh -ic\n' >&2
     return 1
   fi
@@ -52,6 +54,8 @@ keybindings::zle_docs() {
   page="$(command man -w zshzle 2> /dev/null)" || return 0
   if [[ ! -s "$cache" || "$page" -nt "$cache" ]]; then
     mkdir -p -- "${cache%/*}"
+    local tmp
+    fzx::mktemp tmp || return 0
     MANWIDTH=1000 command man zshzle 2> /dev/null | command col -bx | awk '
       function flush(   first) {
         if (name == "") return
@@ -64,7 +68,7 @@ keybindings::zle_docs() {
       !on { next }
       /^       [a-z][a-z0-9-]*( |$)/ { flush(); name = $1; next }
       /^              / && name != "" { text = text " " $0 }
-      END { flush() }' > "$cache.$$" && mv -f -- "$cache.$$" "$cache"
+      END { flush() }' > "$tmp" && mv -f -- "$tmp" "$cache"
   fi
   command cat -- "$cache"
 }
@@ -82,7 +86,9 @@ keybindings::zsh_rows_kept() {
     return 0
   fi
   mkdir -p -- "${file%/*}"
-  keybindings::zsh_rows <<< "$text" > "$file.$$" && mv -f -- "$file.$$" "$file" && command cat -- "$file"
+  local tmp
+  fzx::mktemp tmp || return 1
+  keybindings::zsh_rows <<< "$text" > "$tmp" && mv -f -- "$tmp" "$file" && command cat -- "$file"
 }
 
 # the zsh rows: dump lines (stdin) with the zle docs and the user widgets' first comment lines

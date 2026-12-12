@@ -87,9 +87,8 @@ fzx::snap_save() {
   [[ -n "$best" ]] || return 0
   mkdir -p -- "$FZX_SNAPSHOT_DIR" || return 0
   out="$FZX_SNAPSHOT_DIR/$root"
-  tmp="$out.$BASHPID"
-  rm -rf -- "$tmp"
-  mkdir -p -- "$tmp/state" || return 0
+  fzx::mktemp tmp -d || return 0
+  mkdir -p -- "$tmp/state" || { rm -rf -- "$tmp"; return 0; }
   for f in module module_dir args cwd id_nth; do
     [[ -f "$best/meta/$f" ]] && cp -- "$best/meta/$f" "$tmp/$f"
   done

@@ -34,9 +34,11 @@ aws::_cached() {
     fi
   fi
   mkdir -p -- "$dir" || return
-  "$@" > "$file.$BASHPID" || rc=$?
-  cat -- "$file.$BASHPID"
-  if ((rc == 0)); then mv -f -- "$file.$BASHPID" "$file"; else rm -f -- "$file.$BASHPID"; fi
+  local tmp
+  fzx::mktemp tmp || { "$@"; return; }
+  "$@" > "$tmp" || rc=$?
+  cat -- "$tmp"
+  if ((rc == 0)); then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi
   return "$rc"
 }
 

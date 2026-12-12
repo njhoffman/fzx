@@ -532,7 +532,7 @@ render() {
 
 @test "nvcat cache: a file drawn once is read back; its edit, another width or filetype, or Neovim's config draw again" {
   local t
-  for t in md5sum mkdir touch mv rm find; do ln -sf "$(command -v "$t")" "$STUBS/$t"; done
+  for t in md5sum mkdir touch mv rm find mktemp; do ln -sf "$(command -v "$t")" "$STUBS/$t"; done
   export XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg"
   mkdir -p "$XDG_CONFIG_HOME/nvim"
   echo 'vim.o.x = 1' > "$XDG_CONFIG_HOME/nvim/init.lua"

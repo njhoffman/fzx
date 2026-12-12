@@ -28,7 +28,7 @@ github::summary() {
   case "$1" in
     github)
       local pids=()
-      tmp="$(mktemp -d)" || return
+      fzx::mktemp tmp -d || return
       command curl -fsS -m 2 https://www.githubstatus.com/api/v2/status.json 2> /dev/null |
         command jq -r 'select(.status.indicator != "none") | "GitHub: \(.status.description)"' > "$tmp/1" &
       pids+=($!)

@@ -23,7 +23,7 @@ fzx::paste_record() {
     [[ -f "$_pr_f" ]] && [[ "$(command cat -- "$_pr_f"; printf x)" == "$2"x ]] && rm -f -- "$_pr_f"
   done
   _pr_now="$(date +%s%N)"
-  _pr_tmp="$_pr_dir/.$_pr_now.$BASHPID"
+  fzx::mktemp _pr_tmp || return 0
   if ! printf '%s' "$2" > "$_pr_tmp" || ! mv -f -- "$_pr_tmp" "$_pr_dir/$_pr_now.${1//[^a-z0-9-]/}"; then
     rm -f -- "$_pr_tmp"
   fi

@@ -47,7 +47,7 @@ github::issues() {
   github::fresh "$_file" "${FZX_GITHUB_ISSUES_TTL:-2m}" && return 0
   [[ " ${FZX_TOGGLES:-} " == *" closed "* ]] && _state=all
   mkdir -p -- "${_file%/*}" || return
-  _tmp="$_file.$BASHPID"
+  fzx::mktemp _tmp || return 1
   if [[ -n "$_scope" && "$_kind" == issues ]]; then
     command gh issue list -R "$_scope" --state "$_state" -L "$_limit" --json number,title,state,author,labels,updatedAt,url \
       2> "$_tmp.err" | command jq --arg repo "$_scope" '[.[] | {url, number, title, state, draft: false, author: .author.login,

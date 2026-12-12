@@ -58,7 +58,7 @@ sandbox::cache() {
   man="$dir/man.txt"
   if [[ ! -s "$man" || ! -s "$dir/options.tsv" ]]; then
     mkdir -p -- "$dir" || return
-    tmp="$man.$BASHPID"
+    fzx::mktemp tmp || return 1
     MANWIDTH=200 command fzf --man 2> /dev/null | command col -bx > "$tmp" || :
     grep -q 'AVAILABLE ACTIONS' "$tmp" || {
       rm -f -- "$tmp"
@@ -144,7 +144,7 @@ sandbox::opt_get() {
 sandbox::opt_set() {
   local f tmp
   f="$(sandbox::dir)/opts"
-  tmp="$f.$BASHPID"
+  fzx::mktemp tmp || return 1
   {
     [[ -f "$f" ]] && awk -F'\t' -v o="$1" -v line="$1"$'\t'"$2"$'\t'"${3:-}" '
       $1 == o { print line; done = 1; next } { print } END { if (!done) print line }' "$f" ||
@@ -157,7 +157,7 @@ sandbox::opt_unset() {
   local f tmp
   f="$(sandbox::dir)/opts"
   [[ -f "$f" ]] || return 0
-  tmp="$f.$BASHPID"
+  fzx::mktemp tmp || return 1
   awk -F'\t' -v o="$1" '$1 != o' "$f" > "$tmp" && mv -f -- "$tmp" "$f"
 }
 

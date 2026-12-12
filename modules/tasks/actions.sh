@@ -59,8 +59,10 @@ tasks::_toggle() {
   mkdir -p -- "${file%/*}"
   touch -- "$file"
   if grep -qxF -- "$line" "$file"; then
-    grep -vxF -- "$line" "$file" > "$file.$$"
-    mv -f -- "$file.$$" "$file"
+    local tmp
+    fzx::mktemp tmp || return 1
+    grep -vxF -- "$line" "$file" > "$tmp"
+    mv -f -- "$tmp" "$file"
   else
     printf '%s\n' "$line" >> "$file"
   fi

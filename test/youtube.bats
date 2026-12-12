@@ -279,7 +279,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "[thumb 35x10]" ]
   [[ "$output" == *"First video"* ]]
-  [[ "$(cat "$BATS_TEST_TMPDIR/curl.calls")" =~ ^-fsSL\ --max-time\ 3\ -o\ $FZX_CACHE_DIR/youtube/thumbs/dQw4w9WgXcQ\.jpg\.[0-9]+\ https://i\.ytimg\.com/vi/dQw4w9WgXcQ/mqdefault\.jpg$ ]]
+  [[ "$(cat "$BATS_TEST_TMPDIR/curl.calls")" =~ ^-fsSL\ --max-time\ 3\ -o\ $FZX_CACHE_DIR/tmp/[0-9]+\.[A-Za-z0-9]+\ https://i\.ytimg\.com/vi/dQw4w9WgXcQ/mqdefault\.jpg$ ]]
   [ -s "$FZX_CACHE_DIR/youtube/thumbs/dQw4w9WgXcQ.jpg" ]
   # cached: no second fetch
   run "$YT_DIR/preview.sh" "$u" "First video" Chan 2:33 5 "about it"

@@ -22,12 +22,13 @@ music::mm_on() {
 # the path, or nothing when this musicman does not know --peek --path. A timeout writes nothing (asked
 # again next time)
 music::_back_probe() {
-  local file="$1" path rc
+  local file="$1" path rc tmp
   path="$(command timeout 15 musicman player back --peek --path 2> /dev/null)"
   rc=$?
   ((rc == 124)) && return 1
   ((rc == 0)) && [[ "$path" == /* ]] || path=""
-  printf '%s' "$path" > "$file.$$" && mv -f -- "$file.$$" "$file"
+  fzx::mktemp tmp || return 1
+  printf '%s' "$path" > "$tmp" && mv -f -- "$tmp" "$file"
 }
 
 # music::back_path <var> [wait]: the file musicman publishes its back point to, which also says this
@@ -96,8 +97,8 @@ music::smart_dir() {
   music::smart_key _sd_key
   _sd_out="$_sd_base/$_sd_key"
   [[ -f "$_sd_out/list.tsv" ]] && return 0
-  _sd_tmp="$_sd_base/.new.$$"
-  mkdir -p -- "$_sd_tmp/show" || return 1
+  fzx::mktemp _sd_tmp -d || return 1
+  mkdir -p -- "$_sd_tmp/show" || { rm -rf -- "$_sd_tmp"; return 1; }
   if ! command musicman smart --list --format json > "$_sd_tmp/list.json" ||
     ! command jq -r '.[] | [.name, .text, (.songs | tostring), (.spotify | tostring), (.terms | join("\u001f")),
         ([(.order // empty | "by " + .), (.limit // empty | "first \(.)"), (if .kept then "kept on Spotify" else empty end)] | join(", ")),
@@ -140,17 +141,18 @@ music::smart_rows() {
 # music::_smart_show_build <dir> <name>: the preset's songs into dir/show/<name>.tsv, "artist<TAB>title<TAB>
 # rating<TAB>file" (file under the music directory), in library order; .none when musicman fails
 music::_smart_show_build() {
-  local out="$1/show/$2.tsv"
+  local out="$1/show/$2.tsv" tmp
   mkdir -p -- "$1/show"
-  if command musicman smart show "$2" --format json > "$out.$$.json" 2> /dev/null &&
+  fzx::mktemp tmp || return 1
+  if command musicman smart show "$2" --format json > "$tmp.json" 2> /dev/null &&
     command jq -r '.tracks[] | [.artist, .title, .rating, .file] | map(tostring | gsub("[\t\n\r]+"; " ")) | join("\t")' \
-      "$out.$$.json" > "$out.$$" 2> /dev/null; then
-    mv -f -- "$out.$$" "$out"
+      "$tmp.json" > "$tmp" 2> /dev/null; then
+    mv -f -- "$tmp" "$out"
   else
-    rm -f -- "$out.$$"
+    rm -f -- "$tmp"
     : > "$1/show/$2.none"
   fi
-  rm -f -- "$out.$$.json"
+  rm -f -- "$tmp.json"
   rmdir -- "$1/show/$2.lock" 2> /dev/null
 }
 

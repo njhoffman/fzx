@@ -386,8 +386,9 @@ git::template_file() {
 # older one stays when gh fails
 git::_template_get() {
   fzx::file_fresh "$3" "${FZX_GIT_TEMPLATES_TTL:-7d}" && return 0
-  local tmp="$3.$BASHPID"
+  local tmp
   mkdir -p -- "${3%/*}" || return
+  fzx::mktemp tmp || return 1
   if command gh api "$1" --jq "$2" > "$tmp" && [[ -s "$tmp" ]]; then
     mv -f -- "$tmp" "$3"
   else

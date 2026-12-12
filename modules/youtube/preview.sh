@@ -28,12 +28,14 @@ youtube::thumb() {
   img="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/youtube/thumbs/$id.jpg"
   if [[ ! -s "$img" ]]; then
     mkdir -p -- "${img%/*}" || return 0
-    if ! command curl -fsSL --max-time "${FZX_YOUTUBE_THUMB_TIMEOUT:-3}" -o "$img.$BASHPID" \
-      "https://i.ytimg.com/vi/$id/mqdefault.jpg" 2> /dev/null || [[ ! -s "$img.$BASHPID" ]]; then
-      rm -f -- "$img.$BASHPID"
+    local tmp
+    fzx::mktemp tmp || return 0
+    if ! command curl -fsSL --max-time "${FZX_YOUTUBE_THUMB_TIMEOUT:-3}" -o "$tmp" \
+      "https://i.ytimg.com/vi/$id/mqdefault.jpg" 2> /dev/null || [[ ! -s "$tmp" ]]; then
+      rm -f -- "$tmp"
       return 0
     fi
-    mv -f -- "$img.$BASHPID" "$img"
+    mv -f -- "$tmp" "$img"
   fi
   # 16:9 in cells about twice as tall as wide: 32 columns per 9 rows
   w=$((rows * 32 / 9))

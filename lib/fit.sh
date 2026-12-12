@@ -183,7 +183,8 @@ fzx::fit_measured() {
   local size="$1" file pending=0 sock
   [[ "$size" =~ ^[0-9]+\ [0-9]+$ ]] || return 0
   fzx::_fit_cache_path file
-  { mkdir -p -- "${file%/*}" && printf '%s\n' "$size" > "$file.$BASHPID" && mv -f -- "$file.$BASHPID" "$file"; } 2> /dev/null ||
+  local tmp
+  { mkdir -p -- "${file%/*}" && fzx::mktemp tmp && printf '%s\n' "$size" > "$tmp" && mv -f -- "$tmp" "$file"; } 2> /dev/null ||
     fzx::log warn "fit: could not write $file"
   fzx::meta_get fit_pending pending 2> /dev/null || :
   [[ "$pending" == 1 ]] || return 0

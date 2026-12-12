@@ -126,7 +126,9 @@ capture::snapshot() {
     [[ "${1:-}" == again ]] && ! capture::_inline || return 0
   fi
   mkdir -p -- "${file%/*}"
-  (FZX_TOGGLES="" capture::lines "$CAPTURE_ORIGIN") > "$file.$$" && mv -f -- "$file.$$" "$file"
+  local tmp
+  fzx::mktemp tmp || return 1
+  (FZX_TOGGLES="" capture::lines "$CAPTURE_ORIGIN") > "$tmp" && mv -f -- "$tmp" "$file"
 }
 
 # capture::_inline: fzf draws over the origin pane itself: this is that pane (TMUX_PANE), and neither fzf's own

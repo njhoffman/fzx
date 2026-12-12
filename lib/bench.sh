@@ -166,7 +166,7 @@ fzx::bench_prune() {
   [[ -s "$FZX_BENCH_FILE" ]] || return 0
   size="$(stat -c %s -- "$FZX_BENCH_FILE" 2> /dev/null)" || return 0
   ((size > 524288)) || return 0
-  tmp="$FZX_BENCH_FILE.$BASHPID"
+  fzx::mktemp tmp || return 1
   awk -F'\t' -v keep="${FZX_BENCH_KEEP:-5}" '
     NR == FNR { if (!seen[$5, $2]++) { n[$5]++; order[$5, n[$5]] = $2 } next }
     { k = 0; for (i = n[$5]; i > 0 && i > n[$5] - keep; i--) if (order[$5, i] == $2) k = 1 }
