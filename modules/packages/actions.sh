@@ -15,15 +15,6 @@ packages::_root() {
   if ((EUID == 0)); then "$@"; else command sudo "$@"; fi
 }
 
-# packages::_report <rc>: show a failure until a key is pressed
-packages::_report() {
-  local rc="$1"
-  ((rc == 0)) && return 0
-  printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
-  IFS= read -rsn1 2> /dev/null < /dev/tty || :
-  return "$rc"
-}
-
 # packages::_confirm <what> <names...>: ask y/N on the terminal (stdin when it is a pipe or a file); apt's
 # remove and purge skip this, apt asks itself and lists what else goes with them
 packages::_confirm() {
@@ -221,7 +212,7 @@ packages::action() {
         continue
       fi
       packages::_update_id id "${id#update:}" || {
-        # on stdout: the terminal shows it until packages::_report's key (stderr goes to the log)
+        # on stdout: the terminal shows it until fzx::pause's key (stderr goes to the log)
         name="${id#update:}"
         printf 'packages: %s: no %s here for %s packages\n' "${name#*:}" "$action" "${name%%:*}"
         rc=1
@@ -257,7 +248,11 @@ packages::action() {
     mapfile -t group <<< "${names[$key]%$'\n'}"
     packages::_group "$action" "${key%%$'\t'*}" "${key#*$'\t'}" "${group[@]}" || rc=$?
   done
-  packages::_report "$rc"
+  fzx::pause "$rc"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && packages::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  packages::action "$@"
+}

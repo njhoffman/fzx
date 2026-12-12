@@ -78,4 +78,8 @@ tasks::preview() {
   fi
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && tasks::preview "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  tasks::preview "$@"
+}

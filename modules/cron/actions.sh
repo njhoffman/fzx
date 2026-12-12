@@ -7,13 +7,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# cron::wait: keep the output on screen until a key (foreground actions return to fzf at once)
-cron::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # cron::_command <command>: cron's command field as sh runs it: the part before the first unescaped % is
 # the command, the rest its stdin with % as newlines (\% is a literal %). Prints the command, a NUL and
 # the stdin
@@ -175,13 +168,13 @@ cron::action() {
       [[ -n "$id" ]] || return 0
       cron::split "$id" kind file line
       if [[ "$kind" == user ]]; then
-        command crontab -e || { rc=$?; cron::wait; }
+        command crontab -e || { rc=$?; fzx::pause; }
       elif [[ "$kind" == spool ]]; then
-        command sudo crontab -u "${file##*/}" -e || { rc=$?; cron::wait; }
+        command sudo crontab -u "${file##*/}" -e || { rc=$?; fzx::pause; }
       else
         ((line > 0)) || line=1
         # the editor at the line, the file written back as root
-        SUDO_EDITOR="${SUDO_EDITOR:-${VISUAL:-${EDITOR:-vi}}} +$line" command sudoedit -- "$file" || { rc=$?; cron::wait; }
+        SUDO_EDITOR="${SUDO_EDITOR:-${VISUAL:-${EDITOR:-vi}}} +$line" command sudoedit -- "$file" || { rc=$?; fzx::pause; }
       fi
       ;;
     disable)
@@ -210,7 +203,7 @@ cron::action() {
         fi
       done
       ((rc)) && printf '\n\e[31mexit %s\e[0m' "$rc"
-      cron::wait
+      fzx::pause
       ;;
     *)
       printf 'cron: unknown action: %s\n' "$action" >&2

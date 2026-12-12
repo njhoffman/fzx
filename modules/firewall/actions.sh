@@ -5,13 +5,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# firewall::wait: keep a failure on screen until a key (foreground actions return to fzf at once)
-firewall::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # firewall::_as_root <args...>: ufw as root: directly when root, else through sudo (which may ask)
 firewall::_as_root() {
   if ((EUID == 0)); then command ufw "$@"; else command sudo ufw "$@"; fi
@@ -107,7 +100,7 @@ firewall::action() {
   for id; do [[ -n "$id" && "$id" != - ]] && ids+=("$id"); done
   case "$action:$mode" in
     delete:rules)
-      firewall::_unchanged || { firewall::wait; return 1; }
+      firewall::_unchanged || { fzx::pause; return 1; }
       # rules added while ufw is off go by the rule itself; numbers shift down after a delete: the
       # highest first
       for id in "${ids[@]}"; do
@@ -145,7 +138,7 @@ firewall::action() {
       return 2
       ;;
   esac
-  ((rc)) && firewall::wait
+  ((rc)) && fzx::pause
   return "$rc"
 }
 

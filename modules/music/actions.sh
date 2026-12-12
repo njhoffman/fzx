@@ -162,9 +162,7 @@ music::shown() {
   local rc
   command "$@"
   rc=$?
-  [[ -t 1 && -n "${FZX_SESSION_DIR:-}" ]] || return "$rc"
-  printf '\n\e[2m(press a key)\e[0m'
-  IFS= read -rsn1 < /dev/tty || :
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && fzx::pause
   return "$rc"
 }
 

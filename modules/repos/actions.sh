@@ -69,13 +69,6 @@ repos::url() {
   printf '%s\n' "$url"
 }
 
-# repos::wait: keep output on screen until a key (foreground actions return to fzf at once)
-repos::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # repos::transform refresh: bound as start:+bg-transform; a reload when the scan changed the cache
 repos::transform() {
   case "${1:-}" in
@@ -102,7 +95,7 @@ repos::action() {
     # under fzx the selected paths follow: links takes only --dry-run
     if [[ -n "${FZX_SESSION_DIR:-}" ]]; then
       fzx::link_repos
-      repos::wait
+      fzx::pause
       return 0
     fi
     fzx::link_repos "$@"
@@ -132,7 +125,7 @@ repos::action() {
       printf '%s\n' "$out"
       [[ "$out" == *failed* ]] && failed=1
       repos::rescan "$@"
-      ((failed)) && repos::wait
+      ((failed)) && fzx::pause
       return 0
       ;;
     pull)
@@ -141,7 +134,7 @@ repos::action() {
         git -C "$dir" pull --ff-only || failed=1
       done
       repos::rescan "$@"
-      repos::wait
+      fzx::pause
       return "$failed"
       ;;
     browse)
@@ -163,6 +156,8 @@ repos::action() {
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config
   fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" repos
   repos::action "$@"

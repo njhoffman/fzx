@@ -147,4 +147,8 @@ colors::preview() {
   printf '%ssgr%s     %s\n%sescape%s  \\e[%sm%s\n' "$D" "$R" "$sgr" "$D" "$R" "$sgr" "${bg:+  ${D}background$R \\e[${bg}m}"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && colors::preview "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  colors::preview "$@"
+}

@@ -60,15 +60,6 @@ aws::_not_here() {
   return 2
 }
 
-# aws::_report <rc>: show a failure until a key is pressed; execute would otherwise wipe it at once
-aws::_report() {
-  (($1 == 0)) && return 0
-  [[ -t 1 ]] || return "$1"
-  printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$1"
-  IFS= read -rsn1 < /dev/tty || :
-  return "$1"
-}
-
 # aws::_use <profile>: use it from now on (- : back to what the CLI resolves unaided). What the session kept was
 # read as the other profile
 aws::_use() {
@@ -145,7 +136,7 @@ aws::action() {
       ;;
     start:ec2 | stop:ec2 | reboot:ec2)
       aws::cli ec2 "$action-instances" --instance-ids "${ids[@]}" --output text --query 'length(@)' > /dev/null || rc=$?
-      aws::_report "$rc" || :
+      fzx::pause "$rc" || :
       ;;
     use:profiles) aws::_use "${ids[0]}" ;;
     login:profiles)

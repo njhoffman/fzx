@@ -6,24 +6,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# show a failure until a key is pressed; execute would otherwise wipe it at once
-github::_report() {
-  local rc="$1"
-  ((rc == 0)) && return 0
-  # in the background fzf has the keyboard: a question would hang both
-  [[ -t 1 ]] || return "$rc"
-  printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
-  IFS= read -rsn1 < /dev/tty || :
-  return "$rc"
-}
-
-# github::_pause: after output worth reading (what was cloned or fetched), wait for a key under fzf
-github::_pause() {
-  [[ -n "${FZX_SESSION_DIR:-}" ]] || return 0
-  printf '\npress a key '
-  IFS= read -rsn1 < /dev/tty || :
-}
-
 # github::uri <text>: each "/"-separated part percent-encoded
 github::uri() {
   command jq -rn --arg p "$1" '$p | split("/") | map(@uri) | join("/")'
@@ -232,7 +214,7 @@ github::item_action() {
         repo="$GH_REPO"
         if ! github::workdir "$repo" dir; then
           printf 'github: %s is not cloned here (alt-c clones it)\n' "$repo"
-          github::_report 1
+          fzx::pause 1
           return
         fi
         printf '%s\n' "$dir"
@@ -241,13 +223,13 @@ github::item_action() {
         else
           (cd -- "$dir" && command gh issue develop "$GH_NUMBER" --checkout) || rc=$?
         fi
-        github::_report "$rc" && github::_pause
+        fzx::pause "$rc" && fzx::pause
         return "$rc"
         ;;
       comment)
         command gh "$GH_ITEM" comment "$u" --editor || rc=$?
         github::issues_drop
-        github::_report "$rc"
+        fzx::pause "$rc"
         return
         ;;
       close | reopen)
@@ -256,7 +238,7 @@ github::item_action() {
     esac
   done
   github::issues_drop
-  github::_report "$rc"
+  fzx::pause "$rc"
 }
 
 # github::run <url> : GH_REPO and GH_RUN of a workflow run's URL
@@ -275,21 +257,21 @@ github::run_action() {
   for u in "$@"; do
     github::run "$u" || continue
     if [[ "$action" != cancel ]]; then
-      info="$(command gh run view "$GH_RUN" -R "$GH_REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"')" || { github::_report $?; return; }
+      info="$(command gh run view "$GH_RUN" -R "$GH_REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"')" || { fzx::pause $?; return; }
       read -r status conclusion <<< "$info"
     fi
     case "$action" in
       log)
         if [[ "$status" != completed ]]; then
           command gh run watch "$GH_RUN" -R "$GH_REPO" || rc=$?
-          github::_report "$rc" && github::_pause
+          fzx::pause "$rc" && fzx::pause
           return "$rc"
         fi
         local flag=--log
         [[ "$(github::run_state "$status" "$conclusion")" == failure ]] && flag=--log-failed
         command gh run view "$GH_RUN" -R "$GH_REPO" "$flag" | ${PAGER:-less -R}
         rc=${PIPESTATUS[0]}
-        github::_report "$rc"
+        fzx::pause "$rc"
         return
         ;;
       rerun)
@@ -301,7 +283,7 @@ github::run_action() {
     esac
   done
   github::issues_drop
-  github::_report "$rc"
+  fzx::pause "$rc"
 }
 
 # github::action <browser|clone|fetch|edit|web|...> [module args...] -- <urls...>: rows without a URL (recent
@@ -357,13 +339,13 @@ github::action() {
         github::parse_url "$u" && [[ " ${repos[*]} " != *" $GH_REPO "* ]] && repos+=("$GH_REPO")
       done
       for u in "${repos[@]}"; do
-        github::clone "$u" || { github::_report $?; return; }
+        github::clone "$u" || { fzx::pause $?; return; }
       done
-      github::_pause
+      fzx::pause
       ;;
     fetch)
       github::fetch -- "${urls[@]}"
-      github::_report $? && github::_pause
+      fzx::pause $? && fzx::pause
       ;;
     star)
       # starred: unstar; elsewhere star. The stars list is fetched again afterwards
@@ -373,7 +355,7 @@ github::action() {
         github::parse_url "$u" && [[ " ${repos[*]} " != *" $GH_REPO "* ]] && repos+=("$GH_REPO")
       done
       for u in "${repos[@]}"; do
-        command gh api -X "$method" "user/starred/$u" --silent || { github::_report $?; return; }
+        command gh api -X "$method" "user/starred/$u" --silent || { fzx::pause $?; return; }
         printf '%s %s\n' "$verb" "$u"
       done
       local list
@@ -385,9 +367,9 @@ github::action() {
         github::parse_url "$u" && [[ " ${repos[*]} " != *" $GH_REPO "* ]] && repos+=("$GH_REPO")
       done
       for u in "${repos[@]}"; do
-        command gh repo fork "$u" --clone=false || { github::_report $?; return; }
+        command gh repo fork "$u" --clone=false || { fzx::pause $?; return; }
       done
-      github::_pause
+      fzx::pause
       ;;
     settings)
       github::parse_url "${urls[0]}" && github::open "https://github.com/$GH_REPO/settings"
@@ -395,7 +377,7 @@ github::action() {
     edit)
       if ! github::local "${urls[0]}" file; then
         printf 'github: edit opens a file (code and tree rows)\n'
-        github::_report 1
+        fzx::pause 1
         return
       fi
       local editor=()

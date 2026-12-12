@@ -4,15 +4,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# show a failure until a key is pressed; execute would otherwise wipe it at once
-youtube::_report() {
-  local rc="$1"
-  ((rc == 0)) && return 0
-  printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
-  IFS= read -rsn1 < /dev/tty || :
-  return "$rc"
-}
-
 # youtube::audio_dir <var>: FZX_YOUTUBE_AUDIO_DIR, else the XDG music directory, else ~/Music
 youtube::audio_dir() {
   local _d="${FZX_YOUTUBE_AUDIO_DIR:-}"
@@ -64,7 +55,7 @@ youtube::download() {
   mkdir -p -- "$dir" || return
   printf 'saving to %s\n\n' "$dir"
   command yt-dlp --no-warnings "${sel[@]}" "${FZX_YOUTUBE_DOWNLOAD_ARGS[@]}" -o "$dir/%(title)s [%(id)s].%(ext)s" -- "$@"
-  youtube::_report $?
+  fzx::pause $?
 }
 
 # youtube::library <urls...>: FZX_YOUTUBE_LIBRARY_CMD with the urls, in the terminal; on a terminal its
@@ -74,19 +65,17 @@ youtube::library() {
   if ((${#FZX_YOUTUBE_LIBRARY_CMD[@]} == 0)); then
     printf 'youtube: set FZX_YOUTUBE_LIBRARY_CMD, e.g. FZX_YOUTUBE_LIBRARY_CMD=(musicman youtube)\n' >&2
     printf 'set FZX_YOUTUBE_LIBRARY_CMD (~/.config/fzx/modules/youtube/config.sh), e.g. (musicman youtube)\n'
-    youtube::_report 1
+    fzx::pause 1
     return
   fi
   trap : INT
   "${FZX_YOUTUBE_LIBRARY_CMD[@]}" "$@"
   rc=$?
   ((rc == 0)) || {
-    youtube::_report "$rc"
+    fzx::pause "$rc"
     return
   }
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2mpress a key\e[0m '
-  IFS= read -rsn1 < /dev/tty || :
+  fzx::pause
 }
 
 # youtube::action <play|audio|browser|mp3|library|download> <items...>: recent-search and error rows are skipped;
@@ -119,7 +108,7 @@ youtube::action() {
       if ! command -v ffmpeg > /dev/null; then
         printf 'youtube: mp3 needs ffmpeg\n' >&2
         printf 'youtube: mp3 needs ffmpeg\n'
-        youtube::_report 1
+        fzx::pause 1
         return
       fi
       youtube::audio_dir dir
@@ -127,7 +116,7 @@ youtube::action() {
       printf 'saving to %s\n\n' "$dir"
       command yt-dlp --no-warnings -x --audio-format mp3 "${FZX_YOUTUBE_MP3_ARGS[@]}" \
         -o "$dir/%(title)s [%(id)s].%(ext)s" -- "${urls[@]}"
-      youtube::_report $?
+      fzx::pause $?
       ;;
     *)
       printf 'youtube: unknown action: %s\n' "$action" >&2

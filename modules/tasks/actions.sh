@@ -76,10 +76,8 @@ tasks::_run() {
   printf '\e[38;5;244m%s$ %s\e[0m\n' "${dir/#$HOME/\~}" "$cmd"
   (cd -- "$dir" && eval "$cmd")
   rc=$?
-  if [[ -t 1 ]]; then
-    printf '\n\e[38;5;244m(exit %s; press a key)\e[0m' "$rc"
-    read -rsn1 < /dev/tty || :
-  fi
+  [[ -t 1 ]] && printf '\n\e[38;5;244m(exit %s)\e[0m' "$rc"
+  fzx::pause
   return "$rc"
 }
 
@@ -164,4 +162,8 @@ tasks::action() {
   esac
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then tasks::action "$@"; fi
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  tasks::action "$@"
+fi

@@ -520,3 +520,19 @@ STUB
     grep -A4 -E '_cb transform [a-z-]*watch .*&$' "$f" | grep -qx '  disown' || { printf 'not disowned: %s\n' "$f"; return 1; }
   done
 }
+
+@test "pause: on a terminal a failure waits for a key, red, once; rc 0 does not wait; none waits dim; off a terminal nothing" {
+  load_libs
+  run fzx::pause 3
+  [ "$status" -eq 3 ] && [ -z "$output" ]
+  run fzx::pause
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  # a terminal: script(1), fed one key per pause
+  pty() { printf '%s' "$1" | timeout 10 script -qec "bash -c 'source \"$FZX_REPO/lib/core.sh\"; $2'" /dev/null; }
+  run pty x 'fzx::pause 3; echo " rc=$?"'
+  [[ "$output" == *$'\e[31mfailed (exit 3)\e[0m, press a key  rc=3'* ]]
+  run pty x 'fzx::pause 0; echo "rc=$?"'
+  [[ "$output" != *"press a key"* && "$output" == *"rc=0"* ]]
+  run pty x 'fzx::pause; echo " rc=$?"'
+  [[ "$output" == *$'\e[2m(press a key)\e[0m rc=0'* ]]
+}

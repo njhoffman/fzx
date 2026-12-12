@@ -114,10 +114,7 @@ nvim::action() {
       ;;
   esac || rc=$?
   # the list comes back over what went wrong at once, or the popup closes on it
-  if ((rc)) && [[ "$action" != save && -t 1 ]]; then
-    printf '\e[2m(press a key)\e[0m'
-    read -rsn1 < /dev/tty || :
-  fi
+  [[ "$action" == save ]] || fzx::pause "$rc"
   return "$rc"
 }
 

@@ -98,13 +98,15 @@ logs::source_units() {
 }
 
 logs::source_docker() {
-  command -v docker > /dev/null || return 0
+  command -v docker > /dev/null || { printf 'logs: docker is not installed\n' >&2; return 127; }
   fzx::require icons
   fzx::icon_vars running stopped
-  command docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}' 2> /dev/null |
+  # its errors (no daemon, no permission) are the list's: the footer shows the first
+  command docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}' |
     awk -F'\t' "${FZX_ICON_VARS[@]}" '
       { icon = $4 ~ /^Up/ ? "\033[38;5;114m" (icon_running == "" ? "●" : icon_running) "\033[0m" : "\033[38;5;240m" (icon_stopped == "" ? "○" : icon_stopped) "\033[0m"
         printf "docker\t%s\t%s %-30s %-34s \033[38;5;244m%s\033[0m\n", $1, icon, $2, $3, $4 }'
+  return "${PIPESTATUS[0]}"
 }
 
 logs::source() {

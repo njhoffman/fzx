@@ -8,13 +8,6 @@ docker::not_here() {
   return 2
 }
 
-# docker::wait: keep output on screen until a key (foreground actions return to fzf at once)
-docker::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # docker::exec <container>: the first of FZX_DOCKER_SHELLS the container has
 docker::exec() {
   local shell
@@ -135,7 +128,7 @@ docker::action() {
       local line
       docker::cmd_ask line || return 0
       docker::cmd_run "$line" "$@" || rc=$?
-      docker::wait
+      fzx::pause
       ;;
     # disk use by images, containers, volumes and the build cache, then per item; any mode
     df:*) { command docker system df && printf '\n' && command docker system df -v; } | ${PAGER:-less -R} ;;
@@ -169,11 +162,11 @@ docker::action() {
       fzx::tty_read -r -e -p $'\e[1mcommand (empty: a shell):\e[0m ' cmd < /dev/tty || return 0
       read -ra opts <<< "$opts"
       if [[ -n "$cmd" ]]; then
-        command docker run "${opts[@]}" "$1" sh -c "$cmd" || docker::wait
+        command docker run "${opts[@]}" "$1" sh -c "$cmd" || fzx::pause
       else
         # shellcheck disable=SC2016  # $s is the container shell's
         command docker run "${opts[@]}" --entrypoint sh "$1" -c 'for s in zsh bash ash sh; do command -v $s > /dev/null && exec $s; done' ||
-          docker::wait
+          fzx::pause
       fi
       ;;
     pull:images)
@@ -182,11 +175,11 @@ docker::action() {
         [[ "$id" == *:* ]] || { printf 'docker: %s has no tag to pull\n' "$id" >&2; rc=1; continue; }
         command docker pull "$id" || rc=$?
       done
-      docker::wait
+      fzx::pause
       ;;
     pull:compose)
       for id in "$@"; do docker::_compose "$id" pull || rc=$?; done
-      docker::wait
+      fzx::pause
       ;;
     prune:containers) command docker container prune -f ;;
     prune:images) command docker image prune -f ;;

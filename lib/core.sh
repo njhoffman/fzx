@@ -209,6 +209,26 @@ fzx::kill_tree() {
   return 0
 }
 
+# fzx::pause [rc]: on a terminal, wait for a key so the action's output is read before fzf draws over it. No rc:
+# "(press a key)" dim, always; an rc: only when it is not 0, "failed (exit RC), press a key" in red. Nothing off a
+# terminal (in the background fzf has the keyboard: a question would hang both). Returns rc (0 without one), so
+# `fzx::pause "$rc" && fzx::pause` waits once either way. The action callback pauses on a foreground action's
+# failure by itself, unless the action paused already (FZX_SESSION_DIR/paused.$$)
+# shellcheck disable=SC2120  # rc is optional: most callers pass none
+fzx::pause() {
+  local rc="${1:-0}"
+  (($# && rc == 0)) && return 0
+  [[ -t 1 ]] || return "$rc"
+  if ((rc)); then
+    printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
+  else
+    printf '\n\e[2m(press a key)\e[0m'
+  fi
+  IFS= read -rsn1 2> /dev/null < /dev/tty || :
+  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR" ]] && : > "$FZX_SESSION_DIR/paused.$$"
+  return "$rc"
+}
+
 # fzx::glyphs_plain [-z | FIELD...]: stdin without the codepoints that make fzf and the terminal (tmux, with
 # variation-selector-always-wide on) disagree on a row's width, so a row holding them pushes or pulls the border:
 # the emoji and text variation selectors (U+FE0F, U+FE0E: a heart then draws as text), skin tones (U+1F3FB-U+1F3FF),

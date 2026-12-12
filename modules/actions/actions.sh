@@ -50,4 +50,8 @@ actions::action() {
     "$FZX_BIN" _cb action "$2" "${ACTIONS_ARGV[@]}"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && actions::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  actions::action "$@"
+}

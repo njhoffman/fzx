@@ -69,7 +69,7 @@ glyphs::action() {
     update)
       if [[ "${FZX_MODE:-}" == gitmoji ]]; then glyphs::gitmoji_update; else glyphs::update; fi
       local rc=$?
-      [[ -n "${FZX_SESSION_DIR:-}" ]] && { printf '\npress a key '; IFS= read -rsn1 < /dev/tty || :; }
+      [[ -n "${FZX_SESSION_DIR:-}" ]] && fzx::pause
       return "$rc"
       ;;
     *)

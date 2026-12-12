@@ -59,7 +59,8 @@ claude::_source() {
   cache="$(claude::cache_file)"
   # the first open ever waits for the scan; later ones show the cache and refresh behind it
   [[ -f "$cache" ]] || claude::refresh force || :
-  [[ -f "$cache" ]] || return 0
+  # no cache even now: the scan failed, and said why on stderr
+  [[ -f "$cache" ]] || return 1
   fzx::require icons header
   fzx::icon_vars branch changed ahead behind todo
   # the header row (lib/header.sh): the branch column starts with its icon and a space

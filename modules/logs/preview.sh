@@ -148,4 +148,8 @@ logs::preview() {
   _LOGS_PREVIEW=1 logs::view "${1:-}" "${2:-}" "$([[ "${FZX_LOGS_PREVIEW_FOLLOW:-1}" == 1 ]] && echo 1 || echo 0)"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && logs::preview "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  logs::preview "$@"
+}

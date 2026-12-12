@@ -46,16 +46,6 @@ kdeconnect::_each() {
   return "$rc"
 }
 
-# kdeconnect::_report <rc>: show a failure until a key is pressed; execute would otherwise wipe it at once
-kdeconnect::_report() {
-  (($1 == 0)) && return 0
-  if [[ -t 1 ]]; then
-    printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$1"
-    IFS= read -rsn1 < /dev/tty || :
-  fi
-  return "$1"
-}
-
 # kdeconnect::_on_terminal: stderr to the terminal for the rest of this process: fzx sends an action's stderr to its
 # log, where the reason a device refused what was just typed would not be seen
 kdeconnect::_on_terminal() { if [[ -t 1 ]]; then exec 2>&1; fi; }
@@ -191,7 +181,7 @@ kdeconnect::action() {
       else
         rc=1
       fi
-      kdeconnect::_report "$rc" || :
+      fzx::pause "$rc" || :
       ;;
     text:devices | keys:devices)
       kdeconnect::_on_terminal
@@ -202,11 +192,11 @@ kdeconnect::action() {
       else
         kdeconnect::_each remotekeyboard "${ids[@]}" -- "--send-keys=$line" || rc=$?
       fi
-      kdeconnect::_report "$rc" || :
+      fzx::pause "$rc" || :
       ;;
     sms:devices)
       kdeconnect::_sms "${ids[0]}" || rc=$?
-      kdeconnect::_report "$rc" || :
+      fzx::pause "$rc" || :
       ;;
     dismiss:notifications)
       for id in "${ids[@]}"; do

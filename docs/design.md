@@ -458,7 +458,7 @@ modification time) and todos (urgency, updated) sort without a column to mark.
 | Flag | Binding |
 |---|---|
 | `silent` | `execute-silent`: no screen change (signals, database updates) |
-| `foreground` (default) | `execute`: the action gets the terminal (editors, sudo, followers) |
+| `foreground` (default) | `execute`: the action gets the terminal (editors, sudo, followers); one that fails waits for a key ("failed (exit N), press a key") before fzf draws over what it printed, unless it paused itself with `fzx::pause [rc]` (lib/core.sh: no rc always, an rc only when it is not 0; nothing off a terminal) |
 | `become`, `print` | `become`: fzf is replaced by the action, whose output is fzx's result |
 | `reload` | `+reload(source)` afterwards |
 | `restart` | `+transform(nav restart)`: the interface restarts with fresh data (standalone: reload) |

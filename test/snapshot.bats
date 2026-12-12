@@ -49,6 +49,15 @@ entry() {
   [ "${#bad[@]}" -eq 0 ] || { printf 'lib defines fzx::%s\n' "${bad[@]}"; return 1; }
 }
 
+@test "a module's actions.sh and preview.sh load lib/core.sh when run on their own (fzx::pause, fzx::in_session)" {
+  local f bad=()
+  for f in "$FZX_REPO"/modules/*/actions.sh "$FZX_REPO"/modules/*/preview.sh; do
+    awk '/BASH_SOURCE\[0\]}" == "\$0"/ { p = 1 } p && /lib\/core\.sh/ { found = 1 } END { exit !found }' "$f" ||
+      bad+=("${f#"$FZX_REPO"/}")
+  done
+  [ "${#bad[@]}" -eq 0 ] || { printf '%s\n' "${bad[@]}"; return 1; }
+}
+
 @test "a module's scripts define each <module>::fn once (the last one sourced would win, per entry point)" {
   local d dup=""
   for d in "$FZX_REPO"/modules/*/; do

@@ -2,13 +2,6 @@
 # network actions on the selected ids of the current mode; an action that does not apply to the mode says
 # so and does nothing.
 
-# network::wait: keep a failure on screen until a key (foreground actions return to fzf at once)
-network::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # network::_kill <PID/PROTO/PORT>: SIGTERM to the process: as you when it is yours, else through sudo; a
 # port whose process is not visible goes to `sudo fuser -k`
 network::_kill() {
@@ -73,8 +66,12 @@ network::action() {
       return 2
       ;;
   esac
-  ((rc == 0)) || network::wait
+  ((rc == 0)) || fzx::pause
   return "$rc"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && network::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  network::action "$@"
+}

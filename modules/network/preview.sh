@@ -73,4 +73,8 @@ network::preview() {
   esac
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && network::preview "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  network::preview "$@"
+}

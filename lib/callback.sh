@@ -27,6 +27,9 @@ fzx::callback() {
       # would take all a follower like strace prints
       if [[ -t 1 ]]; then fzx::_cb_action "$@" 2>&1; else fzx::_cb_action "$@" 2>> "$FZX_LOG_FILE"; fi
       rc=$?
+      # a failure on the terminal is read before fzf comes back over it (once: not if the action paused)
+      [[ -e "$FZX_SESSION_DIR/paused.$$" ]] || fzx::pause "$rc"
+      rm -f -- "$FZX_SESSION_DIR/paused.$$"
       _FZX_STAT=(action "$(($# > 0 ? $# - 1 : 0))" "${1:-}:$rc")
       (exit "$rc")
       ;;
@@ -383,23 +386,47 @@ fzx::freeze_rows() {
 
 # fzx::_cb_stderr: a callback's error output (stdin) into the log, under a line that says whose it is: the first
 # FZX_LOG_STDERR_KB, then how many lines were left out, so that one that repeats itself for ever does not push
-# everything else out of it. Costs a read when there is none
+# everything else out of it; with a file, its first line goes there too (a failing source's footer note). Costs a
+# read when there is none
 fzx::_cb_stderr() {
   local line="" n
   # a process substitution has its parent's descriptors: no pipe of fzf's or a caller's is to wait for this, which
   # reads for as long as a process the callback left running has the other end
   exec > /dev/null 2>&1 3>&-
   IFS= read -r line || [[ -n "$line" ]] || return 0
+  [[ -n "${1:-}" ]] && printf '%s\n' "$line" > "$1"
   fzx::log warn "stderr of $FZX_MODULE${FZX_MODE:+:$FZX_MODE}:"
   { printf '%s\n' "$line"; head -c "$((${FZX_LOG_STDERR_KB:-64} * 1024))"; } >> "$FZX_LOG_FILE"
   n="$(wc -l)"
   ((n == 0)) || fzx::log warn "stderr of $FZX_MODULE${FZX_MODE:+:$FZX_MODE}: ${n// /} more lines left out"
 }
 
+# fzx::_cb_source_note <rc> <err file>: a source that failed says why in the footer, "✗ " and the first line it
+# wrote to stderr (else its exit status), for four times FZX_NOTIFY_SECONDS: fzf shows an empty list and
+# "[Command failed: ...]" otherwise. Posted to fzf's socket from the background, once the reload is over and the
+# stderr reader has written the line; nothing to do (but the file) for one that did not fail
+fzx::_cb_source_note() {
+  local rc="$1" err="$2" sock="$FZX_SESSION_DIR/fzf.sock"
+  if ((rc == 0)) || [[ ! -S "$sock" ]]; then
+    rm -f -- "$err"
+    return 0
+  fi
+  (
+    exec > /dev/null 2>&1 3>&- < /dev/null
+    local line="" i act
+    for ((i = 0; i < 20; i++)); do [[ -s "$err" ]] && break; sleep 0.05; done
+    IFS= read -r line < "$err" || :
+    rm -f -- "$err"
+    line="$(fzx::glyphs_plain <<< "$line" 2> /dev/null || printf '%s' "$line")"
+    FZX_NOTIFY_SECONDS=$((${FZX_NOTIFY_SECONDS:-2} * 4)) fzx::footer_note "✗ ${FZX_MODE:+$FZX_MODE: }${line:-the list failed (exit $rc)}" "${FZX_COLORS[notify_fail]:-}" act
+    command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$act"
+  ) &
+}
+
 # fzx::_cb_source <miss|reload|search>: run the module source, streaming to fzf while writing the cache;
 # the cache is only replaced on success. A search's row is its own event, so the source stats count loads.
 fzx::_cb_source() {
-  local why="${1:-reload}" data tmp rc lines persist file view event=source
+  local why="${1:-reload}" data tmp rc lines persist file view event=source err="$FZX_SESSION_DIR/source_err.$BASHPID"
   [[ "$why" == search ]] && event=search why=-
   fzx::_cb_import source source || return
   fzx::_cb_mode
@@ -414,9 +441,9 @@ fzx::_cb_source() {
     # a popup sized to its rows (lib/fit.sh) measures them on the way
     fzx::require fit
     if fzx::fit_on; then
-      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee) | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee) | fzx::_cb_count > "$count"; } 3>&1
     else
-      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     fi
     rc="${PIPESTATUS[0]}"
     lines=-
@@ -424,6 +451,7 @@ fzx::_cb_source() {
     rm -f -- "$count"
     ((rc == 0)) || fzx::log error "source failed mode=$FZX_MODE rc=$rc"
     if ((rc == 0)); then _FZX_STAT=("$event" "${lines// /}" "$why"); else _FZX_STAT=("$event" - "fail:$rc"); fi
+    fzx::_cb_source_note "$rc" "$err"
     return "$rc"
   fi
 
@@ -432,9 +460,9 @@ fzx::_cb_source() {
   tmp="$data.$BASHPID"
   fzx::require fit
   if fzx::fit_on; then
-    fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp" >(fzx::_cb_fit_tee)
+    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | tee -- "$tmp" >(fzx::_cb_fit_tee)
   else
-    fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
+    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | tee -- "$tmp"
   fi
   # the source's status, else the first of the others to fail: tee (a full disk) leaves the rows cut short
   local ps=("${PIPESTATUS[@]}")
@@ -445,12 +473,14 @@ fzx::_cb_source() {
     rm -f -- "$tmp"
     fzx::log error "source failed mode=$FZX_MODE rc=$rc, cache kept"
     _FZX_STAT=("$event" - "fail:$rc")
+    fzx::_cb_source_note "$rc" "$err"
     return "$rc"
   fi
   if ! mv -f -- "$tmp" "$data"; then
     rm -f -- "$tmp"
     return 1
   fi
+  fzx::_cb_source_note 0 "$err"
   lines="$(fzx::_cb_count < "$data")"
   fzx::log info "source: mode=$FZX_MODE ${lines// /} lines"
   _FZX_STAT=("$event" "${lines// /}" "$why")

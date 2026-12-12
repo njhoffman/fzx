@@ -69,6 +69,46 @@ set_modes() {
   grep -q 'source failed mode=main rc=3, cache kept' "$LOG"
 }
 
+@test "source: one that fails says why in the footer (its first stderr line, else its status), posted to fzf" {
+  python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$FZX_SESSION_DIR/fzf.sock"
+  mkdir -p "$BATS_TEST_TMPDIR/b"
+  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do shift; done\nprintf "%%s\\n" "$1" >> "%s"\n' "$BATS_TEST_TMPDIR/posted" \
+    > "$BATS_TEST_TMPDIR/b/curl"
+  chmod +x "$BATS_TEST_TMPDIR/b/curl"
+  export PATH="$BATS_TEST_TMPDIR/b:$PATH"
+  posted() {
+    local i
+    for ((i = 0; i < 100; i++)); do [[ -s "$BATS_TEST_TMPDIR/posted" ]] && break; sleep 0.05; done
+    cat "$BATS_TEST_TMPDIR/posted" 2> /dev/null
+    rm -f "$BATS_TEST_TMPDIR/posted"
+  }
+  "$FZX" _cb load > /dev/null
+  COUNTER_QUIET=1 COUNTER_FAIL=1 COUNTER_FAIL_MSG="counter: no server at :9091" run "$FZX" _cb source
+  [ "$status" -eq 3 ]
+  [[ "$(posted)" == "change-footer("*"✗ main: counter: no server at :9091"*")+bg-transform(sleep 8; "* ]]
+  COUNTER_QUIET=1 COUNTER_FAIL=1 run "$FZX" _cb source
+  [[ "$(posted)" == *"✗ main: the list failed (exit 3)"* ]]
+  # success posts nothing, and leaves no file
+  run "$FZX" _cb source
+  [ "$status" -eq 0 ]
+  sleep 0.3
+  [ ! -s "$BATS_TEST_TMPDIR/posted" ]
+  [ -z "$(find "$FZX_SESSION_DIR" -maxdepth 1 -name 'source_err.*')" ]
+}
+
+@test "action: a failure on the terminal waits for a key before fzf comes back, once, also when the action paused" {
+  pty() { printf 'xy' | timeout 10 script -qec "$FZX _cb action $1 item" /dev/null; }
+  run pty fail
+  [ "$(grep -o 'failed (exit 1)' <<< "$output" | wc -l)" -eq 1 ]
+  run pty selfpause
+  [ "$(grep -o 'press a key' <<< "$output" | wc -l)" -eq 1 ]
+  [[ "$output" == *"failed (exit 2)"* ]]
+  [ -z "$(find "$FZX_SESSION_DIR" -maxdepth 1 -name 'paused.*')" ]
+  # off a terminal: no question (fzf has the keyboard)
+  run "$FZX" _cb action fail item
+  [ "$status" -eq 1 ] && [[ "$output" != *"press a key"* ]]
+}
+
 @test "source: stderr goes to the log, not to fzf" {
   run --separate-stderr "$FZX" _cb source
   [[ "$output" != *stderr* ]]

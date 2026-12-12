@@ -365,8 +365,8 @@ EOF
   : > "$u/specifications/rake-13.0.gemspec"
   : > "$s/specifications/rake-12.0.gemspec"
   chmod a-w "$s"
-  run bash -c 'FZX_PACKAGES_GEM_DIRS=("user:$1" "system:$2"); source "$3"; packages::action upgrade gem:user:rake gem:system:rake; packages::action remove gem:user:rake' \
-    _ "$u" "$s" "$MODS/packages/actions.sh" <<< y
+  run bash -c 'FZX_PACKAGES_GEM_DIRS=("user:$1" "system:$2"); source "$4"; source "$3"; packages::action upgrade gem:user:rake gem:system:rake; packages::action remove gem:user:rake' \
+    _ "$u" "$s" "$MODS/packages/actions.sh" "$FZX_REPO/lib/core.sh" <<< y
   chmod u+w "$s"
   [ "$status" -eq 0 ]
   run cat "$BATS_TEST_TMPDIR/calls"
@@ -739,15 +739,14 @@ stub_audit() {
   run "$MODS/packages/actions.sh" upgrade update:uv:ruff update:apt:curl update:gh:gh-dash < /dev/null
   [ "$status" -eq 0 ]
   [ "$(grep '^audit' "$BATS_TEST_TMPDIR/calls")" = "audit packages update uv:ruff apt:curl gh:gh-dash" ]
-  # audit's own answer (no, a failure) is reported
+  # audit's own answer (no, a failure) is the action's (on a terminal fzx::pause shows it)
   stub_cmd audit 'exit 1'
   run "$MODS/packages/actions.sh" upgrade update:uv:ruff < /dev/null
   [ "$status" -eq 1 ]
-  [[ "$output" == *"failed (exit 1)"* ]]
   : > "$BATS_TEST_TMPDIR/calls"
   run "$MODS/packages/actions.sh" remove update:uv:ruff update:gh:gh-dash update:cargo:bottom <<< yy
   [ "$status" -eq 1 ]
-  [[ "$(printf '%s\n' "$output" | plain)" == *"packages: gh-dash: no remove here for gh packages"*"remove (uv): ruff"*"remove (cargo): bottom"*"failed (exit 1)"* ]]
+  [[ "$(printf '%s\n' "$output" | plain)" == *"packages: gh-dash: no remove here for gh packages"*"remove (uv): ruff"*"remove (cargo): bottom"* ]]
   [ "$(command cat "$BATS_TEST_TMPDIR/calls")" = $'uv tool uninstall ruff\ncargo uninstall bottom' ]
 }
 
@@ -757,8 +756,8 @@ stub_audit() {
   local u="$BATS_TEST_TMPDIR/gems/user" s="$BATS_TEST_TMPDIR/gems/system"
   mkdir -p "$u/specifications" "$s/specifications"
   : > "$s/specifications/rake-13.0.gemspec"
-  run bash -c 'FZX_PACKAGES_GEM_DIRS=("user:$1" "system:$2"); source "$3"; packages::action remove update:gem:rake update:flatpak:org.u.App update:flatpak:org.s.App' \
-    _ "$u" "$s" "$MODS/packages/actions.sh" <<< yyy
+  run bash -c 'FZX_PACKAGES_GEM_DIRS=("user:$1" "system:$2"); source "$4"; source "$3"; packages::action remove update:gem:rake update:flatpak:org.u.App update:flatpak:org.s.App' \
+    _ "$u" "$s" "$MODS/packages/actions.sh" "$FZX_REPO/lib/core.sh" <<< yyy
   [[ "$(printf '%s\n' "$output" | plain)" == *"remove (gem system): rake"*"remove (flatpak user): org.u.App"*"remove (flatpak system): org.s.App"* ]]
   run grep -v -e '^flatpak info' -e '^sudo ' "$BATS_TEST_TMPDIR/calls"
   [[ "$output" == *"gem uninstall -a -x -i $s rake"* ]]

@@ -107,4 +107,8 @@ menu::_use() {
     }' "$FZX_STATS_FILE"
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && menu::preview "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  menu::preview "$@"
+}

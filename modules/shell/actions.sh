@@ -10,8 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/preview.sh"
 shell::_say() {
   printf '%s\n' "$1"
   [[ -n "${FZX_SESSION_DIR:-}" ]] || return 0
-  printf 'press a key '
-  IFS= read -rsn1 < /dev/tty || :
+  fzx::pause
 }
 
 # shell::edit_at <file> <name>: the file in $EDITOR, at the name's definition when the editor is a vi

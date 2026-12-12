@@ -5,13 +5,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# claude::wait: keep output on screen until a key (foreground actions return to fzf at once)
-claude::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # claude::launch <claude args> <dir...>: Claude Code in each directory. The actions run through become(),
 # so fzf (and a popup around it) is gone once they return; nothing goes to stdout, which would be fzx's
 # result. In tmux with FZX_CLAUDE_WORKSPACE installed: `workspace claude [--continue] DIR` per project,
@@ -94,6 +87,8 @@ claude::action() {
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config
   fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" claude
   claude::action "$@"

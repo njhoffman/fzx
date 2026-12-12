@@ -5,15 +5,6 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# show a failure until a key is pressed; execute would otherwise wipe it at once
-git::_report() {
-  local rc="$1"
-  ((rc == 0)) && return 0
-  printf '\n\e[31mfailed (exit %s)\e[0m, press a key ' "$rc"
-  IFS= read -rsn1 < /dev/tty || :
-  return "$rc"
-}
-
 # git::ask <prompt> <var>: a line from the terminal (from stdin when that is a pipe or a file)
 git::ask() {
   local fd
@@ -378,15 +369,15 @@ git::action() {
   git::_stash_commits
   set -- "${GIT_IDS[@]}"
   case "$action" in
-    commit) git::g commit; git::_report $?; return ;;
-    amend) git::amend; git::_report $?; return ;;
-    fetch) git::g fetch --all --prune; git::_report $?; return ;;
+    commit) git::g commit; fzx::pause $?; return ;;
+    amend) git::amend; fzx::pause $?; return ;;
+    fetch) git::g fetch --all --prune; fzx::pause $?; return ;;
     stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template | restore) ;;
     drop)
       # clean has its own question and needs no flag: it removes only what the list shows, chosen
-      [[ "${FZX_MODE:-status}" == clean ]] || git::destructive "$action" || { git::_report 1; return; }
+      [[ "${FZX_MODE:-status}" == clean ]] || git::destructive "$action" || { fzx::pause 1; return; }
       ;;
-    fixup | squash | reword | rebase) git::destructive "$action" || { git::_report 1; return; } ;;
+    fixup | squash | reword | rebase) git::destructive "$action" || { fzx::pause 1; return; } ;;
     *)
       printf 'git: unknown action: %s\n' "$action" >&2
       return 2
@@ -448,7 +439,7 @@ git::action() {
     fixup:log | squash:log | reword:log | rebase:log) git::rewrite "$action" "$1" ;;
     *) return 0 ;;
   esac
-  git::_report $?
+  fzx::pause $?
 }
 
 # git::transform <into|view|templates|template-done|new-branch|missing> [module args...] -- <id>
@@ -541,4 +532,8 @@ git::transform() {
   esac
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && git::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  git::action "$@"
+}

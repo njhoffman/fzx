@@ -6,4 +6,8 @@ stdin::action() {
   return 2
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && stdin::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  stdin::action "$@"
+}

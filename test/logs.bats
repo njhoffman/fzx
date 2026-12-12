@@ -60,13 +60,13 @@ CFG
   [[ "$output" == *"Love $(printf '\u2764') $(printf '\U1F44D') it"* ]]
 }
 
-@test "logs: docker mode, and nothing when docker is unavailable" {
+@test "logs: docker mode; no rows and docker's error, failing, when docker is unavailable" {
   stub_cmd docker 'printf "abc123\tweb\tnginx:1\tUp 2 hours\n"'
   FZX_MODE=docker run "$MODS/logs/source.sh"
   [ "$(printf '%s' "$output" | cut -f1,2)" = $'docker\tabc123' ]
   stub_cmd docker 'echo "Cannot connect" >&2; exit 1'
   FZX_MODE=docker run --separate-stderr "$MODS/logs/source.sh"
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 1 ] && [ -z "$output" ] && [ "$stderr" = "Cannot connect" ]
 }
 
 @test "logs: preview and follow use the right tool per kind" {

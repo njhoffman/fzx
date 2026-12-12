@@ -190,7 +190,9 @@ stub() {
 }
 
 @test "actions: trace without strace says so" {
+  # no strace: only what lib/core.sh needs to load
   mkdir -p "$BATS_TEST_TMPDIR/empty"
+  ln -s "$(command -v readlink)" "$(command -v dirname)" "$BATS_TEST_TMPDIR/empty/"
   run --separate-stderr env PATH="$BATS_TEST_TMPDIR/empty" "$(command -v bash)" "$PS_DIR/actions.sh" trace "$$" < /dev/null
   [ "$status" -eq 1 ]
   [[ "$stderr" == "ps: strace is not installed"* ]]

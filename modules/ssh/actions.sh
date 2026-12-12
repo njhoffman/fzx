@@ -115,11 +115,7 @@ ssh::fetch() {
       rc=$?
       ((rc == 2)) || return 0
     fi
-    if ((rc)) && [[ -t 1 ]]; then
-      printf '\n\e[2m(press a key)\e[0m'
-      read -rsn1 < /dev/tty || :
-    fi
-    return "$rc"
+    fzx::pause "$rc"
   fi
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-paths" "fetch from $1, remote path:" path || return 0
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "into the local directory (empty: $PWD):" dest ||

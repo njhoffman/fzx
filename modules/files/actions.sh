@@ -35,14 +35,6 @@ files::trash() {
   fi
 }
 
-# files::wait: keep the outcome on screen until a key (foreground actions return to fzf at once). What the
-# replace actions tell goes to stdout: an action's stderr goes to the log
-files::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # files::_session_term: FILES_DIR and FILES_TERM from the session's arguments (the replace screen's)
 files::_session_term() {
   fzx::require session
@@ -79,7 +71,7 @@ files::_replace_file() {
 files::replace_apply() {
   local repl="${1-}" paths=() lines=() p i n=0 rc=0
   shift
-  files::_session_term || { files::wait; return 2; }
+  files::_session_term || { fzx::pause; return 2; }
   while (($#)) && [[ "$1" != -- ]]; do paths+=("$1"); shift; done
   (($#)) && shift
   lines=("$@")
@@ -87,7 +79,7 @@ files::replace_apply() {
     paths=() lines=()
     while IFS=$'\t' read -r p i; do paths+=("$p") lines+=("$i"); done < <(files::replace_matches "$FILES_TERM")
   fi
-  ((${#paths[@]})) || { printf 'files: nothing to replace\n'; files::wait; return 0; }
+  ((${#paths[@]})) || { printf 'files: nothing to replace\n'; fzx::pause; return 0; }
   ((${#paths[@]} == ${#lines[@]})) || { printf 'files: replace: paths and lines do not pair up\n' >&2; return 2; }
   local -A per=()
   local order=()
@@ -146,7 +138,7 @@ files::replace_apply() {
       old=("${old[@]:1}")
     done
   fi
-  ((rc)) && files::wait
+  ((rc)) && fzx::pause
   return "$rc"
 }
 
@@ -159,7 +151,7 @@ files::replace_undo() {
   all=("${FZX_STATE_DIR}"/files/replace/*/)
   shopt -u nullglob
   ((${#all[@]})) && dir="${all[-1]}"
-  [[ -n "$dir" && -f "$dir/files" ]] || { printf 'files: no replacement to undo\n'; files::wait; return 0; }
+  [[ -n "$dir" && -f "$dir/files" ]] || { printf 'files: no replacement to undo\n'; fzx::pause; return 0; }
   dir="${dir%/}"
   local term="" repl="" n
   IFS=$'\t' read -r term repl < "$dir/what" || :
@@ -177,7 +169,7 @@ files::replace_undo() {
   done < "$dir/files"
   rm -rf -- "$dir"
   printf 'put back %s files%s\n' "$put" "$( ((kept)) && printf ', %s changed since and left alone' "$kept")"
-  ((kept)) && files::wait
+  ((kept)) && fzx::pause
   return 0
 }
 
@@ -204,7 +196,7 @@ files::put() {
   fzx::session_args
   files::args "${FZX_ARGS[@]}" || return
   rm -f -- "$FILES_FROM.done"
-  [[ -d "$dest" ]] || { printf 'files: not a directory: %s\n' "$dest"; files::wait; return 1; }
+  [[ -d "$dest" ]] || { printf 'files: not a directory: %s\n' "$dest"; fzx::pause; return 1; }
   mapfile -d '' -t paths < "$FILES_FROM"
   for p in "${paths[@]}"; do
     if [[ ! -e "$p" && ! -L "$p" ]]; then
@@ -217,14 +209,14 @@ files::put() {
     fi
     rc=1
   done
-  ((${#go[@]})) || { files::wait; return 1; }
+  ((${#go[@]})) || { fzx::pause; return 1; }
   files::_what what "${go[@]}"
   fzx::confirm "$FILES_OP $what" "to ${dest/#$HOME/\~}?" || return 0
   [[ "$FILES_OP" == copy ]] && tool=(cp -a)
   # two of one name from different directories: mv and cp refuse the second
   command "${tool[@]}" -t "$dest" -- "${go[@]}" || rc=1
   : > "$FILES_FROM.done"
-  ((rc)) && files::wait
+  ((rc)) && fzx::pause
   return "$rc"
 }
 
@@ -342,7 +334,7 @@ files::rename() {
   ((${#paths[@]})) || return 0
   fzx::require builtin
   for p in "${paths[@]}"; do
-    [[ "$p" != / && "$p" != "${HOME%/}" && "$p" != *$'\n'* ]] || { printf 'files: rename: refusing %s\n' "$p"; files::wait; return 2; }
+    [[ "$p" != / && "$p" != "${HOME%/}" && "$p" != *$'\n'* ]] || { printf 'files: rename: refusing %s\n' "$p"; fzx::pause; return 2; }
   done
   if ((${#paths[@]} == 1)); then
     p="${paths[0]}"
@@ -354,11 +346,11 @@ files::rename() {
     mapfile -t to <<< "${text%$'\n'}"
     if ((${#to[@]} != ${#paths[@]})); then
       printf 'files: %s lines for %s paths (each stays on its line): nothing renamed\n' "${#to[@]}" "${#paths[@]}"
-      files::wait
+      fzx::pause
       return 2
     fi
     for i in "${!to[@]}"; do
-      [[ -n "${to[i]// /}" ]] || { printf 'files: an empty line: nothing renamed\n'; files::wait; return 2; }
+      [[ -n "${to[i]// /}" ]] || { printf 'files: an empty line: nothing renamed\n'; fzx::pause; return 2; }
       [[ "${to[i]}" == "${paths[i]}" ]] && continue
       printf '%s\n  -> %s\n' "${paths[i]/#$HOME/\~}" "${to[i]/#$HOME/\~}"
       n=$((n + 1))
@@ -366,7 +358,7 @@ files::rename() {
     ((n)) || return 0
     fzx::confirm "rename" "these $n?" || return 0
   fi
-  files::rename_pairs "${paths[@]}" -- "${to[@]}" || { files::wait; return 1; }
+  files::rename_pairs "${paths[@]}" -- "${to[@]}" || { fzx::pause; return 1; }
 }
 
 # files::new: a file made under the base directory, or a directory for a name ending in /, with the directories
@@ -387,14 +379,14 @@ files::new() {
   esac
   if [[ -e "$path" || -L "$path" ]]; then
     printf 'files: already there: %s\n' "$path"
-    files::wait
+    fzx::pause
     return 1
   fi
   if [[ "$path" == */ ]]; then
     mkdir -p -- "$path"
   else
     mkdir -p -- "${path%/*}/" && (set -o noclobber && : > "$path")
-  fi || { files::wait; return 1; }
+  fi || { fzx::pause; return 1; }
 }
 
 # files::action edit <path...> | (grep mode) edit <path> <line> | (piped lines) edit <path...> -- <line...>: open
@@ -582,4 +574,8 @@ files::transform() {
   fi
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && files::action "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  # shellcheck source=../../lib/core.sh
+  declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  files::action "$@"
+}

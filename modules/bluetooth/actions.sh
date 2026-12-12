@@ -2,13 +2,6 @@
 # bluetooth actions on the selected addresses, through bluetoothctl (which prints its errors on stdout:
 # the quiet actions pass its last line on stderr, so the footer names the failure)
 
-# bluetooth::wait: keep a failure on screen until a key (foreground actions return to fzf at once)
-bluetooth::wait() {
-  [[ -t 1 ]] || return 0
-  printf '\n\e[2m(press a key)\e[0m'
-  read -rsn1 < /dev/tty || :
-}
-
 # bluetooth::_quiet <bluetoothctl args...>: run it, its last line on stderr when it fails
 bluetooth::_quiet() {
   local out rc=0
@@ -39,7 +32,7 @@ bluetooth::action() {
           command bluetoothctl connect "$id" || rc=$?
         fi
       done
-      ((rc)) && bluetooth::wait
+      ((rc)) && fzx::pause
       ;;
     disconnect)
       for id in "${ids[@]}"; do bluetooth::_quiet disconnect "$id" || rc=$?; done
@@ -56,7 +49,7 @@ bluetooth::action() {
       ;;
     remove)
       for id in "${ids[@]}"; do command bluetoothctl remove "$id" || rc=$?; done
-      ((rc)) && bluetooth::wait
+      ((rc)) && fzx::pause
       ;;
     power)
       info="$(command bluetoothctl show 2>&1)" || { printf '%s\n' "${info%%$'\n'*}" >&2; return 1; }
