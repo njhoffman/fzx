@@ -58,7 +58,7 @@ cron::_toggle() {
       ;;
     *)
       cron::_sudo_n || return 1
-      if sed -n "${line}p" "$file" | grep -q '^[[:space:]]*#'; then
+      if grep -q '^[[:space:]]*#' <<< "$(sed -n "${line}p" "$file")"; then
         "${CRON_SUDO[@]}" sed -i "${line}s/^[[:space:]]*#\{1,\}[[:space:]]*//" "$file"
       else
         "${CRON_SUDO[@]}" sed -i "${line}s/^/#/" "$file"

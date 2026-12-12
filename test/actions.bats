@@ -437,6 +437,12 @@ SCRIPT
   [[ "$output" == *a-real-error* ]]
 }
 
+@test "no producer is piped into grep -q: under pipefail its early exit can turn a match into a failure" {
+  # one pipe (not ||), in code (not comments)
+  run bash -c "cd '$FZX_REPO' && grep -rnE '[^|]\\| *(command )?grep +-[a-zA-Z]*q' lib modules bin | grep -vE '^[^:]+:[0-9]+: *#'"
+  [ "$status" -eq 1 ]
+}
+
 @test "every prompt goes through fzx::tty_read: a bare read -p would draw into the log" {
   run bash -c "cd '$FZX_REPO' && grep -rnE '(^|[ ;(])read [^|]*-[a-zA-Z]*p[ \"\$]' lib modules bin | grep -vE 'tmux display-message|playerctl|command ps|lib/debug.sh'"
   [ "$status" -eq 1 ]

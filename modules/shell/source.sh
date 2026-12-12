@@ -214,7 +214,7 @@ shell::completions_refresh() {
   shell::completions_file file
   mkdir -p -- "${file%/*}" || return 1
   tmp="$file.$BASHPID"
-  if (cd ~ && NO_COLOR=1 "$z" list --tsv) > "$tmp" 2> /dev/null && head -1 "$tmp" | grep -q $'^kind\tcommand\t'; then
+  if (cd ~ && NO_COLOR=1 "$z" list --tsv) > "$tmp" 2> /dev/null && grep -q $'^kind\tcommand\t' <<< "$(head -1 "$tmp")"; then
     mv -f -- "$tmp" "$file"
   else
     rm -f -- "$tmp"

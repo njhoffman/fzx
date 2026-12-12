@@ -18,6 +18,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - history: with FZX_HISTORY_MULTILINE=0 rows reach the list as they are formatted (first rows in about 0.15s) instead of all at once at the end.
+- A check whose command's output was piped into `grep -q` (wifi present, a saved network, kdeconnect plugins, displayd running, help names, and others) could fail on a match when grep exited first; they read the output whole now.
 
 ## [0.193.0] - 2026-12-12
 

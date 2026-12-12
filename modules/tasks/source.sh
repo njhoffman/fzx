@@ -60,7 +60,7 @@ tasks::taskfile() {
 tasks::gotask() {
   if command -v go-task > /dev/null; then
     printf 'go-task\n'
-  elif command -v task > /dev/null && command task --version 2> /dev/null | grep -q '^Task version'; then
+  elif command -v task > /dev/null && grep -q '^Task version' <<< "$(command task --version 2> /dev/null)"; then
     printf 'task\n'
   else
     return 1

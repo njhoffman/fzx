@@ -48,7 +48,7 @@ network::preview() {
         device wifi list bssid "$id" --rescan no 2> /dev/null
       ssid="$(command nmcli -g SSID device wifi list bssid "$id" --rescan no 2> /dev/null | head -1)"
       printf '\n'
-      if [[ -n "$ssid" ]] && command nmcli -g NAME connection show 2> /dev/null | grep -qxF -- "$ssid"; then
+      if [[ -n "$ssid" ]] && grep -qxF -- "$ssid" <<< "$(command nmcli -g NAME connection show 2> /dev/null)"; then
         printf '%ssaved connection:%s %s (alt-c connects without asking)\n' "$d" "$r" "$ssid"
       else
         printf '%sno saved connection: alt-c asks for the password%s\n' "$d" "$r"

@@ -230,7 +230,7 @@ kdeconnect::_source_commands() {
   while read -r id name; do
     [[ -n "$id" ]] || continue
     # phones do not offer commands; asking one only prints nothing
-    kdeconnect::plugins "$id" | grep -qx remotecommands || continue
+    grep -qx remotecommands <<< "$(kdeconnect::plugins "$id")" || continue
     while IFS= read -r line; do
       key="${line%%: *}" line="${line#*: }" label="${line%%: *}" cmd="${line#*: }"
       [[ -n "$key" ]] || continue
@@ -247,7 +247,7 @@ kdeconnect::_source_sms() {
   fzx::header_print 1 "$([[ "$sort" == name ]] && echo NAME || echo DATE)" "" 1 0 NAME 26 0 DATE 16 0 LAST 0 0
   while read -r id name; do
     [[ -n "$id" ]] || continue
-    kdeconnect::plugins "$id" | grep -qx sms || continue
+    grep -qx sms <<< "$(kdeconnect::plugins "$id")" || continue
     kdeconnect::_threads "$id" |
       command jq -r --slurpfile contacts <(kdeconnect::_contacts_json "$id") --arg dev "$id" --arg sort "$sort" --arg hl $'\e['"${hl}m" --arg r $'\e[0m' \
         --arg name "$(kdeconnect::color kdeconnect_name '1;38;5;111')" --arg dim "$(kdeconnect::color dim '38;5;244')" \

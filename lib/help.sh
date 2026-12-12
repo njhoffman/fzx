@@ -462,7 +462,7 @@ fzx::help() {
   local name="fzx" w rc=0
   for w; do
     [[ "$w" == -* ]] && break
-    if fzx::help_names | grep -qxF -- "$name $w"; then
+    if grep -qxF -- "$name $w" <<< "$(fzx::help_names)"; then
       name+=" $w"
       continue
     fi

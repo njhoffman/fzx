@@ -15,7 +15,7 @@ network::applicable() {
   case "$1" in
     network | network:connections) command -v ss > /dev/null ;;
     network:interfaces | network:routes) command -v ip > /dev/null ;;
-    network:wifi) command -v nmcli > /dev/null && command nmcli -t -f TYPE device 2> /dev/null | grep -qx wifi ;;
+    network:wifi) command -v nmcli > /dev/null && grep -qx wifi <<< "$(command nmcli -t -f TYPE device 2> /dev/null)" ;;
     network:services) command -v avahi-browse > /dev/null && [[ -S "${FZX_NETWORK_AVAHI_SOCKET:-/run/avahi-daemon/socket}" ]] ;;
     *) return 1 ;;
   esac

@@ -615,7 +615,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       failed once at load 40 on 12 CPUs (two suites at once): the counter entry's applicable check ran past
       FZX_APPLICABLE_TIMEOUT and was left out. Alone it passes. Raise the timeout in that test.
       Done (0.177.1): FZX_APPLICABLE_TIMEOUT=10 in test/menu.bats setup.
-- [ ] **`producer | grep -q` under pipefail** (p3) [chore] (added 2026-12-11): grep's early exit can kill the
+- [x] **`producer | grep -q` under pipefail** (p3) [chore] (added 2026-12-11) (done 2026-12-12 08:29): grep's early exit can kill the
       producer with SIGPIPE and pipefail turn a match into a failure (fzx::bg_alive's did, 0.173.0). 13 left in
       modules (network, kdeconnect, tasks, displays, packages, cron, todos, shell): short outputs written at once,
       so unlikely; make them `grep -c`/here-strings or drop pipefail locally.

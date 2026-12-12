@@ -38,7 +38,7 @@ network::action() {
     connect:wifi)
       id="${1:-}"
       ssid="$(command nmcli -g SSID device wifi list bssid "$id" --rescan no 2> /dev/null | head -1)"
-      if [[ -n "$ssid" ]] && command nmcli -g NAME connection show | grep -qxF -- "$ssid"; then
+      if [[ -n "$ssid" ]] && grep -qxF -- "$ssid" <<< "$(command nmcli -g NAME connection show)"; then
         command nmcli connection up id "$ssid" || rc=$?
       else
         command nmcli --ask device wifi connect "$id" || rc=$?

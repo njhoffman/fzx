@@ -95,7 +95,7 @@ displays::save() {
 
 # displays::daemon: stop the displayd daemon when it runs, else start it
 displays::daemon() {
-  if command "${FZX_DISPLAYS_DISPLAYD:-displayd}" status 2> /dev/null | grep -q '^daemon *running'; then
+  if grep -q '^daemon *running' <<< "$(command "${FZX_DISPLAYS_DISPLAYD:-displayd}" status 2> /dev/null)"; then
     command "${FZX_DISPLAYS_DISPLAYD:-displayd}" stop && printf 'displayd stopped (until start or the next login)\n'
   else
     command "${FZX_DISPLAYS_DISPLAYD:-displayd}" start && printf 'displayd started\n'

@@ -21,7 +21,7 @@ kdeconnect::_ready() {
     printf 'kdeconnect: %s is not connected\n' "${name:-$1}" >&2
     return 1
   fi
-  [[ -z "${2:-}" ]] || kdeconnect::plugins "$1" | grep -qx "$2" || {
+  [[ -z "${2:-}" ]] || grep -qx "$2" <<< "$(kdeconnect::plugins "$1")" || {
     printf 'kdeconnect: %s does not support this (no %s plugin)\n' "$name" "$2" >&2
     return 1
   }

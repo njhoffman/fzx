@@ -40,7 +40,7 @@ tests::_kept_file() {
     printf -v "$4" '%s' "$_file"
     return 0
   fi
-  if command tail -n 1 -- "$_dir/events.jsonl" 2> /dev/null | command grep -q '"t": *"end"' &&
+  if command grep -q '"t": *"end"' <<< "$(command tail -n 1 -- "$_dir/events.jsonl" 2> /dev/null)" &&
     mkdir -p -- "${_file%/*}" 2> /dev/null; then
     "$_fn" "$_dir" > "$_file.$BASHPID" && mv -f -- "$_file.$BASHPID" "$_file"
     printf -v "$4" '%s' "$_file"

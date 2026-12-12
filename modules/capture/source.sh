@@ -280,7 +280,7 @@ capture::fingers_cmd() {
   [[ -n "$_c" ]] || _c="$(command tmux show-options -gqv @fingers-cli 2> /dev/null)"
   [[ "$_c" == \'*\' ]] && _c="${_c:1:-1}"
   _c="$(command -v -- "${_c:-tmux-fingers}")" || return 1
-  "$_c" 2> /dev/null | command grep -qw matches || return 1
+  command grep -qw matches <<< "$("$_c" 2> /dev/null)" || return 1
   printf -v "$1" '%s' "$_c"
 }
 

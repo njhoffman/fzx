@@ -86,7 +86,7 @@ packages::_group() {
     snap:install)
       # classic snaps refuse to install without --classic: the store's details say which (cached)
       for name in "$@"; do
-        if packages::remote_info snap "$name" 2> /dev/null | grep -qx $'confinement\tclassic'; then
+        if grep -qx $'confinement\tclassic' <<< "$(packages::remote_info snap "$name" 2> /dev/null)"; then
           printf '%s uses classic confinement (full access to the system): installing with --classic\n' "$name"
           packages::_root snap install --classic "$name" || rc=$?
         else
