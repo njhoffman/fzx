@@ -1127,7 +1127,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **ssh: the menu's applicable and summary run the full histdb query** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:59): manifest.sh:10
       builds every host to see whether one exists (applicable 0.7s, summary 0.9s, against FZX_APPLICABLE_TIMEOUT=2);
       source.sh:204 a subshell per row. Fix: config and known_hosts first, histdb only when both are empty; printf -v.
-- [ ] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11): preview.sh:44,72
+- [x] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:01): preview.sh:44,72
       (from the code). Fix: the source writes the numbered status to the session cache; the preview reads it.
 - [ ] **displays: the displayd header goes stale after actions** (p3) [bug] (added 2026-12-11): module.sh:26 builds
       `--header` once; no displays::refresh. Fix: a header row from the source (as firewall), or transform-header on reload.

@@ -13,6 +13,29 @@ firewall::_sudo() {
   if command sudo -n true 2> /dev/null; then FIREWALL_SUDO=(command sudo -n); else FIREWALL_NOROOT=1; fi
 }
 
+# firewall::_keep <name> <text>: what a load asked ufw (verbose, numbered; noroot: sudo needs a password), kept in
+# the session for the previews, which would otherwise run sudo and ufw (python, ~0.3s) on every focus. Each load
+# starts afresh (firewall::_keep_reset), so an action's reload brings the new state. Nothing outside a session.
+firewall::_keep() {
+  local _dir="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/firewall}" _tmp
+  [[ -n "$_dir" ]] && mkdir -p -- "$_dir" && fzx::mktemp _tmp || return 0
+  printf '%s\n' "$2" > "$_tmp" && mv -f -- "$_tmp" "$_dir/$1"
+}
+
+# firewall::_kept <name> <var>: what the load kept (firewall::_keep); 1 when it kept nothing of the name
+firewall::_kept() {
+  local _f="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/firewall/$1}"
+  [[ -n "$_f" && -f "$_f" ]] || return 1
+  IFS= read -r -d '' "$2" < "$_f" || :
+  printf -v "$2" '%s' "${!2%$'\n'}"
+}
+
+# firewall::_keep_reset: a load forgets what the one before kept
+firewall::_keep_reset() {
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && rm -rf -- "$FZX_SESSION_DIR/firewall"
+  return 0
+}
+
 # firewall::ufw <args...>: ufw through FIREWALL_SUDO (call firewall::_sudo first)
 firewall::ufw() {
   "${FIREWALL_SUDO[@]}" ufw "$@"
@@ -56,11 +79,14 @@ firewall::rules() {
   local a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m" x=$'\e['"${FZX_COLORS[firewall_deny]:-38;5;203}m"
   local l=$'\e['"${FZX_COLORS[firewall_limit]:-38;5;180}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && a="" x="" l="" d="" r=""
+  firewall::_keep_reset
   firewall::_sudo
   if [[ -n "$FIREWALL_NOROOT" ]] || ! verbose="$(firewall::ufw status verbose 2> /dev/null)"; then
+    [[ -n "$FIREWALL_NOROOT" ]] && firewall::_keep noroot 1
     firewall::header ""
     return 0
   fi
+  firewall::_keep verbose "$verbose"
   if [[ "$verbose" == "Status: inactive"* ]]; then
     local added
     added="$(firewall::added)"
@@ -70,6 +96,7 @@ firewall::rules() {
   fi
   firewall::header "$verbose"
   out="$(firewall::ufw status numbered 2> /dev/null)" || return 0
+  firewall::_keep numbered "$out"
   awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" '
     function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
     /^\[ *[0-9]+\]/ {
@@ -123,8 +150,11 @@ firewall::apps() {
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m"
   local x=$'\e['"${FZX_COLORS[firewall_deny]:-38;5;203}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" a="" x="" r=""
+  firewall::_keep_reset
   firewall::_sudo
+  [[ -n "$FIREWALL_NOROOT" ]] && firewall::_keep noroot 1
   if [[ -z "$FIREWALL_NOROOT" ]] && verbose="$(firewall::ufw status verbose 2> /dev/null)"; then
+    firewall::_keep verbose "$verbose"
     if [[ "$verbose" == "Status: inactive"* ]]; then
       # ufw off: the added rules that name a profile ("allow OpenSSH", "allow 'Postfix SMTPS'"), as
       # status would list them, marked off

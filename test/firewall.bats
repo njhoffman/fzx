@@ -99,6 +99,34 @@ src() { FZX_MODE="$1" "$FW/source.sh"; }
   [[ "${lines[0]}" == *"rules need root"* && "${lines[3]}" != *ALLOW* ]]
 }
 
+@test "preview: in a session it reads the status the load kept, asking ufw only for what the load did not; a load starts afresh" {
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/session"
+  mkdir -p "$FZX_SESSION_DIR"
+  src rules > /dev/null
+  local n t
+  n="$(grep -c '^sudo ufw status' "$BATS_TEST_TMPDIR/calls")"
+  t="$(grep -c '^sudo true' "$BATS_TEST_TMPDIR/calls")"
+  FZX_MODE=rules run "$FW/preview.sh" 2
+  [[ "$output" == *"rule 2"* ]]
+  FZX_MODE=rules run "$FW/preview.sh" 1
+  FZX_MODE=rules run "$FW/preview.sh" -
+  [[ "$output" == "Status: active"* ]]
+  # sudo -n true (the source's check) runs no more either
+  [ "$(grep -c '^sudo ufw status' "$BATS_TEST_TMPDIR/calls")" -eq "$n" ]
+  [ "$(grep -c '^sudo true' "$BATS_TEST_TMPDIR/calls")" -eq "$t" ]
+  # apps keeps no numbered status: the first preview asks once, the next reads it
+  src apps > /dev/null
+  n="$(grep -c '^sudo ufw status numbered' "$BATS_TEST_TMPDIR/calls")"
+  FZX_MODE=apps run "$FW/preview.sh" OpenSSH
+  FZX_MODE=apps run "$FW/preview.sh" CUPS
+  [ "$(grep -c '^sudo ufw status numbered' "$BATS_TEST_TMPDIR/calls")" -eq $((n + 1)) ]
+  # without a cached sudo the load says so, and the previews do not try
+  touch "$BATS_TEST_TMPDIR/nosudo"
+  src rules > /dev/null
+  FZX_MODE=rules run "$FW/preview.sh" 2
+  [ "$output" = "needs root: run sudo -v" ]
+}
+
 @test "preview: the status; a rule's fields and its profile; a profile with its rules; without root" {
   run "$FW/preview.sh" -
   [ "${lines[0]}" = "Status: active" ]

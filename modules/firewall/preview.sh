@@ -13,15 +13,28 @@ firewall::_profile() {
     on && /^[a-z]+=/ { print }' "$dir"/* 2> /dev/null
 }
 
+# firewall::_status <verbose|numbered> <var>: ufw status as the load kept it (firewall::_keep), else asked here
+# and kept for the next focus; 2 when sudo needs a password, 1 when ufw fails
+firewall::_status() {
+  local _v
+  firewall::_kept "$1" "$2" && return 0
+  firewall::_kept noroot _v && return 2
+  firewall::_sudo
+  [[ -z "$FIREWALL_NOROOT" ]] || { firewall::_keep noroot 1; return 2; }
+  _v="$(firewall::ufw status "$1" 2>&1)" || return 1
+  firewall::_keep "$1" "$_v"
+  printf -v "$2" '%s' "$_v"
+}
+
 # firewall::preview <id>
 firewall::preview() {
   local id="${1:-}" out line
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   [[ -n "$id" ]] || return 0
-  firewall::_sudo
+  local numbered="" st=0
   if [[ "$id" == - ]]; then
-    if [[ -z "$FIREWALL_NOROOT" ]] && out="$(firewall::ufw status verbose 2>&1)"; then
+    if firewall::_status verbose out; then
       printf '%s\n' "$out"
     else
       printf 'ufw answers only root: run sudo -v, then ctrl-r.\n\n%s%s%s\n' "$d" "${FZX_FIREWALL_CONF:-/etc/ufw/ufw.conf}" "$r"
@@ -31,7 +44,7 @@ firewall::preview() {
   fi
   case "${FZX_MODE:-rules}" in
     rules)
-      [[ -z "$FIREWALL_NOROOT" ]] || { echo "needs root: run sudo -v"; return 0; }
+      # an added rule (ufw off): the load listed it as root, and needs nothing from ufw here
       if [[ "$id" == added:* ]]; then
         local spec="${id#added:}" name
         printf '%sufw %s%s\n\n' "$b" "$spec" "$r"
@@ -41,7 +54,9 @@ firewall::preview() {
         [[ -n "$out" ]] && printf '\n%sprofile%s  %s\n' "$d" "$r" "$(sed -n 's/^ports=//p' <<< "$out")"
         return 0
       fi
-      line="$(firewall::ufw status numbered 2> /dev/null | grep -E "^\[ *$id\] ")"
+      firewall::_status numbered numbered || st=$?
+      ((st != 2)) || { echo "needs root: run sudo -v"; return 0; }
+      line="$(grep -E "^\[ *$id\] " <<< "$numbered")"
       [[ -n "$line" ]] || { printf 'no rule %s (any more)\n' "$id"; return 0; }
       awk -v b="$b" -v d="$d" -v r="$r" '{
         n = $0; sub(/^\[ */, "", n); sub(/\].*/, "", n); rest = $0; sub(/^\[ *[0-9]+\] /, "", rest); cm = ""
@@ -68,8 +83,8 @@ firewall::preview() {
       sed -n 's/^description=//p' <<< "$out" | fold -s -w "${FZF_PREVIEW_COLUMNS:-80}"
       printf '\n%sports%s  %s\n' "$d" "$r" "$(sed -n 's/^ports=//p' <<< "$out")"
       printf '%sfile%s   %s\n' "$d" "$r" "$(sed -n 's/^file=//p' <<< "$out")"
-      if [[ -z "$FIREWALL_NOROOT" ]]; then
-        out="$(firewall::ufw status numbered 2> /dev/null | grep -E "^\[ *[0-9]+\] $(sed 's/[][\.*^$+?(){}|/]/\\&/g' <<< "$id")( \(v6\))? +(ALLOW|DENY|REJECT|LIMIT)")"
+      if firewall::_status numbered numbered; then
+        out="$(grep -E "^\[ *[0-9]+\] $(sed 's/[][\.*^$+?(){}|/]/\\&/g' <<< "$id")( \(v6\))? +(ALLOW|DENY|REJECT|LIMIT)" <<< "$numbered")"
         if [[ -n "$out" ]]; then printf '\n%srules%s\n%s\n' "$d" "$r" "$out"; else printf '\n%sno rule names it%s\n' "$d" "$r"; fi
       fi
       ;;

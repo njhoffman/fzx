@@ -16,6 +16,10 @@ All notable changes to fzx are recorded here. The format follows
 
 - todos: launched in tmux with no --to, --loop, --print or --paste, enter sends the picks to the window's Claude Code pane and the list stays open; in a popup (fzx's, or tmux display-popup) it sends and closes. With several Claude panes, the one in the same git project; FZX_OUTPUT_CLAUDE=0 in the todos config turns it off.
 
+### Changed
+
+- firewall: previews read the ufw status the list's load kept, instead of running sudo and ufw on every move; each reload starts afresh.
+
 ## [0.191.0] - 2026-12-12
 
 ### Fixed
