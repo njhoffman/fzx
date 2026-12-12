@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.172.1] - 2026-12-11
+
+### Changed
+
+- fzftab previews draw real lists from fzf-tab's group log: the header of each list a group was met
+  in (its real neighbours, in the group order and the colors fzf-tab gives them, the group bracketed
+  and bold in the color being edited); a pattern shows the lists of the names it colors, a cycle
+  color the lists whose group at its place takes it. A seen group shows when it was first met.
+
+### Fixed
+
+- The fzftab seen preview's enter hint read "its gname".
+
 ## [0.172.0] - 2026-12-11
 
 ### Added
