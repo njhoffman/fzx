@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.190.0] - 2026-12-12
+
 ### Fixed
 
 - fzftab: a seen name made into a pattern has its glob characters escaped, so "a (b)" or "files [git]" colors that group.
