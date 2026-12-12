@@ -10,7 +10,7 @@ files::size() {
 
 # files::header <path>: "~/dir/" dim, the name bold, then the size (or entry count) dim
 files::header() {
-  local path="$1" shown dir name info n dim=$'\e[38;5;244m' b=$'\e[1m' rst=$'\e[0m'
+  local path="$1" shown dir name info n dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' rst=$'\e[0m'
   shown="${path/#$HOME/\~}"
   name="${shown##*/}"
   dir="${shown%"$name"}"
@@ -29,7 +29,7 @@ files::header() {
 # files::flags_preview <text>: the args screen's check of what is typed: the command's added flags, or why one
 # is refused
 files::flags_preview() {
-  local words=() err ok=$'\e[32m' bad=$'\e[31m' dim=$'\e[38;5;244m' rst=$'\e[0m'
+  local words=() err ok=$'\e[32m' bad=$'\e[31m' dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && ok="" bad="" dim="" rst=""
   declare -F fzx::session_args > /dev/null || fzx::require session
   # shellcheck source=./source.sh
@@ -51,7 +51,7 @@ files::flags_preview() {
 # replacement leaves it (green, +), between FZX_FILES_REPLACE_CONTEXT (3) lines on each side
 files::replace_preview() {
   local path="$1" line="$2" repl="$3" c="${FZX_FILES_REPLACE_CONTEXT:-3}" new flags=()
-  local red=$'\e[31m' green=$'\e[32m' dim=$'\e[38;5;244m' rst=$'\e[0m'
+  local red=$'\e[31m' green=$'\e[32m' dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && red="" green="" dim="" rst=""
   [[ "$line" =~ ^[0-9]+$ ]] || return 0
   declare -F fzx::session_args > /dev/null || fzx::require session

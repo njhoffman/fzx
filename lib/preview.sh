@@ -132,7 +132,7 @@ fzx::_pv_markdown() {
 # fzx::preview_id3: mid3v2's frames as "Name  value" rows, the common ones first in a fixed order: frame ids
 # named, the cover summarised, noise frames (iTunes normalisation, unrepresentable data) dropped
 fzx::preview_id3() {
-  awk -v dim=$'\e[38;5;244m' -v key=$'\e[38;5;110m' -v rst=$'\e[0m' '
+  awk -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v key=$'\e[38;5;110m' -v rst=$'\e[0m' '
     BEGIN {
       n = split("TIT2 Title TPE1 Artist TALB Album TPE2 Album-artist TRCK Track TPOS Disc TDRC Year TYER Year " \
         "TCON Genre TCOM Composer TBPM BPM TKEY Key TLEN Length TPUB Label TCOP Copyright TSRC ISRC " \
@@ -178,7 +178,7 @@ fzx::_pv_mp3() {
     if command -v mediainfo > /dev/null; then
       local stream
       stream="$(command mediainfo --Inform='Audio;%Duration/String3%  %BitRate/String%  %SamplingRate/String%  %Channel(s)% ch' -- "$1" 2> /dev/null)"
-      [[ -n "${stream// /}" ]] && printf '\e[38;5;244m%s\e[0m\n\n' "$stream"
+      [[ -n "${stream// /}" ]] && printf '\e[%sm%s\e[0m\n\n' "${FZX_COLORS[dim]:-38;5;244}" "$stream"
     fi
     fzx::preview_id3 <<< "$tags"
     return 0
@@ -188,7 +188,7 @@ fzx::_pv_mp3() {
 
 # fzx::preview_sections: "Key : value" reports (mediainfo, exiftool) with section titles bold, keys dim
 fzx::preview_sections() {
-  awk -v b=$'\e[1m' -v dim=$'\e[38;5;244m' -v rst=$'\e[0m' '
+  awk -v b=$'\e[1m' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v rst=$'\e[0m' '
     /^[^ :][^:]*$/ { print b $0 rst; next }
     index($0, " : ") { k = substr($0, 1, index($0, " : ") - 1); sub(/ +$/, "", k)
       printf "%s%-26s%s%s\n", dim, k, rst, substr($0, index($0, " : ") + 3); next }
@@ -216,7 +216,7 @@ fzx::_pv_image() {
     # shellcheck disable=SC2086  # "magick identify" is two words
     info="$(command $identify -format '%m %wx%h' -- "$1[0]" 2> /dev/null)"
   fi
-  [[ -n "$info" ]] && printf '\e[38;5;244m%s\e[0m\n' "$info" && lines=$((lines - 1))
+  [[ -n "$info" ]] && printf '\e[%sm%s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$info" && lines=$((lines - 1))
   if command -v chafa > /dev/null; then
     _FZX_PV_RENDERER=chafa
     command chafa --format="${FZX_PREVIEW_IMAGE_FORMAT:-symbols}" --size="${cols}x$((lines > 1 ? lines : 1))" \
@@ -321,7 +321,7 @@ fzx::_pv_cert() {
   # a private key is named, never shown: the preview would put it on screen and in scrollback
   if grep -q -m1 -e '-----BEGIN .*PRIVATE KEY-----' -- "$1" 2> /dev/null; then
     _FZX_PV_RENDERER=none
-    printf '\e[38;5;244mprivate key (not shown)\e[0m\n'
+    printf '\e[%smprivate key (not shown)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
     grep -m1 -e '-----BEGIN ' -- "$1"
     return 0
   fi
@@ -345,7 +345,7 @@ fzx::_pv_document() {
 
 fzx::_pv_binary() {
   local cols="${FZF_PREVIEW_COLUMNS:-80}"
-  command -v file > /dev/null && printf '\e[38;5;244m%s\e[0m\n' "$(command file --brief --dereference -- "$1")"
+  command -v file > /dev/null && printf '\e[%sm%s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$(command file --brief --dereference -- "$1")"
   # hexyl's fixed layout needs 79 columns; narrower previews get xxd, 8 bytes per row
   if ((cols >= 79)) && command -v hexyl > /dev/null; then
     _FZX_PV_RENDERER=hexyl
@@ -377,7 +377,7 @@ fzx::_pv_dir() {
 
 fzx::_pv_empty() {
   _FZX_PV_RENDERER=none
-  printf '\e[38;5;244mempty file\e[0m\n'
+  printf '\e[%smempty file\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
 }
 
 # fzx::preview_body <path> [line]: the rendered contents, no header; logs the choice at debug level
@@ -418,7 +418,7 @@ fzx::preview_path() {
       exit "$rc"
     )" || rc=$?
     local body="${out%$'\n'*}"
-    printf '\e[38;5;244m%s\e[0m\n%s\n' "${out##*$'\n'}" "${body%$'\n'}"
+    printf '\e[%sm%s\e[0m\n%s\n' "${FZX_COLORS[dim]:-38;5;244}" "${out##*$'\n'}" "${body%$'\n'}"
     return "$rc"
   fi
   fzx::preview_body "$path" "$line"

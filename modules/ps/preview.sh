@@ -32,7 +32,7 @@ ps::preview() {
     t) state="traced" ;; I) state="idle" ;; *) state="" ;;
   esac
   # labels with their icons (lib/icons.sh); lc is the label color
-  local lc='38;5;244' l_pid l_parent l_user l_state l_threads l_started l_elapsed l_cpu l_mem l_rss l_vsz
+  local lc="${FZX_COLORS[dim]:-38;5;244}" l_pid l_parent l_user l_state l_threads l_started l_elapsed l_cpu l_mem l_rss l_vsz
   [[ -n "${NO_COLOR:+x}" ]] && lc=""
   fzx::require icons
   fzx::icon_label command pid "$lc" l_pid

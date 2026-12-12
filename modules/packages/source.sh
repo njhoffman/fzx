@@ -65,7 +65,7 @@ packages::_awk() {
   shift
   LC_ALL=C awk -F '\t' -v sort="${FZX_SORT:-name}" -v toggles=" ${FZX_TOGGLES:-} " \
     -v n=$'\e['"${FZX_COLORS[packages_name]:-38;5;252}m" -v v=$'\e['"${FZX_COLORS[packages_version]:-38;5;110}m" \
-    -v d=$'\e['"${FZX_COLORS[packages_dim]:-38;5;244}m" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \
+    -v d=$'\e['"${FZX_COLORS[packages_dim]:-${FZX_COLORS[dim]:-38;5;244}}m" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \
     -v on=$'\e['"${FZX_COLORS[packages_installed]:-38;5;114}m" -v off=$'\e['"${FZX_COLORS[packages_missing]:-38;5;240}m" \
     -v up=$'\e['"${FZX_COLORS[packages_upgrade]:-38;5;179}m" \
     -v cmaj=$'\e['"${FZX_COLORS[packages_major]:-38;5;167}m" -v cmin=$'\e['"${FZX_COLORS[packages_minor]:-38;5;179}m" \

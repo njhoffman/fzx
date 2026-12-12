@@ -77,9 +77,9 @@ logs::source_files() {
     printf -v h '%*s%s' "$((5 - ${#h}))" "" $'\e[38;5;152'"$([[ "$sort" == size ]] && printf ';%s' "$hl")m$h"$'\e[0m'
     age=$((EPOCHSECONDS - mtime))
     logs::age_color "$age" dclr
-    printf '%s\tfile\t%s\t%s  %s%s%s %s \e[38;5;244m%s\e[0m\n' "$key" "$path" \
+    printf '%s\tfile\t%s\t%s  %s%s%s %s \e[%sm%s\e[0m\n' "$key" "$path" \
       "$(logs::age "$age" "$([[ "$sort" == recent ]] && printf %s "$hl")")" \
-      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e[38;5;110m'$icon$'\e[0m' }" "$shown" "$h" "${path/#$HOME/\~}"
+      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e[38;5;110m'$icon$'\e[0m' }" "$shown" "$h" "${FZX_COLORS[dim]:-38;5;244}" "${path/#$HOME/\~}"
   done | sort -s -t $'\t' -k1,1 | cut -f2-
 }
 
@@ -90,10 +90,10 @@ logs::source_units() {
   for manager in user system; do
     SYSTEMD_COLORS=0 command systemctl "--$manager" list-units --type=service --state=running,failed \
       --no-legend --plain --no-pager 2> /dev/null |
-      awk -v m="$manager" -v glyph="${unit:-●}" '
+      awk -v m="$manager" -v glyph="${unit:-●}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
         { unit = $1; active = $3; desc = ""; for (i = 5; i <= NF; i++) desc = desc (i > 5 ? " " : "") $i
           icon = active == "failed" ? "\033[38;5;203m" glyph "\033[0m" : "\033[38;5;114m" glyph "\033[0m"
-          printf "unit-%s\t%s\t%s \033[38;5;244m%-6s\033[0m %-44s \033[38;5;244m%s\033[0m\n", m, unit, icon, m, unit, desc }'
+          printf "unit-%s\t%s\t%s " dim "%-6s\033[0m %-44s " dim "%s\033[0m\n", m, unit, icon, m, unit, desc }'
   done
 }
 
@@ -103,9 +103,9 @@ logs::source_docker() {
   fzx::icon_vars running stopped
   # its errors (no daemon, no permission) are the list's: the footer shows the first
   command docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}' |
-    awk -F'\t' "${FZX_ICON_VARS[@]}" '
+    awk -F'\t' "${FZX_ICON_VARS[@]}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
       { icon = $4 ~ /^Up/ ? "\033[38;5;114m" (icon_running == "" ? "●" : icon_running) "\033[0m" : "\033[38;5;240m" (icon_stopped == "" ? "○" : icon_stopped) "\033[0m"
-        printf "docker\t%s\t%s %-30s %-34s \033[38;5;244m%s\033[0m\n", $1, icon, $2, $3, $4 }'
+        printf "docker\t%s\t%s %-30s %-34s " dim "%s\033[0m\n", $1, icon, $2, $3, $4 }'
   return "${PIPESTATUS[0]}"
 }
 

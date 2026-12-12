@@ -561,3 +561,11 @@ STUB
   run bash -c 'source "$1/lib/core.sh"; printf "\e[1;38;5;111ma\e[0m b \e[4:3mc\e[m \e]8;;u\e\\\\l\e]8;;\e\\\\\n" | fzx::sgr_strip' _ "$FZX_REPO"
   [ "$output" = $'a b c \e]8;;u\e\\l\e]8;;\e\\' ]
 }
+
+@test "dim text takes FZX_COLORS[dim]: no hard-coded 38;5;244 outside the defaults" {
+  # a module's own helper given dim (aws::color dim, actions::sgr dim) reads FZX_COLORS[dim] itself; help needs no
+  # config, so it keeps its own
+  run bash -c "cd '$FZX_REPO' && grep -rn '38;5;244' lib modules --include='*.sh' | grep -v 'FZX_COLORS\[' |
+    grep -vE '/config\.sh:|^lib/help\.sh:|::(color|sgr) (dim|actions_label) '\''38;5;244'\''|^lib/colors\.sh:'"
+  [ "$status" -eq 1 ] || { echo "$output"; false; }
+}

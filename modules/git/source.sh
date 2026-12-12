@@ -104,7 +104,7 @@ git::split() {
 git::status_icon() {
   local _kind _clr _glyph
   case "$1" in
-    '??') _kind=untracked _clr='38;5;244' ;;
+    '??') _kind=untracked _clr="${FZX_COLORS[dim]:-38;5;244}" ;;
     U? | ?U | AA | DD) _kind=conflict _clr='1;38;5;203' ;;
     *D*) _kind=deleted _clr='38;5;203' ;;
     R* | C*) _kind=renamed _clr='38;5;147' ;;
@@ -137,7 +137,7 @@ git::source_status() {
         printf '%s/%s\t\e[31m??\e[0m %s%s\n' "$GIT_TOP" "$path" "$icon" "$path"
       else
         printf '%s/%s\t\e[32m%s\e[31m%s\e[0m %s%s%s%s\n' "$GIT_TOP" "$path" "$x" "$y" "$icon" "$path" \
-          "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
+          "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
       fi
     done
 }
@@ -185,19 +185,19 @@ git::source_branches() {
     "" 1 0 BRANCH 40 0 UPSTREAM 16 0 COMMITTED 16 0 SUBJECT 0 0
   git::g for-each-ref --sort="$sort" refs/heads refs/remotes \
     --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:relative)\t%(subject)' |
-    awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" '
+    awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" -v dimc="${FZX_COLORS[dim]:-38;5;244}" '
       function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
       $1 ~ /\/HEAD$/ { next }
       { cur = $3 == "*" ? "\033[32m*\033[0m" : " "
         clr = $1 ~ /^refs\/remotes\// ? "31" : "32"
         printf "%s\t%s %s \033[36m%-16s\033[0m %s %s\n", $2, cur, cell(clr, $2, 40, sort == "name"), $4,
-          cell("38;5;244", $5, 16, sort == "recent"), $6 }' | git::emoji
+          cell(dimc, $5, 16, sort == "recent"), $6 }' | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
 # stashes: the third field is the commit, which the actions find again wherever the stash has moved to
 git::source_stash() {
-  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e[38;5;244m%cr\e[0m %s\t%H' | git::emoji
+  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e['"${FZX_COLORS[dim]:-38;5;244}"$'m%cr\e[0m %s\t%H' | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
@@ -205,7 +205,7 @@ git::source_tags() {
   # creatordate: the tagger's date for annotated tags, the commit's for lightweight ones
   git::g for-each-ref --sort=-creatordate refs/tags \
     --format=$'%(refname:lstrip=2)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
-    awk -F'\t' '{ kind = $3 == "tag" ? "" : "\033[38;5;244mlightweight\033[0m "
+    awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '{ kind = $3 == "tag" ? "" : dim "lightweight\033[0m "
       printf "%s\t\033[1;38;5;117m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }' | git::emoji
   return "${PIPESTATUS[0]}"
 }
@@ -224,12 +224,12 @@ git::source_reflog() {
 # worktree list --porcelain: records of "key value" lines, a blank line after each
 git::source_worktrees() {
   git::g worktree list --porcelain |
-    awk -v top="$GIT_TOP" -v home="$HOME" '
+    awk -v top="$GIT_TOP" -v home="$HOME" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
       function flush() {
         if (path == "") return
         shown = path; if (index(shown, home "/") == 1) shown = "~" substr(shown, length(home) + 1)
         cur = path == top ? "\033[32m*\033[0m" : " "
-        ref = bare ? "\033[38;5;244mbare\033[0m" : branch != "" ? "\033[32m" branch "\033[0m" : "\033[38;5;244mdetached\033[0m"
+        ref = bare ? dim "bare\033[0m" : branch != "" ? "\033[32m" branch "\033[0m" : dim "detached\033[0m"
         printf "%s\t%s %-50s %s \033[38;5;252m%s\033[0m%s\n", path, cur, shown, ref, substr(head, 1, 8), flags
         path = ""; branch = ""; head = ""; bare = 0; flags = ""
       }
@@ -284,7 +284,7 @@ git::name_status_rows() {
     [[ "$st" == T ]] && st=M
     git::status_icon "$st " icon
     printf '%s/%s\t\e[32m%s\e[0m %s%s%s\t%s\n' "$GIT_TOP" "$path" "$st" "$icon" "$path" \
-      "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}" "$orig"
+      "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "$orig"
   done
 }
 
@@ -307,10 +307,10 @@ git::source_blame() {
     git::g ls-tree -r -z --name-only --full-tree "$GIT_REV"
   else
     git::g ls-files -z --full-name -- "$GIT_TOP"
-  fi | LC_ALL=C.UTF-8 awk -v RS='\0' -v top="$GIT_TOP" '{
+  fi | LC_ALL=C.UTF-8 awk -v RS='\0' -v top="$GIT_TOP" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '{
       d = $0; b = $0
       if (sub(/[^\/]*$/, "", d)) b = substr($0, length(d) + 1)
-      printf "%s/%s\t\033[38;5;244m%s\033[0m%s\n", top, $0, d, b
+      printf "%s/%s\t" dim "%s\033[0m%s\n", top, $0, d, b
     }'
   return "${PIPESTATUS[0]}"
 }

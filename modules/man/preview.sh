@@ -222,7 +222,7 @@ man::at_match() {
     return
   fi
   local from=$((n > 4 ? n - 4 : 1))
-  local dim=$'\e[38;5;244m' rst=$'\e[0m'
+  local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
   printf '%sline %s, the first match%s\n' "$dim" "$n" "$rst"
   tail -n "+$from" <<< "$text" | man::style --mark "$((n - from + 1))"

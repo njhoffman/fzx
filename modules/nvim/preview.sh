@@ -27,7 +27,7 @@ nvim::_preview_text() {
 
 # nvim::preview <id> [path] [line] [unsaved]
 nvim::preview() {
-  local id="${1:-}" path="${2:-}" line="${3:-}" changed="${4:-0}" D=$'\e[38;5;244m' R=$'\e[0m'
+  local id="${1:-}" path="${2:-}" line="${3:-}" changed="${4:-0}" D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   local pid buf socket stopped pane where
   [[ -n "$id" ]] || return 0
   if [[ "${FZX_MODE:-buffers}" == oldfiles ]]; then

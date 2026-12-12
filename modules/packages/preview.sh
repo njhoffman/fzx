@@ -22,12 +22,12 @@ packages::_title() {
 # packages::_kv <key> <value>: one field, the key dim and padded; nothing for an empty value
 packages::_kv() {
   [[ -n "$2" ]] || return 0
-  printf '%s%-12s\e[0m %s\n' "$(packages::_c key '38;5;244')" "$1" "$2"
+  printf '%s%-12s\e[0m %s\n' "$(packages::_c key "${FZX_COLORS[dim]:-38;5;244}")" "$1" "$2"
 }
 
 # packages::_keys: "key: value" lines on stdin with the keys dim (other lines as they are)
 packages::_keys() {
-  awk -v k="$(packages::_c key '38;5;244')" '
+  awk -v k="$(packages::_c key "${FZX_COLORS[dim]:-38;5;244}")" '
     match($0, /^ *[A-Za-z][A-Za-z0-9 _-]*:( |$)/) { print k substr($0, 1, RLENGTH) "\033[0m" substr($0, RLENGTH + 1); next }
     { print }'
 }
@@ -81,7 +81,7 @@ packages::apt_record() {
 # fields, its description, and the commands an installed package puts on PATH
 packages::_apt() {
   local name="$1" rec installed="" candidate="" k
-  k="$(packages::_c key '38;5;244')"
+  k="$(packages::_c key "${FZX_COLORS[dim]:-38;5;244}")"
   rec="$(packages::apt_record "$name")" || {
     printf 'apt: no package %s\n' "$name"
     return 0
@@ -246,7 +246,7 @@ packages::_uv() {
 # level's color. audit writes no colors into a pipe, so they are drawn here
 packages::_update() {
   command audit packages info -n -q -- "$1" | fold -s -w "${FZF_PREVIEW_COLUMNS:-80}" | awk \
-    -v t="$(packages::_c title '1;38;5;255')" -v k="$(packages::_c key '38;5;244')" \
+    -v t="$(packages::_c title '1;38;5;255')" -v k="$(packages::_c key "${FZX_COLORS[dim]:-38;5;244}")" \
     -v maj="$(packages::_c major '38;5;167')" -v min="$(packages::_c minor '38;5;179')" \
     -v pat="$(packages::_c patch '38;5;80')" -v upd="$(packages::_c update '38;5;136')" '
     NR == 1 { print t $0 "\033[0m"; next }

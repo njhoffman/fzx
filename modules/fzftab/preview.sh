@@ -6,7 +6,7 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-FZFTAB_D=$'\e[38;5;244m' FZFTAB_R=$'\e[0m'
+FZFTAB_D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" FZFTAB_R=$'\e[0m'
 
 # fzftab::_palette: the working copy's map patterns with their SGRs (FZFTAB_PP, FZFTAB_PS) and the cycle's
 # SGRs (FZFTAB_CS), as header.zsh takes them

@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 # to the 256 palette, and the names mode's colors are approximations
 colors::gradient() {
   local cols="${FZF_PREVIEW_COLUMNS:-60}"
-  awk -v w="$((cols - 12))" -v D=$'\e[38;5;244m' -v R=$'\e[0m' 'BEGIN {
+  awk -v w="$((cols - 12))" -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' 'BEGIN {
     if (w < 8) exit
     printf "%strue color%s  ", D, R
     for (i = 0; i < w; i++) {
@@ -23,7 +23,7 @@ colors::gradient() {
 # colors::theme_preview <id> <value> <sgr>: a setting: what it colors, its value, a sample in it, the keys
 colors::theme_preview() {
   local id="$1" value="$2" sgr="$3" key="${1#*:}" desc="" parent="" cols="${FZF_PREVIEW_COLUMNS:-60}" line
-  local D=$'\e[38;5;244m' R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
+  local D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
   if [[ "$id" == fzf:* ]]; then
     IFS=$'\t' read -r _ parent desc < <(awk -F'\t' -v k="$key" '$1 == k' <<< "$COLORS_FZF_KEYS")
     printf '%sfzf --color%s %s\n%s\n' "$D" "$R" "$key" "$desc"
@@ -49,7 +49,7 @@ colors::theme_preview() {
 
 # colors::preset_preview <slug>: a preset: its 16 colors, a small fzf drawn in them, the keys it sets
 colors::preset_preview() {
-  local row slug name author key hex i w="${FZF_PREVIEW_COLUMNS:-60}" D=$'\e[38;5;244m' R=$'\e[0m'
+  local row slug name author key hex i w="${FZF_PREVIEW_COLUMNS:-60}" D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   local -a c=()
   local -A v=()
   colors::preset_row "$1" row || return 0
@@ -106,7 +106,7 @@ colors::preview() {
     presets) colors::preset_preview "$id" && return ;;
   esac
   local fg_re='(^|;)38;(5;[0-9]+|2;[0-9]+;[0-9]+;[0-9]+)($|;)'
-  local D=$'\e[38;5;244m' R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
+  local D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
   [[ -n "$id" && -n "$sgr" ]] || return 0
   # the background twin of a foreground color: 38;5;N -> 48;5;N, 38;2;R;G;B -> 48;2;R;G;B
   [[ "$sgr" =~ $fg_re ]] && bg="48;${BASH_REMATCH[2]}"

@@ -67,11 +67,11 @@ systemd::units() {
     systemd::_unit_files "$manager" "$files"
   fi
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-units --type=service --no-legend --plain --no-pager "$@" |
-    awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \
+    awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
       "$(systemd::_awk_lib)"'
       function row(rank, unit, icon, sub_, desc) {
         printf "%s\t%s:%s\t%s\t%s %s %s %s\n", (sort == "state" ? rank : "") tolower(unit), m, unit, unit, icon,
-          cell("", unit, 48, sort == "name"), cell("\033[38;5;244m", sub_, 8, sort == "state"), desc
+          cell("", unit, 48, sort == "name"), cell(dim, sub_, 8, sort == "state"), desc
       }
       FILENAME == src { if (NF >= 2) file[$1] = $2; next }
       $2 == "not-found" { next }
@@ -121,16 +121,16 @@ systemd::timers() {
   local manager="$1"
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-timers --all -o json --no-pager |
     systemd::_json_rows unit next last activates |
-    awk -F '\t' -v m="$manager" -v now="$(date +%s)" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \
+    awk -F '\t' -v m="$manager" -v now="$(date +%s)" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
       "$(systemd::_awk_lib)"'
       $1 == "" { next }
       { next_ = ($2 + 0 > 0) ? "in " rel($2 / 1000000 - now) : "-"
         last = ($3 + 0 > 0) ? rel(now - $3 / 1000000) " ago" : "never"
         icon = ($2 + 0 > 0) ? "\033[32m●\033[0m" : "\033[38;5;240m○\033[0m"
         key = sort == "state" ? (($2 + 0 > 0) ? sprintf("0%020d", $2) : "1") : ""
-        printf "%s%s\t%s:%s\t%s\t%s %s %s %s %s \033[38;5;244m%s\033[0m\n", key, tolower($1), m, $1, $1, icon,
+        printf "%s%s\t%s:%s\t%s\t%s %s %s %s %s " dim "%s\033[0m\n", key, tolower($1), m, $1, $1, icon,
           cell("\033[38;5;240m", m, 7, 0), cell("", $1, 44, sort == "name"),
-          cell("\033[38;5;110m", next_, 9, sort == "state"), cell("\033[38;5;244m", last, 10, 0), $4 }'
+          cell("\033[38;5;110m", next_, 9, sort == "state"), cell(dim, last, 10, 0), $4 }'
 }
 
 # systemd::sockets <manager>: what each socket listens on (several addresses joined), the unit it activates
@@ -138,7 +138,7 @@ systemd::sockets() {
   local manager="$1"
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-sockets --all -o json --no-pager |
     systemd::_json_rows unit listen activates |
-    awk -F '\t' -v m="$manager" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \
+    awk -F '\t' -v m="$manager" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
       "$(systemd::_awk_lib)"'
       $1 == "" { next }
       !($1 in listen) { order[++n] = $1; act[$1] = $3 }
@@ -148,7 +148,7 @@ systemd::sockets() {
           u = order[i]
           icon = act[u] != "" ? "\033[32m●\033[0m" : "\033[38;5;240m○\033[0m"
           key = sort == "state" ? (act[u] != "" ? "0" : "1") : ""
-          printf "%s%s\t%s:%s\t%s\t%s %s %s %s \033[38;5;244m%s\033[0m\n", key, tolower(u), m, u, u, icon,
+          printf "%s%s\t%s:%s\t%s\t%s %s %s %s " dim "%s\033[0m\n", key, tolower(u), m, u, u, icon,
             cell("\033[38;5;240m", m, 7, 0), cell("", u, 44, sort == "name"), cell("\033[38;5;110m", listen[u], 36, 0), act[u]
         }
       }'

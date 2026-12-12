@@ -383,7 +383,7 @@ fzftab::_shown2() { printf -v "$3" '%s' "$1${2:+ / $2}"; }
 # fzftab::rows_groups: the map rows: mark, swatches (the second color's when set), pattern, style, the seen names
 # it colors
 fzftab::rows_groups() {
-  local k a b c sgr sgr2 sw sw2 mark shown i=0 D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local k a b c sgr sgr2 sw sw2 mark shown i=0 D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
   local -a pats=() names=()
   local -A marks=() colors=()
   fzftab::_marks marks
@@ -431,7 +431,7 @@ fzftab::rows_cycle() {
 # fzftab::rows_colors: the global color roles: mark, swatch, role, its style (or "(fzf-tab's default)"), what it
 # colors
 fzftab::rows_colors() {
-  local k a b role what sgr sw mark shown D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local k a b role what sgr sw mark shown D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
   local unset="(fzf-tab's default)"
   local -A style=() marks=()
   fzftab::_marks marks
@@ -452,7 +452,7 @@ fzftab::rows_colors() {
 
 # fzftab::rows_settings: the catalog's settings: mark, name, the value (or fzf-tab's default, dim), what it does
 fzftab::rows_settings() {
-  local k a b name kind values def desc shown mark D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local k a b name kind values def desc shown mark D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
   local -A value=() marks=()
   fzftab::_marks marks
   while IFS=$'\t' read -r k a b _; do [[ "$k" == set ]] && value[$a]="$b"; done < <(fzftab::work)
@@ -474,7 +474,7 @@ fzftab::rows_settings() {
 # fzftab::rows_values [--key set:NAME] [--value VALUE]: the setting's allowed values (or suggestions), the ones the
 # value has marked; numbers and free text show the value as it is and how to type another
 fzftab::rows_values() {
-  local key="" value="" name kind values def desc v D=$'\e[38;5;244m' R=$'\e[0m' on
+  local key="" value="" name kind values def desc v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' on
   while (($#)); do
     case "$1" in
       --key) key="${2:-}" && shift ;;
@@ -505,7 +505,7 @@ fzftab::rows_values() {
 # fzftab::rows_seen: each name met: * when something else uses it, a swatch of the color it gets, the
 # pattern giving it (or "cycle": the place it takes in a list decides), the commands it came from
 fzftab::rows_seen() {
-  local k a b n m why cmds sgr sw style star D=$'\e[38;5;244m' R=$'\e[0m' S=$'\e[1;38;5;214m*\e[0m'
+  local k a b n m why cmds sgr sw style star D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' S=$'\e[1;38;5;214m*\e[0m'
   local -a pats=() styles=() names=() specials=()
   local -A cmd=()
   while IFS=$'\t' read -r k a b _; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
@@ -534,7 +534,7 @@ fzftab::rows_sources() {
     printf 'fzftab: no sources file at %s (FZX_FZFTAB_SOURCES_FILE)\n' "${FZX_FZFTAB_SOURCES_FILE:-}" >&2
     return 0
   }
-  awk -F'\t' -v A=$'\e[38;2;0;215;175m' -v D=$'\e[38;5;244m' -v R=$'\e[0m' '
+  awk -F'\t' -v A=$'\e[38;2;0;215;175m' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
     /^#/ || NF < 3 { next }
     { printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, R }' "$FZX_FZFTAB_SOURCES_FILE"
 }

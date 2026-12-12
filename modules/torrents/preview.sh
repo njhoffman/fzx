@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 # torrents::preview <hash>
 torrents::preview() {
-  local data b=$'\e[1m' d=$'\e[38;5;244m' r=$'\e[0m' e=$'\e['"${FZX_COLORS[torrents_error]:-38;5;203}m"
+  local data b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' e=$'\e['"${FZX_COLORS[torrents_error]:-38;5;203}m"
   [[ -n "${1:-}" ]] || return 0
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r="" e=""
   data="$(torrents::get '["name","status","error","errorString","percentDone","metadataPercentComplete","recheckProgress",

@@ -241,7 +241,7 @@ fzx::_render_nvcat_run() {
   # as many rows as it may draw: some of these lines are below them
   mapfile -t source <<< "$out"
   ((${#source[@]} >= rows)) && left="cut at $rows rows${left:+, then $left}"
-  [[ -n "$left" ]] && printf '\e[38;5;244m… %s\e[0m\n' "$left"
+  [[ -n "$left" ]] && printf '\e[%sm… %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$left"
   return 0
 }
 

@@ -8,7 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 keybindings::preview_zsh() {
   local id="$1" widget="$2" cols="${FZF_PREVIEW_COLUMNS:-80}" dump rows raw="" fn file desc
-  local B=$'\e[1m' D=$'\e[38;5;244m' R=$'\e[0m'
+  local B=$'\e[1m' D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   [[ "$id" =~ ^bindkey\ -M\ [^\ ]+\ (\"([^\"\\]|\\.)*\") ]] && raw="${BASH_REMATCH[1]}"
   dump="$(keybindings::zsh_dump 2> /dev/null)" || return 0
   printf '%s%s%s\n' "$B" "$widget" "$R"
@@ -38,7 +38,7 @@ keybindings::preview_zsh() {
 
 keybindings::preview_fzf() {
   local key="$1" from="$2" action def
-  local B=$'\e[1m' D=$'\e[38;5;244m' R=$'\e[0m'
+  local B=$'\e[1m' D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   fzx::require keys
   def="$(awk -F'\t' -v k="$key" '$1 == k { print $2; exit }' <<< "$FZX_FZF_DEFAULT_BINDS")"
   if [[ "$from" == yours ]]; then

@@ -24,9 +24,9 @@ COLORS_AWK_PALETTE='
   }'
 
 colors::palette() {
-  awk -F'\t' '{
+  awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '{
     rgb = $4; sub(/^rgb/, "", rgb)
-    printf "%s\t\033[48;5;%sm      \033[0m \033[38;5;%sm%3s %-20s\033[0m %s \033[38;5;244m%s\033[0m\t%s\t38;5;%s\n", $1, $1, $1, $1, $2, $3, rgb, $3, $1 }' \
+    printf "%s\t\033[48;5;%sm      \033[0m \033[38;5;%sm%3s %-20s\033[0m %s " dim "%s\033[0m\t%s\t38;5;%s\n", $1, $1, $1, $1, $2, $3, rgb, $3, $1 }' \
     "$COLORS_DIR/xterm-256.tsv"
 }
 
@@ -48,11 +48,11 @@ colors::names() {
     return 2
   }
   # one spelling per color name: the ones without spaces ("AliceBlue", not "alice blue")
-  awk "$COLORS_AWK_PALETTE"'
+  awk -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$COLORS_AWK_PALETTE"'
     BEGIN { palette() }
     /^!/ || NF != 4 || seen[tolower($4)]++ { next }
     { r = $1; g = $2; b = $3; hex = sprintf("#%02x%02x%02x", r, g, b); n = nearest(r, g, b)
-      printf "%s\t\033[48;2;%d;%d;%dm      \033[0m \033[38;2;%d;%d;%dm%-24s\033[0m %s \033[38;5;244m≈\033[0m \033[38;5;%dm%3d\033[0m\t%s\t38;2;%d;%d;%d\n",
+      printf "%s\t\033[48;2;%d;%d;%dm      \033[0m \033[38;2;%d;%d;%dm%-24s\033[0m %s " dim "≈\033[0m \033[38;5;%dm%3d\033[0m\t%s\t38;2;%d;%d;%d\n",
         $4, r, g, b, r, g, b, $4, hex, n, n, hex, r, g, b }' "$FZX_COLORS_RGB_TXT"
 }
 
@@ -105,8 +105,8 @@ colors::_fzx_table_build() {
 }
 
 colors::fzx() {
-  colors::fzx_table | awk -F'\t' '!seen[$1 SUBSEP $3]++ {
-    printf "%s\t\033[%sm%-22s\033[0m \033[38;5;244m%-10s\033[0m %s\t\t%s\n", $1, $2, $1, $3, $2, $2 }'
+  colors::fzx_table | awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '!seen[$1 SUBSEP $3]++ {
+    printf "%s\t\033[%sm%-22s\033[0m " dim "%-10s\033[0m %s\t\t%s\n", $1, $2, $1, $3, $2, $2 }'
 }
 
 # colors::theme_sgr <id> <value> <var>: what a setting's swatch is drawn in: fzx values are SGR already,
@@ -124,7 +124,7 @@ colors::theme_sgr() {
 # the key, its value (an fzf key nothing sets: the key it falls back to, drawn in that one's color) and
 # where the value comes from
 colors::theme() {
-  local id val org sgr key parent shown swatch mark D=$'\e[38;5;244m' R=$'\e[0m' M=""
+  local id val org sgr key parent shown swatch mark D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=""
   local -A eff=() parents=()
   [[ -z "${NO_COLOR:+x}" ]] && M=$'\e['"${FZX_COLORS[title_loop]:-1;38;5;214}m"
   while IFS=$'\t' read -r key parent _; do parents[$key]="$parent"; done <<< "$COLORS_FZF_KEYS"
@@ -165,7 +165,7 @@ colors::pick() {
     name="${a%%:*}"
     [[ " ${FZX_TOGGLES:-} " == *" $name "* ]] && attrs+="${a#*:};"
   done
-  printf -- '-\t\e[38;5;244m%-6s\e[0m reset: back to the value the config layers or fzf give\t\t\n' reset
+  printf -- '-\t\e[%sm%-6s\e[0m reset: back to the value the config layers or fzf give\t\t\n' "${FZX_COLORS[dim]:-38;5;244}" reset
   awk -F'\t' -v A="$attrs" '{
     printf "%s\t\033[48;5;%sm      \033[0m \033[%s38;5;%sm%3s %-20s\033[0m %s\t%s\t%s38;5;%s\n", $1, $1, A, $1, $1, $2, $3, $3, A, $1 }' \
     "$COLORS_DIR/xterm-256.tsv"
@@ -174,7 +174,7 @@ colors::pick() {
 # colors::presets: the base16 presets, "slug<TAB>display<TAB><TAB>": the name, its 16 colors, the author
 # (without the links and addresses)
 colors::presets() {
-  awk -F'\t' -v D=$'\e[38;5;244m' -v R=$'\e[0m' '
+  awk -F'\t' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
     /^#/ || NF < 19 { next }
     {
       a = $3; gsub(/ *[(<][^)>]*[)>]/, "", a); gsub(/ *https?:[^ ]*/, "", a)

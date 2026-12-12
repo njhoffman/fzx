@@ -75,10 +75,10 @@ tasks::_run() {
   tasks::command "$dir" "$kind" "$name" cmd
   [[ -n "$cmd" ]] || { printf 'tasks: unknown kind: %s\n' "$kind" >&2; return 2; }
   [[ -n "${2:-}" ]] && cmd+=" $2"
-  printf '\e[38;5;244m%s$ %s\e[0m\n' "${dir/#$HOME/\~}" "$cmd"
+  printf '\e[%sm%s$ %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "${dir/#$HOME/\~}" "$cmd"
   (cd -- "$dir" && eval "$cmd")
   rc=$?
-  [[ -t 1 ]] && printf '\n\e[38;5;244m(exit %s)\e[0m\n' "$rc"
+  [[ -t 1 ]] && printf '\n\e[%sm(exit %s)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$rc"
   return "$rc"
 }
 
@@ -107,7 +107,7 @@ tasks::_run_each() {
   else
     tasks::_run_loop 0 "$@" || rc=$?
   fi
-  ((rc && $# > n)) && printf '\e[38;5;244m%s not run after the failure\e[0m\n' "$(fzx::plural $(($# - n)) task)"
+  ((rc && $# > n)) && printf '\e[%sm%s not run after the failure\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$(fzx::plural $(($# - n)) task)"
   ((n)) && fzx::pause
   return "$rc"
 }

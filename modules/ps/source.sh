@@ -18,7 +18,7 @@
 ps::color() {
   fzx::require header
   fzx::header_vars
-  awk -v kernel="$1" -v scol="${2:-0}" -v hl="${FZX_COLORS[sorted]:-4}" -v me="${USER:-$(id -un)}" -v nocolor="${NO_COLOR:+x}" \
+  awk -v kernel="$1" -v scol="${2:-0}" -v hl="${FZX_COLORS[sorted]:-4}" -v dimc="${FZX_COLORS[dim]:-38;5;244}" -v me="${USER:-$(id -un)}" -v nocolor="${NO_COLOR:+x}" \
     "${FZX_HEADER_VARS[@]}" "$FZX_HEADER_AWK"'
     function c(code, text) { return nocolor != "" || text ~ /^ *$/ ? text : "\033[" code "m" text "\033[0m" }
     function pad(text, w, right) { return right ? sprintf("%" w "s", text) : sprintf("%-" w "s", text) }
@@ -37,7 +37,7 @@ ps::color() {
     function load(v) { return v >= 50 ? "1;38;5;203" : v >= 10 ? "1;38;5;255" : v >= 1 ? "38;5;114" : "38;5;240" }
     function state(s,  k) {
       k = substr(s, 1, 1)
-      return k == "R" ? "1;38;5;48" : k == "D" ? "1;38;5;203" : k == "Z" ? "1;38;5;255;48;5;124" : k == "T" || k == "t" ? "38;5;117" : k == "I" ? "38;5;240" : "38;5;244"
+      return k == "R" ? "1;38;5;48" : k == "D" ? "1;38;5;203" : k == "Z" ? "1;38;5;255;48;5;124" : k == "T" || k == "t" ? "38;5;117" : k == "I" ? "38;5;240" : dimc
     }
     function command(a,  lead, n, i, w, words, first, dir, name, out) {
       # the forest drawing ("  \_ ") before the command
@@ -46,7 +46,7 @@ ps::color() {
       n = split(a, words, " ")
       first = words[1]; name = first; dir = ""
       if (first ~ /\//) { name = first; sub(/.*\//, "", name); dir = substr(first, 1, length(first) - length(name)) }
-      out = c("38;5;240", lead) c("38;5;244", dir) c("1;38;5;255", name)
+      out = c("38;5;240", lead) c(dimc, dir) c("1;38;5;255", name)
       for (i = 2; i <= n; i++) {
         w = words[i]
         out = out " " (w ~ /^-/ ? c("38;5;110", w) : w ~ /\// ? c("38;5;252", w) : c("38;5;250", w))
@@ -75,7 +75,7 @@ ps::color() {
       print line hcell("COMMAND", 0, 0, 0)
       for (r = 1; r <= n; r++) {
         u = row[r, 3]
-        line = col(1, "1;38;5;141", row[r, 1], 1) " " col(2, "38;5;244", row[r, 2], 1) " "
+        line = col(1, "1;38;5;141", row[r, 1], 1) " " col(2, dimc, row[r, 2], 1) " "
         line = line col(3, u == "root" ? "1;38;5;203" : u == me ? "38;5;110" : "38;5;81", u) " "
         line = line col(4, load(row[r, 4]), row[r, 4], 1) " " col(5, load(row[r, 5]), row[r, 5], 1) " "
         line = line col(6, "38;5;152", row[r, 6], 1) " " col(7, "38;5;245", row[r, 7], 1) " "
