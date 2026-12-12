@@ -11,7 +11,7 @@ action  toggle    -       pause, or resume what is paused                     de
 action  start     alt-s   resume                                              notify,reload
 action  stop      ctrl-x  pause                                               notify,reload
 action  add       alt-N   add a magnet link, a .torrent file or its URL (asked)  foreground,reload
-action  magnet    alt-m   copy the magnet links                               notify
+action  magnet    alt-Y   copy the magnet links                               notify
 action  verify    alt-v   check the downloaded data again                     notify,reload
 action  announce  -       ask the trackers for more peers                     notify
 action  remove    alt-x   take off the list, the downloaded files kept        asks,foreground,reload

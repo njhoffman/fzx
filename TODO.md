@@ -1290,13 +1290,16 @@ docs/design.md's new-module checklist.
       git's revert, displays' rotate and music's recommend keep alt-R (no rename there). Later the same day: alt-n and
       alt-p are for marking (toggle+down, toggle+up) on every screen and reserved, so new and add are alt-N, next and
       previous alt-. and alt-,, and the other alt-n/alt-p actions moved (see the 0.197.0 CHANGELOG).
-- [~] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11):
+- [x] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:21):
       ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
       plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,
       workspaces' alt-d is forget and its directory rows have no git/files/todos keys, ps uses alt-O. alt-O opens
       outside in aws, browser, capture, fonts, github, network, youtube; repos:browse and github:web use alt-W,
       workspaces:open alt-enter, i3's alt-O moves to an output. A second copy is alt-Y in applications, fonts, browser,
       glyphs, shell; transcript text alt-c, torrents magnet alt-m, gpg export alt-e.
+      Done 2026-12-12: repos' browse keeps alt-W (its alt-O opens a workspace, an outside open of its own) and github's
+      web too (its alt-O opens the item); i3's alt-O moves to an output (no outside open there); workspaces' directory
+      rows still have no git or files keys (alt-d forgets there).
 - [x] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:18): repos' rescan is ctrl-r
       (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
       kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's

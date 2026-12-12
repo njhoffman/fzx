@@ -366,7 +366,7 @@ FORMATS_JSON='{"title":"First video","formats":[
 @test "options: search binds alt-F; formats accepts the format id and downloads on enter and alt-d" {
   stub_fzf
   run "$FZX" -m youtube
-  [ "$(fzf_bind alt-F)" = "alt-F:transform:$FZX _cb transform formats {1}" ]
+  [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb transform formats {1}" ]
   [ "$(fzf_bind alt-d)" = "alt-d:execute($FZX _cb action download {+s1})" ]
   run "$FZX" -m youtube:formats --url https://youtu.be/dQw4w9WgXcQ
   [ "$status" -eq 0 ]

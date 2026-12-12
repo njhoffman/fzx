@@ -15,6 +15,7 @@ All notable changes to fzx are recorded here. The format follows
 - alt-n and alt-p mark the item and move down or up on every screen, and no module may take them. Their actions moved: new, add and generate to alt-N (snippets, firewall, torrents, pass, fzftab), next and previous to alt-. and alt-, (audio, music), bluetooth pair alt-i, kdeconnect ping alt-I, tmux paste alt-v, capture paste alt-V, displays primary alt-P, git patch alt-P, transcript pane alt-t, github narrow alt-H, glyphs names alt-m, colors sample alt-S, man nvim alt-V, shell help alt-h.
 - docker's containers and aws' EC2 instances open on the running ones, and alt-a widens to every state (as docker ps -a); nvim's unsaved-only toggle moves to alt-u. alt-a widens a list in every module.
 - The reload key (ctrl-r) scans again in tasks, claude, shell's completions and kdeconnect, as it does in repos; the hints that name it follow your key style.
+- ctrl-o drills into an item and alt-Y copies its second form everywhere: youtube's formats move to ctrl-o (play to alt-enter), claude's git to ctrl-o, ps's open files to alt-d, transcript's text, torrents' magnet link and gpg's export to alt-Y.
 
 ## [0.196.0] - 2026-12-12
 

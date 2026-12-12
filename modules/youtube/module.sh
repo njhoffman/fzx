@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # youtube: search YouTube with yt-dlp; play, open or save the results as mp3. `fzx -m youtube [--query Q]`.
 # Typing does not filter: enter runs the search (a new query) or prints the video's url (the same query).
-# With an empty query the list holds the recent searches; enter on one runs it again. alt-F lists a video's
+# With an empty query the list holds the recent searches; enter on one runs it again. ctrl-o lists a video's
 # formats (youtube:formats --url URL, a child session), where enter downloads the selected ones. Tab marks
 # several videos; alt-L hands them to FZX_YOUTUBE_LIBRARY_CMD (enter too, with FZX_YOUTUBE_ENTER=library).
 

@@ -41,7 +41,7 @@ FZX_YOUTUBE_THUMB_ROWS="${FZX_YOUTUBE_THUMB_ROWS:-10}"
 FZX_YOUTUBE_THUMB_TIMEOUT="${FZX_YOUTUBE_THUMB_TIMEOUT:-3}"
 
 declare -gA FZX_KEYS
-FZX_KEYS[youtube.formats]=alt-F # the formats of the video under the cursor (youtube:formats)
+FZX_KEYS[youtube.formats]=ctrl-o # the formats of the video under the cursor (youtube:formats)
 
 # titles and channels make rows wide, the description wraps: right from 150 columns
 FZX_PREVIEW_LAYOUTS=("0:down,45%,border-top" "150:right,45%")
