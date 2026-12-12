@@ -136,29 +136,36 @@ dirs::all() {
 
 # dirs::format: "name<TAB>path" lines -> "path<TAB>display" (missing directories dropped); the column
 # FZX_SORT orders by (bookmarks: name or path) is drawn in FZX_COLORS[sorted] as well; a header row
-# (FZX_SORT_HEADER, lib/header.sh) names the columns first
+# (FZX_SORT_HEADER, lib/header.sh) names the columns first. Names are right-aligned to the widest (7 to 24
+# characters; a longer one is cut with an ellipsis)
 dirs::format() {
   local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m' hl=$'\e['"${FZX_COLORS[sorted]:-4}m" hn="" hp=""
+  local input w
   case "${FZX_SORT:-}" in name) hn="$hl" ;; path) hp="$hl" ;; esac
+  input="$(cat)"
+  w="$(LC_ALL=C.UTF-8 awk -F'\t' '{ if (length($1) > w) w = length($1) } END { print (w < 7 ? 7 : w > 24 ? 24 : w) }' <<< "$input")"
   fzx::require pretty header
-  fzx::header_print 1 "$([[ "${FZX_SORT:-}" == path ]] && echo PATH || echo NAME)" NAME 7 1 "" 0 0 PATH 0 0
+  fzx::header_print 1 "$([[ "${FZX_SORT:-}" == path ]] && echo PATH || echo NAME)" NAME "$w" 1 "" 0 0 PATH 0 0
+  [[ -n "$input" ]] || return 0
   if fzx::pretty_on; then
     # prettypath's display of each path, appended as a third column (fzx::pretty_field)
-    fzx::pretty_field 2 --dirs |
-      awk -F'\t' -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" '
+    fzx::pretty_field 2 --dirs <<< "$input" |
+      LC_ALL=C.UTF-8 awk -F'\t' -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" -v w="$w" '
         { path = $2; if (path != "/") sub(/\/$/, "", path); disp = $3
           if (hp != "") { gsub(/\033\[0m/, "&" hp, disp); disp = hp disp rst }
-          printf "%s\t%s%*s%s%s  %s\n", path, dim, 7 - length($1), "", hn $1, rst, disp }' |
+          name = length($1) > w ? substr($1, 1, w - 1) "…" : $1
+          printf "%s\t%s%*s%s%s  %s\n", path, dim, w - length(name), "", hn name, rst, disp }' |
       while IFS= read -r line; do
         [[ -d "${line%%$'\t'*}" ]] && printf '%s\n' "$line"
       done
     return 0
   fi
-  awk -F'\t' -v home="$HOME" -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" '
+  LC_ALL=C.UTF-8 awk -F'\t' -v home="$HOME" -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" -v w="$w" '
     { path = $2; shown = path
       if (index(shown, home) == 1) shown = "~" substr(shown, length(home) + 1)
       n = split(shown, parts, "/"); name = parts[n]; parent = substr(shown, 1, length(shown) - length(name))
-      printf "%s\t%s%*s%s%s  %s%s%s%s%s\n", path, dim, 7 - length($1), "", hn $1, rst, dim, hp parent, rst, hp name, rst }' |
+      key = length($1) > w ? substr($1, 1, w - 1) "…" : $1
+      printf "%s\t%s%*s%s%s  %s%s%s%s%s\n", path, dim, w - length(key), "", hn key, rst, dim, hp parent, rst, hp name, rst }' <<< "$input" |
     while IFS= read -r line; do
       [[ -d "${line%%$'\t'*}" ]] && printf '%s\n' "$line"
     done

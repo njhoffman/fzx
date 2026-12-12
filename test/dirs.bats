@@ -226,3 +226,15 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   grep -q "^$T/beta"$'\t' "$file"
   [ -z "$(compgen -G "$file.walk.*")" ]
 }
+
+@test "bookmarks: names longer than 7 widen the column for every row; past 24 they are cut" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/dirs"
+  echo "FZX_DIRS_BOOKMARKS=([b]='$T/beta' [projects]='$T/alpha' [an-extremely-long-bookmark-name]='$T/beta/deep')" > "$FZX_CONFIG_DIR/modules/dirs/config.sh"
+  FZX_PRETTY=0 FZX_MODE=bookmarks run bash -c "'$DIRS/source.sh' | sed 's/\x1b\[[0-9;:]*m//g' | cut -f2"
+  [ "${#lines[@]}" -eq 3 ]
+  # the path starts in one column on every row: 24 for the name, two spaces
+  local l
+  for l in "${lines[@]}"; do [ "${l:26:1}" = "~" ] || [ "${l:26:1}" = / ] || { echo "$l"; return 1; }; done
+  [[ "$output" == *"an-extremely-long-bookm…  "* ]]
+  [[ "$output" == *"                b  "* ]]
+}
