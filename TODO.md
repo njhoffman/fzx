@@ -1171,7 +1171,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       widest name, or clamp at 0.
 - [x] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): source.sh:133 `ps -o ...,args`
       without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
-- [~] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11): rows show the date only. Fix: a
+- [x] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:02): rows show the date only. Fix: a
       VISITS column, `column=VISITS` on the sort row.
 - [x] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): config.sh:32 says
       "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.

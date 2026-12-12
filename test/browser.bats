@@ -83,9 +83,9 @@ calls_settle() {
   IFS=$'\t' read -r -a f <<< "${lines[1]}"
   [ "${f[3]}" = "Alpha tab" ] && [ "${f[4]}" = 3 ] && [ "${f[5]}" = "2025-12-31 23:59" ] && [ "${f[6]}" = 1767225540 ]
   [ "${f[7]}" = "chrome Me" ]
-  [[ "${f[2]}" == "chrome Me        2025-12-31 23:59  Alpha tab "*"  https://a.example/x" ]]
+  [[ "${f[2]}" == "chrome Me        2025-12-31 23:59       3  Alpha tab "*"  https://a.example/x" ]]
   # the label column is as wide as the widest label of a profile with a database (firefox default)
-  [[ "${lines[2]}" == *$'\tfirefox default  2025-12-31 23:58  Fox '* ]]
+  [[ "${lines[2]}" == *$'\tfirefox default  2025-12-31 23:58  '*'  Fox '* ]]
 }
 
 @test "rows: the display loses emoji selectors and skin tones; the url and title fields keep them" {
@@ -115,11 +115,18 @@ calls_settle() {
 @test "history: a header row (FZX_SORTED_SHOW=header) over the columns, the date marked when sorted by it" {
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   FZX_SORT_DESC=1 FZX_MODE=history run "$BR/source.sh"
-  [[ "${lines[0]}" == $'\t\tPROFILE '*'VISITEDv'*'TITLE'*'URL' ]]
+  [[ "${lines[0]}" == $'\t\tPROFILE '*'VISITEDv'*'VISITS'*'TITLE'*'URL' ]]
   header_aligned 2 "${lines[0]}" VISITEDv "${lines[1]}" "$(cut -f6 <<< "${lines[1]}")"
   header_aligned 2 "${lines[0]}" URL "${lines[1]}" "$(cut -f2 <<< "${lines[1]}")"
-  FZX_SORT=visits FZX_MODE=history run "$BR/source.sh"
-  [[ "${lines[0]}" == *'VISITED   '* && "${lines[0]}" != *'^'* ]]
+  # the visit count under VISITS, right-aligned: it ends where the heading does
+  local plain hrow n
+  hrow="$(cut -f3 <<< "${lines[0]}" | sed 's/\x1b\[[0-9;:]*m//g')"
+  plain="$(cut -f3 <<< "${lines[1]}" | sed 's/\x1b\[[0-9;:]*m//g')"
+  n="$(cut -f5 <<< "${lines[1]}")"
+  local end=$(( $(awk -v h="$hrow" 'BEGIN { print index(h, "VISITS") }') + 5 ))
+  [ "${plain:end-${#n}:${#n}}" = "$n" ]
+  FZX_SORT=visits FZX_SORT_DESC=1 FZX_MODE=history run "$BR/source.sh"
+  [[ "${lines[0]}" == *'VISITED   '* && "${lines[0]}" == *'VISITSv'* && "${lines[0]}" != *'^'* ]]
 }
 
 @test "bookmarks: Chrome's folders by path, Firefox's from the root; tags and queries left out" {

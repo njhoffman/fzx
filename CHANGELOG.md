@@ -29,6 +29,10 @@ All notable changes to fzx are recorded here. The format follows
 - git: the clean preview of a directory walks it once and stops past 10000 files (shown as "10000+"), so moving over node_modules no longer stalls.
 - workspaces: the preview takes the type, root and state from the row instead of running `workspace type` on every move (about 0.25s each); piped rows still ask.
 
+### Added
+
+- browser: history rows show a VISITS column (the visit count), which the visits sort marks, descending.
+
 ## [0.192.0] - 2026-12-12
 
 ### Fixed

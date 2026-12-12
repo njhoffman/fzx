@@ -136,7 +136,8 @@ browser::rows() {
     function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
     {
       col = ($1 ~ /^firefox:/) ? f : c
-      mid = mode == "bookmarks" ? pad($4, 24) : mode == "tabs" ? pad($4, 10) : pad($5, 16)
+      # history: the date, then the visit count right-aligned (the visits sort orders by it)
+      mid = mode == "bookmarks" ? pad($4, 24) : mode == "tabs" ? pad($4, 10) : pad($5, 16) "  " sprintf("%6s", $4)
       disp = col pad($7, lw) r "  " d mid r "  " pad($2, 60) "  " d $3 r
       print $1, $3, disp, $2, $4, $5, $6, $7
     }' | fzx::glyphs_plain 3
@@ -162,8 +163,11 @@ browser::source() {
   ((lw > 30)) && lw=30
   # the header row (lib/header.sh; history, which has a sort): the date marked when sorted by it
   fzx::require header
-  fzx::header_print 2 "$([[ "$sort" == recent ]] && echo VISITED)" \
-    PROFILE "$lw" 0 "" 0 0 VISITED 16 0 "" 0 0 TITLE 60 0 "" 0 0 URL 0 0
+  local sorted=""
+  [[ "$sort" == recent ]] && sorted=VISITED
+  [[ "$sort" == visits ]] && sorted=VISITS
+  fzx::header_print 2 "$sorted" \
+    PROFILE "$lw" 0 "" 0 0 VISITED 16 0 "" 0 0 VISITS 6 1 "" 0 0 TITLE 60 0 "" 0 0 URL 0 0
   if [[ "$mode" == tabs ]]; then
     command -v python3 > /dev/null || { printf 'browser: open tabs need python3\n' >&2; return 1; }
     python3 "$(dirname "${BASH_SOURCE[0]}")/tabs.py" <<< "$profiles" | browser::rows "$lw"

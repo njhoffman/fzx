@@ -7,7 +7,7 @@ mode    tabs       -       open tabs, by window (enter opens the URL as a new ta
 toggle  chrome     -       Chrome, Chromium, Brave and Vivaldi profiles                 on
 toggle  firefox    -       Firefox profiles                                             on
 sort    recent     -       history: last visited first                                  default,desc,column=VISITED
-sort    visits     -       history: most visited first                                  -
+sort    visits     -       history: most visited first                                  desc,column=VISITS
 action  open       -       open in the row's browser and profile, then close            become,default
 action  open-stay  ctrl-o  open in the row's browser and profile                        silent
 action  xdg        alt-O   open in the default browser (xdg-open)                        silent
