@@ -18,6 +18,17 @@ Reviewed: 2026-12-11
 
 ## 1. Next up
 
+- [ ] **man: preview-item for bare names, fast, for fzf-tab's man previews** (p2) [feature] (added 2026-12-12):
+      asked by the fzf-tab session (fzf-tab-...-manpage-preview-map), to be told the version that adds 1, 2 and 4.
+      (1) `fzx preview-item man:commands NAME` with a bare name (`ls`, not `ls(1)`): the first section that has
+      the page (today "no item ls", which breaks fzf-tab's `man <tab>` previews). (2) `man:zsh NAME` bare: the
+      first page with the entry (`setopt` zshbuiltins, `accept-line` zshzle, `autocd`/`AUTO_CD` zshoptions,
+      case and underscores ignored as zsh does). (3) zshmisc's reserved words (if, for, while, case, select,
+      coproc, repeat, function, time, `[[`, precommand modifiers) in man:zsh. (4) Under 300 ms: commands takes
+      550-650 ms, zsh ~850, a miss 300-450, since the whole row list is built for one item; look it up directly.
+      (5) `fzx rows man:tldr` lists tealdeer's config lines as rows; fzftab's sources preview
+      (modules/fzftab/preview.sh, `read -r cmd group target note`) reads an optional 5th column KIND of
+      fzf-tab-sources.tsv (`preview`: preview only, fzx draws no list) as its own field and shows it.
 - [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
       its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
 - [x] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12) (done 2026-12-12 05:42): ~/.claude/CLAUDE.md's "--help format":
