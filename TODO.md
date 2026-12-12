@@ -1209,7 +1209,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:52): source.sh:143
       `%-8s`: histdb-isearch (97 rows), menuselect, listscroll push the columns out of line and preview.sh:27's
       `substr(d, 1, 27)` cuts their key. Fix: size to the widest keymap in the END block; cut at the second field.
-- [~] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11): media.name
+- [x] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:33): media.name
       (source.sh:68, the streams preview) and playerctl's artist/title (source.sh:92) are other people's text; a
       newline in a title starts a stray row. Fix: rows and preview through fzx::glyphs_plain; tabs/newlines replaced.
 - [ ] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11): source.sh:27 starts each call

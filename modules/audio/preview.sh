@@ -53,5 +53,6 @@ audio::preview() {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config
   fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" audio
-  audio::preview "$@"
+  # titles and track names are other people's text
+  audio::preview "$@" | fzx::glyphs_plain
 }

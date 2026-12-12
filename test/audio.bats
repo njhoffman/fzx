@@ -28,7 +28,10 @@ STUB
 #!/usr/bin/env bash
 case "$*" in
   "-l") printf 'spotify\nchromium.instance1\n' ;;
-  "-p spotify metadata --format "*$'\t'*) printf 'Playing\tNine Inch Nails\tFind My Way\n' ;;
+  "-p spotify metadata --format "*$'\t'*)
+    # AUDIO_ODD_TITLE: a title with a tab and an emoji with its variation selector
+    if [[ -n "${AUDIO_ODD_TITLE:-}" ]]; then printf 'Playing\tNine Inch Nails\tFind\tMy Way \xe2\x9d\xa4\xef\xb8\x8f\n'
+    else printf 'Playing\tNine Inch Nails\tFind My Way\n'; fi ;;
   "-p chromium.instance1 metadata --format "*$'\t'*) exit 1 ;;
   "-p chromium.instance1 status") echo Paused ;;
   "-p spotify metadata --format "*) echo "Find My Way by Nine Inch Nails" ;;
@@ -191,4 +194,11 @@ set-sink-input-mute 900 toggle" ]
   [ "$(audio::summary audio:sources)" = "Microphone" ]
   [ "$(audio::summary audio:streams)" = "2 playing" ]
   [ "$(audio::summary audio:players)" = "Playing: Nine Inch Nails - Find My Way" ]
+}
+
+@test "players: a title's tab stays in the title; emoji variation selectors dropped (fzx::glyphs_plain)" {
+  AUDIO_ODD_TITLE=1 run src players
+  [ "$(printf '%s\n' "${lines[0]}" | awk -F'\t' '{ print NF }')" -eq 3 ]
+  [[ "${lines[0]}" == *"Nine Inch Nails - Find My Way ❤" ]]
+  [[ "$output" != *$'\xef\xb8\x8f'* ]]
 }

@@ -89,6 +89,8 @@ audio::players() {
     [[ -n "$p" ]] || continue
     IFS=$'\t' read -r status artist title < <(command playerctl -p "$p" metadata \
       --format $'{{status}}\t{{artist}}\t{{title}}' 2> /dev/null || command playerctl -p "$p" status 2> /dev/null)
+    # other people's text: a tab or carriage return in a title would split or garble the row
+    title="${title//[$'\t\r']/ }" artist="${artist//[$'\r']/ }"
     case "$status" in
       Playing) icon="$a${i_play:-P}$r" ;;
       Paused) icon="${i_pause:-=}" ;;
@@ -107,9 +109,14 @@ audio::source() {
       ;;
     streams)
       command -v pactl > /dev/null || { printf 'audio: needs pactl\n' >&2; return 2; }
-      audio::streams
+      # the stream titles and track names are other people's text: the display column through fzx::glyphs_plain
+      audio::streams | fzx::glyphs_plain 3
+      return "${PIPESTATUS[0]}"
       ;;
-    players) audio::players ;;
+    players)
+      audio::players | fzx::glyphs_plain 3
+      return "${PIPESTATUS[0]}"
+      ;;
     *)
       printf 'audio: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2
