@@ -195,7 +195,7 @@ row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
   [ "$status" -eq 0 ]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform edit {1} {3}" ]
   [[ "$(fzf_bind alt-x)" == *'_cb notify reset {+1}'* ]]
-  [[ "$(fzf_bind alt-k)" == *'_cb notify save'*'_cb nav restart'* ]]
+  [[ "$(fzf_bind alt-s)" == *'_cb notify save'*'_cb nav restart'* ]]
   [[ "$(fzf_bind alt-z)" == *'_cb action revert'* ]]
   run "$FZX" -m colors:pick --key fzf:hl --value "#17a9b3"
   [ "$status" -eq 0 ]

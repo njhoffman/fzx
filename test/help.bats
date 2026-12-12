@@ -111,7 +111,7 @@ section() {
   run "$FZX" -m ps
   run help_text
   run section free
-  [[ " $output " =~ [[:space:]]alt-p[[:space:]] && ! " $output " =~ [[:space:]]alt-q[[:space:]] ]]
+  [[ " $output " =~ [[:space:]]alt-j[[:space:]] && ! " $output " =~ [[:space:]]alt-q[[:space:]] ]]
 }
 
 @test "binding one key twice logs a warning" {
