@@ -49,6 +49,14 @@ entry() {
   [ "${#bad[@]}" -eq 0 ] || { printf 'lib defines fzx::%s\n' "${bad[@]}"; return 1; }
 }
 
+@test "a module's scripts define each <module>::fn once (the last one sourced would win, per entry point)" {
+  local d dup=""
+  for d in "$FZX_REPO"/modules/*/; do
+    dup+="$(grep -hoE '^[A-Za-z0-9_]+::[A-Za-z0-9_]+\(\)' "$d"*.sh | sort | uniq -d | sed "s|^|${d#"$FZX_REPO"/}: |")"
+  done
+  [ -z "$dup" ] || { printf '%s\n' "$dup"; return 1; }
+}
+
 @test "binds: the keys that leave a screen copy it first; escape's untrack-current stays first; none on menus or with FZX_SNAPSHOTS=0" {
   run "$FZX" -m counter
   [ "$status" -eq 0 ]

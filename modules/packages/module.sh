@@ -24,7 +24,7 @@ packages::opts() {
   # copy the package names, not the manager:name ids
   FZX_ACTION_ARGS_FOR['copy']='{+2}'
   local header
-  packages::header header
+  packages::key_hints header
   if [[ "${FZX_MODE:-}" == search ]]; then
     # the registries answer the query: fzf does not filter, it reloads (debounced) as you type
     FZX_OPTS+=(--disabled)
@@ -40,9 +40,9 @@ packages::opts() {
   FZX_OPTS+=("--header=$header")
 }
 
-# packages::header <var>: the action keys from the table (so it cannot drift from the bindings), after "type
+# packages::key_hints <var>: the action keys from the table (so it cannot drift from the bindings), after "type
 # to search;" in search mode
-packages::header() {
+packages::key_hints() {
   local _k _name _key _hints=""
   while IFS=$'\t' read -r _k _name _key _ _; do
     [[ "$_key" == - ]] || _hints+="${_hints:+  }$_key $_name"
@@ -55,7 +55,7 @@ packages::header() {
 # type; out of it, the other way round; the header follows
 # shellcheck disable=SC2034  # FZX_REFRESH_*: read by lib/nav.sh
 packages::refresh() {
-  packages::header FZX_REFRESH_HEADER
+  packages::key_hints FZX_REFRESH_HEADER
   if [[ "${FZX_MODE:-}" == search ]]; then
     FZX_REFRESH_SEARCH=off FZX_REFRESH_CHANGE=on
   else
