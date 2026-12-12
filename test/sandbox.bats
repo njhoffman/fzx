@@ -183,6 +183,11 @@ target_up() {
   FZX_MODE=actions FZX_TTY="$BATS_TEST_TMPDIR/tty" sb 'sandbox::action apply "change-header(...)"'
   [ "$(cat "$CALLS")" = $'POST toggle-preview\nPOST change-header:hello' ]
   [[ "$(cat "$DIR/events")" == *$'\tsent\ttoggle-preview\n'*$'\tsent\tchange-header:hello' ]]
+  # every marked action, in turn, each asked for its own argument
+  rm -f "$CALLS"
+  printf 'one\n' > "$BATS_TEST_TMPDIR/tty"
+  FZX_MODE=actions FZX_TTY="$BATS_TEST_TMPDIR/tty" sb 'sandbox::action apply -- toggle-preview "change-prompt(...)" toggle-wrap'
+  [ "$(cat "$CALLS")" = $'POST toggle-preview\nPOST change-prompt:one\nPOST toggle-wrap' ]
   # without the target
   rm -f "$DIR/t.sock"
   FZX_MODE=actions run sb 'sandbox::action apply toggle-preview'

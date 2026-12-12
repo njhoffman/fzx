@@ -323,3 +323,29 @@ EOF2
   EDITOR=ed "$FZX_REPO/modules/tasks/actions.sh" edit "$BATS_TEST_TMPDIR/my repo|make|all"
   [ "$(cat "$CALLS")" = "+3"$'\n'"$BATS_TEST_TMPDIR/my repo/Makefile" ]
 }
+
+@test "run, args and edit: every marked task in turn; a failure stops the rest" {
+  local d="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$d" && printf 'a:\n\ttrue\nb:\n\tfalse\nc:\n\ttrue\n' > "$d/Makefile"
+  # the make stub logs its calls; target b fails
+  printf '#!/usr/bin/env bash\nprintf "make %%s\\n" "$*" >> "%s"\n[[ "$1" != b ]]\n' "$CALLS" > "$STUBS/make"
+  run "$FZX_REPO/modules/tasks/actions.sh" run "$d|make|a" "$d|make|c"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = $'make a\nmake c' ]
+  rm -f "$CALLS"
+  run "$FZX_REPO/modules/tasks/actions.sh" run "$d|make|a" "$d|make|b" "$d|make|c"
+  [ "$status" -ne 0 ]
+  [ "$(cat "$CALLS")" = $'make a\nmake b' ]
+  [[ "$output" == *"1 task not run after the failure"* ]]
+  # args: asked per task
+  rm -f "$CALLS"
+  printf 'X=1\nX=2\n' > "$BATS_TEST_TMPDIR/tty"
+  FZX_TTY="$BATS_TEST_TMPDIR/tty" run "$FZX_REPO/modules/tasks/actions.sh" args "$d|make|a" "$d|make|c"
+  [ "$(cat "$CALLS")" = $'make a X=1\nmake c X=2' ]
+  # edit: each definition at its line
+  rm -f "$CALLS"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" >> "%s"\n' "$CALLS" > "$STUBS/ed"
+  chmod +x "$STUBS/ed"
+  EDITOR=ed "$FZX_REPO/modules/tasks/actions.sh" edit "$d|make|a" "$d|make|c"
+  [ "$(cat "$CALLS")" = "+1"$'\n'"$d/Makefile"$'\n'"+5"$'\n'"$d/Makefile" ]
+}

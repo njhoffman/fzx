@@ -15,6 +15,7 @@ All notable changes to fzx are recorded here. The format follows
 - git: a staged rename's status preview diffs against the path it came from, not as a whole new file.
 - Snapshots: an escape, print, actions or menu key set as a comma list (esc,ctrl-g) copies the screen on each of its keys.
 - fzx: history rows cut a long item by characters, never mid-character, and pad names and directories by characters, so wide text keeps the columns; no fork per row.
+- sandbox: enter applies every marked option or action in turn, asking for each one's value; tasks: run, args and edit act on every marked task in turn (a failed run stops the rest, and one key press ends it).
 
 ### Added
 

@@ -1070,7 +1070,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **todos: the category stays in titles without a bold lead** (p3) [bug] (added 2026-12-11): title() (source.sh
       ~108-112) strips (pN), (added), (done) but not [category]: `(P1) [bug] [bug] working ...`. Fix: drop the tag
       category() found.
-- [ ] **sandbox: enter applies only the first marked option** (p3) [bug] (added 2026-12-11): actions.sh:111-117 uses `$1`
+- [x] **sandbox: enter applies only the first marked option** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:111-117 uses `$1`
       in a --multi list. Fix: loop, asking per option, or say apply takes one.
 - [ ] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11): alt-p (components.tsv:13, silent) pastes
       into a hidden pane. Fix: `silent,notify`.
@@ -1111,7 +1111,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11): source.sh:294-296's
       else branch tells all mode to pick with ctrl-t (the cause is an empty scan); projects prints nothing. Fix: one
       message per mode ("no repository has tasks: alt-s scans again").
-- [ ] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11): actions.sh:137-158
+- [x] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:137-158
       use `${1:-}` and drop the other marks silently. Fix: run in turn, stopping at a failure, or say only one runs.
 - [ ] **ssh: "last commands" in the preview matches the host anywhere in the text** (p3) [bug] (added 2026-12-11):
       preview.sh:54 `c.argv like '%$q%'`: short aliases match paths, `_` is a wildcard. Fix: word bounds plus the

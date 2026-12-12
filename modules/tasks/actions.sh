@@ -66,7 +66,7 @@ tasks::_toggle() {
   fi
 }
 
-# tasks::_run <id> [args]: the task, from its repository, then wait for a key
+# tasks::_run <id> [args]: the task, from its repository, with its exit status shown (the caller waits for a key)
 tasks::_run() {
   local dir kind name cmd rc
   IFS='|' read -r dir kind name <<< "$1"
@@ -76,8 +76,37 @@ tasks::_run() {
   printf '\e[38;5;244m%s$ %s\e[0m\n' "${dir/#$HOME/\~}" "$cmd"
   (cd -- "$dir" && eval "$cmd")
   rc=$?
-  [[ -t 1 ]] && printf '\n\e[38;5;244m(exit %s)\e[0m' "$rc"
-  fzx::pause
+  [[ -t 1 ]] && printf '\n\e[38;5;244m(exit %s)\e[0m\n' "$rc"
+  return "$rc"
+}
+
+# tasks::_run_loop <ask 0|1> <id>...: the loop of _run_each; n (the caller's) counts the tasks started
+tasks::_run_loop() {
+  local ask="$1" id args=""
+  shift
+  for id; do
+    [[ -n "$id" ]] || continue
+    if ((ask)); then
+      fzx::tty_read -r -e -p "$(printf '\e[1m%s\e[0m args: ' "${id##*|}")" args || return 0
+    fi
+    n=$((n + 1))
+    tasks::_run "$id" "$args" || return
+  done
+}
+
+# tasks::_run_each <ask 0|1> <id>...: each marked task in turn (asked for its arguments first when ask is 1), the
+# first failure stopping the rest; one wait for a key at the end
+tasks::_run_each() {
+  local ask="$1" rc=0 n=0
+  shift
+  # the answers come from the terminal (FZX_TTY in tests), opened once for the whole loop
+  if ((ask)); then
+    tasks::_run_loop 1 "$@" < "${FZX_TTY:-/dev/tty}" || rc=$?
+  else
+    tasks::_run_loop 0 "$@" || rc=$?
+  fi
+  ((rc && $# > n)) && printf '\e[38;5;244m%s not run after the failure\e[0m\n' "$(fzx::plural $(($# - n)) task)"
+  ((n)) && fzx::pause
   return "$rc"
 }
 
@@ -132,11 +161,8 @@ tasks::action() {
   fi
   for id in "$@"; do [[ "$id" == - ]] && return 0; done
   case "$action" in
-    run) tasks::_run "${1:-}" ;;
-    args)
-      fzx::tty_read -r -e -p "$(printf '\e[1m%s\e[0m args: ' "${1##*|}")" args < /dev/tty || return 0
-      tasks::_run "${1:-}" "$args"
-      ;;
+    run) tasks::_run_each 0 "$@" ;;
+    args) tasks::_run_each 1 "$@" ;;
     pick)
       for id in "$@"; do
         IFS='|' read -r dir kind name <<< "$id"
@@ -147,13 +173,17 @@ tasks::action() {
       for id in "$@"; do tasks::_toggle "$state/projects" "$id"; done
       ;;
     edit)
-      IFS='|' read -r dir kind name <<< "${1:-}"
-      IFS=$'\t' read -r file line < <(tasks::locate "$dir" "$kind" "$name") || { file="$dir"; line=1; }
+      # each marked task's definition in turn, at its line
       local editor=()
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
       fzx::require go
       fzx::go_editor editor
-      "${editor[@]}" "+$line" "$file"
+      for id; do
+        [[ -n "$id" ]] || continue
+        IFS='|' read -r dir kind name <<< "$id"
+        IFS=$'\t' read -r file line < <(tasks::locate "$dir" "$kind" "$name") || { file="$dir"; line=1; }
+        "${editor[@]}" "+$line" "$file" || break
+      done
       ;;
     *)
       printf 'tasks: unknown action: %s\n' "$action" >&2

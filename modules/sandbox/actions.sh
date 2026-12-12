@@ -88,12 +88,15 @@ sandbox::action() {
   [[ "${1:-}" == -- ]] && shift
   case "$action" in
     apply)
-      [[ -n "${1:-}" ]] || return 0
-      case "${FZX_MODE:-options}" in
-        options) sandbox::set_option "$1" || return ;;
-        actions) sandbox::send_action "$1" || return ;;
-        *) return 0 ;;
-      esac
+      # every marked option or action in turn, each asked for its value; the first failure stops the rest
+      for id; do
+        [[ -n "$id" ]] || continue
+        case "${FZX_MODE:-options}" in
+          options) sandbox::set_option "$id" || return ;;
+          actions) sandbox::send_action "$id" || return ;;
+          *) return 0 ;;
+        esac
+      done
       ;;
     unset)
       [[ "${FZX_MODE:-options}" == options ]] || return 0
