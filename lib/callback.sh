@@ -248,9 +248,30 @@ fzx::_cb_rows() {
   fi
 }
 
-# fzx::_cb_fit_tee <file>: the source's rows measured into FILE (fzx::fit_measure), whole once they have all come
+# fzx::_cb_fit_tee: the source's rows measured (fzx::fit_measure) and the measurement used as soon as it can be made,
+# not when the source ends (a stream never does): at its end, at FZX_POPUP_FIT_SAMPLE rows, or when no row has
+# come for FZX_POPUP_FIT_WAIT_MS once the first has (a stream that pauses). The rest is read away, so the tee
+# feeding it keeps going.
 fzx::_cb_fit_tee() {
-  fzx::fit_measure > "$1.tmp" && mv -f -- "$1.tmp" "$1"
+  local max="${FZX_POPUP_FIT_SAMPLE:-100}" ms="${FZX_POPUP_FIT_WAIT_MS:-500}" r=0 d=$'\n' row rows=() t
+  [[ "$max" =~ ^[1-9][0-9]*$ ]] || max=100
+  [[ "$ms" =~ ^[0-9]+$ ]] || ms=500
+  printf -v t '%d.%03d' $((ms / 1000)) $((ms % 1000))
+  fzx::meta_get read0 r 2> /dev/null || :
+  [[ "$r" == 1 ]] && d=""
+  # the first row may take as long as the source needs
+  if IFS= read -r -d "$d" row || [[ -n "$row" ]]; then
+    rows+=("$row")
+    while ((${#rows[@]} < max)) && IFS= read -r -t "$t" -d "$d" row; do
+      rows+=("$row")
+    done
+  fi
+  if [[ "$r" == 1 ]]; then
+    fzx::fit_measured "$( ((${#rows[@]})) && printf '%s\0' "${rows[@]}" | fzx::fit_measure)"
+  else
+    fzx::fit_measured "$( ((${#rows[@]})) && printf '%s\n' "${rows[@]}" | fzx::fit_measure)"
+  fi
+  command cat > /dev/null
 }
 
 # item count of a file for stats; skipped (and not forked) when stats are off
@@ -363,27 +384,15 @@ fzx::_cb_source() {
     # output streams straight to fzf (fd 3); tee hands a copy to wc for the stats row's line count. The source
     # runs without fd 3: a watcher it leaves running (todos, sandbox, bluetooth) would otherwise hold fzf's
     # pipe open, so the reload never ends and load (the loaded prompt) never comes
-    local count="$FZX_SESSION_DIR/count.$BASHPID" fit=""
+    local count="$FZX_SESSION_DIR/count.$BASHPID"
     # a popup sized to its rows (lib/fit.sh) measures them on the way
     fzx::require fit
     if fzx::fit_on; then
-      fit="$FZX_SESSION_DIR/fit.$BASHPID"
-      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee "$fit") | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee) | fzx::_cb_count > "$count"; } 3>&1
     else
       { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     fi
     rc="${PIPESTATUS[0]}"
-    if [[ -n "$fit" ]]; then
-      # the measuring process may still be at its last rows
-      local _i _size=""
-      for ((_i = 0; _i < 20; _i++)); do
-        [[ -s "$fit" ]] && break
-        sleep 0.05
-      done
-      [[ -s "$fit" ]] && read -r _size < "$fit"
-      rm -f -- "$fit"
-      ((rc == 0)) && fzx::fit_measured "$_size"
-    fi
     lines=-
     [[ -s "$count" ]] && read -r lines < "$count"
     rm -f -- "$count"
@@ -395,7 +404,12 @@ fzx::_cb_source() {
   fzx::data_key view
   fzx::data_path data "$view"
   tmp="$data.$BASHPID"
-  fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
+  fzx::require fit
+  if fzx::fit_on; then
+    fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp" >(fzx::_cb_fit_tee)
+  else
+    fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
+  fi
   # the source's status, else the first of the others to fail: tee (a full disk) leaves the rows cut short
   local ps=("${PIPESTATUS[@]}")
   rc="${ps[0]}"
@@ -413,8 +427,6 @@ fzx::_cb_source() {
   fi
   lines="$(fzx::_cb_count < "$data")"
   fzx::log info "source: mode=$FZX_MODE ${lines// /} lines"
-  fzx::require fit
-  fzx::fit_on && fzx::fit_measured "$(fzx::fit_measure < "$data")"
   _FZX_STAT=("$event" "${lines// /}" "$why")
 
   if [[ "$persist" == cache:* ]] && fzx::_cb_persistent_path file; then

@@ -52,9 +52,14 @@ fzf_has() {
   load_libs log config stdin
   fzx::config_load
   [ "$(detects $'USER  PID %CPU COMMAND\nroot  1  0.0 init\n')" = ps:all ]
-  [ "$(detects "$$ bash"$'\n'"$PPID x"$'\n')" = ps:all ]
+  local pids
+  pids="$$ $(< /proc/$$/comm) -x"$'\n'"$PPID $(< /proc/$PPID/comm)"$'\n'
+  [ "$(detects "$pids")" = ps:all ]
   # in a repository too: a pid is no commit
-  (cd "$FZX_REPO" && [ "$(detects "$$ bash"$'\n'"$PPID x"$'\n')" = ps:all ])
+  (cd "$FZX_REPO" && [ "$(detects "$pids")" = ps:all ])
+  # bare numbers are no pids, nor a pid with another process's name
+  [ "$(detects "$(seq 30)"$'\n')" = stdin ]
+  [ "$(detects "$$ not-its-name"$'\n')" = stdin ]
   [ "$(detects $'CONTAINER ID   IMAGE   COMMAND\nabc123def456   alpine  sh\n')" = docker:containers ]
   [ "$(detects $'REPOSITORY   TAG   IMAGE ID   CREATED\nalpine  3  e365c00d8d70  1d\n')" = docker:images ]
   [ "$(detects $'IMAGE                ID             DISK USAGE\nalpine:3  e365c00d8d70  8M\n')" = docker:images ]

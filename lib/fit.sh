@@ -2,7 +2,7 @@
 # fit: a popup sized to its rows (the `fit` placement, and plain popups of a module with FZX_POPUP_FIT=1). The
 # source's rows are measured (how many, and the widest display), the popup is as large as they and fzf's chrome
 # need, plus the preview's share when it stands beside or under the list, and never smaller than FZX_POPUP_MIN
-# nor larger than the window. Measured when the source runs (fzx::fit_measured, from the source callback) and
+# nor larger than the window. Measured on the source's first FZX_POPUP_FIT_SAMPLE rows as they come (fzx::fit_measured, from the source callback), and
 # kept for the next launch of the same module and view in FZX_CACHE_DIR/fit. A launch
 # with no measurement yet opens at the plain popup's size and is resized once its source has run.
 # Loaded by the launch and by callbacks: needs core, log and session.
@@ -14,14 +14,16 @@ fzx::fit_on() {
   [[ "$_on" == 1 ]]
 }
 
-# fzx::fit_measure: the rows on stdin as "ROWS WIDTH": how many items, and the widest display, colors left out.
+# fzx::fit_measure: the rows on stdin as "ROWS WIDTH": how many items, and the widest display, colors left out;
+# only the first FZX_POPUP_FIT_SAMPLE (100) are read, so a long list or a stream is measured at once.
 # The display is the --with-nth fields when the rows are tab-separated (meta/fit_fields, set at launch:
 # N, -N and N..M lists), else the whole row. With --read0 an item's lines all count, its widest line its width.
 fzx::fit_measure() {
-  local _fields="" _r=0
+  local _fields="" _r=0 _max="${FZX_POPUP_FIT_SAMPLE:-100}"
   fzx::meta_get fit_fields _fields 2> /dev/null || :
   fzx::meta_get read0 _r 2> /dev/null || :
-  LC_ALL=C.UTF-8 awk -v fields="$_fields" -v read0="$_r" '
+  [[ "$_max" =~ ^[1-9][0-9]*$ ]] || _max=100
+  LC_ALL=C.UTF-8 awk -v fields="$_fields" -v read0="$_r" -v max="$_max" '
     BEGIN {
       if (read0 == 1) RS = "\0"
       nf = split(fields, spec, ",")
@@ -49,6 +51,8 @@ fzx::fit_measure() {
       gsub(/\t/, "        ", s)
       m = split(s, l, "\n")
       for (i = 1; i <= m; i++) if (length(l[i]) > w) w = length(l[i])
+      # enough to size a popup: more rows than this fill the window anyway
+      if (rows >= max) exit
     }
     END { printf "%d %d\n", rows, w }
   '
@@ -188,7 +192,7 @@ fzx::fit_measured() {
   [[ -S "$sock" ]] || return 0
   fzx::log info "fit: measured $size, relayout"
   (command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost \
-    --data-binary "transform:$(printf '%q' "$FZX_BIN") _cb nav relayout" > /dev/null 2>&1 &)
+    --data-binary "transform:$(printf '%q' "$FZX_BIN") _cb nav relayout" > /dev/null 2>&1 3>&- &)
 }
 
 # fzx::fit_setup <on>: at launch, after the options: whether this launch fits (meta/fit), and what the

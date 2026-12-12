@@ -37,6 +37,25 @@ kept() {
   DIR="$FZX_RUNTIME_DIR/sessions/$SID"
 }
 
+# wait_for_file FILE: until it exists, 5s at most
+wait_for_file() {
+  local i
+  for ((i = 0; i < 100; i++)); do
+    [[ -s "$1" ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+# fit_tee: fzx::_cb_fit_tee outside bats' errexit (its lookups fail on purpose where a file is missing)
+fit_tee() {
+  (
+    set +eE
+    trap - ERR
+    fzx::_cb_fit_tee
+  )
+}
+
 popup_arg() {
   local a
   read_fzf_args
@@ -66,6 +85,14 @@ popup_arg() {
   fzx::meta_set read0 1
   run fzx::fit_measure < <(printf 'one\nlonger line\0two\0')
   [ "$output" = "2 11" ]
+  # only the first FZX_POPUP_FIT_SAMPLE rows: a stream is measured without waiting for its end
+  fzx::meta_set read0 0
+  run fzx::fit_measure < <(seq 1000)
+  [ "$output" = "100 3" ]
+  FZX_POPUP_FIT_SAMPLE=5 run fzx::fit_measure < <(seq 1000)
+  [ "$output" = "5 1" ]
+  run timeout 5 bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session fit; FZX_SESSION_DIR='$FZX_SESSION_DIR'; { seq 100; sleep 30; } | fzx::fit_measure"
+  [ "$output" = "100 3" ]
 }
 
 @test "geometry: the list's rows and width plus chrome, the minimum, the window" {
@@ -122,9 +149,10 @@ popup_arg() {
   [ "$(popup_arg)" = center,90%,85% ]
   [ "$(< "$DIR/meta/fit")" = 1 ]
   [ "$(< "$DIR/meta/fit_pending")" = 1 ]
-  # the source runs: its rows are measured into the cache for the view
+  # the source runs: its rows are measured into the cache for the view, as they come (beside the load)
   FZX_SESSION="$SID" run "$FZX" _cb load
   [ "$status" -eq 0 ]
+  wait_for_file "$FZX_CACHE_DIR/fit/counter/one"
   [ "$(< "$FZX_CACHE_DIR/fit/counter/one")" = "2 12" ]
   [ "$(< "$DIR/meta/fit_pending")" = 0 ]
   # the next launch has it: the session's data, measured (the counter's preview goes under its list at this width)
@@ -136,6 +164,28 @@ popup_arg() {
   printf '30 150\n' > "$FZX_CACHE_DIR/fit/counter/one"
   run "$FZX" -m counter --fit
   [ "$(popup_arg)" = center,200,38 ]
+}
+
+@test "fit: the source's rows are measured when they pause, at FZX_POPUP_FIT_SAMPLE, or at the end, not the stream's end" {
+  in_session
+  load_libs callback
+  export FZX_MODULE=counter FZX_MODE=one
+  local f="$FZX_CACHE_DIR/fit/counter/one" t0
+  # three rows, then nothing for a while: measured once they pause
+  t0="$EPOCHSECONDS"
+  { printf 'a\nbbbb\ncc\n'; sleep 4; } | fit_tee &
+  wait_for_file "$f"
+  (( EPOCHSECONDS - t0 < 3 ))
+  [ "$(< "$f")" = "3 4" ]
+  rm "$f"
+  # a long list: its first rows
+  seq 5000 | FZX_POPUP_FIT_SAMPLE=10 fit_tee
+  [ "$(< "$f")" = "10 2" ]
+  rm "$f"
+  # a list that ends
+  printf 'x\nyy\n' | fit_tee
+  [ "$(< "$f")" = "2 2" ]
+  wait
 }
 
 @test "fit: a measurement without a pending launch is cached but does not relayout" {
@@ -155,6 +205,7 @@ popup_arg() {
 @test "relayout: a fit popup restarts at the size its rows call for" {
   TMUX_PANE=%3 kept --fit
   FZX_SESSION="$SID" "$FZX" _cb load > /dev/null
+  wait_for_file "$FZX_CACHE_DIR/fit/counter/one"
   FZX_SESSION="$SID" run "$FZX" _cb nav relayout
   [ "$output" = "become:$FZX --resume $SID" ]
   grep -q 'nav relayout: popup center,90%,85% 200x50 -> center,60,20 200x50' "$LOG"

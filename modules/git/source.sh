@@ -378,7 +378,7 @@ git::stdin_rows() {
         h = substr(s, 1, RLENGTH); sub(/^[*|\/\\ _]*(commit )?/, "", h)
         if (length(h) >= 7 && length(h) <= 40) id = h
       }
-      print id "\t" raw
+      print id "\t" raw; fflush()
     }'
 }
 

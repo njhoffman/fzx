@@ -111,10 +111,10 @@ docker::stdin_rows() {
       if (NR == 1) {
         at = index(s, "CONTAINER ID"); if (!at) at = index(s, "IMAGE ID")
         if (!at && match(s, / ID /)) at = RSTART + 1
-        print "\t" raw; next
+        print "\t" raw; fflush(); next
       }
       id = substr(s, at); sub(/[[:space:]].*/, "", id)
-      print id "\t" raw
+      print id "\t" raw; fflush()
     }'
 }
 

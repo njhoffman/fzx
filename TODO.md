@@ -87,6 +87,14 @@ Reviewed: 2026-12-10
       against the first lines and pick the module (design.md, "Piping").
       Done (0.170.0): lib/stdin.sh, the stdin module, detect and stdin_rows in files, git, ps and docker; the
       lines shown as they came, in a fit popup in tmux; test/stdin.bats.
+- [x] **fit: size from the first rows** (p2) [bug] (added 2026-12-11) (done 2026-12-11 19:46): the fit popup waits for the whole source
+      before it sizes itself, so a stream (tail -f, a slow command) never fits; measure the first 100 rows as they
+      come and resize then.
+      Done (0.170.1): FZX_POPUP_FIT_SAMPLE rows, or what came before a FZX_POPUP_FIT_WAIT_MS pause; piped rows
+      stream (the stdin_rows filters flush each line); bare numbers (seq) are no longer taken for pids.
+- [~] **man: the page's own formatting and colors** (p3) [feature] (added 2026-12-11): the preview drops man's bold and
+      underline (`col -bx`) and lets bat's man syntax guess; render the page's markup instead, in a style picked
+      from samples, one of them matching Neovim's `:Man` colors (or nvcat).
 - [ ] **Piping: more modules recognise their lines** (p3) [feature] (added 2026-12-11): a detect and stdin_rows for
       systemd (`systemctl list-units`), docker compose (`docker compose ps`), logs (`journalctl` lines), ssh
       (`user@host` lists), git branches and status (`git branch`, `git status --short`), and `git log` in its

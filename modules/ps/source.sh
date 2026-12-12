@@ -147,12 +147,12 @@ ps::stdin_rows() {
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       if (NR == 1 && (" " s " ") ~ / PID /) {
         for (i = 1; i <= NF; i++) if ($i == "PID") col = i
-        print "\t" raw; next
+        print "\t" raw; fflush(); next
       }
       n = split(s, f, " ")
       pid = col ? f[col] : f[1]
       if (pid !~ /^[0-9]+$/) pid = ""
-      print pid "\t" raw
+      print pid "\t" raw; fflush()
     }'
 }
 

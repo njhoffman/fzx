@@ -102,7 +102,7 @@ fzx::stdin_source() {
 # fzx::stdin_rows_plain: lines into rows without an id ("<TAB>line"); a tab in a line stays in it, as fzf shows
 # only the last field (--with-nth=-1) and a tab would cut it: tabs become spaces
 fzx::stdin_rows_plain() {
-  LC_ALL=C sed 's/\t/    /g; s/^/\t/'
+  LC_ALL=C sed -u 's/\t/    /g; s/^/\t/'
 }
 
 # fzx::stdin_opts: after the module's options, for a piped session: fzf shows each row's last field (the line as

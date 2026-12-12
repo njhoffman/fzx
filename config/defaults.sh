@@ -92,6 +92,10 @@ FZX_STDIN_PLACEMENT=fit
 FZX_POPUP_FIT=0
 FZX_POPUP_MIN=(60 12)
 FZX_POPUP_FIT_COLS=6
+# the rows measured: the first this many (more fill the window anyway), as soon as they have come, or what has come
+# when the source pauses this long (a stream)
+FZX_POPUP_FIT_SAMPLE=100
+FZX_POPUP_FIT_WAIT_MS=500
 
 # what the placement key (ctrl-^, FZX_KEYS[popout]) cycles through; entries that cannot run here are
 # skipped (popup needs tmux or Zellij, split needs tmux, float needs a tmux with new-pane). With FZF_TMUX

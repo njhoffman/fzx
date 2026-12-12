@@ -24,9 +24,10 @@ ps::summary() {
 ps::summary_global() { :; }
 
 # ps::detect: piped input: ps-like output (a header with a PID column) or lines that start with a pid of a
-# running process (pgrep -a, pidof's one per line); shown as all processes
+# running process followed by its name (pgrep -a); bare numbers are not taken (seq's are pids too). Shown as all
+# processes
 ps::detect() {
-  local l first=1 n=0 hit=0 pid
+  local l first=1 n=0 hit=0 pid rest comm
   while IFS= read -r l; do
     if ((first)); then
       first=0
@@ -35,8 +36,12 @@ ps::detect() {
     [[ -n "$l" ]] || continue
     n=$((n + 1))
     pid="${l#"${l%%[![:space:]]*}"}"
+    rest="${pid#*[[:space:]]}"
     pid="${pid%%[[:space:]]*}"
-    [[ "$pid" =~ ^[0-9]+$ && -d "/proc/$pid" ]] && hit=$((hit + 1))
+    # a running process's pid followed by its name (pgrep -a, pidof's word): a bare number could be anything (seq)
+    [[ "$pid" =~ ^[0-9]+$ && "$rest" != "$pid" && -r "/proc/$pid/comm" ]] || continue
+    comm="$(< "/proc/$pid/comm")"
+    [[ -n "$comm" && "$rest" == *"${comm:0:15}"* ]] && hit=$((hit + 1))
   done
   ((n && hit * 4 >= n * 3)) || return 1
   printf 'all'

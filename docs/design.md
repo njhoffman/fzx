@@ -167,8 +167,9 @@ not shrink to a few rows, and a window smaller than the minimum gets the window.
 they are known: the session's cached data for the view at launch, else the last measurement of the module and
 view (`FZX_CACHE_DIR/fit/<module>/<view>`). A launch with neither opens at the plain popup's size with
 `meta/fit_pending`; the source callback measures its rows on the way to fzf (a `tee` branch, only when the
-launch fits), caches the measurement, and tells the fzf on screen to `relayout` once, which restarts it at the
-fitted size. A launch that had a measurement is not resized as its list changes (ps's refresh would make it
+launch fits) without waiting for the source to end: the first `FZX_POPUP_FIT_SAMPLE` (100) rows, or what has come
+when no row has for `FZX_POPUP_FIT_WAIT_MS` (500) after the first (a stream, `tail -f`, a slow command). It caches
+the measurement and tells the fzf on screen to `relayout` once, which restarts it at the fitted size. A launch that had a measurement is not resized as its list changes (ps's refresh would make it
 jump). A module with few, known rows (menu, actions) sets `FZX_POPUP_FIT=1`: its plain popups fit, and `fit`
 leaves its cycle, where it would be the same placement twice.
 

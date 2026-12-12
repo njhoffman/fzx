@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.170.1] - 2026-12-11
+
+### Fixed
+
+- A fit popup sizes itself from its first 100 rows (`FZX_POPUP_FIT_SAMPLE`), or from what has come when the rows
+  pause for half a second (`FZX_POPUP_FIT_WAIT_MS`), instead of waiting for the whole list: a stream (`tail -f`) or a
+  slow command now fits too.
+- Piped lines show as they come: ps, git, docker and files no longer hold them until the input ends.
+- Piped numbers (`seq`) are no longer taken for pids: ps recognises a pid only with its process's name on the line
+  (`pgrep -a`, `ps`).
+
 ## [0.170.0] - 2026-12-11
 
 ### Added

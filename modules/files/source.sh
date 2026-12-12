@@ -693,7 +693,7 @@ files::stdin_rows() {
       }
       if (path ~ /^~\//) path = home substr(path, 2)
       else if (path !~ /^\//) path = pwd "/" path
-      print path "\t" line "\t" raw
+      print path "\t" line "\t" raw; fflush()
     }'
 }
 
