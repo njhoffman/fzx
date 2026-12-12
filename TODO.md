@@ -969,7 +969,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       `diff -M --cached -- ORIG NEW` as the commit and diff modes do.
 - [x] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03): module.sh:25, :32 say
       "last pushed first" / "last starred first" under FZX_SORT=stars. Fix: the phrase from FZX_SORT.
-- [ ] **fzx: history rows cut a multibyte item mid-character and pad by bytes** (p3) [bug] (added 2026-12-11):
+- [x] **fzx: history rows cut a multibyte item mid-character and pad by bytes** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:25):
       modules/fzx/source.sh:82 `%.60s`, :79 `%-28s` count bytes; a CJK cursor line ends in broken UTF-8. A subshell
       and sed per entry (:46-51, :75): 200 entries ~1.9s CPU per load. Fix: strip SGR in one awk; cut and pad by
       characters (`${item:0:60}`).

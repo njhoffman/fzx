@@ -220,6 +220,27 @@ entry() {
   [ "$output" = "history entry nosuch is gone" ]
 }
 
+@test "history rows: a multibyte item is cut by characters, never mid-character; names and directories pad by characters" {
+  local cjk="" cut="" i
+  for ((i = 0; i < 70; i++)); do cjk+="日"; done
+  for ((i = 0; i < 60; i++)); do cut+="日"; done
+  entry e1 counter 日本 1000 "" $'x\t\e[31m'"$cjk"$'\e[0m\n'
+  entry e2 counter one 2000
+  # the C locale, where bash counts bytes
+  LC_ALL=C run "$FZM/source.sh"
+  [ "$status" -eq 0 ]
+  local new="${lines[0]}" old="${lines[1]}"
+  # valid UTF-8, the escapes gone, 60 characters of the item kept
+  iconv -f UTF-8 -t UTF-8 <<< "$old" > /dev/null
+  [[ "$old" != *$'\e['* ]]
+  [[ "$old" == *"> $cut" ]]
+  # the directory starts in the same column on both rows (after the age's "d  ")
+  [ "$(col_of "$new" "d  ")" = "$(col_of "$old" "d  ")" ]
+}
+
+# col_of <line> <text>: the character column where the text first starts in the line
+col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
+
 @test "history: enter opens an entry as a screen of the list, its state applied; delete removes entries" {
   load_libs log session
   entry e1 counter two 1 $'b\tbee\n' $'c\tsea\n' 1

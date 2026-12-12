@@ -54,14 +54,34 @@ fzx::_fm_icons() {
 # first is most modules' hidden id), colors and tabs gone
 fzx::_fm_item() {
   local _l="$1"
-  _l="$(printf '%s' "$_l" | sed $'s/\e\\[[0-9;:?]*[A-Za-z]//g')"
+  fzx::_fm_plain _l
   [[ "$_l" == *$'\t'* ]] && _l="${_l#*$'\t'}"
   _l="${_l//$'\t'/  }"
   printf -v "$2" '%s' "$_l"
 }
 
+# fzx::_fm_plain <var>: the variable's text without its escape sequences (no fork)
+fzx::_fm_plain() {
+  local -n __fp="$1"
+  local _re=$'\e''\[[0-9;:?]*[A-Za-z]'
+  while [[ "$__fp" =~ $_re ]]; do __fp="${__fp//"${BASH_REMATCH[0]}"/}"; done
+}
+
+# fzx::_fm_cut <text> <width> <var>: the text cut to width characters, not bytes (a multibyte one stays whole)
+fzx::_fm_cut() {
+  local LC_ALL=C.UTF-8
+  printf -v "$3" '%s' "${1:0:$2}"
+}
+
+# fzx::_fm_pad <text> <width> <var>: the text padded with spaces to width characters (bash's printf pads by bytes)
+fzx::_fm_pad() {
+  local LC_ALL=C.UTF-8 _p=""
+  ((${#1} < $2)) && printf -v _p '%*s' $(($2 - ${#1})) ''
+  printf -v "$3" '%s' "$1$_p"
+}
+
 fzx::_fm_history() {
-  local entries e dir module mode at now ago cwd q n cur item icon
+  local entries e dir module mode at now ago cwd q n cur item icon name
   local -A icons=()
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" b="" r=""
@@ -83,11 +103,15 @@ fzx::_fm_history() {
     [[ -n "$cur" ]] && fzx::_fm_item "$cur" item
     fzx::_fm_ago "$at" "$now" ago
     icon="${icons[$module]:-}"
-    [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && icon="$(printf '%s' "$icon" | sed $'s/\e\\[[0-9;]*m//g')"
-    printf '%s\t%s%s%-22s%s %s%4s%s  %-28s' "$e" "${icon:+$icon }" "$b" "$module${mode:+:$mode}" "$r" "$d" "$ago" "$r" "${cwd/#$HOME/\~}"
+    [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && fzx::_fm_plain icon
+    # the name and directory padded, and the item cut, by characters
+    fzx::_fm_pad "$module${mode:+:$mode}" 22 name
+    fzx::_fm_pad "${cwd/#$HOME/\~}" 28 cwd
+    [[ -n "$item" ]] && fzx::_fm_cut "$item" 60 item
+    printf '%s\t%s%s%s%s %s%4s%s  %s' "$e" "${icon:+$icon }" "$b" "$name" "$r" "$d" "$ago" "$r" "$cwd"
     [[ "$n" =~ ^[1-9][0-9]*$ ]] && printf '  %s[%s selected]%s' "$d" "$n" "$r"
     [[ -n "$q" ]] && printf '  %sq:%s %s' "$d" "$r" "${q//[$'\t\n']/ }"
-    [[ -n "$item" ]] && printf '  %s>%s %.60s' "$d" "$r" "$item"
+    [[ -n "$item" ]] && printf '  %s>%s %s' "$d" "$r" "$item"
     printf '\n'
   done
 }

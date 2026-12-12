@@ -14,6 +14,7 @@ All notable changes to fzx are recorded here. The format follows
 - fzx: history rows color a module's icon right when its color is written in single quotes (tmux's was), or with no quotes or a comment after it.
 - git: a staged rename's status preview diffs against the path it came from, not as a whole new file.
 - Snapshots: an escape, print, actions or menu key set as a comma list (esc,ctrl-g) copies the screen on each of its keys.
+- fzx: history rows cut a long item by characters, never mid-character, and pad names and directories by characters, so wide text keeps the columns; no fork per row.
 
 ### Added
 
