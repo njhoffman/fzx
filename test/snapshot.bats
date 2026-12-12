@@ -261,3 +261,13 @@ entry() {
   [ "$(< "$BATS_TEST_TMPDIR/fzf.restore")" = "$e" ]
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = two ]
 }
+
+@test "history rows: module icon colors in single or double quotes, or none, with a comment after" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/tmux" "$FZX_CONFIG_DIR/modules/git"
+  printf "FZX_COLORS[tmux_icon]='1;31' # mine\n" > "$FZX_CONFIG_DIR/modules/tmux/config.sh"
+  printf 'FZX_ICON=X\nFZX_COLORS[git_icon]=1;32\n' > "$FZX_CONFIG_DIR/modules/git/config.sh"
+  FZX_ICONS=nerd run bash -c 'source "$1/lib/core.sh"; source "$1/modules/fzx/source.sh" || :; declare -A m; fzx::_fm_icons m
+    printf "%s\n" "${m[tmux]}" "${m[git]}"' _ "$FZX_REPO"
+  [[ "${lines[0]}" == $'\e[1;31m'* && "${lines[0]}" != *"'"* ]]
+  [ "${lines[1]}" = $'\e[1;32mX\e[0m' ]
+}

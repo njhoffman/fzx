@@ -923,7 +923,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       never load core when run directly (actions, colors, dirs, glyphs, logs, recent, stdin, systemd, tmux, todos,
       youtube); actions.sh guards too (actions, menu). Fix: `declare -F fzx::require >/dev/null || source
       .../lib/core.sh` in the guards; a rows.bats case running every module's preview through `fzx preview-item`.
-- [ ] **fzx: a module icon color in single quotes breaks the escape (tmux)** (p3) [bug] (added 2026-12-11):
+- [x] **fzx: a module icon color in single quotes breaks the escape (tmux)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:11):
       modules/fzx/source.sh:40-41 strips only double quotes; tmux/config.sh:13 `FZX_COLORS[tmux_icon]='38;5;34'` gives
       `\e['38;5;34'm` (`fzx rows fzx`); shell's shell_param_icon too. Fix: strip either quote, or `fzx::module_icon`
       sourcing the config layers; make tmux's quoting consistent.

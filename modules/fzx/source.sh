@@ -37,8 +37,16 @@ fzx::_fm_icons() {
     [[ -n "$_i" ]] && __fi["$_m"]=$'\e['"${_c:-0}m$_i"$'\e[0m'
   done < <(awk '
     FNR == 1 { n = split(FILENAME, p, "/"); m = p[n - 1]; mods[m] = 1 }
-    /^FZX_ICON=/ { v = $0; sub(/^FZX_ICON="?/, "", v); sub(/".*$/, "", v); icon[m] = v }
-    index($0, "FZX_COLORS[" m "_icon]=") == 1 { v = $0; sub(/^[^=]*="?/, "", v); sub(/".*$/, "", v); color[m] = v }
+    # unquote(v): a value in double or single quotes, or none, without them and what follows; $'...' kept whole
+    function unquote(v,   q, k) {
+      if (substr(v, 1, 2) == "$\047") { k = index(substr(v, 3), "\047"); return k ? substr(v, 1, k + 2) : v }
+      q = substr(v, 1, 1)
+      if (q == "\"" || q == "\047") { v = substr(v, 2); k = index(v, q); return k ? substr(v, 1, k - 1) : v }
+      sub(/[ \t#].*$/, "", v)
+      return v
+    }
+    /^FZX_ICON=/ { v = $0; sub(/^FZX_ICON=/, "", v); icon[m] = unquote(v) }
+    index($0, "FZX_COLORS[" m "_icon]=") == 1 { v = $0; sub(/^[^=]*=/, "", v); color[m] = unquote(v) }
     END { for (m in mods) printf "%s\t%s\t%s\n", m, icon[m], color[m] }' "${_files[@]}")
 }
 

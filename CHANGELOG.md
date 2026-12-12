@@ -11,6 +11,7 @@ All notable changes to fzx are recorded here. The format follows
 
 - Piped input is no longer left in the runtime directory when fzx stops before its session starts (an unknown module, --submit without --to); fzx gc removes spools whose fzx died.
 - actions: its preview run on its own says it needs an fzx screen instead of failing on a missing function; a test runs every module's preview and actions on their own.
+- fzx: history rows color a module's icon right when its color is written in single quotes (tmux's was), or with no quotes or a comment after it.
 
 ## [0.190.0] - 2026-12-12
 
