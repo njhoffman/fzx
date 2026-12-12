@@ -1035,7 +1035,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       actions.sh:106 `--send-sms=$message`, :219 `--share-text=$line`, :221 `--send-keys=$line` put the text on argv,
       readable in /proc (no hidepid), against the file's own header; reply already uses stdin. Fix: D-Bus as
       kdeconnect::reply does (sms sendSms, share shareText, remotekeyboard sendKeyPress).
-- [ ] **shell: a stale completions cache blocks the list for minutes** (p2) [perf] (added 2026-12-11): source.sh:226-230
+- [x] **shell: a stale completions cache blocks the list for minutes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): source.sh:226-230
       runs `zsh-complete list --tsv` (120s for 5088 rows) before any row once the cache is past its TTL; rescan
       (alt-R, foreground,reload) holds the terminal as long. Fix: serve the stale cache, refresh in the background
       with a lock and reload when done; rescan background,reload.
@@ -1172,12 +1172,12 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       posts a full reload-sync per burst of writes, so a session being worked in keeps a core busy. Fix: throttle
       the watcher (one reload per max(2s, 2x last source time), with a trailing one); cache previews keyed on
       path+size+id; the sessions preview reads only the transcript's last few MB.
-- [ ] **keybindings: zsh-syntax-highlighting's wrappers hide the description on 2/3 of the rows** (p2) [bug] (added 2026-12-11):
+- [x] **keybindings: zsh-syntax-highlighting's wrappers hide the description on 2/3 of the rows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:19):
       fast-syntax-highlighting makes builtin widgets user widgets `_zsh_highlight_widget_orig-s000-r738-NAME`;
       source.sh:138 takes the user branch and shows that function instead of zle's description, and the preview
       says "user widget ... in fast-syntax-highlighting.plugin.zsh". 390 of 585 rows. Fix: a user widget whose
       function matches `^_zsh_highlight_widget_` is the widget it wraps (doc[widget]), marked wrapped at most.
-- [ ] **keybindings: each focus change rebuilds every row (about 1s)** (p2) [perf] (added 2026-12-11): preview.sh:24
+- [x] **keybindings: each focus change rebuilds every row (about 1s)** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): preview.sh:24
       reruns keybindings::zsh_rows (0.55s: comment() rereads the fsh plugin file per widget) and :21 runs zle_docs,
       which forks `man -w zshzle` each call (source.sh:47). 0.97s per preview, measured. Fix: cache zsh_rows keyed on
       the dump's mtime, read each file once in comment(), check the man page's age only when the cache is a day old.

@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.186.0] - 2026-12-12
+
+### Changed
+
+- shell: a completions list past FZX_SHELL_COMPLETIONS_TTL is shown at once and asked for again in the background
+  (zsh-complete takes minutes), once at a time; the list reloads when it is done. alt-R (rescan) does the same
+  instead of holding the terminal.
+
+### Fixed
+
+- keybindings: widgets zsh-syntax-highlighting (or fast-) wrapped show zle's description, not the wrapper
+  function; a wrapped user widget says so. The rows are kept until the dump changes, and zle's docs no longer
+  run man on each read: the preview is about twice as fast.
+
 ## [0.185.1] - 2026-12-12
 
 ### Fixed
