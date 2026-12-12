@@ -41,7 +41,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_STATS` = `1`: usage statistics in $FZX_STATE_DIR/stats.tsv (see `fzx stats`); 0 turns recording off
 - `FZX_STATS_MAX_AGE_DAYS` = `90`: once the stats file passes 1 MiB, `fzx gc` drops rows older than this many days
 - `FZX_STATS_SLOW_MS` = `1000`: fzx stats: a source load of this many ms or more counts as slow
-- `FZX_STATS_PREVIEW_SLOW_MS` = `300`: a preview of this many ms or more counts as slow (previews run on every cursor move); every slow preview is recorded, and one in FZX_STATS_PREVIEW_SAMPLE of the others, for the times (fzx:times)
+- `FZX_STATS_PREVIEW_SLOW_MS` = `300`: a preview of this many ms or more counts as slow (previews run on every cursor move); every slow preview is recorded, and one in FZX_STATS_PREVIEW_SAMPLE of the others (0: none of them), for the times (fzx:times)
 - `FZX_STATS_PREVIEW_SAMPLE` = `5` (as above)
 - `FZX_BENCH_NAMED_ONLY` = `(aws github youtube torrents kdeconnect bluetooth pass gpg firewall sandbox tests menu actions fzx sessions stdin fzftab)`: fzx bench: what a bare run leaves out (they are timed only when named): the network, a password prompt or a privileged command, side effects, fzx's own screens; and the seconds one run may take
 - `FZX_BENCH_TIMEOUT` = `20` (as above)

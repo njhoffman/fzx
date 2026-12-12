@@ -158,9 +158,9 @@ kept_session() {
   [ "$(rows nav | cut -d' ' -f4 | tr '\n' ',')" = "resume,back:none,placement:popup,placement:inline,goto:counter,back," ]
 }
 
-@test "previews are not recorded" {
+@test "previews: only the slow ones and a sample are recorded (test/times.bats records them)" {
   kept_session
-  "$FZX" _cb preview x > /dev/null
+  FZX_STATS_PREVIEW_SAMPLE=0 FZX_STATS_PREVIEW_SLOW_MS=600000 "$FZX" _cb preview x > /dev/null
   [ ! -s "$STATS" ] || [ -z "$(rows preview)" ]
 }
 

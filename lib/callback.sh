@@ -120,7 +120,7 @@ fzx::callback() {
   if [[ "$verb" == preview && "${FZX_STATS:-1}" == 1 ]]; then
     if ((end - start >= ${FZX_STATS_PREVIEW_SLOW_MS:-300})); then
       _FZX_STAT=(preview - slow)
-    elif ((RANDOM % ${FZX_STATS_PREVIEW_SAMPLE:-5} == 0)); then
+    elif ((${FZX_STATS_PREVIEW_SAMPLE:-5} > 0 && RANDOM % ${FZX_STATS_PREVIEW_SAMPLE:-5} == 0)); then
       _FZX_STAT=(preview - sample)
     fi
   fi

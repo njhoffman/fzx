@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.182.2] - 2026-12-11
+
+### Fixed
+
+- Tests that failed on a loaded machine: the preview-stats test assumed previews are never recorded (they are
+  sampled since 0.180.0, and a slow one always counts), and the bench test previewed ps's busiest rows, which are
+  short-lived under a loaded suite (it times colors now). `FZX_STATS_PREVIEW_SAMPLE=0` records no sample.
+- CI: test/rows.bats ran the installed `fzx` from PATH instead of the repository's, so it failed wherever fzx is
+  not installed; the bench targets test no longer assumes the aws CLI.
+
 ## [0.182.1] - 2026-12-11
 
 ### Changed

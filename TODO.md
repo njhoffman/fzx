@@ -595,7 +595,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       failed once at load 40 on 12 CPUs (two suites at once): the counter entry's applicable check ran past
       FZX_APPLICABLE_TIMEOUT and was left out. Alone it passes. Raise the timeout in that test.
       Done (0.177.1): FZX_APPLICABLE_TIMEOUT=10 in test/menu.bats setup.
-- [ ] **`producer | grep -q` under pipefail** (p3) [cleanup] (added 2026-12-11): grep's early exit can kill the
+- [ ] **`producer | grep -q` under pipefail** (p3) [chore] (added 2026-12-11): grep's early exit can kill the
       producer with SIGPIPE and pipefail turn a match into a failure (fzx::bg_alive's did, 0.173.0). 13 left in
       modules (network, kdeconnect, tasks, displays, packages, cron, todos, shell): short outputs written at once,
       so unlikely; make them `grep -c`/here-strings or drop pipefail locally.
@@ -925,7 +925,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global (aws
       32, tests 30, capture 17, logs 16, packages 15, colors 15). Fix: gc removes `summary/*/*.[0-9]*` older than a
       day, or a trap in the refresh.
-- [ ] **bench and stats tests fail under heavy load** (p3) [test] (added 2026-12-11): test/bench.bats "rows and previews
+- [x] **bench and stats tests fail under heavy load** (p3) [test] (added 2026-12-11) (done 2026-12-11 23:17): test/bench.bats "rows and previews
       timed per target" and test/stats.bats "previews are not recorded" failed in the full suite at load ~26 (the
       deep scan's seven readers) and pass alone. Fix: the timeouts these assume, or FZX_*_TIMEOUT raised in the tests
       (as menu.bats did in 0.177.1).

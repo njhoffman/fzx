@@ -13,15 +13,18 @@ setup() {
 }
 
 @test "bench: rows and previews timed per target into bench.tsv; a target that fails is counted" {
-  run "$FZX" bench --runs 2 ps nosuchmodule
+  # colors: rows and previews that stay put (ps's busiest rows are short-lived under a loaded suite); a generous
+  # limit for a loaded machine
+  export FZX_BENCH_TIMEOUT=120
+  run "$FZX" bench --runs 2 colors nosuchmodule
   [ "$status" -eq 0 ]
-  [[ "${lines[0]}" == "ps "*"rows "*" ms ("*" rows)  preview "*" ms" ]]
+  [[ "${lines[0]}" == "colors "*"rows "*" ms ("*" rows)  preview "*" ms" ]]
   [[ "${lines[1]}" == "nosuchmodule "*"rows failed (rc 2)" ]]
   [[ "${lines[2]}" == "2 targets timed, 1 failed, load "* ]]
-  [ "$(awk -F'\t' '$5 == "ps" && $6 == "rows" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
-  [ "$(awk -F'\t' '$5 == "ps" && $6 == "preview" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
-  [ "$(awk -F'\t' '$5 == "ps" { print $3; exit }' "$BENCH")" = "$(< "$FZX_REPO/VERSION")" ]
-  run "$FZX" bench --runs 0 ps
+  [ "$(awk -F'\t' '$5 == "colors" && $6 == "rows" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
+  [ "$(awk -F'\t' '$5 == "colors" && $6 == "preview" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
+  [ "$(awk -F'\t' '$5 == "colors" { print $3; exit }' "$BENCH")" = "$(< "$FZX_REPO/VERSION")" ]
+  run "$FZX" bench --runs 0 colors
   [ "$status" -eq 2 ]
   run "$FZX" bench --bogus
   [ "$status" -eq 2 ]
@@ -36,7 +39,7 @@ setup() {
   [[ " ${t[*]} " != *" aws"* && " ${t[*]} " != *" github"* && " ${t[*]} " != *" fzx:"* ]]
   FZX_BENCH_NAMED_ONLY=(counter)
   fzx::bench_targets t
-  [[ " ${t[*]} " != *" counter "* && " ${t[*]} " == *" aws"* ]]
+  [[ " ${t[*]} " != *" counter "* && " ${t[*]} " == *" ps "* ]]
 }
 
 @test "report: each target's latest run, its medians, failures shown; prune keeps the latest runs past 512 KiB" {

@@ -127,7 +127,7 @@ field() { # field <module> <name>: from fzx::stats_modules
   fzx::session_create counter "$COUNTER"
   : > "$FZX_STATS_FILE"
   # every preview sampled (1 in 1), then none sampled and every one slow (a threshold of 0)
-  FZX_STATS_PREVIEW_SAMPLE=1 "$FZX" _cb preview 1 > /dev/null
+  FZX_STATS_PREVIEW_SAMPLE=1 FZX_STATS_PREVIEW_SLOW_MS=600000 "$FZX" _cb preview 1 > /dev/null
   [ "$(awk -F'\t' '$6 == "preview" { print $9 }' "$FZX_STATS_FILE")" = sample ]
   FZX_STATS_PREVIEW_SLOW_MS=0 "$FZX" _cb preview 1 > /dev/null
   [ "$(awk -F'\t' '$6 == "preview" { print $9 }' "$FZX_STATS_FILE" | tail -1)" = slow ]
