@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.182.1] - 2026-12-11
+
+### Changed
+- fzftab: the sources mode's preview shows the first rows `fzx rows` prints for the line's module,
+  what fzf-tab shows for that group (cut off after 2 seconds, as fzf-tab cuts it off), in place of
+  the note that fzx lacked `fzx rows`.
+
 ## [0.182.0] - 2026-12-11
 
 ### Added

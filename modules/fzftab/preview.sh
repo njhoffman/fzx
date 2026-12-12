@@ -192,9 +192,18 @@ fzftab::_source_preview() {
     "$FZFTAB_D" "$FZFTAB_R" "$target"
   [[ -n "$desc" ]] && printf '         %s\n' "$desc"
   printf '\n%s\n' "$note"
-  if ! grep -q '^ *rows)' "$FZX_ROOT/bin/fzx" 2> /dev/null; then
-    printf '\n%sfzf-tab draws these rows once fzx has `fzx rows` and `fzx preview-item`; until then the list is\nzsh'"'"'s own%s\n' \
-      "$FZFTAB_D" "$FZFTAB_R"
+  # what fzf-tab shows for the group: the first rows fzx rows prints (its header line, then DISPLAY),
+  # cut off after 2 seconds as ~/.shell's fzf-tab-rows cuts it off (FZF_TAB_ROWS_TIMEOUT)
+  local rows rc=0
+  rows="$(timeout -k 1 "${FZF_TAB_ROWS_TIMEOUT:-2}" "$FZX_ROOT/bin/fzx" rows "$target" 2> /dev/null | head -n 12 | cut -f2-)" ||
+    rc=$?
+  if [[ -n "$rows" ]]; then
+    printf '\n%sthe rows fzf-tab shows (fzx rows %s)%s\n%s\n' "$FZFTAB_D" "$target" "$FZFTAB_R" "$rows"
+  elif ((rc == 124)); then
+    printf '\n%sfzx rows %s takes over %ss: fzf-tab cuts it off, and the list stays as zsh makes it%s\n' "$FZFTAB_D" \
+      "$target" "${FZF_TAB_ROWS_TIMEOUT:-2}" "$FZFTAB_R"
+  else
+    printf '\n%sfzx rows %s prints nothing here: the list stays as zsh makes it%s\n' "$FZFTAB_D" "$target" "$FZFTAB_R"
   fi
 }
 

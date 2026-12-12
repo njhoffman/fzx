@@ -219,6 +219,9 @@ lib() {
   [[ "$output" == *"from"*"kill"*"the cycle"*"used elsewhere"*"fzx -m ps:user draws its list"* ]]
   run fzftab::preview "src:2" "" ""
   [[ "$output" == *"systemctl *"*"*unit*"*"fzx -m systemd:system"*"system services"*"units"* ]]
+  # the module's own rows (none on a host without systemd)
+  [[ "$output" == *"the rows fzf-tab shows (fzx rows systemd:system)"* || "$output" == *"prints nothing here"* ||
+    "$output" == *"takes over 2s"* ]]
 }
 
 @test "under fzx: enter and alt-n in every mode (modes switch in place); the actions' keys" {
