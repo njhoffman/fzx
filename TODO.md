@@ -248,6 +248,15 @@ Reviewed: 2026-12-11
 
 ## 5. Module improvements
 
+- [ ] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12): `fzx -m music` lists only MPD's
+      queue (`music::queue`, `mpc playlist`), so while Spotify plays it shows MPD's leftovers (2026-12-12: 2 MPD
+      songs). Show Spotify's queue when Spotify is the player playing, MPD's otherwise, chosen as `i3_music.sh`
+      does (Soloist, the app, spotifyd; a stalled app counts as not playing). Source: `musicman player spotify
+      queue [COUNT] --format=json` (about 0.2 s), the song playing marked first. The Web API cannot remove,
+      reorder or jump within the queue: on Spotify rows enter skips ahead to the chosen song (`player spotify
+      next`, that many times) and delete, move and clear are hidden from the actions and f1; the header says
+      which player's queue it is. Tests: a stub `musicman` with a queue fixture in test/music.bats; the docs'
+      components table.
 - [x] **todos: aim at the Claude Code pane in the window** (p2) [feature] (added 2026-12-12) (done 2026-12-12 06:58): launched in tmux with
       none of --to, --loop, --print or --paste, todos sends to the window's Claude Code pane (pane_current_command
       claude) as if given --to PANE --loop; in a popup (fzx's own, or tmux display-popup) --to only. Several
