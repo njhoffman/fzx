@@ -1077,7 +1077,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       category() found.
 - [x] **sandbox: enter applies only the first marked option** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:111-117 uses `$1`
       in a --multi list. Fix: loop, asking per option, or say apply takes one.
-- [ ] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11): alt-p (components.tsv:13, silent) pastes
+- [x] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11) (done 2026-12-12 08:19): alt-p (components.tsv:13, silent) pastes
       into a hidden pane. Fix: `silent,notify`.
 - [x] **man: the preview takes seconds on long pages** (p1) [perf] (added 2026-12-11) (done 2026-12-11 23:41): modules/man/preview.sh:40-130
       (man::style, 0.171.0) holds every line until END (:72), then walks each line a character at a time (:80), on

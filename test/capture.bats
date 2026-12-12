@@ -209,7 +209,8 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=pane 1/1  $PANE  bash  "*"10 on screen "* ]]
   [[ "$(fzf_bind alt-.)" == *'_cb transform pane next --pane '* ]]
-  [[ "$(fzf_bind alt-p)" == *'_cb action paste --pane '* ]]
+  # paste reports in the footer (notify): the pane it went to is hidden behind fzx
+  [[ "$(fzf_bind alt-p)" == *'_cb notify paste --pane '* ]]
   [[ "$(fzf_bind alt-O)" == *'_cb action open --pane '* ]]
   [[ "$(fzf_bind ctrl-e)" == *'execute('*'_cb action edit --pane '* ]]
   [[ "$(fzf_bind ctrl-y)" == *'builtin copy {+s1}'* || "$(fzf_bind ctrl-y)" == *'copy'*'{+s1}'* ]]

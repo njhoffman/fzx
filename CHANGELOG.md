@@ -12,6 +12,7 @@ All notable changes to fzx are recorded here. The format follows
 - claude: the preview keeps each session transcript's title and last prompt until the file changes, instead of reading the five newest transcripts (tens of MB) on every move.
 - history: the preview asks sqlite3 once for the run, the median, the recent runs and the directories, instead of once each.
 - shell: the builtins preview keeps the rendered zshbuiltins page per width; a parameter's preview looks up its own name instead of building the whole table, and runs zsh once fewer.
+- capture, tmux: alt-p says in the footer that it pasted (or why it could not), since the pane it pastes into is hidden behind the list.
 
 ### Fixed
 

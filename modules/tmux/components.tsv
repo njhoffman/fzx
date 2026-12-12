@@ -25,7 +25,7 @@ action  move    alt-m   move window to session or pane to another pane        fo
 action  swap    -       swap two windows or panes                             foreground,reload
 action  link    -       link window into another session                      foreground,reload
 action  mark    -       mark selected pane                                    silent,reload
-action  paste   alt-p   paste the buffer into the origin pane                 silent
+action  paste   alt-p   paste the buffer into the origin pane                 silent,notify
 action  edit    ctrl-e  buffers: edit in $EDITOR, then paste into the origin pane  foreground
 action  run     alt-enter  keys: run the binding as if its key were pressed (kill- commands ask first)  become
 action  next-session  -  switch to the next session matching the prefix        become

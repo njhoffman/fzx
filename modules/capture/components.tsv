@@ -15,7 +15,7 @@ mode  emails    -  email addresses                        -
 mode  remotes   -  git remotes                            -
 mode  fingers   -  what tmux-fingers hints, shown in the pane as you move  restart
 toggle  visible  alt-v  only the visible screen (copy mode's view when scrolled)  -
-action  paste  alt-p  paste into the pane fzx was opened from (bracketed, no Enter)  silent
+action  paste  alt-p  paste into the pane fzx was opened from (bracketed, no Enter)  silent,notify
 action  edit   ctrl-e  edit in $EDITOR, then paste into the origin pane (emptied: nothing)  foreground
 action  open   alt-O  urls: open in the browser                                     silent
 action  copy   ctrl-y  copy the selection to the clipboard                       silent,builtin
