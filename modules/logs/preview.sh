@@ -143,9 +143,12 @@ logs::view() {
   esac
 }
 
-# logs::preview <kind> <target>
+# logs::preview <kind> <target>: followed only under an fzf (it sets FZF_PREVIEW_LINES), which ends the preview;
+# elsewhere (fzx preview-item from a script, fzx bench) nothing would, and a snapshot is drawn
 logs::preview() {
-  _LOGS_PREVIEW=1 logs::view "${1:-}" "${2:-}" "$([[ "${FZX_LOGS_PREVIEW_FOLLOW:-1}" == 1 ]] && echo 1 || echo 0)"
+  local follow=0
+  [[ "${FZX_LOGS_PREVIEW_FOLLOW:-1}" == 1 && -n "${FZF_PREVIEW_LINES:-}" ]] && follow=1
+  _LOGS_PREVIEW=1 logs::view "${1:-}" "${2:-}" "$follow"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

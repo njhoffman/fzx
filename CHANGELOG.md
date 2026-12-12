@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - Lists and previews that fzf stops part way (moving on, closing) no longer leave temporary files beside their caches: every cache writer takes its temporary file from fzx's own directory, which `fzx gc` clears once the process is gone.
+- logs: the preview follows the log only under fzf; `fzx preview-item` from a script, and `fzx bench`, get a snapshot instead of a preview that never ends.
 
 ## [0.193.1] - 2026-12-12
 

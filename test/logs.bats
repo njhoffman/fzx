@@ -171,15 +171,22 @@ CFG
   [[ " ${FZF_ARGS[*]} " == *"follow,nowrap"* ]]
 }
 
-@test "logs: the preview follows the log by default: tail -F, journalctl -f, docker logs -f" {
+@test "logs: the preview follows the log by default under fzf: tail -F, journalctl -f, docker logs -f; elsewhere a snapshot" {
   stub_cmd tail ':'
   stub_cmd journalctl ':'
   stub_cmd docker ':'
   stub_cmd systemctl ':'
-  run "$MODS/logs/preview.sh" file /var/log/x.log
-  run "$MODS/logs/preview.sh" unit-user a.service
-  run "$MODS/logs/preview.sh" docker abc
+  # fzf sets FZF_PREVIEW_LINES for the previews it runs
+  FZF_PREVIEW_LINES=40 run "$MODS/logs/preview.sh" file /var/log/x.log
+  FZF_PREVIEW_LINES=40 run "$MODS/logs/preview.sh" unit-user a.service
+  FZF_PREVIEW_LINES=40 run "$MODS/logs/preview.sh" docker abc
   [ "$(grep -v /systemctl "$BATS_TEST_TMPDIR/calls" | cut -d' ' -f2- | tr '\n' '|')" = "-n 200 -F -- /var/log/x.log|--user -u a.service -n 200 --no-pager -f|logs --tail 200 -f abc|" ]
+  # no fzf to end it (fzx preview-item from a script, fzx bench): not followed
+  : > "$BATS_TEST_TMPDIR/calls"
+  unset FZF_PREVIEW_LINES
+  run "$MODS/logs/preview.sh" file /var/log/x.log
+  run "$MODS/logs/preview.sh" docker abc
+  [ "$(cut -d' ' -f2- "$BATS_TEST_TMPDIR/calls" | tr '\n' '|')" = "-n 200 -- /var/log/x.log|logs --tail 200 abc|" ]
 }
 
 @test "logs: files and containers go through the colorizer, journals do not; none or NO_COLOR: plain" {
@@ -267,7 +274,7 @@ CFG
   # fzf's socket: the focused row from focus.json; no file, no answer
   stub_cmd curl '[[ -f "'"$focus"'" ]] || exit 7; cat "'"$focus"'"'
   printf '{"current":{"text":"file\\t%s\\tquiet"}}' "$log" > "$focus"
-  export FZF_SOCK="$BATS_TEST_TMPDIR/fzf.sock" FZX_LOGS_FOLLOW_CHECK=0.2
+  export FZF_SOCK="$BATS_TEST_TMPDIR/fzf.sock" FZX_LOGS_FOLLOW_CHECK=0.2 FZF_PREVIEW_LINES=40
   "$MODS/logs/preview.sh" file "$log" > "$BATS_TEST_TMPDIR/out" &
   pid=$!
   sleep 1
