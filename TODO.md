@@ -1129,9 +1129,9 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       source.sh:204 a subshell per row. Fix: config and known_hosts first, histdb only when both are empty; printf -v.
 - [x] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:01): preview.sh:44,72
       (from the code). Fix: the source writes the numbered status to the session cache; the preview reads it.
-- [ ] **displays: the displayd header goes stale after actions** (p3) [bug] (added 2026-12-11): module.sh:26 builds
+- [x] **displays: the displayd header goes stale after actions** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:02): module.sh:26 builds
       `--header` once; no displays::refresh. Fix: a header row from the source (as firewall), or transform-header on reload.
-- [ ] **network: interfaces complete to an IP; connections sort IPs as text** (p3) [bug] (added 2026-12-11): source.sh:126
+- [~] **network: interfaces complete to an IP; connections sort IPs as text** (p3) [bug] (added 2026-12-11): source.sh:126
       word = first address (127.0.0.1 for lo); set `FZX_WORD_NTHS[interfaces]=1`. :91 sorts the remote column as a
       string. Fix: a key padded per octet / IPv6 group.
 - [ ] **tmux: the reference modes complete to whole command lines** (p3) [bug] (added 2026-12-11): FZX_WORD_NTHS covers

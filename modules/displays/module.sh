@@ -10,28 +10,19 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 # shellcheck source=./source.sh
 source "$FZX_MODULE_DIR/source.sh"
 
-# displays::header: displayd's applied profile and whether its daemon runs, empty without displayd
-displays::header() {
-  command -v "${FZX_DISPLAYS_DISPLAYD:-displayd}" > /dev/null || return 0
-  command "${FZX_DISPLAYS_DISPLAYD:-displayd}" status 2> /dev/null | awk '
-    $1 == "applied" { $1 = ""; sub(/^ +/, ""); applied = $0 }
-    $1 == "daemon" { daemon = $2 }
-    END { if (applied != "" || daemon != "") printf "displayd: %s%s", (applied != "" ? applied : "nothing applied"), (daemon != "" ? "  (daemon " daemon ")" : "") }'
-}
-
 # shellcheck disable=SC2034  # FZX_ACTION_ARGS*: read by lib/actions.sh
 displays::opts() {
-  local header out=""
+  local out=""
   displays::args "${FZX_ARGS[@]}"
-  header="$(displays::header)"
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=3
     --accept-nth=1
     --tiebreak=index
     --preview "$(fzx::cb preview '{1}' '{2}' "${FZX_ARGS[@]}")"
-    ${header:+"--header=$header"}
   )
+  # displayd's state: the source's first row (displays::header_row), so each reload (after an action) redraws it
+  displays::has_displayd && FZX_OPTS+=(--header-lines=1)
   case "$FZX_MODE" in
     modes)
       printf -v out '%q' "$DISPLAYS_OUTPUT"

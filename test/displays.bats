@@ -44,12 +44,20 @@ STUB
 
 src() { FZX_MODE="$1" "$DSP/source.sh" "${@:2}"; }
 
+# head_row: the source's first row is displayd's state (fzf's header, --header-lines=1); the rest stay in lines
+head_row() {
+  [ "${lines[0]}" = $'-\t-\tdisplayd: External only (laptop off): XEC ES-24C1 1920x1080 (default)  (daemon running)' ]
+  lines=("${lines[@]:1}")
+}
+
 @test "outputs: on first with mode, rate, position and displayd's name, then off; all adds the disconnected" {
   run src outputs
+  head_row
   [ "${#lines[@]}" -eq 2 ]
   [ "${lines[0]}" = $'DP-3\ton\t● DP-3     XEC ES-24C1            1920x1080@100.00 +0+0  primary' ]
   [ "${lines[1]}" = $'eDP-1\toff\t○ eDP-1    LGD 061f               off (preferred 1920x1080)' ]
   FZX_TOGGLES=all run src outputs
+  head_row
   [ "${#lines[@]}" -eq 3 ]
   [[ "${lines[2]}" == $'DP-1\tdisconnected\t'*disconnected ]]
 }
@@ -61,6 +69,7 @@ src() { FZX_MODE="$1" "$DSP/source.sh" "${@:2}"; }
 
 @test "modes: an output's modes and rates, each once, the one on screen and the preferred marked" {
   run src modes --output DP-3
+  head_row
   [ "${#lines[@]}" -eq 4 ]
   [[ "${lines[0]}" == $'1920x1080\t100.00\t'*"on screen"* ]]
   [[ "${lines[2]}" == $'1920x1080\t60.00\t'*"preferred"* ]]
@@ -71,6 +80,7 @@ src() { FZX_MODE="$1" "$DSP/source.sh" "${@:2}"; }
 
 @test "profiles: displayd's list, the default here marked" {
   run src profiles
+  head_row
   [ "${#lines[@]}" -eq 3 ]
   [[ "${lines[0]}" == $'desk\tconfig\t'* ]]
   [[ "${lines[1]}" == $'External only (laptop off): XEC ES-24C1 1920x1080\tsaved\t'*"default here" ]]
@@ -142,7 +152,12 @@ displayd start" ]
   stub_fzf
   run "$FZX" -m displays
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb nav goto displays:modes --output {1}" ]
-  [[ "$(fzf_flag --header 2> /dev/null || true)$(read_fzf_args; printf '%s\n' "${FZF_ARGS[@]}")" == *"--header=displayd: External only (laptop off): XEC ES-24C1 1920x1080 (default)  (daemon running)"* ]]
+  # displayd's state is the source's first row, fzf's header: redrawn by every reload, after an action too
+  read_fzf_args
+  printf '%s\n' "${FZF_ARGS[@]}" | grep -qx -- '--header-lines=1'
+  FZX_DISPLAYS_DISPLAYD=no-displayd run "$FZX" -m displays
+  read_fzf_args
+  ! printf '%s\n' "${FZF_ARGS[@]}" | grep -qx -- '--header-lines=1' || false
   run "$FZX" -m displays:modes --output DP-3
   [ "$(fzf_bind enter)" = "enter:execute-silent($FZX _cb action set DP-3 {1} {2})+reload($FZX _cb source)" ] ||
     [[ "$(fzf_bind enter)" == "enter:transform($FZX _cb notify set DP-3 {1} {2})"* ]]

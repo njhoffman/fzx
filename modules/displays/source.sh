@@ -109,11 +109,32 @@ displays::profiles() {
   }'
 }
 
+# displays::header: displayd's applied profile and whether its daemon runs, empty without displayd
+displays::header() {
+  displays::has_displayd || return 0
+  command "${FZX_DISPLAYS_DISPLAYD:-displayd}" status 2> /dev/null | awk '
+    $1 == "applied" { $1 = ""; sub(/^ +/, ""); applied = $0 }
+    $1 == "daemon" { daemon = $2 }
+    END { if (applied != "" || daemon != "") printf "displayd: %s%s", (applied != "" ? applied : "nothing applied"), (daemon != "" ? "  (daemon " daemon ")" : "") }'
+}
+
+# displays::has_displayd: displayd is installed (the list then has its header row)
+displays::has_displayd() { command -v "${FZX_DISPLAYS_DISPLAYD:-displayd}" > /dev/null; }
+
+# displays::header_row: the row fzf shows as its header (--header-lines=1), when displayd is installed
+displays::header_row() {
+  local h
+  displays::has_displayd || return 0
+  h="$(displays::header)"
+  printf -- '-\t-\t%s\n' "${h:-displayd: no status}"
+}
+
 # displays::source [module args...]
 displays::source() {
   displays::args "$@"
   local on=$'\e['"${FZX_COLORS[displays_on]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[displays_dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && on="" dim="" r=""
+  displays::header_row
   case "${FZX_MODE:-outputs}" in
     outputs)
       local -A labels=()
