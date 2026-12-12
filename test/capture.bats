@@ -437,17 +437,18 @@ shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" 
 }
 
 @test "glyphs fzf and the terminal count differently are gone from the shown value and the preview, kept in the copied one" {
-  # a heart with its emoji presentation selector, and a family joined by zero-width joiners
+  # a heart with its emoji presentation selector, and a family joined by zero-width joiners. What the pane keeps
+  # of them depends on tmux's version: every expectation comes from its own text
   fill "printf 'heart-\\xe2\\x9d\\xa4\\xef\\xb8\\x8f\\nfam-\\xf0\\x9f\\x91\\xa8\\xe2\\x80\\x8d\\xf0\\x9f\\x91\\xa9\\n'"
-  local row y raw
-  row="$(NO_COLOR=1 src lines | grep '^heart-')"
-  # the copied value is the pane's text as tmux keeps it (older tmux drops the selector itself)
-  raw="$(tmux capture-pane -p -J -t "$PANE" | grep '^heart-' | head -1)"
-  [ "$(cut -f1 <<< "$row")" = "$raw" ]
-  [[ "$(cut -f2 <<< "$row")" == *$'heart-\xe2\x9d\xa4' ]]
-  [[ "$(cut -f2 <<< "$row")" != *$'\xef\xb8\x8f'* ]]
-  row="$(NO_COLOR=1 src lines | grep '^fam-')"
-  [[ "$(cut -f2 <<< "$row")" != *$'\xe2\x80\x8d'* ]]
+  local name row raw plain y
+  for name in heart fam; do
+    row="$(NO_COLOR=1 src lines | grep "^$name-")"
+    raw="$(tmux capture-pane -p -J -t "$PANE" | grep "^$name-" | head -1)"
+    plain="$(LC_ALL=C sed 's/\xef\xb8[\x8e\x8f]//g; s/\xe2\x80\x8d//g' <<< "$raw")"
+    [ "$(cut -f1 <<< "$row")" = "$raw" ]
+    [[ "$(cut -f2 <<< "$row")" == *"$plain" ]]
+    [[ "$(cut -f2 <<< "$row")" != *$'\xef\xb8\x8f'* && "$(cut -f2 <<< "$row")" != *$'\xe2\x80\x8d'* ]]
+  done
   y="$(cut -f3 <<< "$row")"
   run "$CAP/preview.sh" --pane "$PANE" -- "$(cut -f1 <<< "$row")" "$y"
   [ "$status" -eq 0 ]

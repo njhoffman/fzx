@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.186.2] - 2026-12-12
+
+### Fixed
+
+- Tests: the capture glyphs test takes every expectation from the pane's own text, which differs between tmux
+  versions (0.186.1 still assumed what CI's tmux 3.4 keeps of an emoji).
+
 ## [0.186.1] - 2026-12-12
 
 ### Fixed
