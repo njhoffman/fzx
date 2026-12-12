@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# docker source: "id<TAB>display<TAB>name" per mode, the name being what ctrl-y copies. containers (running first, state colored; toggle running: only
-# running ones), images (dangling ones dim), volumes (unused ones dim), networks, compose (projects).
+# docker source: "id<TAB>display<TAB>name" per mode, the name being what ctrl-y copies. containers (the running ones; toggle all: every state, running first,
+# state colored), images (dangling ones dim), volumes (unused ones dim), networks, compose (projects).
 # The id is what docker commands take: container/image/network ID, volume name, compose project name.
 # $FZX_SORT: containers by state (running first, default) or name; images by created (newest first,
 # default), size or name. The sorted column is drawn in FZX_COLORS[sorted] as well; with a header row
@@ -35,8 +35,8 @@ docker::source() {
   stop="$(docker::color docker_stopped '38;5;203')"
   case "${FZX_MODE:-containers}" in
     containers)
-      local all=(-a)
-      [[ " ${FZX_TOGGLES:-} " == *" running "* ]] && all=()
+      local all=()
+      [[ " ${FZX_TOGGLES:-} " == *" all "* ]] && all=(-a)
       fzx::require icons
       fzx::icon_vars running paused stopped created
       fzx::require header

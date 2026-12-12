@@ -113,11 +113,12 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   [[ "${lines[2]}" == *' - '* && "${lines[2]}" != *None*$'\t'i-anon* ]]
 }
 
-@test "ec2: the running toggle filters on the server; off it asks for everything" {
+@test "ec2: the running ones, filtered on the server; the all toggle (alt-a) asks for everything" {
   run src ec2
-  ! grep -q 'instance-state-name' "$CALLS" || false
-  FZX_TOGGLES=running run src ec2
   grep -q 'Name=instance-state-name,Values=running' "$CALLS"
+  : > "$CALLS"
+  FZX_TOGGLES=all run src ec2
+  ! grep -q 'instance-state-name' "$CALLS" || false
 }
 
 @test "ec2: sort by name" {
@@ -156,10 +157,10 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
 
 @test "an empty list is a row naming the Region, with an empty id" {
   export STUB_AWS_EMPTY=1
-  run src ec2
+  FZX_TOGGLES=all run src ec2
   [ "$status" -eq 0 ]
   [ "$output" = $'\tno EC2 instances in us-east-2' ]
-  FZX_TOGGLES=running run src ec2
+  run src ec2
   [[ "$output" == $'\tno running EC2 instances in us-east-2'* ]]
   run src logs
   [[ "$output" == $'\tno log groups in us-east-2'* ]]
@@ -640,7 +641,7 @@ STUB
   stub_fzf
   run "$FZX" -m aws
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind alt-a)" == *'_cb toggle running'* ]]
+  [[ "$(fzf_bind alt-a)" == *'_cb toggle all'* ]]
   [[ "$(fzf_bind alt-O)" == *'_cb notify console'* && "$(fzf_bind alt-L)" == *'_cb notify login'* ]]
   [[ "$(fzf_bind ctrl-l)" == *'_cb action logs'* ]]
   [[ "$(fzf_bind alt-i)" == *'_cb action inspect'* ]]

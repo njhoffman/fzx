@@ -13,7 +13,7 @@ mode    subnets  -      subnets                                                 
 mode    sgs      -      security groups                                              hidden
 mode    db-subnets     -  RDS subnet groups                                          hidden
 mode    cache-subnets  -  ElastiCache subnet groups                                  hidden
-toggle  running  alt-a  ec2: only running instances                                  -
+toggle  all      alt-a  ec2: the instances that are not running too                  -
 sort    state    -      ec2: running first; rds: available first                     default
 sort    name     -      ec2, logs, ecs, eks, rds, cache, profiles, volumes, vpcs, subnets, sgs, db-subnets, cache-subnets: by name  -
 sort    size     -      logs: most stored data first                                 desc

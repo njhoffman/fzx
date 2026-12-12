@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # aws source: "id<TAB>display<TAB>name<TAB>details" per mode, the name being what ctrl-y copies and the details
 # (0x1f-separated) what the preview draws, so moving the cursor asks AWS nothing for an instance.
-#   ec2   (toggle running; sort state or name): state name type public-ip private-ip zone launched image vpc
+#   ec2   (running ones; toggle all: every state; sort state or name): state name type public-ip private-ip zone launched image vpc
 #         subnet key groups tags
 #   logs  (sort name or size): bytes retention created class
 #   ecs, eks, rds: services.sh; volumes, vpcs, subnets, sgs, db-subnets, cache, cache-subnets, profiles: resources.sh
@@ -108,7 +108,7 @@ aws::_source_ec2() {
   dim="$(aws::color dim '38;5;244')" name="$(aws::color aws_name '1;38;5;111')"
   run="$(aws::color aws_running '38;5;114')" pend="$(aws::color aws_pending '38;5;252')"
   stop="$(aws::color aws_stopped '38;5;203')"
-  if [[ " ${FZX_TOGGLES:-} " == *" running "* ]]; then
+  if [[ " ${FZX_TOGGLES:-} " != *" all "* ]]; then
     filter=(--filters 'Name=instance-state-name,Values=running')
     none="no running EC2 instances"
   fi

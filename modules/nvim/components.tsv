@@ -2,7 +2,7 @@
 mode    buffers    -  the buffers of every running nvim                        default
 mode    instances  -  the running nvims, and how much each has unsaved         -
 mode    oldfiles   -  nvim's recent files                                      -
-toggle  unsaved    alt-a  buffers, instances: only those with unsaved changes  -
+toggle  unsaved    alt-u  buffers, instances: only those with unsaved changes  -
 toggle  headless   alt-d  buffers, instances: also nvims without a screen      -
 sort    recent     -  buffers: last used first                                 default
 sort    name       -  buffers: by name                                         column=NAME

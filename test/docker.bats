@@ -41,14 +41,14 @@ plain() { sed 's/\x1b\[[0-9;:]*m//g'; }
 src() { FZX_MODE="$1" "$DOCKER/source.sh" | plain; }
 act() { FZX_MODE="$1" "$DOCKER/actions.sh" "${@:2}"; }
 
-@test "containers: running first, every state, the running toggle asks docker for running ones only" {
+@test "containers: the running ones; the all toggle (alt-a) asks for every state, running first" {
   run src containers
+  [ "${#lines[@]}" -eq 1 ]
+  grep -qxF 'ps --format {{.ID}}\t{{.State}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' "$CALLS"
+  FZX_TOGGLES=all run src containers
   [ "$status" -eq 0 ]
   [[ "${lines[0]}" == c2$'\t'*web*nginx:1*'Up 3 hours'*'0.0.0.0:80->80/tcp'$'\t'web ]]
   [[ "${lines[1]}" == c1$'\t'*old-job* ]]
-  FZX_TOGGLES=running run src containers
-  [ "${#lines[@]}" -eq 1 ]
-  grep -qxF 'ps --format {{.ID}}\t{{.State}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' "$CALLS"
 }
 
 @test "images: references, dangling ones dim; volumes: unused ones dim" {
@@ -127,7 +127,7 @@ docker_fn() { FZX_REPO="$FZX_REPO" bash -c 'source "$FZX_REPO/lib/core.sh"; sour
   stub_fzf
   run "$FZX" -m docker
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind alt-a)" == *'_cb toggle running'* ]]
+  [[ "$(fzf_bind alt-a)" == *'_cb toggle all'* ]]
   [[ "$(fzf_bind alt-s)" == *'_cb action start'* ]]
   [[ "$(fzf_bind alt-x)" == *'confirm'*'remove'* || "$(fzf_bind alt-x)" == *'_cb action remove'* ]]
 }
@@ -147,9 +147,9 @@ STUB
 }
 
 @test "sorts: containers by state or name, images by created, size or name; the sorted column underlined" {
-  FZX_SORT=name run src containers
+  FZX_TOGGLES=all FZX_SORT=name run src containers
   [[ "${lines[0]}" == c1$'\t'*old-job* && "${lines[1]}" == c2$'\t'*web* ]]
-  run bash -c "FZX_SORT=name FZX_MODE=containers '$DOCKER/source.sh'"
+  run bash -c "FZX_TOGGLES=all FZX_SORT=name FZX_MODE=containers '$DOCKER/source.sh'"
   [[ "${lines[1]}" == *$'\e[4mweb\e[0m'* ]]
   run bash -c "FZX_SORT=size FZX_MODE=images '$DOCKER/source.sh'"
   [[ "${lines[0]}" == i1$'\t'* && "${lines[0]}" == *$'\e[4m180MB\e[0m'* ]]
@@ -161,7 +161,7 @@ STUB
 }
 
 @test "header row (FZX_SORTED_SHOW=header): the columns named over the rows, the sorted one marked, the rows plain" {
-  run env FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_MODE=containers FZX_SORTED_ARROWS='^ v' "$DOCKER/source.sh"
+  run env FZX_TOGGLES=all FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_MODE=containers FZX_SORTED_ARROWS='^ v' "$DOCKER/source.sh"
   [ "${#lines[@]}" -eq 3 ]
   [[ "${lines[0]}" == $'\t'*$'mNAME^\e[0m'* && "${lines[1]}" != *$'\e[4m'* ]]
   local head row
@@ -190,7 +190,7 @@ STUB
 }
 
 @test "ctrl-y copies the name: a container's, an image's reference, a network's; the id stays first for the commands" {
-  run bash -c "FZX_MODE=containers '$DOCKER/source.sh' | cut -f1,3 | sort"
+  run bash -c "FZX_TOGGLES=all FZX_MODE=containers '$DOCKER/source.sh' | cut -f1,3 | sort"
   [ "$output" = $'c1\told-job\nc2\tweb' ]
   run bash -c "FZX_MODE=images '$DOCKER/source.sh' | cut -f1,3"
   # untagged: its id is all it has
@@ -291,8 +291,8 @@ STUB
     run src "$m"
     [[ "${lines[-1]}" == $'\tno '* ]] || { echo "$m: ${lines[-1]}"; return 1; }
   done
-  FZX_TOGGLES=running run src containers
-  [ "${lines[-1]}" = $'\tno running containers' ]
+  FZX_TOGGLES=all run src containers
+  [ "${lines[-1]}" = $'\tno containers' ]
   # a name past its column is cut with an ellipsis: the image column starts where it does on a short row
   printf '#!/usr/bin/env bash\n[[ "$1" == ps ]] && printf "c1\\trunning\\t%%s\\tbusybox\\tUp\\t\\nc2\\trunning\\tweb\\tbusybox\\tUp\\t\\n" "a-very-long-container-name-past-the-column"\nexit 0\n' > "$stub"
   FZX_ICONS=none run src containers

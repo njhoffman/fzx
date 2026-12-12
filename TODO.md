@@ -1301,7 +1301,7 @@ docs/design.md's new-module checklist.
       (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
       kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's
       wifi scan on alt-s).
-- [~] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11): alt-a narrows to running items in aws and
+- [x] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:14): alt-a narrows to running items in aws and
       docker and to unsaved buffers in nvim, but widens to all outputs in displays and every run in history.
       Decided 2026-12-12: aws and docker open on running items and alt-a widens to all (as `docker ps -a`); nvim opens on all buffers, narrowing to unsaved moves to a toggle of its own.
 - [~] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11): the actions

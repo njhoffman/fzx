@@ -4,7 +4,7 @@ mode    images      -  images (dangling ones dim)                        -
 mode    volumes     -  volumes (unused ones dim)                         -
 mode    networks    -  networks                                          -
 mode    compose     -  compose projects                                  -
-toggle  running     alt-a  containers: only running ones                 -
+toggle  all         alt-a  containers: the stopped ones too (docker ps -a)   -
 sort    state       -      containers: running first                     default,column=STATUS
 sort    created     -      images: newest first                          desc
 sort    name        -      containers, images, volumes, networks, compose: by name  column=NAME+REPOSITORY:TAG+PROJECT
