@@ -929,7 +929,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       header_print forks per cell and a `printf | wc -m` per sorted cell (lib/header.sh:81, :18). 1000 split_keys: 75ms,
       19ms with a comma-free fast path. Fix: the fast path; an associative array for bound keys; --preview found once;
       arithmetic for the flags (~10% of a launch).
-- [ ] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11): lib/menu.sh:392
+- [x] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:42): lib/menu.sh:392
       (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global (aws
       32, tests 30, capture 17, logs 16, packages 15, colors 15). Fix: gc removes `summary/*/*.[0-9]*` older than a
       day, or a trap in the refresh.
@@ -992,9 +992,6 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11): source.sh:94
       (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
       17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
-- [ ] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11): lib/menu.sh:392
-      (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global.
-      Fix: gc removes `summary/*/*.[0-9]*` older than a day, or a trap in the refresh.
 - [ ] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
       FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
       reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.

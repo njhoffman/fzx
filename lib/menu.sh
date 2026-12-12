@@ -389,8 +389,9 @@ fzx::menu_refresh() {
 # counts toward the reload.
 fzx::_summary_run() {
   local name="$1" i="$2" file="$3" results="$4" out rc tmp
-  tmp="$file.$BASHPID"
   mkdir -p -- "${file%/*}"
+  # from fzx::mktemp: a refresh killed part way (the menu closed) leaves it where gc looks
+  fzx::mktemp tmp || return 0
   "$name::summary" "${FZX_ENTRY_TARGETS[i]}" "${FZX_ARGS[@]}" > "$tmp" 2>> "$FZX_LOG_FILE" &
   local pid=$!
   # the watcher must not hold the callback's stdout open (fzf waits for every writer to close it), and

@@ -187,6 +187,10 @@ EOF2
   ((EPOCHSECONDS - start < 40))
   [ ! -e "$FZX_SESSION_DIR/state/bg_pgid" ]
   grep -q "background job .* stopped" "$LOG"
+  # the killed summary's temp file is fzx::mktemp's, not one beside the cache, and gc removes it
+  [ -z "$(find "$FZX_CACHE_DIR/summary" -name '*.[0-9]*' 2> /dev/null)" ]
+  "$FZX" gc > /dev/null
+  [ -z "$(ls -A "$FZX_CACHE_DIR/tmp" 2> /dev/null)" ]
   # a recorded group led by a process of another session (a pid used again) is not signalled; one of this
   # session's is
   local pidfile="$BATS_TEST_TMPDIR/leader" other
