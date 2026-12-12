@@ -245,6 +245,120 @@ libs() {
   [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
 }
 
+# claude_tmux: a tmux stub whose list-panes prints $BATS_TEST_TMPDIR/cpanes (id, command, directory, tab-separated)
+# and whose display-message answers a pane's tty and floating flag (4th and 5th columns); ps answers fzx's tty
+# with $STUB_TTY
+claude_tmux() {
+  cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
+#!/usr/bin/env bash
+{ printf '%s|' "$@"; echo; } >> "$BATS_TEST_TMPDIR/tmux.calls"
+case "$1" in
+  list-panes) cut -f1-3 "$BATS_TEST_TMPDIR/cpanes" ;;
+  # a pane's tty (4th column) and floating flag (5th: a tmux 3.9 popup)
+  display-message) awk -F'\t' -v t="$4" '$1 == t { print ($4 != "" ? $4 : $1) " " ($5 != "" ? $5 : 0) }' "$BATS_TEST_TMPDIR/cpanes" ;;
+  has-session) awk -F'\t' -v t="$3" '$1 == t { f = 1 } END { exit !f }' "$BATS_TEST_TMPDIR/cpanes" ;;
+esac
+STUB
+  printf '#!/usr/bin/env bash\necho " ${STUB_TTY:-pts/1}"\n' > "$BATS_TEST_TMPDIR/bin/ps"
+  chmod +x "$BATS_TEST_TMPDIR/bin/tmux" "$BATS_TEST_TMPDIR/bin/ps"
+}
+
+@test "claude pane: the window's only Claude Code pane; with several, the one in this git project; never fzx's own" {
+  libs
+  claude_tmux
+  local a="$BATS_TEST_TMPDIR/a" b="$BATS_TEST_TMPDIR/b" p
+  git init -q "$a" && git init -q "$b" && mkdir -p "$a/sub"
+  printf '%s\t%s\t%s\n' %1 zsh "$a" %2 claude "$b" %3 bash "$a" > "$BATS_TEST_TMPDIR/cpanes"
+  fzx::output_claude_pane 0 "$a" p
+  [ "$p" = %2 ]
+  # two: the one whose directory is in dir's project (a subdirectory counts)
+  printf '%s\t%s\t%s\n' %1 zsh "$a" %2 claude "$b" %3 claude "$a/sub" > "$BATS_TEST_TMPDIR/cpanes"
+  p=""
+  fzx::output_claude_pane 0 "$a" p
+  [ "$p" = %3 ]
+  # two in the same project, or none in it: none
+  printf '%s\t%s\t%s\n' %1 zsh "$a" %2 claude "$a" %3 claude "$a/sub" > "$BATS_TEST_TMPDIR/cpanes"
+  run fzx::output_claude_pane 0 "$a" p
+  [ "$status" -eq 1 ]
+  printf '%s\t%s\t%s\n' %1 zsh "$a" %2 claude "$b" %3 claude "$b" > "$BATS_TEST_TMPDIR/cpanes"
+  run fzx::output_claude_pane 0 "$a" p
+  [ "$status" -eq 1 ]
+  # fzx's own pane is no target inline; in a popup over it, it is
+  printf '%s\t%s\t%s\n' %1 claude "$a" %2 zsh "$a" > "$BATS_TEST_TMPDIR/cpanes"
+  run fzx::output_claude_pane 0 "$a" p
+  [ "$status" -eq 1 ]
+  p=""
+  fzx::output_claude_pane 1 "$a" p
+  [ "$p" = %1 ]
+}
+
+@test "claude pane: a popup is fzx's popup or float, or a terminal other than TMUX_PANE's (tmux display-popup)" {
+  libs
+  claude_tmux
+  printf '%s\t%s\t%s\t%s\n' %1 zsh /tmp /dev/pts/1 > "$BATS_TEST_TMPDIR/cpanes"
+  fzx::output_in_popup popup
+  fzx::output_in_popup float:right
+  run fzx::output_in_popup ""
+  [ "$status" -eq 1 ]
+  STUB_TTY=pts/7 fzx::output_in_popup ""
+  TMUX_PANE="" fzx::output_in_popup ""
+  # tmux 3.9: the popup is a floating pane of its own, its terminal fzx's
+  printf '%s\t%s\t%s\t%s\t%s\n' %1 zsh /tmp /dev/pts/1 1 > "$BATS_TEST_TMPDIR/cpanes"
+  fzx::output_in_popup ""
+}
+
+@test "claude pane: the first launch sends there with --loop (in a popup without), once per tree; flags and the setting win" {
+  load_libs log session opts output components actions
+  claude_tmux
+  export FZX_ICONS=none NO_COLOR=1 FZX_OUTPUT_CLAUDE=1
+  printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 > "$BATS_TEST_TMPDIR/cpanes"
+  fzx::session_create counter "$COUNTER_DIR"
+  _FZX_ROOT_SESSION="$FZX_SESSION"
+  FZX_OPTS=()
+  fzx::output_binds counter 0
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ]
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+  printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- "^enter:transform(.*_cb output loop items "
+  # the loop key turned it off since: a relaunch of the tree keeps it off
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_loop" 0
+  unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+  fzx::output_binds counter 0
+  [ "$FZX_LOOP" = 0 ]
+  # a popup: the pane, no loop
+  unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+  fzx::session_create counter "$COUNTER_DIR"
+  _FZX_ROOT_SESSION="$FZX_SESSION"
+  fzx::state_set placement popup
+  fzx::output_binds counter 0
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "${FZX_LOOP:-0}" != 1 ] && [ ! -e "$FZX_SESSION_DIR/state/output_loop" ]
+  # --print, --loop or a target given, or the setting off: left alone
+  local v
+  for v in FZX_PRINT=1 FZX_LOOP=1 FZX_OUTPUT_PANE=%5 FZX_OUTPUT_CLAUDE=0; do
+    unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+    export FZX_OUTPUT_CLAUDE=1 "$v"
+    fzx::session_create counter "$COUNTER_DIR"
+    _FZX_ROOT_SESSION="$FZX_SESSION"
+    fzx::output_binds counter 0
+    [ "${FZX_OUTPUT_PANE:-}" != %2 ] || { echo "$v: sent to %2"; return 1; }
+  done
+}
+
+@test "claude pane: todos launched in tmux sends its picks there; --paste and the user's FZX_OUTPUT_CLAUDE=0 keep their way" {
+  claude_tmux
+  printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 > "$BATS_TEST_TMPDIR/cpanes"
+  "$FZX" -m todos > /dev/null
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
+  printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 %3 zsh "$PWD" /dev/pts/3 > "$BATS_TEST_TMPDIR/cpanes"
+  "$FZX" -m todos --paste %3 > /dev/null
+  [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
+  # --paste's target: no Claude pane looked for on that launch (one log line, the first launch's)
+  [ "$(grep -c 'Claude Code pane' "$LOG")" -eq 1 ]
+  mkdir -p "$FZX_CONFIG_DIR/modules/todos"
+  echo 'FZX_OUTPUT_CLAUDE=0' > "$FZX_CONFIG_DIR/modules/todos/config.sh"
+  "$FZX" -m todos > /dev/null
+  [[ "$(fzf_binds enter | tail -1)" != *"_cb output"* ]]
+}
+
 @test "callback: loop pastes, notes it in the footer, clears the selection and reloads" {
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"

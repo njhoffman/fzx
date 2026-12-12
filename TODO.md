@@ -228,6 +228,11 @@ Reviewed: 2026-12-11
 
 ## 5. Module improvements
 
+- [x] **todos: aim at the Claude Code pane in the window** (p2) [feature] (added 2026-12-12) (done 2026-12-12 06:58): launched in tmux with
+      none of --to, --loop, --print or --paste, todos sends to the window's Claude Code pane (pane_current_command
+      claude) as if given --to PANE --loop; in a popup (fzx's own, or tmux display-popup) --to only. Several
+      Claude panes: the one in the same git project, else none. Once per tree (its toggles stay the user's);
+      FZX_OUTPUT_CLAUDE=0 turns it off.
 - [x] **git: forgit's log tree and emoji** (p2) [feature] (added 2026-12-11) (done 2026-12-11 21:17): replacing forgit (wfxr/forgit, ~/.shell's
       zinit) step 1: a `tree` toggle in git:log, on by default, for `git log --graph`'s branched layout (the
       flat list when off); `:name:` emoji notation in subjects drawn as emoji when `emojify` is installed.

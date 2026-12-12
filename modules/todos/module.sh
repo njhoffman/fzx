@@ -2,7 +2,9 @@
 # todos: open items of TODO.md files (todo-status's format) with priority, category, due date and the
 # item's card in the preview; todo-fzf's picker. `fzx -m todos[:all] [--dir DIR] [--paste PANE] [QUERY...]`.
 # Enter prints "TODO.md:LINE ☐  (Pn) [category] Title" per selected item; with --paste PANE (fzx's --to PANE)
-# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted); submitted to Claude,
+# it pastes those lines into that tmux pane instead (bracketed: nothing is submitted). In tmux with neither, the
+# window's Claude Code pane is the target, the list staying open (in a popup it closes; FZX_OUTPUT_CLAUDE=0: off;
+# several Claude panes: the one in this git project). Submitted to Claude,
 # they mark the items as being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON; ~/.shell's
 # claude-todo-submit-hook). The session that marked an item claims it (~/.shell's todo-claims) and gives it back
 # at its end unless finished; an item whose session is gone without that is left behind (FZX_TODOS_STALE_ICON ◌,
@@ -29,6 +31,8 @@ todos::opts() {
       pane="${FZX_ARGS[i + 1]:-}"
       ((i++))
     elif [[ "${FZX_ARGS[i]}" == --dir ]]; then
+      # the project whose Claude Code pane the list sends to, when the window has several (lib/output.sh)
+      FZX_OUTPUT_CLAUDE_DIR="${FZX_ARGS[i + 1]:-}"
       ((i++))
     else
       query+=("${FZX_ARGS[i]}")
@@ -59,12 +63,11 @@ todos::opts() {
       fzx::log warn "todos: --paste needs a tmux pane id (%N): $pane"
     fi
   fi
-  # pasting into a pane (--paste, or fzx's --to) sends the items' lines through the send action; they are
+  # what goes out (a paste into a pane: --paste, fzx's --to, or the Claude Code pane fzx finds; or printed with
+  # --loop) is the items' lines through the send action, set before lib picks a pane (lib/output.sh); they are
   # marked as being worked on ("- [~]") once submitted to Claude (~/.shell's claude-todo-submit-hook)
-  if [[ -n "${FZX_OUTPUT_PANE:-}" ]]; then
-    FZX_OUTPUT_ACTION=send
-    FZX_ACTION_ARGS_FOR['send']='{+1} {+3}'
-  fi
+  FZX_OUTPUT_ACTION=send
+  FZX_ACTION_ARGS_FOR['send']='{+1} {+3}'
   return 0
 }
 

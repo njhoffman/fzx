@@ -11,6 +11,10 @@ All notable changes to fzx are recorded here. The format follows
 
 - todos: a title without a bold lead no longer repeats its category tag ([bug]), which the row shows in its own column.
 
+### Added
+
+- todos: launched in tmux with no --to, --loop, --print or --paste, enter sends the picks to the window's Claude Code pane and the list stays open; in a popup (fzx's, or tmux display-popup) it sends and closes. With several Claude panes, the one in the same git project; FZX_OUTPUT_CLAUDE=0 in the todos config turns it off.
+
 ## [0.191.0] - 2026-12-12
 
 ### Fixed

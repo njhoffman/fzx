@@ -82,6 +82,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SNAPSHOTS` = `1`: history entries (fzx:history, `fzx --resume` with no session): when a session tree ends, the last screen of it that is not a menu is saved, with its mode, arguments, toggles, sort, query, layout, cursor and selection; 0 saves none. FZX_SNAPSHOT_MAX entries stay ($FZX_STATE_DIR/snapshots/); modules in FZX_SNAPSHOT_SKIP are never saved
 - `FZX_SNAPSHOT_MAX` = `200` (as above)
 - `FZX_SNAPSHOT_SKIP` = `(menu actions fzx sessions)` (as above)
+- `FZX_OUTPUT_CLAUDE` = `0`: 1 (a module's config, todos'): launched in tmux with no --to, --loop or --print, the list sends to the window's Claude Code pane as --to PANE --loop (in a popup, --to PANE alone); with several, the one in the same git project
 - `FZX_HISTORY` = `1`: one query history per module ($FZX_STATE_DIR/history/<module>) instead of the user's global --history; 0 leaves fzf's history alone
 - `FZX_SIDE_PANE` = `split`: the pane a module opens beside fzx for a tool of its own (sandbox's target, tests' watch, colors' sample): split, or float (a floating pane over the same side, tmux next-3.9's new-pane; a split where tmux has none)
 - `FZX_GO_NVIM` = `window`: go (enter on a screen of paths) opens files in an nvim already running: window, one in a pane of the tmux window fzx was started from (the one fzx runs in, by $NVIM, before any); session, anywhere in that session; off, never: $EDITOR always starts, as it does when there is none
@@ -418,6 +419,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_WATCH_POLL` = `2`: without inotifywait (inotify-tools), the files are checked every this many seconds instead
 - `FZX_TODOS_BLAME_JOBS` = `8`: the updated sort: files blamed at a time
 - `FZX_TODOS_WATCH_INOTIFY` = `1`: 0: the watcher polls even where inotifywait is installed
+- `FZX_OUTPUT_CLAUDE` = `1`: launched in tmux with no --to, --loop, --print or --paste: enter sends the picks to the window's Claude Code pane and the list stays open (in a popup it closes); 0 leaves todos a plain list there
 - `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): items are lines of TODO files, no word a shell takes
 
 ## torrents
