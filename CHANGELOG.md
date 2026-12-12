@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.184.1] - 2026-12-12
+
+### Fixed
+
+- Piped lines kept their tabs out of a picker: `cut -f1,3 x.tsv | fzx` printed them with four spaces for each tab.
+  Rows carry the line as it came beside the line as shown.
+- files: grep read the user's ripgreprc, whose `--column`, `--heading` or `-o` broke the rows (`--no-config`).
+- git, with --dotfiles: ctrl-o on a branch, tag or commit and alt-H opened a screen that failed ("not inside a git
+  work tree"); they keep the dotbare repository.
+- tests: flaky and failures keep each finished run's outcomes (flaky: 12 s cold, 2.5 s after), start no watcher,
+  and the watcher waits for a reload to finish before the next interval instead of stacking them.
+
 ## [0.184.0] - 2026-12-12
 
 ### Added

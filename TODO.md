@@ -938,20 +938,20 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       deep scan's seven readers) and pass alone. Fix: the timeouts these assume, or FZX_*_TIMEOUT raised in the tests
       (as menu.bats did in 0.177.1).
 
-- [ ] **tests: the flaky mode takes 11s per load and the watcher reloads every 2s** (p2) [perf] (added 2026-12-11):
+- [x] **tests: the flaky mode takes 11s per load and the watcher reloads every 2s** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:40):
       modules/tests/source.sh:46 (tests::flaky), :72 (watch_start in every mode), :196. flaky 11.3s, `fzx rows
       tests:flaky` 21.7s, runs/timeline 3.5-6s; `test-progress list --tsv -n 400` alone 3.3s. While a run goes, the
       watcher posts reload-sync every 2s, shorter than one source run, so reloads pile up. Fix: the next sleep after
       the reload finishes (or interval >= last source time); cache flaky/failures per finished run directory; no
       watcher in flaky and failures.
-- [ ] **git: with --dotfiles, ctrl-o and alt-H open a screen that fails** (p2) [bug] (added 2026-12-11):
+- [x] **git: with --dotfiles, ctrl-o and alt-H open a screen that fails** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40):
       modules/git/actions.sh:470-472, :528 pass "$GIT_TOP" (~ for dotbare) instead of --dotfiles; the child prints
       "git: not inside a git work tree". templates (:481) already does it right. Fix: --dotfiles when GIT_DOTFILES is
       set; a test in the "dotfiles:" group.
-- [ ] **files: grep reads the user's ripgreprc** (p2) [bug] (added 2026-12-11): modules/files/source.sh:95 (files::grep)
+- [x] **files: grep reads the user's ripgreprc** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): modules/files/source.sh:95 (files::grep)
       lacks `--no-config` (the replace functions have it): `--column`, `--max-columns`, `--heading`, `-o` in a config
       break the rows. Reproduced with RIPGREP_CONFIG_PATH. Fix: `--no-config`.
-- [ ] **stdin: tabs in piped lines come out as four spaces** (p2) [bug] (added 2026-12-11): lib/stdin.sh:105 and every
+- [x] **stdin: tabs in piped lines come out as four spaces** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): lib/stdin.sh:105 and every
       module's stdin_rows replace tabs; enter/--print accept the display field (`--accept-nth=-1`), so
       `cut -f1,3 x.tsv | fzx` prints lines without their tabs. Fix: keep the raw line in an accepted, undisplayed
       field (or \x1f between id and line).
