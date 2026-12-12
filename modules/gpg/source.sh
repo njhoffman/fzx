@@ -10,8 +10,19 @@
 gpg::keys() {
   local sec
   sec="$(command gpg --list-secret-keys --with-colons 2> /dev/null | awk -F: '$1 == "sec" { want = 1; next } want && $1 == "fpr" { print $10; want = 0 }')"
-  command gpg --list-keys --with-colons 2> /dev/null | awk -F: -v sec="$sec" '
-    BEGIN { n = split(sec, s, "\n"); for (i = 1; i <= n; i++) secret[s[i]] = 1 }
+  # bytes, so a decoded \xNN is that byte (UTF-8 sequences come back whole)
+  command gpg --list-keys --with-colons 2> /dev/null | LC_ALL=C awk -F: -v sec="$sec" '
+    BEGIN { n = split(sec, s, "\n"); for (i = 1; i <= n; i++) secret[s[i]] = 1
+      for (i = 0; i < 256; i++) hex[sprintf("%02x", i)] = sprintf("%c", i) }
+    # gpg escapes ":" and control bytes in user ids as \xNN
+    function unescape(t,  out, h) {
+      out = ""
+      while (match(t, /\\x[0-9A-Fa-f][0-9A-Fa-f]/)) {
+        h = tolower(substr(t, RSTART + 2, 2))
+        out = out substr(t, 1, RSTART - 1) hex[h]; t = substr(t, RSTART + 4)
+      }
+      return out t
+    }
     function algo(a, len, curve) {
       if (curve != "") return curve
       if (a == 1 || a == 2 || a == 3) return "rsa" len
@@ -22,13 +33,13 @@ gpg::keys() {
     function flush() { if (fpr != "") printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\n", fpr, val, alg, created, expires, uid, (fpr in secret) }
     $1 == "pub" { flush(); val = $2; alg = algo($4, $3, $17); created = $6; expires = $7; fpr = ""; uid = ""; want = 1; next }
     $1 == "fpr" && want { fpr = $10; want = 0; next }
-    $1 == "uid" && uid == "" { uid = $10 }
+    $1 == "uid" && uid == "" { uid = unescape($10) }
     END { flush() }'
 }
 
 # gpg::source
 gpg::source() {
-  local fpr val alg created expires uid secret mark c day exp
+  local fpr val alg created expires uid secret mark c day exp cell
   local dim=$'\e['"${FZX_COLORS[gpg_dim]:-38;5;244}m" ok=$'\e['"${FZX_COLORS[gpg_trusted]:-38;5;114}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && dim="" ok="" r=""
   fzx::require header
@@ -51,8 +62,9 @@ gpg::source() {
       [[ -n "$expires" ]] && printf -v exp '%(%F)T' "$expires"
       [[ "$val" == e ]] && exp+=" (expired)"
       [[ "$val" == r ]] && exp="revoked"
-      printf '%s\t%s%s%s %s%-48.48s%s %-9s %s %-10s %s%s\n' "$fpr" "$c" "$mark" "$r" "$c" "$uid" "$r" "$alg" "$day" "$exp" \
-        "$( ((secret)) && printf '%ssecret%s' "$ok" "$r")" ""
+      cell=""
+      ((secret)) && cell="${ok}secret$r"
+      printf '%s\t%s%s%s %s%-48.48s%s %-9s %s %-10s %s\n' "$fpr" "$c" "$mark" "$r" "$c" "$uid" "$r" "$alg" "$day" "$exp" "$cell"
     done
 }
 

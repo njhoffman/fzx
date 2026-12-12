@@ -1223,7 +1223,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       (FNR==1/ENDFILE) or `mapfile -n 2`; fzx::plural for the count.
 - [ ] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11): accept-nth=1 gives "audio#1"; the
       target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh.
-- [~] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11): source.sh:55
+- [x] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): source.sh:55
       `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
       the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
 - [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):

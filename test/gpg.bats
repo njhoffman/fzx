@@ -119,3 +119,11 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
   bad="$(grep -v '^#' "$GPGM/components.tsv" | awk -F'  +|\t' 'NF != 5')"
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
 }
+
+@test "keys: user ids escaped by gpg (\\x3a, UTF-8 bytes) are shown decoded" {
+  printf '%s\n' 'pub:f:4096:1:BBBB000000000009:1600000000:::f:::scESC::::::::0:' 'fpr:::::::::FPR9:' \
+    'uid:f::::1600000000::H9::Dave\x3a Ops Andr\xc3\xa9 <d@example.org>::::::::::0:' >> "$BATS_TEST_TMPDIR/pub"
+  run src
+  [[ "$output" == *$'FPR9\t● Dave: Ops André <d@example.org>'* ]]
+  [[ "$output" != *'\x'* ]]
+}
