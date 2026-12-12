@@ -349,3 +349,14 @@ EOF2
   EDITOR=ed "$FZX_REPO/modules/tasks/actions.sh" edit "$d|make|a" "$d|make|c"
   [ "$(cat "$CALLS")" = "+1"$'\n'"$d/Makefile"$'\n'"+5"$'\n'"$d/Makefile" ]
 }
+
+@test "modes: an empty scan says so in all and projects, with the key that scans again" {
+  rm -rf "$ROOT"/github.com
+  cd "$BATS_TEST_TMPDIR"
+  run src all
+  [ "$output" = $'-\t-\tno repository has tasks (alt-s scans again)' ]
+  run src projects
+  [ "$output" = $'-\t-\tno repository has tasks (alt-s scans again)' ]
+  run src selected
+  [[ "$output" == -$'\t'-$'\t'"no tasks here and none picked"* ]]
+}

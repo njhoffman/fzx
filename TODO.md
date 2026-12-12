@@ -1113,7 +1113,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then
       history::format (mawk coloring every word) ~5.9s under load. Fix: cache the formatted columns next to the
       .rows cache; redraw only the age column on open.
-- [ ] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11): source.sh:294-296's
+- [x] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:20): source.sh:294-296's
       else branch tells all mode to pick with ctrl-t (the cause is an empty scan); projects prints nothing. Fix: one
       message per mode ("no repository has tasks: alt-s scans again").
 - [x] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:137-158

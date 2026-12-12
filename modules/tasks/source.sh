@@ -291,11 +291,20 @@ tasks::source() {
         printf '%s\n' "$out"
       elif [[ "$mode" == repos ]]; then
         printf -- '-\t-\tno projects chosen: choose them in the projects mode (enter or ctrl-t)\n'
+      elif [[ "$mode" == all ]]; then
+        printf -- '-\t-\tno repository has tasks (alt-s scans again)\n'
       else
         printf -- '-\t-\tno tasks here and none picked: pick them with ctrl-t in the repos or all mode\n'
       fi
       ;;
-    projects) tasks::projects ;;
+    projects)
+      out="$(tasks::projects)"
+      if [[ -n "$out" ]]; then
+        printf '%s\n' "$out"
+      else
+        printf -- '-\t-\tno repository has tasks (alt-s scans again)\n'
+      fi
+      ;;
     *)
       printf 'tasks: unknown mode: %s\n' "$mode" >&2
       return 2
