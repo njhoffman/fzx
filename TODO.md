@@ -1210,6 +1210,15 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11):
       actions.sh:52, preview.sh:100 standalone print "fzx::in_session: command not found". Fix: source.sh's guard.
 
+- [ ] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11):
+      `just bench` on minerva (0.182.0, load ~6, 120 targets): median rows 229ms, median preview 312ms. Failed: logs
+      and logs:units previews (rc 124, the bench's limit), dirs and recent previews (rc 127: the standalone-preview
+      core-load item above), man:tldr preview (rc 1); the 15 `rows failed (rc 1)` are lists with nothing there (no
+      music, docker volumes, repo for git). Slowest rows: packages:available 4.2s, glyphs:unicode 1.7s, systemd:system
+      1.6s, dirs 1.4s, browser 1.1s. Slowest previews: systemd:system 1.5s, transcript:sessions 1.2s, colors:theme and
+      colors:fzx 0.8-0.9s, nvim 0.7s, packages:snap 0.7s, keybindings 0.7s. Fix the logs preview first (why it runs
+      past the limit), then the items above for the rest.
+
 ## 10. Consistency (deep scan 2026-12-11)
 
 The scan's survey (key per action, confirm flags, sorts and rows per module) is in the 2026-12-11 deep scan notes;
