@@ -177,6 +177,9 @@ Reviewed: 2026-12-10
       #4907) `progress` in the --listen GET status resets when a search starts, so 100 means the matches
       belong to the query shown. lib/debug.sh prints `reading` but not `progress`; live checks
       (test/tmux.bats) could wait for progress 100 instead of a fixed time.
+- [ ] **debug preview: color highlighting** (p3) [feature] (added 2026-12-11): the f2 debug preview
+      (`fzx::debug_preview`, lib/debug.sh) is plain text; color its section headings, keys and values (and
+      errors or warnings) as the other previews do, from the module's theme colors.
 
 ## 5. Module improvements
 
