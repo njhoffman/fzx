@@ -81,6 +81,25 @@ git::preview_commit() {
   fi
 }
 
+# git::preview_diff <absolute path> <original path> <view>: the file's change in the diff mode's comparison
+# (git::diff_range), or its blame: at the range's second revision, else the work tree's file
+git::preview_diff() {
+  local id="$1" orig="$2" view="$3" rel="${1#"$GIT_TOP"/}" range at=""
+  git::diff_range range
+  if [[ "$view" == blame ]]; then
+    [[ "$GIT_REV" == *..* ]] && at="${GIT_REV##*.}"
+    if [[ -n "$at" ]]; then
+      if git::g cat-file -e "$at:$rel" 2> /dev/null; then git::blame "$at" -- "$rel"; else printf 'deleted in %s: %s\n' "$at" "$rel"; fi
+    elif [[ -f "$id" ]]; then
+      git::blame -- "$rel"
+    else
+      printf 'deleted: %s\n' "$rel"
+    fi
+    return 0
+  fi
+  git::paths diff --color=always -M "${range[@]}" -- ${orig:+"$orig"} "$rel" | git::diff_filter
+}
+
 # git::preview [module args...] -- <id> [extra]
 # git::_preview_lib: lib/preview.sh, for a preview run on its own too
 git::_preview_lib() {
@@ -147,6 +166,7 @@ git::preview() {
     clean) git::preview_clean "$id" ;;
     templates) git::preview_template "$id" ;;
     commit) git::preview_commit "$id" "${GIT_IDS[1]:-}" "$view" ;;
+    diff) git::preview_diff "$id" "${GIT_IDS[1]:-}" "$view" ;;
     log | reflog)
       # a line of the tree that is only graph
       [[ -n "$id" ]] || return 0

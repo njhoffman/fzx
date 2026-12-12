@@ -135,6 +135,39 @@ src() {
   [[ "${lines[0]}" == *"fix :bug: here" ]]
 }
 
+@test "diff: unstaged files by default, the work tree against --rev A, two revisions with --rev A..B" {
+  # setup: s.txt staged, a.txt changed unstaged, u space.txt untracked
+  FZX_ICONS=none run src diff
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 1 ]
+  [ "${lines[0]}" = "$REAL/a.txt"$'\t'"M a.txt"$'\t' ]
+  FZX_ICONS=none run src diff --rev HEAD
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "$output" == *"$REAL/s.txt"$'\t'"A s.txt"* ]]
+  FZX_ICONS=none run src diff --rev main..feature
+  [ "$output" = "$REAL/f.txt"$'\t'"A f.txt"$'\t' ]
+  FZX_ICONS=none run src diff --rev main...feature
+  [ "$output" = "$REAL/f.txt"$'\t'"A f.txt"$'\t' ]
+  run src diff --rev nosuch
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"not a revision: nosuch"* ]]
+}
+
+@test "diff: a rename shows where it came from; the preview is the file's diff, alt-v its blame" {
+  git commit -qam wip
+  git mv a.txt b.txt && git commit -qm renamed
+  FZX_ICONS=none run src diff --rev HEAD~1..HEAD
+  [ "$output" = "$REAL/b.txt"$'\t'"R b.txt <- a.txt"$'\t'"a.txt" ]
+  run prev_rev diff HEAD~1..HEAD "$REAL/b.txt" a.txt
+  [[ "$output" == *"rename from a.txt"* && "$output" == *"rename to b.txt"* ]]
+  FZX_GIT_VIEW=blame run prev_rev diff HEAD~1..HEAD "$REAL/b.txt" a.txt
+  [[ "$output" == *"one"* && "$output" == *"two"* ]]
+  [[ "$output" != *"diff --git"* ]]
+  echo three >> b.txt
+  run prev diff "$REAL/b.txt"
+  [[ "$output" == *"+three"* ]]
+}
+
 @test "branches: local and remote, current marked, upstream tracking, no remote HEAD" {
   git -C "$REMOTE" symbolic-ref HEAD refs/heads/main
   git fetch -q origin
@@ -424,7 +457,7 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   [ "${args[*]}" = "/some/tree" ]
 }
 
-@test "under fzx: alt-v flips the status and commit previews between diff and blame" {
+@test "under fzx: alt-v flips the status, commit and diff previews between diff and blame" {
   load_libs log session
   fzx::session_create git "$GIT_DIR_MOD"
   fzx::state_set mode status
@@ -435,6 +468,9 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   [[ "$output" == *"1) one"* ]]
   run "$FZX" _cb transform view
   [ "$output" = "change-preview-label( diff )+refresh-preview" ]
+  fzx::state_set mode diff
+  run "$FZX" _cb transform view
+  [ "$output" = "change-preview-label( blame )+refresh-preview" ]
   fzx::state_set mode log
   run "$FZX" _cb transform view
   [ -z "$output" ]

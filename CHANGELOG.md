@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.176.0] - 2026-12-11
+
+### Added
+
+- git: the diff mode, forgit's diff: the files `git diff` changes, as a commit's files are listed. With no `--rev`
+  the unstaged changes, `--rev A` the work tree against A, `--rev A..B` or `A...B` two revisions; renames show
+  where they came from. The preview is the file's diff (alt-v: its blame), ctrl-e edits the selected files.
+
 ## [0.175.0] - 2026-12-11
 
 ### Added

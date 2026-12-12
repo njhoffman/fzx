@@ -389,7 +389,7 @@ git::action() {
       fi
       ;;
     patch:status) git::paths add -p -- "$@" ;;
-    edit:status | edit:commit | edit:grep)
+    edit:status | edit:commit | edit:diff | edit:grep)
       local editor=()
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
       fzx::require go
@@ -475,7 +475,7 @@ git::transform() {
       fzx::nav escape
       ;;
     view)
-      [[ "${FZX_MODE:-}" == status || "${FZX_MODE:-}" == commit ]] || return 0
+      [[ "${FZX_MODE:-}" == status || "${FZX_MODE:-}" == commit || "${FZX_MODE:-}" == diff ]] || return 0
       fzx::state_get git_view view 2> /dev/null || view=""
       if [[ "$view" == blame ]]; then view="diff"; else view="blame"; fi
       fzx::state_set git_view "$view"

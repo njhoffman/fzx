@@ -217,9 +217,11 @@ Reviewed: 2026-12-10
       zinit) step 1: a `tree` toggle in git:log, on by default, for `git log --graph`'s branched layout (the
       flat list when off); `:name:` emoji notation in subjects drawn as emoji when `emojify` is installed.
       Done (0.175.0): the tree toggle on alt-T; FZX_GIT_EMOJI.
-- [ ] **git: a diff mode** (p2) [feature] (added 2026-12-11): forgit step 2, `git:diff [REV [REV2]] [-- PATHS]`: the files
+- [x] **git: a diff mode** (p2) [feature] (added 2026-12-11) (done 2026-12-11 21:23): forgit step 2, `git:diff [REV [REV2]] [-- PATHS]`: the files
       changed between two revisions, or a revision and the work tree, their status letters; the preview the
       file's diff (delta), enter full screen, ctrl-e edits it.
+      Done (0.176.0): `git:diff [--rev A | --rev A..B]`, alt-v blame; paths and enter's full screen left out (enter
+      prints the paths, as status does; fzx's preview zoom is the full screen).
 - [ ] **git: blame of any tracked file** (p3) [feature] (added 2026-12-11): forgit step 3, forgit's blame picks from every
       tracked file; alt-v already shows blame for status and commit files.
 - [ ] **git: forgit's smaller verbs** (p3) [feature] (added 2026-12-11): forgit step 4: branches: enter on a query that

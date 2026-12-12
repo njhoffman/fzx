@@ -247,7 +247,7 @@ git::commit_base() {
 
 # the files --rev changed, with their state like status: "A", "M", "D", "R" (renames name the original)
 git::source_commit() {
-  local base st path orig icon
+  local base
   [[ -n "$GIT_REV" ]] || {
     printf 'git: the commit mode needs --rev\n' >&2
     return 2
@@ -256,25 +256,52 @@ git::source_commit() {
     printf 'git: not a commit: %s\n' "$GIT_REV" >&2
     return 2
   }
-  fzx::require icons
   git::commit_base base
   if [[ -n "$base" ]]; then
     git::g diff -M --name-status -z "$base" "$GIT_REV" --
   else
     git::g diff-tree --root -r -M --no-commit-id --name-status -z "$GIT_REV" --
-  fi |
-    while IFS= read -r -d '' st; do
-      orig=""
-      if [[ "$st" == R* || "$st" == C* ]]; then
-        IFS= read -r -d '' orig
-      fi
-      IFS= read -r -d '' path
-      st="${st:0:1}"
-      [[ "$st" == T ]] && st=M
-      git::status_icon "$st " icon
-      printf '%s/%s\t\e[32m%s\e[0m %s%s%s\t%s\n' "$GIT_TOP" "$path" "$st" "$icon" "$path" \
-        "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}" "$orig"
-    done
+  fi | git::name_status_rows
+}
+
+# git::name_status_rows: `--name-status -z` on stdin -> "ABSPATH<TAB>display<TAB>ORIG" rows: the change's letter
+# and icon, the path, a rename's or copy's original path after it (ORIG, the third field, empty otherwise)
+git::name_status_rows() {
+  local st path orig icon
+  fzx::require icons
+  while IFS= read -r -d '' st; do
+    orig=""
+    if [[ "$st" == R* || "$st" == C* ]]; then
+      IFS= read -r -d '' orig
+    fi
+    IFS= read -r -d '' path
+    st="${st:0:1}"
+    [[ "$st" == T ]] && st=M
+    git::status_icon "$st " icon
+    printf '%s/%s\t\e[32m%s\e[0m %s%s%s\t%s\n' "$GIT_TOP" "$path" "$st" "$icon" "$path" \
+      "${orig:+ $'\e[38;5;244m'<- $orig$'\e[0m'}" "$orig"
+  done
+}
+
+# git::diff_range <var>: what the diff mode compares, as `git diff` arguments: --rev A..B (or A...B) the two
+# revisions, --rev A the work tree against A, none the work tree against the index (unstaged changes)
+git::diff_range() {
+  local -n __dr="$1"
+  __dr=()
+  [[ -n "$GIT_REV" ]] && __dr=("$GIT_REV")
+  return 0
+}
+
+# the diff mode: the files `git diff [--rev ...]` changes
+git::source_diff() {
+  local range
+  git::diff_range range
+  if ((${#range[@]})) && ! git::g rev-parse --quiet --verify "${GIT_REV%%..*}^{commit}" > /dev/null; then
+    printf 'git: not a revision: %s\n' "$GIT_REV" >&2
+    return 2
+  fi
+  git::g diff -M --name-status -z "${range[@]}" -- | git::name_status_rows
+  return "${PIPESTATUS[0]}"
 }
 
 # git::source_grep: tracked files holding $FZF_QUERY (fzf exports it to the reload it runs as you type): "absolute
@@ -393,6 +420,7 @@ git::source() {
     grep) git::plain 3 git::source_grep ;;
     clean) git::source_clean ;;
     commit) git::source_commit ;;
+    diff) git::source_diff ;;
     templates) git::plain 2 git::source_templates ;;
     *)
       printf 'git: unknown mode: %s\n' "$FZX_MODE" >&2

@@ -11,7 +11,7 @@ FZX_ICON=""
 FZX_COLORS[git_icon]="38;5;166"
 
 FZX_KEYS[git.into]=ctrl-o   # branches, tags: the log; log, reflog, stash: the commit's files; worktrees: status
-FZX_KEYS[git.view]=alt-v    # status, commit: the preview shows the diff or the blame
+FZX_KEYS[git.view]=alt-v    # status, commit, diff: the preview shows the diff or the blame
 FZX_KEYS[git.templates]=alt-t   # status, clean: GitHub's .gitignore templates, to add to the repository's
 
 # how long the .gitignore templates (gh api /gitignore/templates) are kept
