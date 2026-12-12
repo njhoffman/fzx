@@ -46,9 +46,29 @@ menu::preview() {
 
 # menu::_components <module> <dir> <mode>: the module's modes (the entry's marked), toggles, sort orders and
 # actions (the mode's part of a scoped description; the built-in actions every module has are left out)
+# menu::_keys <var> <FZX_KEYS name...>: the keys bound to those names, as fzx::key_label shows them, joined
+# by "/" in the names' order (a comma list adds each of its keys), in parentheses; nothing when none is bound
+menu::_keys() {
+  local _kn _kk _kl _ko="" _kv="$1"
+  local -a _kl_keys
+  shift
+  for _kn in "$@"; do
+    IFS=, read -ra _kl_keys <<< "${FZX_KEYS[$_kn]:-}"
+    for _kk in "${_kl_keys[@]}"; do
+      [[ -n "$_kk" ]] || continue
+      fzx::key_label "$_kk" _kl
+      _ko+="${_ko:+/}$_kl"
+    done
+  done
+  printf -v "$_kv" '%s' "${_ko:+ ($_ko)}"
+}
+
 menu::_components() {
   local module="$1" dir="$2" mode="$3" kind name key desc flags row title last="" room mark keycap namew=4
+  local sortkeys scopekeys
   fzx::require components keys
+  menu::_keys sortkeys sort_prev sort_next
+  menu::_keys scopekeys scope
   fzx::comp_load "$dir" "$module" 2> /dev/null || return 0
   [[ -n "$mode" ]] || mode="${FZX_MODES[0]:-}"
   # every mode, hidden ones too, so a scoped description is recognized as one
@@ -64,12 +84,13 @@ menu::_components() {
     IFS=$'\t' read -r kind name key desc flags <<< "$row"
     [[ ",$flags," == *,hidden,* || ",$flags," == *,builtin,* ]] && continue
     [[ "$desc" == - ]] && desc=""
-    if [[ "$kind" == action || "$kind" == sort || "$kind" == scope ]] && ((${#modes[@]} > 1)); then
+    # a scoped description (actions, toggles, sorts, scopes) as the mode reads it; left out where no part names it
+    if [[ "$kind" != mode ]] && ((${#modes[@]} > 1)); then
       fzx::mode_desc "$desc" "$mode" desc "${modes[@]}" || continue
     fi
     if [[ "$kind" != "$last" ]]; then
       case "$kind" in
-        mode) title=modes ;; toggle) title=toggles ;; sort) title="sort (f11/f12)" ;; scope) title="search scope (alt-q)" ;; *) title=actions ;;
+        mode) title=modes ;; toggle) title=toggles ;; sort) title="sort$sortkeys" ;; scope) title="search scope$scopekeys" ;; *) title=actions ;;
       esac
       printf '\n%s▌ %s%s\n' $'\e['"${FZX_COLORS[help_module]:-1}m" "$title" "$r"
       last="$kind"

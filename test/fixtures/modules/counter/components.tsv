@@ -5,3 +5,9 @@ for m in ${COUNTER_MODES-one two three}; do
   [[ "$m" == three ]] && flags=restart
   printf 'mode\t%s\t-\tcounter mode %s\t%s\n' "$m" "$m" "$flags"
 done
+# COUNTER_SCOPED: a toggle and a sort whose descriptions are scoped by mode (the menu preview reads them)
+if [[ -n "${COUNTER_SCOPED:-}" ]]; then
+  printf 'toggle\tloud\talt-l\tone: shout the counts; two: whisper them\t-\n'
+  printf 'toggle\tonly1\t-\tone: a toggle of mode one\t-\n'
+  printf 'sort\tsize\t-\tone, two: by size\t-\n'
+fi

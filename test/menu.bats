@@ -832,3 +832,18 @@ EOF2
   pkill -f '^sleep 4141$'
   return 1
 }
+
+@test "preview: toggles read by the entry's mode (left out in others); the sort heading's keys from FZX_KEYS" {
+  menu_session
+  "$FZX" _cb transform refresh > /dev/null
+  COUNTER_SCOPED=1 run "$FZX" _cb preview counter#1
+  output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
+  [[ "$output" == *"loud"*"whisper them"* ]]
+  [[ "$output" != *"shout"* && "$output" != *"only1"* && "$output" != *"two: "* ]]
+  [[ "$output" == *"▌ sort (f11/f12/ctrl-_)"* ]]
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_KEYS[sort_prev]=f5\nFZX_KEYS[sort_next]=f6\n' >> "$FZX_CONFIG_DIR/config.sh"
+  COUNTER_SCOPED=1 run "$FZX" _cb preview counter#1
+  output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
+  [[ "$output" == *"▌ sort (f5/f6)"* ]]
+}
