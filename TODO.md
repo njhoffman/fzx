@@ -1147,7 +1147,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       the source falls back to bluetooth::text_json when `busctl --json` fails on a{qv}; manifest.sh:11 (applicable)
       and :16 (summary) call busctl --json directly. From the code. Fix: bluetooth::objects in both; check jq in applicable.
-- [~] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11): source.sh:32
+- [x] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:19): source.sh:32
       on each load: 1.7-3.5s vs 0.02s for list-units; `fzx rows systemd:system` 3.9s, user 2.3s (fzf-tab uses both).
       Fix: cache keyed by the unit directories' mtimes and the last daemon-reload, or merge files only with the files toggle.
 - [x] **claude: the preview's TODO count leaves out items being worked on** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:17):

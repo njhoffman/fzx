@@ -19,6 +19,40 @@ systemd::_awk_lib() {
   '
 }
 
+# systemd::_unit_files <manager> <file>: list-unit-files' services into file. It reads every unit file (1-3s), so
+# its answer is kept in $FZX_CACHE_DIR/systemd/unit-files-<manager> under a key: the modification times of the
+# manager's unit paths (UnitPath), of their .wants and .requires directories (enable, disable, mask) and of
+# their service files (an [Install] section changed), one stat for all
+systemd::_unit_files() {
+  local manager="$1" out="$2" key="" have="" p paths=() stats=() tmp
+  local cache="$FZX_CACHE_DIR/systemd/unit-files-$manager"
+  read -ra paths < <(command systemctl "--$manager" show -p UnitPath --value 2> /dev/null)
+  if ((${#paths[@]})); then
+    local -a globbed
+    local glob
+    glob="$(shopt -p nullglob)"
+    shopt -s nullglob
+    for p in "${paths[@]}"; do
+      [[ -d "$p" ]] || continue
+      globbed=("$p"/*.wants "$p"/*.requires "$p"/*.service)
+      stats+=("$p" "${globbed[@]}")
+    done
+    eval "$glob"
+    ((${#stats[@]})) && key="$(command stat -c '%n %Y' -- "${stats[@]}" 2> /dev/null | cksum)"
+  fi
+  if [[ -n "$key" && -f "$cache" ]]; then
+    IFS= read -r have < "$cache"
+    if [[ "$have" == "$key" ]]; then
+      tail -n +2 -- "$cache" > "$out"
+      return 0
+    fi
+  fi
+  SYSTEMD_COLORS=0 command systemctl "--$manager" list-unit-files --type=service --no-legend --plain \
+    --no-pager > "$out" 2> /dev/null || { : > "$out"; return 0; }
+  [[ -n "$key" ]] && mkdir -p -- "${cache%/*}" && fzx::mktemp tmp || return 0
+  { printf '%s\n' "$key"; cat -- "$out"; } > "$tmp" && mv -f -- "$tmp" "$cache"
+}
+
 # systemd::units <manager> [systemctl list-units args...]: services, loaded ones merged with unit files when
 # no --state is given
 systemd::units() {
@@ -29,8 +63,7 @@ systemd::units() {
     fzx::mktemp files || return
     # shellcheck disable=SC2064  # the path is fixed now
     trap "rm -f -- '$files'" RETURN
-    SYSTEMD_COLORS=0 command systemctl "--$manager" list-unit-files --type=service --no-legend --plain \
-      --no-pager > "$files" 2> /dev/null || : > "$files"
+    systemd::_unit_files "$manager" "$files"
   fi
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-units --type=service --no-legend --plain --no-pager "$@" |
     awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" \

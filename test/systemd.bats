@@ -267,3 +267,34 @@ stub_systemctl() {
   out="$(printf '%s' '[{"unit":"b@home-nick\\x2ddata.timer","next":5},{"unit":"b","next":null}]' | systemd::_json_rows unit next)"
   [ "$out" = 'b@home-nick\x2ddata.timer'$'\t5\nb\t' ]
 }
+
+@test "systemd: unit files are read once and kept until a unit path, a .wants directory or a service file changes" {
+  local up="$BATS_TEST_TMPDIR/units"
+  mkdir -p "$up/default.target.wants"
+  touch "$up/a.service"
+  stub_cmd systemctl 'case "$*" in
+    *show*UnitPath*) echo "'"$up"' /nonexistent" ;;
+    *list-unit-files*) echo "a.service disabled enabled" ;;
+    *list-units*) ;;
+  esac'
+  files() { grep -c "list-unit-files" "$BATS_TEST_TMPDIR/calls"; }
+  run "$MODS/systemd/source.sh"
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1)" = "user:a.service" ]
+  [ "$(files)" -eq 1 ]
+  run "$MODS/systemd/source.sh"
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1)" = "user:a.service" ]
+  [ "$(files)" -eq 1 ]
+  # enable: a link in a .wants directory changes its mtime
+  touch -d '+1 minute' "$up/default.target.wants"
+  run "$MODS/systemd/source.sh"
+  [ "$(files)" -eq 2 ]
+  # an edited service file
+  touch -d '+2 minutes' "$up/a.service"
+  run "$MODS/systemd/source.sh"
+  [ "$(files)" -eq 3 ]
+  # the system manager keeps its own
+  FZX_MODE=system run "$MODS/systemd/source.sh"
+  [ "$(files)" -eq 4 ]
+  run "$MODS/systemd/source.sh"
+  [ "$(files)" -eq 4 ]
+}

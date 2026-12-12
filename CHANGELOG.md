@@ -13,6 +13,10 @@ All notable changes to fzx are recorded here. The format follows
 - docker: a list the daemon cannot give (not running, no access) or that has nothing in it shows a dim message row instead of an empty list; long container and image names are cut with an ellipsis so the columns stay aligned.
 - claude: the preview counts and lists TODO items being worked on (- [~]) as open, as repos and workspaces do.
 
+### Changed
+
+- systemd: the unit-file list is kept between loads until a unit directory, an enable link or a service file changes; a load (and fzf-tab's Tab) takes about 0.25s instead of 1-4s.
+
 ## [0.192.0] - 2026-12-12
 
 ### Fixed
