@@ -138,14 +138,12 @@ packages::_remote() {
 # FZX_PACKAGES_SNAP_TTL, 60s, in the session); another one's, cached
 packages::_snap() {
   if command snap list -- "$1" > /dev/null 2>&1; then
-    # (tmp named here: in a redirection of an external command, $BASHPID would be the child's)
     local file="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/packages_snap/$1}" tmp
-    tmp="$file.$BASHPID"
     if [[ -n "$file" ]] && fzx::file_fresh "$file" "${FZX_PACKAGES_SNAP_TTL:-60s}"; then
       packages::_keys < "$file"
       return 0
     fi
-    if [[ -z "$file" ]] || ! mkdir -p -- "${file%/*}"; then
+    if [[ -z "$file" ]] || ! mkdir -p -- "${file%/*}" || ! fzx::mktemp tmp; then
       command snap info --color=never --unicode=never -- "$1" 2>&1 | packages::_keys
       return 0
     fi
