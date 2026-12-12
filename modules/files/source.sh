@@ -90,7 +90,8 @@ files::grep() {
   local args ex
   if command -v rg > /dev/null; then
     files::rg_args args
-    args+=(--color=never --field-match-separator=$'\x1f')
+    # --no-config: a ripgreprc's --column, --heading or -o would break the rows
+    args+=(--no-config --color=never --field-match-separator=$'\x1f')
     files::on multiline && args+=(--multiline --multiline-dotall)
     command rg "${args[@]}" -- "$1" "$FILES_BASE"
   else
@@ -683,7 +684,7 @@ files::source() {
 files::stdin_rows() {
   LC_ALL=C.UTF-8 awk -v pwd="$PWD" -v home="$HOME" '
     {
-      raw = $0; gsub(/\t/, "    ", raw)
+      whole = $0; raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       path = s; line = ""
       if (match(s, /^.+:[0-9]+(:|$)/)) {
@@ -693,7 +694,7 @@ files::stdin_rows() {
       }
       if (path ~ /^~\//) path = home substr(path, 2)
       else if (path !~ /^\//) path = pwd "/" path
-      print path "\t" line "\t" raw; fflush()
+      print path "\t" line "\t" whole "\t" raw; fflush()
     }'
 }
 
