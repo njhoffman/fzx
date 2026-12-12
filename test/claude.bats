@@ -241,3 +241,22 @@ STUB
   run fzf_bind enter
   [ "$status" -ne 0 ]
 }
+
+@test "preview: a transcript's title and prompt are kept until the file changes" {
+  src > /dev/null
+  local sdir="$CLAUDE_CONFIG_DIR/projects/${P//[^A-Za-z0-9-]/-}-alpha"
+  mkdir -p "$sdir"
+  printf '%s\n' '{"type":"custom-title","customTitle":"first-title","sessionId":"s"}' > "$sdir/s1.jsonl"
+  run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *first-title* ]]
+  [ -f "$FZX_CACHE_DIR/claude/lines/s1.jsonl" ]
+  # served from the cache: jq is not asked again
+  mkdir -p "$BATS_TEST_TMPDIR/nojq"
+  printf '#!/bin/sh\necho jq >> "%s/jq.calls"\nexit 1\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/nojq/jq" && chmod +x "$BATS_TEST_TMPDIR/nojq/jq"
+  run bash -c "PATH='$BATS_TEST_TMPDIR/nojq':\$PATH '$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *first-title* ]] && [ ! -e "$BATS_TEST_TMPDIR/jq.calls" ]
+  # the file changed: read again
+  printf '%s\n' '{"type":"custom-title","customTitle":"second-title","sessionId":"s"}' >> "$sdir/s1.jsonl"
+  run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *second-title* ]]
+}

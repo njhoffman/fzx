@@ -19,6 +19,25 @@ claude::session_line() {
              (map(select(.type == "last-prompt"))[-1].lastPrompt // "" | gsub("\\s+"; " "))] | @tsv' 2> /dev/null
 }
 
+# claude::session_kept <file> <mtime> <size> <var>: claude::session_line, kept in $FZX_CACHE_DIR/claude/lines
+# under the transcript's name with its mtime and size: a transcript runs to megabytes, and the preview reads
+# five on every move. A changed file is read again
+claude::session_kept() {
+  local _sk_dir="$FZX_CACHE_DIR/claude/lines" _sk_key="$2 $3" _sk_have="" _sk_line="" _sk_tmp
+  local _sk_file="$_sk_dir/${1##*/}"
+  if [[ -r "$_sk_file" ]]; then
+    { IFS= read -r _sk_have && IFS= read -r _sk_line; } < "$_sk_file"
+    if [[ "$_sk_have" == "$_sk_key" ]]; then
+      printf -v "$4" '%s' "$_sk_line"
+      return 0
+    fi
+  fi
+  _sk_line="$(claude::session_line "$1")"
+  printf -v "$4" '%s' "$_sk_line"
+  mkdir -p -- "$_sk_dir" 2> /dev/null && fzx::mktemp _sk_tmp 2> /dev/null || return 0
+  printf '%s\n%s\n' "$_sk_key" "$_sk_line" > "$_sk_tmp" && mv -f -- "$_sk_tmp" "$_sk_file"
+}
+
 # claude::preview <dir>
 claude::preview() {
   local dir="${1:-}" D=$'\e[2m' R=$'\e[0m' row cache
@@ -76,17 +95,18 @@ claude::preview() {
         { p = ($1 == "p1") ? c1 : ($1 == "p2") ? "\033[38;5;255m" : d; printf "  %s%s%s %s %s:%s%s\n", p, toupper($1), r, $2, d, $3, r }'
   fi
   # the newest transcripts of sessions started in the project's own directory
-  local sdir f t title prompt
+  local sdir f t title prompt mt size line
   sdir="$(claude::session_dir "$dir")"
   fzx::icon_label clock "Sessions" 1 l_clock
   printf '\n%s %s(%s)%s\n' "$l_clock" "$D" "${sessions:-0}" "$R"
   if [[ -d "$sdir" ]]; then
-    while IFS= read -r f; do
-      IFS=$'\t' read -r title prompt <<< "$(claude::session_line "$f")"
-      t="$(date -d "@$(stat -c %Y -- "$f")" '+%F %H:%M')"
+    while IFS=$'\t' read -r mt size f; do
+      claude::session_kept "$f" "${mt%.*}" "$size" line
+      IFS=$'\t' read -r title prompt <<< "$line"
+      printf -v t '%(%F %H:%M)T' "${mt%.*}"
       printf '  %s%s%s  %s\n' "$D" "$t" "$R" "${title:-${prompt:0:80}}"
       [[ -n "$title" && -n "$prompt" ]] && printf '  %s%s%s\n' "$D" "${prompt:0:100}" "$R"
-    done < <(find "$sdir" -maxdepth 1 -name '*.jsonl' -type f -printf '%T@\t%p\n' 2> /dev/null | sort -rn | head -n 5 | cut -f2-)
+    done < <(find "$sdir" -maxdepth 1 -name '*.jsonl' -type f -printf '%T@\t%s\t%p\n' 2> /dev/null | sort -rn | head -n 5)
   elif ((${sessions:-0})); then
     printf '  %s(started in subdirectories)%s\n' "$D" "$R"
   else

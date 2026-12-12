@@ -1152,7 +1152,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       Fix: cache keyed by the unit directories' mtimes and the last daemon-reload, or merge files only with the files toggle.
 - [x] **claude: the preview's TODO count leaves out items being worked on** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:17):
       preview.sh:61-66 count `- [ ]` only; repos and workspaces count `- \[[ ~]\]`. Fix: the same regex.
-- [ ] **claude: the preview reads the session transcripts on every focus change** (p3) [perf] (added 2026-12-11):
+- [x] **claude: the preview reads the session transcripts on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:10):
       preview.sh:79 claude::session_line over the 5 newest transcripts (40MB, 0.29s of a 0.7s preview). Fix: cache per
       path+mtime, or read from the end.
 - [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):

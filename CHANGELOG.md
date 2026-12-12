@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Changed
+
+- claude: the preview keeps each session transcript's title and last prompt until the file changes, instead of reading the five newest transcripts (tens of MB) on every move.
+
 ## [0.193.0] - 2026-12-12
 
 ### Fixed
