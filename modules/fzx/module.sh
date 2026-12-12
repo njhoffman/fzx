@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# fzx: fzx's own records. `fzx -m fzx:history`: the screens left, one per session tree, newest first; enter opens one
+# again with its mode, arguments, toggles, sort, query and layout, the cursor and selection put back (lib/snapshot.sh).
+# Its functions are fzx::<hook> (fzx::source, fzx::preview, ...): lib/ keeps those names free (test/snapshot.bats).
+
+FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/core.sh
+source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
+# shellcheck source=./source.sh
+source "$FZX_MODULE_DIR/source.sh"
+
+fzx::opts() {
+  FZX_OPTS+=(
+    --delimiter=$'\t'
+    --with-nth=2..
+    --accept-nth=1
+    --no-sort
+    --preview "$(fzx::cb preview '{1}')"
+    "--preview-window=right,45%,nohidden"
+  )
+  if fzx::in_session; then
+    fzx::bind enter "transform:$(fzx::cb transform open '{1}')" "open the entry again, cursor and selection put back"
+  fi
+}
+
+fzx::module_main "$@"

@@ -6,6 +6,23 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.179.0] - 2026-12-11
+
+### Added
+
+- History: when a session tree ends, the last screen of it that was not a menu is saved with its module, mode,
+  arguments, directory, toggles, sort, query, layout, placement, the item under the cursor and the selection
+  (`$XDG_STATE_HOME/fzx/snapshots/`, the newest `FZX_SNAPSHOT_MAX`=200; `FZX_SNAPSHOTS=0` saves none). Leaving a
+  list through the actions menu records the list.
+- `fzx -m fzx:history`, the new fzx module: the entries newest first; enter opens one again with its cursor and
+  selection put back, alt-x deletes entries.
+- `fzx --resume` with no session opens the newest history entry; `fzx --resume NAME` opens a named one.
+
+### Changed
+
+- The library's `fzx::preview` and `fzx::debug` are now `fzx::preview_path` and `fzx::debug_main`: names a module
+  hooks into stay free for the fzx module.
+
 ## [0.178.0] - 2026-12-11
 
 ### Added

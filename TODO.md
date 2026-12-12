@@ -402,6 +402,18 @@ Reviewed: 2026-12-10
 
 ## 6. New modules
 
+- [x] **fzx:history and resume** (p2) [feature] (added 2026-12-11) (done 2026-12-11 22:11): one snapshot per session tree, of its last non-menu
+      screen (module, mode, args, cwd, toggles, sort, scope, query, placement, preview layout, cursor item,
+      selected items, time), taken as enter, esc, print, an action or a menu key leaves it; `fzx:history` lists
+      them, enter opens one again with its cursor and selection put back; `fzx --resume` with no session opens
+      the latest.
+- [ ] **fzx:times and more metrics** (p2) [feature] (added 2026-12-11): per module icon, name, runs, last used, slow,
+      source p50/p95; the preview compares the module with the others, explains the fields and advises; record
+      time to first rows, preview and action durations and the placement too.
+- [ ] **fzx:stats** (p3) [feature] (added 2026-12-11): usage per module: accepts and aborts, the modes, toggles, sorts and
+      actions used, where it is reached from, the hours it is used.
+- [ ] **fzx bench** (p3) [feature] (added 2026-12-11): timed source and preview runs of every module (remote and changing
+      ones only when named), into bench.tsv apart from stats.tsv; shown in fzx:times; `just bench`.
 - [x] **fzftab: fzf-tab's group colors** (p2) [module] (added 2026-12-11) (done 2026-12-11 20:26): edit the patterns' colors and the cycle
       in ~/.shell's fzf-tab-colors.tsv, list every group name fzf-tab has met (its group-log) with the color
       each gets, `*` on names something else depends on, and the command patterns fzx modules will format.

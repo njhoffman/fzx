@@ -27,6 +27,9 @@ setup_fzx() {
   # sort marking in the rows only, header cells in fzf's header color, bold without an underline (the header
   # row's tests turn it on; test/lib.bats covers the defaults), whatever the environment has
   export FZX_SORTED_SHOW=rows FZX_HEADER_COLUMN_COLOR="" FZX_SORTED_HEADER_STYLE=bold
+  # no history copy in front of the leaving keys, so bindings read as the module made them (test/snapshot.bats
+  # turns it on)
+  export FZX_SNAPSHOTS=0
   # the border title in fzf's label color, so tests read it as text (test/lib.bats covers the colors)
   export FZX_TITLE_COLOR="" FZX_TITLE_CURRENT_COLOR=""
   # rows as the sources write them (test/freeze.bats turns the split on)

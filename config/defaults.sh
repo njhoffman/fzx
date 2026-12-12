@@ -313,6 +313,13 @@ FZX_ICONS="${FZX_ICONS:-nerd}"
 # passed to fzf as --color when set (e.g. "dark,hl:208,border:240"); empty keeps the user's fzf colors
 FZX_FZF_COLORS=""
 
+# history entries (fzx:history, `fzx --resume` with no session): when a session tree ends, the last screen of it that
+# is not a menu is saved, with its mode, arguments, toggles, sort, query, layout, cursor and selection; 0 saves none.
+# FZX_SNAPSHOT_MAX entries stay ($FZX_STATE_DIR/snapshots/); modules in FZX_SNAPSHOT_SKIP are never saved
+FZX_SNAPSHOTS="${FZX_SNAPSHOTS:-1}"
+FZX_SNAPSHOT_MAX="${FZX_SNAPSHOT_MAX:-200}"
+FZX_SNAPSHOT_SKIP=(menu actions fzx sessions)
+
 # one query history per module ($FZX_STATE_DIR/history/<module>) instead of the user's global --history;
 # 0 leaves fzf's history alone
 FZX_HISTORY="${FZX_HISTORY:-1}"

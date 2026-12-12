@@ -1,0 +1,6 @@
+# fzx components: kind  name  key  description  flags (see lib/components.sh)
+# fzx's own records. history: rows are "entry<TAB>display", one per session tree that ended (lib/snapshot.sh);
+# enter opens the entry again, as a screen of this list (back returns here)
+mode    history  -       the screens left, newest first: enter opens one again, cursor and selection put back
+action  delete   alt-x   delete the selected history entries                    foreground,confirm,reload
+action  copy     ctrl-y  copy the entries' names (fzx --resume NAME opens one)  silent,builtin

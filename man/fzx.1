@@ -22,7 +22,7 @@ open the menu of modules
 run a module; ARGS fzx does not recognise are passed to it
 .TP
 \fBfzx \-\-resume[=\fISID\fB] [\-m :\fIMODE\fB] [\-\-dry\-run]\fR
-restart the interface for an existing session, reusing its cached data
+restart a session, reusing its cached data; with none, open the newest history entry
 .SH COMMANDS
 .TP
 \fBfzx gc [\-\-all]\fR
@@ -78,7 +78,7 @@ print the zsh completion: fzx completion zsh > "${fpath[1]}/_fzx"
 run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
 .TP
 \fB\-\-resume[=\fISID\fB]\fR
-restart a session (SID defaults to $FZX_SESSION)
+restart a session (SID defaults to $FZX_SESSION; with neither, the newest history entry)
 .TP
 \fB\-\-popup[=\fIOPTS\fB]\fR
 start in a tmux/Zellij popup (fzf \-\-popup syntax, default from FZX_POPUP_LAYOUTS)
@@ -391,6 +391,14 @@ every group name fzf\-tab has met (its group\-log), the color it gets; * when so
 .TP
 \fB:sources\fR
 command lines whose list and preview an fzx module draws (fzf\-tab\-sources.tsv; read only)
+.RE
+.TP
+\fBfzx\fR
+fzx's own records
+.RS
+.TP
+\fB:history\fR
+the screens left, newest first: enter opens one again, cursor and selection put back
 .RE
 .TP
 \fBgit\fR

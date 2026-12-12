@@ -28,7 +28,7 @@ stub() {
 
 # preview with only the stubs on PATH
 pv() {
-  PATH="$STUBS" fzx::preview "$@"
+  PATH="$STUBS" fzx::preview_path "$@"
 }
 
 detect() {
@@ -123,7 +123,7 @@ detect() {
   printf 'x\n' > "$D/a.sh"
   run pv "$D/a.sh"
   [ "$output" = "bat --color=always --paging=never --terminal-width=80 -- $D/a.sh" ]
-  run env FZX_PREVIEW_BAT_STYLE=numbers PATH="$STUBS" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/a.sh:42:7:hit'"
+  run env FZX_PREVIEW_BAT_STYLE=numbers PATH="$STUBS" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/a.sh:42:7:hit'"
   [ "$output" = "bat --color=always --paging=never --style=numbers --terminal-width=80 --highlight-line 42 --line-range 32: -- $D/a.sh" ]
   run pv "$D/a.sh" 5
   [[ "$output" == *"--highlight-line 5 --line-range 1:"* ]]
@@ -169,7 +169,7 @@ USLT=XXX=eng=[Intro]
 second=line of lyrics
 EOF"
   stub mediainfo 'echo "00:04:08  320 kb/s  44.1 kHz  2 ch"'
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/s.mp3' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/s.mp3' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[0]}" = "00:04:08  320 kb/s  44.1 kHz  2 ch" ]
   [[ "${lines[1]}" =~ ^Title\ +The\ Title$ ]]
   [[ "${lines[2]}" =~ ^Artist\ +The\ Artist$ ]]
@@ -187,7 +187,7 @@ EOF"
   printf 'x' > "$D/s.mp3"
   stub mid3v2 'echo "No IDv2 tag found"'
   stub mediainfo 'printf "General\nFormat                                   : MPEG Audio\nDuration : 4 min\n"'
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/s.mp3' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/s.mp3' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[0]}" = General ]
   [[ "${lines[1]}" =~ ^Format\ {20}MPEG\ Audio$ ]]
   [[ "${lines[2]}" =~ ^Duration\ {18}4\ min$ ]]
@@ -204,7 +204,7 @@ EOF"
   printf 'x' > "$D/p.png"
   stub magick 'echo "PNG 4x4"'
   stub chafa
-  run env FZX_PREVIEW_IMAGE_FORMAT=sixels PATH="$STUBS" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/p.png' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run env FZX_PREVIEW_IMAGE_FORMAT=sixels PATH="$STUBS" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/p.png' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[0]}" = "PNG 4x4" ]
   [ "${lines[1]}" = "chafa --format=sixels --size=80x19 --animate=off -- $D/p.png" ]
 }
@@ -215,7 +215,7 @@ EOF"
   stub magick 'echo "PNG 4x4"'
   run pv "$D/i.svg"
   [[ "$output" == *"<svg/>"* ]]
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/p.png' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/p.png' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "$output" = "PNG 4x4" ]
 }
 
@@ -260,14 +260,14 @@ EOF"
   stub bat
   run pv "$D/j.json"
   [ "$output" = "jq -C . -- $D/j.json" ]
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; _FZX_PREVIEW_JSON_MAX=2; fzx::preview '$D/j.json'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; _FZX_PREVIEW_JSON_MAX=2; fzx::preview_path '$D/j.json'"
   [[ "$output" == "bat "* ]]
 }
 
 @test "sqlite: tables and schema, read-only" {
   printf 'SQLite format 3\0' > "$D/s.sqlite"
   stub sqlite3 'case "$*" in *.tables) echo "t1  t2" ;; *.schema) echo "CREATE TABLE t1(a);" ;; esac; [[ "$*" == *-readonly* ]]'
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/s.sqlite' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/s.sqlite' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[0]}" = tables ]
   [ "${lines[1]}" = "t1  t2" ]
   [ "${lines[2]}" = "CREATE TABLE t1(a);" ]
@@ -292,10 +292,10 @@ EOF"
   stub file 'case "$*" in *--mime*) echo "application/octet-stream; charset=binary" ;; *) echo data ;; esac'
   stub hexyl
   stub xxd
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/blob' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/blob' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[0]}" = data ]
   [ "${lines[1]}" = "hexyl -n 512 -- $D/blob" ]
-  run bash -c "FZF_PREVIEW_COLUMNS=40 PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/blob' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "FZF_PREVIEW_COLUMNS=40 PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/blob' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "${lines[1]}" = "xxd -l 512 -c 8 -- $D/blob" ]
 }
 
@@ -311,7 +311,7 @@ EOF"
 
 @test "empty and missing files" {
   : > "$D/empty"
-  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/empty' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/empty' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "$output" = "empty file" ]
   run pv "$D/nope"
   [ "$status" -eq 1 ]
@@ -349,7 +349,7 @@ EOF"
 @test "debug: a first line with detector, type, renderer and time; the exit code is kept" {
   printf '{}' > "$D/j.json"
   stub jq 'echo "{}"'
-  FZX_PREVIEW_DEBUG=1 run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/j.json' | sed 's/\x1b\[[0-9;:]*m//g'"
+  FZX_PREVIEW_DEBUG=1 run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/j.json' | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "${lines[0]}" =~ ^ext:json\ -\>\ jq\ \([0-9]+ms\)$ ]]
   [ "${lines[1]}" = "{}" ]
   [ "${#lines[@]}" -eq 2 ]
@@ -619,6 +619,6 @@ render() {
 
 @test "json: a broken file is shown once, as text" {
   printf '{"first": 1}\n{"second": \n' > "$D/broken.json"
-  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview '$D/broken.json' | sed 's/\x1b\[[0-9;:]*m//g'"
+  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/broken.json' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "$(grep -c first <<< "$output")" -eq 1 ]
 }

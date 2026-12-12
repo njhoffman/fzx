@@ -74,7 +74,7 @@ fzx::usage_table() {
 @	Run
 fzx	open the menu of modules
 fzx [-m] MODULE[:MODE] [OPTIONS] [--] [ARGS...]	run a module; ARGS fzx does not recognise are passed to it
-fzx --resume[=SID] [-m :MODE] [--dry-run]	restart the interface for an existing session, reusing its cached data
+fzx --resume[=SID] [-m :MODE] [--dry-run]	restart a session, reusing its cached data; with none, open the newest history entry
 @	Commands
 fzx gc [--all]	remove dead sessions, their orphaned children and stale cache entries; --all: kept sessions too
 fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]	usage statistics
@@ -94,7 +94,7 @@ fzx debug send ACTION [SID]	send an action to the fzf on screen
 fzx completion zsh	print the zsh completion: fzx completion zsh > "${fpath[1]}/_fzx"
 @	Options
 -m, --mode MODULE[:MODE]	run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
-    --resume[=SID]	restart a session (SID defaults to $FZX_SESSION)
+    --resume[=SID]	restart a session (SID defaults to $FZX_SESSION; with neither, the newest history entry)
     --popup[=OPTS]	start in a tmux/Zellij popup (fzf --popup syntax, default from FZX_POPUP_LAYOUTS)
     --fit	start in a popup sized to its rows (FZX_POPUP_MIN and the window bound it)
     --float[=OPTS]	start in a floating tmux pane (tmux new-pane; --popup syntax, default from FZX_POPUP_LAYOUTS)
@@ -171,7 +171,7 @@ main() {
     debug)
       shift
       fzx::require log session debug
-      fzx::debug "$@"
+      fzx::debug_main "$@"
       return
       ;;
     jump)
@@ -207,7 +207,7 @@ main() {
     preview)
       shift
       fzx::require log preview
-      fzx::preview "$@"
+      fzx::preview_path "$@"
       return
       ;;
     stats)

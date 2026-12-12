@@ -404,9 +404,9 @@ fzx::preview_body() {
   return "$rc"
 }
 
-# fzx::preview <item> [line]: the body for a path or a grep hit (path:line:...); FZX_PREVIEW_DEBUG=1 puts
+# fzx::preview_path <item> [line]: the body for a path or a grep hit (path:line:...); FZX_PREVIEW_DEBUG=1 puts
 # the detector, renderer and time on a first line (the body is buffered for it)
-fzx::preview() {
+fzx::preview_path() {
   local path line out rc=0
   fzx::preview_split "${1:-}" path line
   [[ "${2:-}" =~ ^[0-9]+$ && -z "$line" ]] && line="$2"

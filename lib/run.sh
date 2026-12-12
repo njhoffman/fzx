@@ -25,6 +25,11 @@ fzx::run_new() {
   trap 'exit 129' HUP
   trap 'exit 143' TERM
   [[ -n "$placement" ]] && fzx::state_set placement "$placement"
+  # a history entry opened again (fzx::snap_resume): its state, and the cursor and selection on its first load
+  if [[ -n "${_FZX_SNAP_ENTRY:-}" ]]; then
+    fzx::require snapshot
+    fzx::snap_apply "$_FZX_SNAP_ENTRY"
+  fi
   # piped lines (lib/stdin.sh): the spool moves into the session (its writer keeps it open); the owner stops the
   # writer when it ends
   if [[ -n "${_FZX_STDIN_FILE:-}" ]]; then
@@ -118,13 +123,23 @@ fzx::_owner_exit() {
   local _adopt=""
   fzx::_kv_get "$FZX_SESSIONS_DIR/$_FZX_ROOT_SESSION/state/adopt" _adopt && [[ -n "$_adopt" ]] &&
     fzx::_resize_hook_unset "$FZX_SESSIONS_DIR/$_adopt"
+  # the tree's history entry: its last screen that is not a menu (lib/snapshot.sh), and the adopted tree's
+  fzx::require snapshot
+  fzx::snap_save "$_FZX_ROOT_SESSION"
+  [[ -n "$_adopt" ]] && fzx::snap_save "$_adopt"
   (($2)) || { fzx::session_attach "$_FZX_ROOT_SESSION" && fzx::session_destroy; }
 }
 
-# fzx::run_resume <sid> <dry_run> [mode]; never cleans up, the owner does
+# fzx::run_resume <sid> <dry_run> [mode]; never cleans up, the owner does. With no session (FZX_SESSION unset)
+# the newest history entry opens, and a SID that is no session but a history entry opens that (lib/snapshot.sh)
 fzx::run_resume() {
   local sid="$1" dry_run="$2" mode="${3:-}"
-  fzx::session_attach "$sid" || fzx::die 2 "no such session: ${sid:-<FZX_SESSION unset>}"
+  if [[ -z "$sid" ]] || { [[ ! -d "$FZX_SESSIONS_DIR/$sid/meta" && "$sid" != */* ]] && [[ -d "${FZX_SNAPSHOT_DIR:-$FZX_STATE_DIR/snapshots}/$sid" ]]; }; then
+    fzx::require snapshot
+    if [[ -n "$sid" ]]; then fzx::snap_resume "$sid" "$dry_run"; else fzx::snap_resume_last "$dry_run"; fi
+    return
+  fi
+  fzx::session_attach "$sid" || fzx::die 2 "no such session: $sid"
   fzx::log info "session resumed${mode:+ mode=$mode}"
   # its lists are of the directory it was made in (and cached as that directory's)
   local cwd=""

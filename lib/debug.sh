@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # debug: inspect sessions and follow the log.
 
-# fzx::debug <ls | tail [sid] | attach [sid] | state [sid] [limit] | send <action> [sid]>
-fzx::debug() {
+# fzx::debug_main <ls | tail [sid] | attach [sid] | state [sid] [limit] | send <action> [sid]>
+fzx::debug_main() {
   local cmd="${1:-}"
   shift
   case "$cmd" in

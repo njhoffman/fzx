@@ -73,6 +73,9 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_WORKSPACE_CMD` = `$HOME/.config/tmux/scripts/workspace`: tmux workspaces (~/.config/tmux/scripts/workspace, tmux 0.36.0+): the command the workspaces module lists and opens through, and that repos and dirs open a directory as a workspace with (their alt-O)
 - `FZX_ICONS` = `nerd`: icons in rows and previews (lib/icons.sh): nerd (Nerd Font glyphs), unicode (plain symbols, for terminals without a Nerd Font) or none
 - `FZX_FZF_COLORS` = `""`: passed to fzf as --color when set (e.g. "dark,hl:208,border:240"); empty keeps the user's fzf colors
+- `FZX_SNAPSHOTS` = `1`: history entries (fzx:history, `fzx --resume` with no session): when a session tree ends, the last screen of it that is not a menu is saved, with its mode, arguments, toggles, sort, query, layout, cursor and selection; 0 saves none. FZX_SNAPSHOT_MAX entries stay ($FZX_STATE_DIR/snapshots/); modules in FZX_SNAPSHOT_SKIP are never saved
+- `FZX_SNAPSHOT_MAX` = `200` (as above)
+- `FZX_SNAPSHOT_SKIP` = `(menu actions fzx sessions)` (as above)
 - `FZX_HISTORY` = `1`: one query history per module ($FZX_STATE_DIR/history/<module>) instead of the user's global --history; 0 leaves fzf's history alone
 - `FZX_SIDE_PANE` = `split`: the pane a module opens beside fzx for a tool of its own (sandbox's target, tests' watch, colors' sample): split, or float (a floating pane over the same side, tmux next-3.9's new-pane; a split where tmux has none)
 - `FZX_GO_NVIM` = `window`: go (enter on a screen of paths) opens files in an nvim already running: window, one in a pane of the tmux window fzx was started from (the one fzx runs in, by $NVIM, before any); session, anywhere in that session; off, never: $EDITOR always starts, as it does when there is none

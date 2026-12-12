@@ -659,6 +659,10 @@ fzx::opts_build() {
   fzx::_help_bind "$module"
   fzx::_layout_binds
   fzx::_trace_binds
+  # the history entry's copy, put before the keys that leave the screen, once all are bound (lib/snapshot.sh)
+  fzx::require snapshot
+  fzx::snap_binds "$module"
+  fzx::snap_restore_bind
 }
 
 # put the component line in the footer, or in the header above the module's own header (which is kept

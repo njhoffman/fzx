@@ -92,6 +92,10 @@ fzx::callback() {
       fzx::require debug
       fzx::debug_preview "$@"
       ;;
+    snapshot)
+      fzx::require snapshot
+      [[ "${1:-}" == restore ]] && fzx::snap_restore "${2:-}"
+      ;;
     *)
       fzx::log error "unknown callback verb: $verb"
       printf 'fzx: unknown callback verb: %s\n' "$verb" >&2
