@@ -106,7 +106,7 @@ aws::_source_rds() {
     awk -F'\t' "${AWS_AWK[@]}" -v sort="$sort" "$AWS_AWK_LIB"'
       { c = $2 == "available" ? run : ($2 == "stopped" || $2 ~ /failed|incompatible/) ? stop : pend
         rank = $2 == "available" ? 0 : c == pend ? 1 : 2
-        key = sort == "name" ? tolower($1) : rank
+        key = sort == "name" ? tolower($1) : rank " " tolower($1)
         details = $2
         for (f = 3; f <= 16; f++) details = details "\037" $f
         printf "%s\t%s\t%s %-24s %-16s %s %s%s%s\t%s\t%s\n", key, $1, cell(name, clip($1, 32), 32, sort == "name"), clip($3 " " $4, 24), $5,

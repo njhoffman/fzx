@@ -20,6 +20,7 @@ All notable changes to fzx are recorded here. The format follows
 - cron: alt-enter (run) asks first, naming the entries.
 - cron: the list and the preview read every next run with one `date` (a preview's runs: 124 ms to 45 ms).
 - colors: the theme and presets previews no longer name keys, which went stale when rebound; f1 lists them.
+- aws: ec2 instances and RDS databases sort by name within each state.
 
 ## [0.189.0] - 2026-12-12
 

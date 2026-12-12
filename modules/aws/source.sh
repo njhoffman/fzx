@@ -140,7 +140,7 @@ aws::_source_ec2() {
         ip = ($5 != "None" && $5 != "") ? $5 : ($6 != "None" && $6 != "") ? $6 : "-"
         details = $2
         for (f = 4; f <= 14; f++) details = details "\037" $f
-        key = sort == "name" ? tolower(label) : rank
+        key = sort == "name" ? tolower(label) : rank " " tolower(label)
         printf "%s\t%s\t%s%s%s %s %s%-19s%s %-13s %s %s\t%s\t%s\n", key, $1, c, i, rst, cell(name, shown, 28, sort == "name"), dim, $1, rst, $4,
           cell(c, $2, 13, sort == "state"), ip, (label == "-" ? $1 : label), details }' |
     LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-

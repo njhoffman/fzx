@@ -20,6 +20,7 @@ case "\$*" in
     [[ -n "\${STUB_AWS_EMPTY:-}" ]] || printf 'running\tstopped\nrunning\tterminated\n' ;;
   *'ec2 describe-instances'*'--query'*)
     [[ -n "\${STUB_AWS_EMPTY:-}" ]] && exit 0
+    [[ -n "\${STUB_AWS_MORE:-}" ]] && printf 'i-zz\trunning\tZulu\tt3.micro\tNone\tNone\tus-east-2a\tt\ta\tv\ts\tNone\t\t\ni-bb\trunning\tbravo\tt3.micro\tNone\tNone\tus-east-2a\tt\ta\tv\ts\tNone\t\t\n'
     printf 'i-old\tstopped\tzeta\tt3.micro\tNone\t10.0.0.9\tus-east-2a\t2026-01-01T00:00:00+00:00\tami-1\tvpc-1\tsubnet-1\tNone\tdefault\tName=zeta\n'
     printf 'i-web\trunning\talpha\tt3.small\t3.3.3.3\t10.0.0.1\tus-east-2b\t2026-02-02T00:00:00+00:00\tami-2\tvpc-1\tsubnet-2\tkey1\tweb, ssh\tName=alpha, env=prod\n'
     printf 'i-anon\tterminated\tNone\tt3.nano\tNone\tNone\tus-east-2c\t2026-03-03T00:00:00+00:00\tami-3\tNone\tNone\tNone\t\t\n' ;;
@@ -55,6 +56,7 @@ case "\$*" in
   *'rds describe-db-instances'*'DBInstanceStatus --output'* | *'rds describe-db-instances --query DBInstances[].DBInstanceStatus'*) printf 'available\tstopped\n' ;;
   *'rds describe-db-instances'*'--query'*)
     [[ -n "\${STUB_AWS_EMPTY:-}" ]] && exit 0
+    [[ -n "\${STUB_AWS_MORE:-}" ]] && printf 'yak\tavailable\tpostgres\t16\tdb.t3.micro\ta\ty.rds\t1\tFalse\t1\tgp3\tFalse\tTrue\tt\tNone\tv\nBeta\tavailable\tpostgres\t16\tdb.t3.micro\ta\tb.rds\t1\tFalse\t1\tgp3\tFalse\tTrue\tt\tNone\tv\n'
     printf 'zeta\tstopped\tpostgres\t16.3\tdb.t3.micro\tus-east-2a\tzeta.rds\t5432\tFalse\t20\tgp3\tFalse\tTrue\tt0\tNone\tvpc-1\n'
     printf 'alpha\tavailable\tmysql\t8.0\tdb.t3.small\tus-east-2b\talpha.rds\t3306\tTrue\t50\tgp3\tFalse\tTrue\tt1\taurora-1\tvpc-1\n'
     printf 'new\tcreating\tpostgres\tNone\tdb.t3.micro\tNone\tNone\tNone\tFalse\tNone\tNone\tFalse\tTrue\tNone\tNone\tNone\n' ;;
@@ -95,6 +97,13 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   [[ "${lines[1]}" == i-old$'\t'*zeta*stopped*10.0.0.9$'\t'zeta$'\t'* ]]
   [[ "${lines[2]}" == i-anon$'\t'*terminated* ]]
   [ "${#lines[@]}" -eq 3 ]
+}
+
+@test "ec2, rds: within a state, by name (any case), not in the API's order" {
+  STUB_AWS_MORE=1 run src ec2
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "i-web i-bb i-zz i-old i-anon " ]
+  STUB_AWS_MORE=1 run src rds
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "alpha Beta yak new zeta " ]
 }
 
 @test "ec2: an instance with no Name tag or address shows dashes and copies its id" {
