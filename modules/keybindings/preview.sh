@@ -28,8 +28,8 @@ keybindings::preview_zsh() {
   fi
   rows="$(keybindings::zsh_rows_kept)"
   printf '\n%sbound to%s\n' "$B" "$R"
-  # the keymap and key columns of the display
-  awk -F'\t' -v w="$widget" '$3 == w { d = $2; gsub(/\033\[[0-9;:]*m/, "", d); print "  " substr(d, 1, 27) }' <<< "$rows"
+  # the keymap and key columns of the display (the keymap column is as wide as the widest keymap)
+  awk -F'\t' -v w="$widget" '$3 == w { d = $2; gsub(/\033\[[0-9;:]*m/, "", d); match(d, /^[^ ]+ +/); print "  " substr(d, 1, RLENGTH + 18) }' <<< "$rows"
   if [[ -n "$raw" ]]; then
     printf '\n%sthe same key in each keymap%s\n' "$B" "$R"
     awk -F'\t' -v k="$raw" '{ s = $1; sub(/^bindkey -M [^ ]+ /, "", s) } index(s, k " ") == 1 { print "  " $2 }' <<< "$rows"

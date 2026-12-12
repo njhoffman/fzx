@@ -69,6 +69,20 @@ plain() { printf '%s\n' "${lines[@]}" | cut -f2 | sed 's/  */ /g'; }
 
 plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
 
+@test "zsh rows: the keymap column is as wide as the widest keymap, and the preview cuts after the key" {
+  fixture_dump
+  printf 'bind\thistdb-isearch\t"^R" beginning-of-line\n' >> "$DUMP"
+  run src zsh
+  [ "${#lines[@]}" -eq 9 ]
+  # every key starts in one column: 14 for the keymap, one space
+  local cols
+  cols="$(printf '%s\n' "${lines[@]}" | cut -f2 | sed 's/\x1b\[[0-9;:]*m//g' | awk '{ print index($0, $2) }' | sort -u)"
+  [ "$cols" = 16 ]
+  run prev 'bindkey -M histdb-isearch "^R" beginning-of-line' x beginning-of-line
+  [[ "$output" == *"  histdb-isearch ctrl-r"* ]]
+  [[ "$output" == *"  emacs          ctrl-a"* ]]
+}
+
 @test "zsh: a stale or missing dump is read again from an interactive zsh (ZDOTDIR), and kept" {
   mkdir -p "$BATS_TEST_TMPDIR/zdot"
   printf 'echo noise from startup\nmy-z() { :; }\nzle -N my-z\nbindkey -M emacs "^Xz" my-z\n' > "$BATS_TEST_TMPDIR/zdot/.zshrc"

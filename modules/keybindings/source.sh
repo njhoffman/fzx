@@ -169,9 +169,16 @@ keybindings::zsh_rows() {
           if (!(widget in udesc)) udesc[widget] = comment(ufn[widget], ufile[widget])
           desc = udesc[widget]; if (desc == "") desc = (ufn[widget] != widget ? "-> " ufn[widget] : "user widget")
         } else { shown = widget; c = cw; desc = doc[widget] }
-        printf "bindkey -M %s %s %s\t%s%-8s%s %s%-18s%s %s%-32s%s %s%s%s\t%s\n", map, raw, rest,
-          cm, map, r, ck, friendly(key), r, c, shown, r, cd, desc, r, widget
+        # rows held until every keymap is seen (nrow: friendly() uses n)
+        nrow++; omap[nrow] = map; oraw[nrow] = raw; orest[nrow] = rest; okey[nrow] = friendly(key); oc[nrow] = c
+        oshown[nrow] = shown; odesc[nrow] = desc; owidget[nrow] = widget
+        if (length(map) > mapw) mapw = length(map)
       }
+      # the keymap column as wide as the widest keymap (histdb-isearch, menuselect, listscroll)
+      if (mapw < 8) mapw = 8
+      for (i = 1; i <= nrow; i++)
+        printf "bindkey -M %s %s %s\t%s%-" mapw "s%s %s%-18s%s %s%-32s%s %s%s%s\t%s\n", omap[i], oraw[i], orest[i],
+          cm, omap[i], r, ck, okey[i], r, oc[i], oshown[i], r, cd, odesc[i], r, owidget[i]
     }' <(keybindings::zle_docs) -
 }
 

@@ -1192,7 +1192,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       FZX_KEYS through fzx::key_label.
 - [x] **audio: `--move` with no value loops forever** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:40): source.sh:12 `shift 2` fails with one
       word left; `fzx -m audio --move` hangs the launch (reproduced under timeout). Fix: check `$# -ge 2`, error out.
-- [ ] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11): source.sh:143
+- [x] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:52): source.sh:143
       `%-8s`: histdb-isearch (97 rows), menuselect, listscroll push the columns out of line and preview.sh:27's
       `substr(d, 1, 27)` cuts their key. Fix: size to the widest keymap in the END block; cut at the second field.
 - [ ] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11): media.name
