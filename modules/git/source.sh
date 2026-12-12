@@ -182,23 +182,27 @@ git::source_branches() {
   # filtered on the full ref name: newer git shortens refs/remotes/origin/HEAD to just "origin"
   fzx::require header
   fzx::header_print 1 "$([[ "${FZX_SORT:-recent}" == name ]] && echo BRANCH || echo COMMITTED)" \
-    "" 1 0 BRANCH 40 0 UPSTREAM 16 0 COMMITTED 16 0 SUBJECT 0 0
+    "" 1 0 BRANCH 40 0 UPSTREAM 16 0 COMMITTED 10 0 SUBJECT 0 0
   git::g for-each-ref --sort="$sort" refs/heads refs/remotes \
-    --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:relative)\t%(subject)' |
-    awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" -v dimc="${FZX_COLORS[dim]:-38;5;244}" '
+    --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:unix)\t%(subject)' |
+    awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" -v dimc="${FZX_COLORS[dim]:-38;5;244}" \
+      -v now="${EPOCHSECONDS:-$(date +%s)}" "$FZX_AWK_AGE"'
       function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
       $1 ~ /\/HEAD$/ { next }
       { cur = $3 == "*" ? "\033[32m*\033[0m" : " "
         clr = $1 ~ /^refs\/remotes\// ? "31" : "32"
         printf "%s\t%s %s \033[36m%-16s\033[0m %s %s\n", $2, cur, cell(clr, $2, 40, sort == "name"), $4,
-          cell(dimc, $5, 16, sort == "recent"), $6 }' | git::emoji
+          cell(dimc, age_short(now - $5), 10, sort == "recent"), $6 }' | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
 # stashes: the third field is the commit, which the actions find again wherever the stash has moved to
 git::source_stash() {
-  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e['"${FZX_COLORS[dim]:-38;5;244}"$'m%cr\e[0m %s\t%H' | git::emoji |
-    fzx::or_note 1 "no stashes"
+  git::g stash list --format=$'%gd\t%ct\t%H\t%s' |
+    awk -F'\t' -v now="${EPOCHSECONDS:-$(date +%s)}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$FZX_AWK_AGE"'
+      { s = substr($0, length($1 $2 $3) + 4)
+        printf "%s\t\033[38;5;255m%s\033[0m %s%-4s\033[0m %s\t%s\n", $1, $1, dim, age_short(now - $2), s, $3 }' |
+    git::emoji | fzx::or_note 1 "no stashes"
   return "${PIPESTATUS[0]}"
 }
 
@@ -214,10 +218,14 @@ git::source_tags() {
 # reflog of HEAD, or of --rev REF
 git::source_reflog() {
   git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always \
-    --format=$'%H\t%C(white)%h%C(reset) %C(cyan)%<(12)%gd%C(reset) %C(green)%<(14,trunc)%cr%C(reset) %gs' \
+    --format=$'%H\t%ct\t%C(white)%h%C(reset) %C(cyan)%<(12)%gd%C(reset)\t%gs' \
     "${GIT_REV:-HEAD}" -- |
-    # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
-    awk -F '\t' '{ row[NR] = $0; id[NR] = $1 } END { for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
+    # the age short, newest first as the reflog is; the fourth field tells apart the entries of one commit: which of
+    # them it is, from the oldest
+    awk -F '\t' -v now="${EPOCHSECONDS:-$(date +%s)}" "$FZX_AWK_AGE"'
+      { s = substr($0, length($1 $2 $3) + 4)
+        row[NR] = sprintf("%s\t%s \033[32m%-4s\033[0m %s", $1, $3, age_short(now - $2), s); id[NR] = $1 }
+      END { for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
       for (i = 1; i <= NR; i++) print row[i] "\t\t" nth[i] }' | git::emoji
   return "${PIPESTATUS[0]}"
 }

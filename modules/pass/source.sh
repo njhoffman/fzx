@@ -85,22 +85,21 @@ pass::source() {
   local rows w
   rows="$(pass::entries | if [[ "${FZX_SORT:-name}" == recent ]]; then LC_ALL=C sort -t $'\t' -k1,1nr; else LC_ALL=C sort -t $'\t' -k2,2; fi)"
   # the header row the sort orders turn on (lib/components.sh): NAME over the padded names, AGE after them
-  w="$(printf '%s\n' "$rows" | LC_ALL=C awk -F'\t' '{ if (length($2) > w) w = length($2) } END { print (w > 60 ? 60 : w + 0) }')"
+  # widths in screen cells, as the rows are padded
+  w="$(printf '%s\n' "$rows" | LC_ALL=C.UTF-8 awk -F'\t' "$FZX_AWK_CELLS"'{ if (cells($2) > w) w = cells($2) } END { print (w > 60 ? 60 : w + 0) }')"
   fzx::require header
   fzx::header_print 1 "$([[ "${FZX_SORT:-name}" == recent ]] && echo AGE || echo NAME)" NAME "$((w + 1))" 0 AGE 0 0
   [[ -n "$rows" ]] || { fzx::note_row 1 "no passwords in $(pass::dir)"; return 0; }
   printf '%s\n' "$rows" |
-    LC_ALL=C awk -F'\t' -v now="${PASS_NOW:-$(date +%s)}" -v d="$d" -v n="$n" -v r="$r" '
-      function ago(t,  s) { s = now - t; if (s < 3600) return int(s / 60) "m"; if (s < 86400) return int(s / 3600) "h"
-        if (s < 86400 * 365) return int(s / 86400) "d"; return int(s / 86400 / 365) "y" }
-      { name[NR] = $2; t[NR] = int($1); if (length($2) > w) w = length($2) }
+    LC_ALL=C.UTF-8 awk -F'\t' -v now="${PASS_NOW:-$(date +%s)}" -v d="$d" -v n="$n" -v r="$r" "$FZX_AWK_CELLS$FZX_AWK_AGE"'
+      { name[NR] = $2; t[NR] = int($1); if (cells($2) > w) w = cells($2) }
       END {
         if (w > 60) w = 60
         for (i = 1; i <= NR; i++) {
           folder = name[i]; leaf = name[i]
           if (sub(/\/[^\/]*$/, "/", folder)) sub(/.*\//, "", leaf); else folder = ""
-          pad = w - length(name[i]); if (pad < 0) pad = 0
-          printf "%s\t%s%s%s%s%s%s%*s  %s%s%s\t%s\n", name[i], d, folder, r, n, leaf, r, pad, "", d, ago(t[i]), r, name[i]
+          pad = w - cells(name[i]); if (pad < 0) pad = 0
+          printf "%s\t%s%s%s%s%s%s%*s  %s%s%s\t%s\n", name[i], d, folder, r, n, leaf, r, pad, "", d, age_short(now - t[i]), r, name[i]
         } }'
 }
 

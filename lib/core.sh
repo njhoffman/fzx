@@ -283,6 +283,42 @@ fzx::sgr_strip() {
 
 # fzx::no_color: NO_COLOR is set and not empty (https://no-color.org)
 fzx::no_color() { [[ -n "${NO_COLOR:-}" ]]; }
+# fzx::age_short <seconds> <var>: an age in a few characters, newest-first lists' column: now, 5m, 3h, 12d, 4mo, 2y
+fzx::age_short() {
+  local _s="$1" _a
+  if ((_s < 60)); then _a=now
+  elif ((_s < 3600)); then _a="$((_s / 60))m"
+  elif ((_s < 86400)); then _a="$((_s / 3600))h"
+  elif ((_s < 86400 * 60)); then _a="$((_s / 86400))d"
+  elif ((_s < 86400 * 730)); then _a="$((_s / 2592000))mo"
+  else _a="$((_s / 31536000))y"; fi
+  printf -v "$2" '%s' "$_a"
+}
+# the same for awk: prepend it to the program (awk "$FZX_AWK_AGE"'...'), age_short(seconds)
+# shellcheck disable=SC2016,SC2034  # awk, not shell; read by the sources
+FZX_AWK_AGE='
+  function age_short(s) {
+    return s < 60 ? "now" : s < 3600 ? int(s / 60) "m" : s < 86400 ? int(s / 3600) "h" : s < 86400 * 60 ? int(s / 86400) "d" :
+      s < 86400 * 730 ? int(s / 2592000) "mo" : int(s / 31536000) "y"
+  }
+'
+# for awk under a UTF-8 locale: cells(s), the columns s takes on screen (East Asian wide characters and emoji count
+# two, combining marks and zero-width characters none); cell_pad(s, w), s padded to w columns, or cut to w with an
+# ellipsis. Prepend it as FZX_AWK_AGE. The ranges as UTF-8 bytes: $'\u...' would depend on the locale bash parses in
+_fzx_wide=$'\xe1\x84\x80'-$'\xe1\x85\x9f'$'\xe2\xba\x80'-$'\xe3\x80\xbe'$'\xe3\x81\x81'-$'\xea\x93\x8f'$'\xea\xb0\x80'-$'\xed\x9e\xa3'$'\xef\xa4\x80'-$'\xef\xab\xbf'$'\xef\xb8\xb0'-$'\xef\xb9\x8f'$'\xef\xbc\x80'-$'\xef\xbd\xa0'$'\xef\xbf\xa0'-$'\xef\xbf\xa6'$'\xf0\x9f\x8c\x80'-$'\xf0\x9f\x99\x8f'$'\xf0\x9f\xa4\x80'-$'\xf0\x9f\xa7\xbf'$'\xf0\x9f\xa9\xb0'-$'\xf0\x9f\xab\xbf'$'\xf0\xa0\x80\x80'-$'\xf0\xbf\xbf\xbd'
+_fzx_zero=$'\xcc\x80'-$'\xcd\xaf'$'\xe2\x80\x8b'-$'\xe2\x80\x8f'$'\xe2\x83\x90'-$'\xe2\x83\xbf'$'\xef\xb8\x80'-$'\xef\xb8\x8f'
+# shellcheck disable=SC2016,SC2034  # awk, not shell; read by the sources
+FZX_AWK_CELLS='
+  function cells(s,  t) { t = s; return length(s) + gsub(/['"$_fzx_wide"']/, "", t) - gsub(/['"$_fzx_zero"']/, "", t) }
+  function cell_pad(s, w,  n, out, i, c, cw) {
+    n = cells(s)
+    if (n <= w) return s sprintf("%" (w - n) "s", "")
+    out = ""; n = 0
+    for (i = 1; i <= length(s); i++) { c = substr(s, i, 1); cw = cells(c); if (n + cw > w - 1) break; out = out c; n += cw }
+    return out "…" sprintf("%" (w - 1 - n) "s", "")
+  }
+'
+unset _fzx_wide _fzx_zero
 # fzx::note_row [-z] <id fields> <message>: a row saying why the list is empty, or what to type: that many empty
 # fields (the rows' ids), then the message, dim. After any header row. Its ids are empty, so `fzx rows` skips it
 # and an action or preview gets what it gets on an empty list (an add still works; a preview of an empty id draws

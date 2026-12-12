@@ -1320,7 +1320,7 @@ docs/design.md's new-module checklist.
       aws %-10s, music %-6s/%-8s, ...), 35 never read FZF_PREVIEW_COLUMNS (audio's title cut at 80). Fix:
       `fzx::pv_title TEXT [NOTE]`, `fzx::pv_kv LABEL VALUE ...` (labels padded to the widest, values wrapped to the
       preview width, FZX_COLORS).
-- [~] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11): docker's volumes, networks and
+- [x] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:21): docker's volumes, networks and
       compose have no header row or sort (containers and images do); fzx's times and stats hand-build a lowercase dim
       header instead of fzx::header_print, and its history delete/copy are unscoped (alt-x asks, then does nothing in
       times and stats); git's branches COMMITTED shows "1 year, 2 months ago" (wider than 16) flagged desc, stash and

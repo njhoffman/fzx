@@ -148,7 +148,11 @@ fzx::_fm_times() {
   fzx::_fm_table "$table"
   fzx::_fm_icons icons
   fzx::now_ms now
-  printf '\t%s  %-14s %6s  %9s  %5s  %8s  %8s%s\n' "$d " module runs "last used" slow "src p50" "src p95" "$r"
+  # the header row as every list has it (lib/header.sh): the list is not sorted by a column, so none is marked; an
+  # empty cell of no width makes the two-space gaps the rows have
+  fzx::require header
+  FZX_SORT_HEADER=1 fzx::header_print 1 "" "" 1 0 MODULE 14 0 RUNS 6 1 "" 0 0 "LAST USED" 9 1 "" 0 0 SLOW 5 1 "" 0 0 \
+    "SRC P50" 8 1 "" 0 0 "SRC P95" 8 1
   while IFS=$'\t' read -r m runs last _ _ src p50 p95 _ slow _; do
     [[ "$m" == module ]] && continue
     ((runs > 0 || src > 0)) || continue
@@ -174,7 +178,9 @@ fzx::_fm_stats() {
   fzx::_fm_table "$table"
   fzx::_fm_icons icons
   fzx::now_ms now
-  printf '\t%s  %-14s %6s  %6s  %6s  %7s  %5s  %9s%s\n' "$d " module runs accept abort actions nav "last used" "$r"
+  fzx::require header
+  FZX_SORT_HEADER=1 fzx::header_print 1 "" "" 1 0 MODULE 14 0 RUNS 6 1 "" 0 0 ACCEPT 6 1 "" 0 0 ABORT 6 1 "" 0 0 \
+    ACTIONS 7 1 "" 0 0 NAV 5 1 "" 0 0 "LAST USED" 9 1
   while IFS=$'\t' read -r m runs last _ _ _ _ _ _ _ _ _ _ acc abo act _ _ nav _; do
     [[ "$m" == module ]] && continue
     ((runs + act + nav > 0)) || continue

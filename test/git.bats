@@ -204,7 +204,8 @@ src() {
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "feature main origin/feature origin/main " ]
   grep -q $'\e\[32;4mfeature' "$BATS_TEST_TMPDIR/src.out"
   run src branches
-  grep -q $'\e\[38;5;244;4m[0-9a-z ]*ago' "$BATS_TEST_TMPDIR/src.out"
+  # the age short: now, 5m, 3h, 12d, 4mo, 2y
+  grep -q $'\e\[38;5;244;4m\(now\|[0-9]\+\(m\|h\|d\|mo\|y\)\)' "$BATS_TEST_TMPDIR/src.out"
   # a header row (FZX_SORTED_SHOW=header): the columns named over the rows, the sorted one marked
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT_DESC=1 FZX_SORTED_ARROWS='^ v' run src branches
   [[ "${lines[0]}" == $'\t  BRANCH '*'UPSTREAM '*'COMMITTEDv '*SUBJECT ]]
@@ -213,11 +214,12 @@ src() {
   header_aligned 1 "${lines[0]}" UPSTREAM "$(printf '%s\n' "${lines[@]}" | grep $'^main\t')" '[ahead'
 }
 
-@test "stash: lists stashes" {
+@test "stash: lists stashes, their age short" {
   git stash -q
   run src stash
   [ "${#lines[@]}" -eq 1 ]
   [[ "$output" == "stash@{0}"$'\t'"stash@{0} "* ]]
+  [[ "$output" == *"now  WIP on "* ]]
 }
 
 @test "subjects and names are drawn without what misaligns a row; a failure keeps its status" {

@@ -85,8 +85,8 @@ applications::entries() {
 applications::actions() {
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" r=""
-  awk -F= -v OFS='\t' -v file="$1" -v d="$d" -v r="$r" '
-    function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
+  LC_ALL=C.UTF-8 awk -F= -v OFS='\t' -v file="$1" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+    function pad(t, w) { return cell_pad(t, w) }
     function value() { s = $0; sub(/^[^=]*= */, "", s); gsub(/\t/, " ", s); return s }
     /^\[Desktop Entry\]/ { g = "" ; ent = 1; next }
     /^\[Desktop Action / { g = $0; sub(/^\[Desktop Action /, "", g); sub(/\][[:space:]]*$/, "", g); ent = 0; next }
@@ -123,14 +123,14 @@ applications::source() {
   [[ " ${FZX_TOGGLES:-} " == *" hidden "* ]] && show=1
   [[ -n "${NO_COLOR:+x}" ]] && c="" d="" r=""
   # name, generic name and comment as drawn, before they are padded to their width
-  applications::entries | fzx::glyphs_plain 3,4,5 | awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" '
+  applications::entries | fzx::glyphs_plain 3,4,5 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     # the first registered main category in Categories
     function main_cat(c,   n, p, i) {
       n = split(c, p, ";")
       for (i = 1; i <= n; i++) if (p[i] ~ /^(AudioVideo|Audio|Video|Development|Education|Game|Graphics|Network|Office|Science|Settings|System|Utility)$/) return p[i]
       return n ? p[1] : ""
     }
-    function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
+    function pad(t, w) { return cell_pad(t, w) }
     $10 == 1 && !show { next }
     {
       text = $5 != "" ? $5 : $4

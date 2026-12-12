@@ -281,6 +281,10 @@ What a module ships with, beyond the scripts above:
 - **Other people's text**: rows and previews of text from elsewhere (messages, page titles, commands) pass
   through `fzx::glyphs_plain` (lib/core.sh; display fields only, never ids): fzf and tmux count a variation
   selector, skin tone, zero-width joiner or keycap differently, and the row pushes the border out of line.
+- **Columns**: a list with columns has a header row through `fzx::header_print` (lib/header.sh), and a sort for
+  each mode that has one. Ages are short and newest first (`fzx::age_short`, awk `age_short()` from
+  `FZX_AWK_AGE`); padding counts screen cells, not characters (`cells()` and `cell_pad()` from `FZX_AWK_CELLS`,
+  awk under a UTF-8 locale), so wide characters and emoji keep the columns after them in place.
 - **Empty lists**: a list with nothing to show says why in a note row, never blank: `fzx::note_row [-z] N
   MESSAGE` (N empty id fields, then the message, dim; after any header row) or `... | fzx::or_note N MESSAGE` (the
   list, or the note when nothing came). A search mode with no query says what to type. Its ids are empty, so `fzx

@@ -177,6 +177,16 @@ STUB
   # no header row without FZX_SORT_HEADER
   run env FZX_SORTED_SHOW=header FZX_SORT=size FZX_MODE=images "$DOCKER/source.sh"
   [[ "${lines[0]}" == i1$'\t'* ]]
+  # volumes, networks and compose have theirs too, sorted by name (their only sort)
+  run env FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_MODE=volumes FZX_SORTED_ARROWS='^ v' "$DOCKER/source.sh"
+  [[ "$(plain <<< "${lines[0]}")" == $'\tNAME^'*DRIVER*USE*MOUNTPOINT ]]
+  [[ "${lines[1]}" == data$'\t'* && "${lines[2]}" == spare$'\t'* ]]
+  head="$(plain <<< "${lines[0]}")" row="$(plain <<< "${lines[1]}")"
+  pre="${head#*$'\t'}" rpre="${row#*$'\t'}"
+  pre="${pre%%DRIVER*}" rpre="${rpre%%local*}"
+  [ "${#pre}" -eq "${#rpre}" ]
+  run env FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_MODE=networks "$DOCKER/source.sh"
+  [[ "$(plain <<< "${lines[0]}")" == $'\tNAME'*DRIVER*SCOPE*ID ]]
 }
 
 @test "ctrl-y copies the name: a container's, an image's reference, a network's; the id stays first for the commands" {

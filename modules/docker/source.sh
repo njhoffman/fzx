@@ -86,23 +86,29 @@ docker::source() {
     volumes)
       local unused
       unused=" $(command docker volume ls -q --filter dangling=true | tr '\n' ' ') "
+      fzx::require header
+      fzx::header_print 1 NAME NAME 44 0 DRIVER 8 0 USE 7 0 MOUNTPOINT 0 0
       docker::_read out "no volumes" volume ls --format '{{.Name}}\t{{.Driver}}\t{{.Mountpoint}}' || return 0
-      printf '%s\n' "$out" |
+      printf '%s\n' "$out" | LC_ALL=C sort -f -t $'\t' -k1,1 |
         awk -F'\t' -v dim="$dim" -v rst="$rst" -v name="$name" -v unused="$unused" '
           { u = index(unused, " " $1 " ") ? "unused" : "in use"
             shown = length($1) > 44 ? substr($1, 1, 12) "…" substr($1, length($1) - 30) : $1
             printf "%s\t%s%-44s%s %-8s %s%-7s %s%s\t%s\n", $1, (u == "unused" ? dim : name), shown, rst, $2, dim, u, $3, rst, $1 }'
       ;;
     networks)
+      fzx::require header
+      fzx::header_print 1 NAME NAME 32 0 DRIVER 10 0 SCOPE 6 0 ID 0 0
       docker::_read out "no networks" network ls --format '{{.ID}}\t{{.Name}}\t{{.Driver}}\t{{.Scope}}' || return 0
-      printf '%s\n' "$out" |
+      printf '%s\n' "$out" | LC_ALL=C sort -f -t $'\t' -k2,2 |
         awk -F'\t' -v dim="$dim" -v rst="$rst" -v name="$name" '
           { printf "%s\t%s%-32s%s %-10s %s%-6s %s%s\t%s\n", $1, name, $2, rst, $3, dim, $4, $1, rst, $2 }'
       ;;
     compose)
       docker compose version > /dev/null 2>&1 || { printf 'docker: docker compose is not installed\n' >&2; return 2; }
+      fzx::require header
+      fzx::header_print 1 PROJECT PROJECT 28 0 STATUS 20 0 FILES 0 0
       docker::_read out "no compose projects" compose ls -a --format json || return 0
-      [[ "$out" == "[]" ]] && { printf '\t%sno compose projects%s\t\n' "$dim" "$rst"; return 0; }
+      [[ "$out" == "[]" ]] && { fzx::note_row 1 "no compose projects"; return 0; }
       printf '%s\n' "$out" | docker::compose_rows "$dim" "$rst" "$name" "$run" "$stop"
       ;;
     *)
@@ -121,7 +127,7 @@ try:
     projects = json.load(sys.stdin) or []
 except ValueError:
     projects = []
-for p in projects:
+for p in sorted(projects, key=lambda p: p.get("Name", "").lower()):
     project, status, files = p.get("Name", ""), p.get("Status", ""), p.get("ConfigFiles", "")
     color = run if status.startswith("running") else stop
     print(f"{project}\t{name}{project:<28}{rst} {color}{status:<20}{rst} {dim}{files}{rst}\t{project}")

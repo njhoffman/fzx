@@ -11,10 +11,12 @@ All notable changes to fzx are recorded here. The format follows
 
 - An empty list says why instead of showing nothing: no containers, no paste buffers, no hosts, no stashes, nothing to commit, no crontab, no TODO.md, no test runs and others; the grep modes say what to type, then which pattern matched nothing (`fzx::note_row`, `fzx::or_note`).
 - Previews share one layout: a bold title with a dim note, then labels padded to the widest and values wrapped to the preview's width (`fzx::pv_title`, `fzx::pv_kv`). i3 windows, network interfaces, routes and wifi (no longer raw `ip` and `nmcli` output) and glyphs follow it now; ssh, packages, aws, sessions and music use the shared labels. Colors: `pv_title`, `pv_label`.
+- Lists line up and read alike: docker's volumes, networks and compose have header rows and sort by name; fzx's times and stats headers match every other list's; git's branches, stash and reflog show short ages (5m, 3h, 12d, 4mo) as other lists do; names with wide characters or emoji no longer push the columns after them out in browser, applications, pass and workspaces.
 
 ### Fixed
 
 - A copy (ctrl-y, and every module's copy actions) is no longer lost when fzx closes: the clipboard tool now runs apart from fzx, so the popup or terminal closing does not take the copied text with it.
+- fzx's times and stats screens no longer offer alt-x (delete), which asked and then did nothing there.
 
 ## [0.195.0] - 2026-12-12
 

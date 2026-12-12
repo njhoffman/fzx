@@ -115,8 +115,11 @@ workspaces::source() {
     workspaces::type_color "$t" c
     types+="$t"$'\x1f'"$ic"$'\x1f'"$c"$'\n'
   done
-  workspaces::list "$cmd" | LC_ALL=C command awk -F'\t' -v mode="${FZX_MODE:-all}" -v fam="$family-" -v home="$HOME" \
-    -v on="${on:-*}" -v off="${off:-.}" -v new="${new:-+}" -v con="$con" -v cnew="$cnew" -v d="$d" -v r="$r" -v types="$types" '
+  # widths in screen cells (a UTF-8 locale: names and glyphs counted as they show)
+  # shellcheck disable=SC2031  # set once, when core loads
+  workspaces::list "$cmd" | LC_ALL=C.UTF-8 command awk -F'\t' -v mode="${FZX_MODE:-all}" -v fam="$family-" -v home="$HOME" \
+    -v on="${on:-*}" -v off="${off:-.}" -v new="${new:-+}" -v con="$con" -v cnew="$cnew" -v d="$d" -v r="$r" -v types="$types" \
+    "$FZX_AWK_CELLS"'
     BEGIN {
       n = split(types, tl, "\n")
       for (i = 1; i <= n; i++) if (tl[i] != "") { split(tl[i], f, "\x1f"); icon[f[1]] = f[2]; col[f[1]] = f[3] }
@@ -129,19 +132,19 @@ workspaces::source() {
       if (mode == "predefined" && !pre) next
       name = $2; if (state != "new" && index(name, fam) == 1 && length(name) > length(fam)) name = substr(name, length(fam) + 1)
       # a long repository name does not push every path out of view (the path has it whole)
-      if (state == "new" && length(name) > 24) name = substr(name, 1, 22) ".."
+      if (state == "new" && cells(name) > 24) name = substr(name, 1, 22) ".."
       root = $4; if (root == home) root = "~"; else if (index(root, home "/") == 1) root = "~" substr(root, length(home) + 1)
       k = pre ? "predefined" : (($3 in icon) ? $3 : "predefined")
       c = ++rows; K[c] = key; S[c] = state; T[c] = $3; R[c] = $4; N[c] = name; P[c] = root; Y[c] = k
-      if (length(name) > wn) wn = length(name)
-      if (length($3) > wt) wt = length($3)
+      if (cells(name) > wn) wn = cells(name)
+      if (cells($3) > wt) wt = cells($3)
     }
     END {
       for (i = 1; i <= rows; i++) {
         mark = (S[i] == "open") ? con on r : (S[i] == "new") ? cnew new r : d off r
         ic = icon[Y[i]]; ty = (ic == "" ? "" : ic " ") T[i]
-        printf "%s\t%s\t%s\t%s\t%s %-*s  %s%s%s%*s  %s%s%s\n", K[i], S[i], T[i], R[i], mark, wn, N[i],
-          col[Y[i]], ty, r, wt - length(T[i]), "", d, P[i], r
+        printf "%s\t%s\t%s\t%s\t%s %s%*s  %s%s%s%*s  %s%s%s\n", K[i], S[i], T[i], R[i], mark, N[i], wn - cells(N[i]), "",
+          col[Y[i]], ty, r, wt - cells(T[i]), "", d, P[i], r
       }
     }'
 }

@@ -604,6 +604,18 @@ STUB
   [ "${lines[1]}" = $'  \e[1mbold\e[0m' ]
 }
 
+@test "age_short: now, minutes, hours, days, months, years; the awk form agrees" {
+  load_libs
+  local s a b
+  for s in 5 59 60 3599 3600 86399 86400 5183999 5184000 63071999 63072000 100000000; do
+    fzx::age_short "$s" a
+    b="$(awk "$FZX_AWK_AGE"'{ print age_short($1) }' <<< "$s")"
+    [ "$a" = "$b" ] || { echo "$s: $a vs $b"; false; }
+    printf '%s ' "$a"
+  done > "$BATS_TEST_TMPDIR/ages"
+  [ "$(< "$BATS_TEST_TMPDIR/ages")" = "now now 1m 59m 1h 23h 1d 59d 2mo 24mo 2y 3y " ]
+}
+
 @test "clip: the clipboard tool runs in a session of its own, so closing fzx's popup or terminal keeps the copy" {
   load_libs builtin
   local bin="$BATS_TEST_TMPDIR/clipbin"
@@ -614,4 +626,15 @@ STUB
   # the text is all there when clip returns
   [ "$(< "$BATS_TEST_TMPDIR/clip.txt")" = $'a glyph \xef\x80\x80' ]
   [ "$(< "$BATS_TEST_TMPDIR/clip.sid")" != "$(ps -o sid= -p $$ | tr -d ' ')" ]
+}
+
+@test "cells and cell_pad: wide characters and emoji two columns, combining marks none; padded or cut to the width" {
+  load_libs
+  run bash -c 'LC_ALL=C source "$1/lib/core.sh"; printf "%s\n" abc "日本語テキスト" $'"'"'e\xcc\x81x'"'"' "😀ok" "a very long name" |
+    LC_ALL=C.UTF-8 awk "$FZX_AWK_CELLS"'"'"'{ print cells($0) "|" cell_pad($0, 8) "|" }'"'"'' _ "$FZX_REPO"
+  [ "${lines[0]}" = "3|abc     |" ]
+  [ "${lines[1]}" = "14|日本語… |" ]
+  [ "${lines[2]}" = $'2|e\xcc\x81x      |' ]
+  [ "${lines[3]}" = "4|😀ok    |" ]
+  [ "${lines[4]}" = "16|a very …|" ]
 }

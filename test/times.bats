@@ -72,7 +72,7 @@ field() { # field <module> <name>: from fzx::stats_modules
   fixture
   FZX_MODE=times run "$FZM/source.sh"
   [ "$status" -eq 0 ]
-  [[ "${lines[0]}" == $'\t'*"module"*"runs"*"last used"*"slow"*"src p50"*"src p95" ]]
+  [[ "${lines[0]}" == $'\t'*"MODULE"*"RUNS"*"LAST USED"*"SLOW"*"SRC P50"*"SRC P95" ]]
   [[ "${lines[1]}" == $'slowmod\t'*"slowmod"*" 4 "*" ago "*" 1 "*"200ms"*"5.0s" ]]
   [[ "${lines[2]}" == $'fastmod\t'*"fastmod"*" 1 "*"10ms"*"20ms" ]]
   [ "${#lines[@]}" -eq 3 ]
@@ -154,7 +154,7 @@ usage() {
   usage
   FZX_MODE=stats run "$FZM/source.sh"
   [ "$status" -eq 0 ]
-  [[ "${lines[0]}" == $'\t'*"module"*"runs"*"accept"*"abort"*"actions"*"nav"*"last used" ]]
+  [[ "${lines[0]}" == $'\t'*"MODULE"*"RUNS"*"ACCEPT"*"ABORT"*"ACTIONS"*"NAV"*"LAST USED" ]]
   [[ "${lines[1]}" == $'slowmod\t'*"slowmod"*" 4 "*" 1 "*" 3 "*" 2 "*" 2 "*" ago" ]]
   [[ "${lines[2]}" == $'fastmod\t'* ]]
 }

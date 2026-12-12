@@ -7,7 +7,7 @@ mode    compose     -  compose projects                                  -
 toggle  running     alt-a  containers: only running ones                 -
 sort    state       -      containers: running first                     default,column=STATUS
 sort    created     -      images: newest first                          desc
-sort    name        -      containers, images: by name                   column=NAME+REPOSITORY:TAG
+sort    name        -      containers, images, volumes, networks, compose: by name  column=NAME+REPOSITORY:TAG+PROJECT
 sort    size        -      images: largest first                         desc
 action  start       alt-s   start containers / compose up -d             reload
 action  stop        ctrl-x  stop containers / compose stop               reload
