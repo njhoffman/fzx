@@ -1080,7 +1080,7 @@ clone_here() {
   [[ "$output" == *"cannot list workflow runs: HTTP 403: Forbidden"* ]]
   echo '[]' > "$BATS_TEST_TMPDIR/runs.json"
   run src runs "" --repo o/r
-  [ "$output" = "-"$'\t'"error"$'\t'"-"$'\t'"-"$'\t'"-"$'\t'"  o/r has no workflow runs" ]
+  [ "$output" = $'\t\t\t\t\to/r has no workflow runs' ]
 }
 
 @test "preview: the hub's rows (README, the first issues and prs, the latest runs); a run and its jobs" {

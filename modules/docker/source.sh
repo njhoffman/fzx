@@ -10,7 +10,7 @@
 docker::color() { printf '\e[%sm' "${FZX_COLORS[$1]:-$2}"; }
 
 # docker::_read <var> <empty note> <docker args...>: the listing into var; a failure (the daemon down, no access)
-# or an empty list prints a message row instead (an empty id, the text dim: not an item) and returns 1
+# or an empty list prints a note row instead (fzx::note_row) and returns 1
 docker::_read() {
   local -n __dr="$1"
   local _note="$2" _rc=0
@@ -18,11 +18,12 @@ docker::_read() {
   __dr="$(command docker "$@" 2>&1)" || _rc=$?
   if ((_rc)); then
     __dr="${__dr%%$'\n'*}"
-    printf '\t%s%s (ctrl-r tries again)%s\t\n' "$dim" "docker: ${__dr:-exit $_rc}" "$rst"
+    # a row as well as the footer's note: the note goes after a few seconds, and an empty list says nothing
+    fzx::note_row 1 "docker: ${__dr:-exit $_rc} (ctrl-r tries again)"
     return 1
   fi
   [[ -n "$__dr" ]] && return 0
-  printf '\t%s%s%s\t\n' "$dim" "$_note" "$rst"
+  fzx::note_row 1 "$_note"
   return 1
 }
 

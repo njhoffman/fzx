@@ -88,7 +88,7 @@ pass::source() {
   w="$(printf '%s\n' "$rows" | LC_ALL=C awk -F'\t' '{ if (length($2) > w) w = length($2) } END { print (w > 60 ? 60 : w + 0) }')"
   fzx::require header
   fzx::header_print 1 "$([[ "${FZX_SORT:-name}" == recent ]] && echo AGE || echo NAME)" NAME "$((w + 1))" 0 AGE 0 0
-  [[ -n "$rows" ]] || return 0
+  [[ -n "$rows" ]] || { fzx::note_row 1 "no passwords in $(pass::dir)"; return 0; }
   printf '%s\n' "$rows" |
     LC_ALL=C awk -F'\t' -v now="${PASS_NOW:-$(date +%s)}" -v d="$d" -v n="$n" -v r="$r" '
       function ago(t,  s) { s = now - t; if (s < 3600) return int(s / 60) "m"; if (s < 86400) return int(s / 3600) "h"

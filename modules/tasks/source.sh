@@ -291,11 +291,11 @@ tasks::source() {
       if [[ -n "$out" ]]; then
         printf '%s\n' "$out"
       elif [[ "$mode" == repos ]]; then
-        printf -- '-\t-\tno projects chosen: choose them in the projects mode (enter or ctrl-t)\n'
+        fzx::note_row 2 'no projects chosen: choose them in the projects mode (enter or ctrl-t)'
       elif [[ "$mode" == all ]]; then
-        printf -- '-\t-\tno repository has tasks (alt-s scans again)\n'
+        fzx::note_row 2 'no repository has tasks (alt-s scans again)'
       else
-        printf -- '-\t-\tno tasks here and none picked: pick them with ctrl-t in the repos or all mode\n'
+        fzx::note_row 2 'no tasks here and none picked: pick them with ctrl-t in the repos or all mode'
       fi
       ;;
     projects)
@@ -303,7 +303,7 @@ tasks::source() {
       if [[ -n "$out" ]]; then
         printf '%s\n' "$out"
       else
-        printf -- '-\t-\tno repository has tasks (alt-s scans again)\n'
+        fzx::note_row 2 'no repository has tasks (alt-s scans again)'
       fi
       ;;
     *)

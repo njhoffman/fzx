@@ -103,6 +103,17 @@ tests::flaky() {
     LC_ALL=C sort -t$'\t' -k1,1nr -k2,2n | while IFS=$'\t' read -r _ i d; do printf '%s\t%s\n' "${!i}" "$d"; done
 }
 
+# tests::_none <here>: what an empty list says, by mode (and the here toggle's project)
+tests::_none() {
+  local what
+  case "${FZX_MODE:-runs}" in
+    failures) what="no run with failures" ;;
+    flaky) what="no flaky tests" ;;
+    *) what="no test runs" ;;
+  esac
+  printf '%s%s' "$what" "${1:+ in ${1/#$HOME/\~} (the here toggle)}"
+}
+
 tests::source() {
   local cmd list here="" roots="" runs=() active=0 p failures=""
   cmd="$(tests::cmd)" || { printf 'tests: test-progress is not installed (FZX_TESTS_CMD)\n' >&2; return 2; }
@@ -215,7 +226,7 @@ tests::source() {
           cj, wj, J[i], r, d, wk, K[i], r, counts(i) sprintf("%*s", wc - vlen(counts(i)), ""), d, sprintf("%*s", wd, dur(E[i])), r,
           when, J[i], I[i], St[i]
       }
-    }' <<< "$list" | fzx::glyphs_plain 2
+    }' <<< "$list" | fzx::glyphs_plain 2 | fzx::or_note 1 "$(tests::_none "$here")"
   # the watcher waits for this before its next interval (tests::watch)
   [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && : > "$FZX_SESSION_DIR/state/tests_loaded"
   return 0

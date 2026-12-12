@@ -376,7 +376,13 @@ cron::source() {
   trap "rm -f '$tmp' '$tmp.next'" RETURN
   if [[ "$mode" == scripts ]]; then FZX_MODE=system cron::entries > "$tmp"; else cron::entries > "$tmp"; fi
   cron::_next "$tmp" > "$tmp.next"
-  if [[ "$mode" == scripts ]]; then cron::scripts "$tmp.next"; else cron::_rows "$tmp.next"; fi
+  local none="no crontab entries"
+  case "$mode" in
+    user) none="no crontab: crontab -e makes one" ;;
+    system) none="no system crontab entries" ;;
+    scripts) none="no cron scripts" ;;
+  esac
+  if [[ "$mode" == scripts ]]; then cron::scripts "$tmp.next"; else cron::_rows "$tmp.next"; fi | fzx::or_note 2 "$none"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

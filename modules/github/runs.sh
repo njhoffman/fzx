@@ -130,7 +130,7 @@ github::runs_source() {
     return 1
   fi
   [[ -s "$file" && "$(command jq length -- "$file")" != 0 ]] || {
-    printf -- '-\terror\t-\t-\t-\t  %s has no workflow runs\n' "$repo"
+    fzx::note_row 5 "$repo has no workflow runs"
     return 0
   }
   github::run_rows "$file" "$repo"

@@ -331,8 +331,8 @@ DATA
   [ "$output" = $'literal $HOME; "quotes"\nsecond line' ]
   run act buffers kill -- 'named buffer'
   [ "$status" -eq 0 ]
-  run src buffers
-  [ -z "$output" ]
+  NO_COLOR=1 run src buffers
+  [ "$output" = $'\tno paste buffers: tmux keeps one for each copy' ]
 }
 
 @test "tmux: buffers edit pastes the edited buffers into the origin pane through a private buffer" {

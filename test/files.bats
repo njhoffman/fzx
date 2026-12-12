@@ -76,7 +76,7 @@ rel() { (FZX_MODE="$1" "$FILES/source.sh" "$B") | cut -f1 | sed "s:^$B/::"; }
     norg+="$d:"
   done < <(tr : '\n' <<< "$PATH")
   run env PATH="${norg%:}" FZX_TOGGLES="" FZX_MODE=grep FZF_QUERY=NEEDLE bash -c "'$FILES/source.sh' '$B' | cut -f1,2"
-  [ -z "$output" ]
+  [ "$output" = $'\t' ]  # the note row: no id, no line
   run env PATH="${norg%:}" FZX_TOGGLES="" FZX_MODE=grep FZF_QUERY=needle bash -c "'$FILES/source.sh' '$B' | cut -f1 | sed 's:^$B/::' | sort"
   [ "$output" = "$(printf '%s\n' a-b/y a/x ign/i top)" ]
 }
@@ -118,7 +118,7 @@ rel() { (FZX_MODE="$1" "$FILES/source.sh" "$B") | cut -f1 | sed "s:^$B/::"; }
 multi:3" ]
   # without it ripgrep refuses \n in the term, as it refuses any half-typed regex: no rows
   run --separate-stderr env FZX_TOGGLES="hidden" FZX_MODE=grep FZF_QUERY='bar\nbaz' "$FILES/source.sh" "$B"
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t'*"no line matches bar"* ]]
 }
 
 @test "locate: plocate's paths under the directory, every word; hidden, excluded and gone ones left out; everywhere" {
@@ -201,7 +201,7 @@ STUB
   [ -z "$(cat "$FZX_SESSION_DIR/state/files_grep_filter")" ]
   # grepping again: fzf's query is the term
   run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; source '$FILES/source.sh'; FZX_MODE=grep FZF_QUERY=nomatch files::source '$B'"
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t'*"no line matches nomatch"* ]]
   # the header position: the text goes to meta/header, which the header callback draws under the components
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_HEADER_POSITION=header' > "$FZX_CONFIG_DIR/config.sh"

@@ -157,7 +157,7 @@ displays::source() {
           esac
           printf '%s\t%s\t%s%s %-8s%s %-22s %s%s%s%s\n' "$name" "$state" "$c" "$mark" "$name" "$r" "${labels[$name]:-}" \
             "$c" "$what" "${primary:+  primary}" "$r"
-        done
+        done | fzx::or_note 2 "no outputs: xrandr answered nothing ${DISPLAY:+on $DISPLAY}${DISPLAY:-(DISPLAY is not set)}"
       ;;
     modes)
       [[ -n "$DISPLAYS_OUTPUT" ]] || { printf 'displays: modes needs --output NAME\n' >&2; return 2; }
@@ -166,7 +166,7 @@ displays::source() {
         [[ "$marks" == *'*'* ]] && c="$on"
         printf '%s\t%s\t%s%-11s %7s Hz%s  %s\n' "$mode" "$rate" "$c" "$mode" "$rate" "$r" \
           "$([[ "$marks" == *'*'* ]] && printf 'on screen  ')$([[ "$marks" == *'+'* ]] && printf 'preferred')"
-      done
+      done | fzx::or_note 2 "no modes for $DISPLAYS_OUTPUT"
       ;;
     profiles)
       displays::profiles | while IFS=$'\t' read -r name kind marks; do
@@ -175,7 +175,7 @@ displays::source() {
         [[ "$marks" == *'*'* ]] && note="default here"
         [[ "$marks" == *'+'* && -z "$note" ]] && note="fits"
         printf '%s\t%s\t%s%-60s%s %s%-7s%s %s\n' "$name" "$kind" "$c" "$name" "$r" "$dim" "$kind" "$r" "$note"
-      done
+      done | fzx::or_note 2 "no saved profiles"
       ;;
     *)
       printf 'displays: unknown mode: %s\n' "$FZX_MODE" >&2

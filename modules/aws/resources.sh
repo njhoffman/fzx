@@ -78,7 +78,7 @@ aws::_source_table() {
   fzx::header_print 1 NAME "${AWS_HEADER[@]}"
   aws::_read "$AWS_WHAT" out "${AWS_CMD[@]}" --output text --query "$AWS_QUERY" || return 1
   if [[ -z "$out" ]]; then
-    aws::note "no $AWS_WHAT in $(aws::region)"
+    fzx::note_row 1 "no $AWS_WHAT in $(aws::region)"
     return 0
   fi
   aws::_awk_setup

@@ -188,9 +188,9 @@ echo either
   # your crontab ("-") first, then the files by path, each in line order
   [ "$(cut -f1 <<< "$output" | sed -n '1p;7,9p' | tr '\n' ' ')" = "user:-:3 user:-:9 anacron:$BATS_TEST_TMPDIR/etc/anacrontab:1 anacron:$BATS_TEST_TMPDIR/etc/anacrontab:2 " ]
   rm "$BATS_TEST_TMPDIR/crontab"
-  run src user
+  NO_COLOR=1 run src user
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [ "$output" = $'\t\tno crontab: crontab -e makes one' ]
   FZX_MODE=bogus run "$CRON/source.sh"
   [ "$status" -eq 2 ]
 }

@@ -125,8 +125,6 @@ kdeconnect::_contacts_json() {
 # kdeconnect::color <name> <default SGR>: an escape sequence from FZX_COLORS
 kdeconnect::color() { printf '\e[%sm' "${FZX_COLORS[$1]:-$2}"; }
 
-# kdeconnect::note <text>: a row for a list with nothing to show
-kdeconnect::note() { printf '\t%s%s\e[0m\t%s\t\n' "$(kdeconnect::color dim '38;5;244')" "$1" "$1"; }
 
 # kdeconnect::clean: stdin without control characters: names and text come from the device
 kdeconnect::clean() { LC_ALL=C sed -E $'s/\x1b\\[[0-9;:?=]*[A-Za-z]//g' | LC_ALL=C tr -d '\000-\010\013-\037\177'; }
@@ -157,14 +155,14 @@ kdeconnect::_source_devices() {
   fzx::mktemp err || return 2
   if ! out="$(kdeconnect::known 2> "$err")"; then
     printf 'kdeconnect: cannot list devices: %s\n' "$(head -1 "$err")" >&2
-    kdeconnect::note "cannot list devices: $(head -1 "$err")"
+    fzx::note_row 1 "cannot list devices: $(head -1 "$err")"
     rm -f -- "$err"
     return 1
   fi
   rm -f -- "$err"
   out="$(grep -E '^[^ ]+ ' <<< "$out" | kdeconnect::clean)"
   if [[ -z "$out" ]]; then
-    kdeconnect::note "no devices known: is KDE Connect open on the other device? (alt-c looks again)"
+    fzx::note_row 1 "no devices known: is KDE Connect open on the other device? (alt-c looks again)"
     return 0
   fi
   while read -r id name; do
@@ -219,8 +217,8 @@ kdeconnect::_notification_rows() {
     done < <(kdeconnect::notification_ids "$id")
   done < <(kdeconnect::connected)
   case "$any" in
-    0) kdeconnect::note "no device connected" ;;
-    1) kdeconnect::note "no notifications" ;;
+    0) fzx::note_row 1 "no device connected" ;;
+    1) fzx::note_row 1 "no notifications" ;;
   esac
 }
 
@@ -238,7 +236,7 @@ kdeconnect::_source_commands() {
       printf '%s/%s\t%s%-28s\e[0m %s\t%s\t%s\n' "$id" "$key" "$color" "$label" "$cmd" "$label" "$cmd"
     done < <(kdeconnect::cli --list-commands -d "$id" 2> /dev/null | kdeconnect::clean)
   done < <(kdeconnect::connected)
-  ((any)) || kdeconnect::note "no connected device offers commands"
+  ((any)) || fzx::note_row 1 "no connected device offers commands"
 }
 
 kdeconnect::_source_sms() {
@@ -348,7 +346,7 @@ kdeconnect::_source_chat() {
   printf '\t%s%s\e[0m  %stype a reply: enter asks, enter again sends\e[0m\n' "$name" "${who:-thread $KDECONNECT_THREAD}" "$dim" |
     fzx::glyphs_plain 2
   if ! lines="$(kdeconnect::thread_messages "$KDECONNECT_DEV" "$KDECONNECT_THREAD" "${FZX_KDECONNECT_CHAT_MESSAGES:-50}")"; then
-    kdeconnect::note "no messages came back from the phone"
+    fzx::note_row 1 "no messages came back from the phone"
     return 0
   fi
   command jq -rs --slurpfile contacts <(kdeconnect::_contacts_json "$KDECONNECT_DEV") --argjson thread "$KDECONNECT_THREAD" \
@@ -408,9 +406,9 @@ kdeconnect::_or_note() {
   done
   ((any)) && return 0
   if [[ -n "$(kdeconnect::connected)" ]]; then
-    kdeconnect::note "no conversations yet: the phone may still be syncing (ctrl-r reads again)"
+    fzx::note_row 1 "no conversations yet: the phone may still be syncing (ctrl-r reads again)"
   else
-    kdeconnect::note "no device connected"
+    fzx::note_row 1 "no device connected"
   fi
 }
 

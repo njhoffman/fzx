@@ -82,6 +82,10 @@ github::notification_source() {
     printf '%s\terror\t-\t-\t-\t%scannot list notifications:%s %s\n' "$GITHUB_ERROR" "$red" "$r" "$GITHUB_ERROR"
     return 1
   fi
+  if [[ "$(command jq length -- "$file" 2> /dev/null)" == 0 ]]; then
+    fzx::note_row 5 "no unread notifications"
+    return 0
+  fi
   github::notification_rows "$file"
 }
 

@@ -279,6 +279,11 @@ What a module ships with, beyond the scripts above:
 - **Other people's text**: rows and previews of text from elsewhere (messages, page titles, commands) pass
   through `fzx::glyphs_plain` (lib/core.sh; display fields only, never ids): fzf and tmux count a variation
   selector, skin tone, zero-width joiner or keycap differently, and the row pushes the border out of line.
+- **Empty lists**: a list with nothing to show says why in a note row, never blank: `fzx::note_row [-z] N
+  MESSAGE` (N empty id fields, then the message, dim; after any header row) or `... | fzx::or_note N MESSAGE` (the
+  list, or the note when nothing came). A search mode with no query says what to type. Its ids are empty, so `fzx
+  rows` skips it and actions get what an empty list gives them. A failure (no daemon, no access) exits non-zero
+  with the reason on stderr, which the footer shows; docker keeps a note row too, since the footer note fades.
 - **Icon and menu color**: `FZX_ICON` and `FZX_COLORS[<module>_icon]`; modes with an icon of their own in
   `FZX_ICON_MODES` and `FZX_COLORS[<module>_icon_<mode>]`.
 - **Menu**: `manifest.sh` with an entry per mode worth listing, `<module>::applicable` when the module

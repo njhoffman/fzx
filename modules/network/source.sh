@@ -273,7 +273,7 @@ network::files() {
   local pid="${1%%/*}"
   # a row whose process is not visible (or no row at all): say so in the list instead of failing the load
   if [[ ! "$pid" =~ ^[0-9]+$ ]]; then
-    printf -- '-\t-\tno visible process%s: pick a row with a PID, or turn on root (sudo -n) first\n' "${1:+ for ${1#*/}}"
+    fzx::note_row 2 "no visible process${1:+ for ${1#*/}}: pick a row with a PID, or turn on root (sudo -n) first"
     return 0
   fi
   network::_vars

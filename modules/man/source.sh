@@ -141,18 +141,23 @@ man::format() {
 # case), as man -K finds them, with their descriptions; each listed as it is found
 man::content() {
   local q="${FZF_QUERY:-}" n=$'\e['"${FZX_COLORS[man_name]:-1;38;5;117}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
-  ((${#q} >= ${FZX_MAN_CONTENT_MIN:-3})) || return 0
+  if ((${#q} < ${FZX_MAN_CONTENT_MIN:-3})); then
+    fzx::note_row 1 "type ${FZX_MAN_CONTENT_MIN:-3} characters or more: the pages whose text matches are listed"
+    return 0
+  fi
   [[ -n "${NO_COLOR:+x}" ]] && n="" s="" r=""
-  local secs
+  local secs none
   printf -v secs '%s:' "${FZX_MAN_SECTIONS[@]}"
+  fzx::_note_text 1 "no page's text matches $q" none
   command man -K -w -s "${secs%:}" --regex -- "$q" 2> /dev/null |
-    awk -v n="$n" -v s="$s" -v r="$r" '
+    _FZX_NOTE="$none" awk -v n="$n" -v s="$s" -v r="$r" '
       FNR == NR { split($0, f, "\t"); desc[f[1] "(" f[2] ")"] = f[3]; next }
       { name = $0; sub(/.*\//, "", name); sub(/\.(gz|xz|bz2|zst|lzma|Z)$/, "", name)
         if (!match(name, /\.[^.]+$/)) next
         sec = substr(name, RSTART + 1); name = substr(name, 1, RSTART - 1); id = name "(" sec ")"
         if (seen[id]++) next
-        printf "%s\t%s%-28s%s %s%-8s%s %s\n", id, n, name, r, s, sec, r, desc[id]; fflush() }' <(man::pages) -
+        printf "%s\t%s%-28s%s %s%-8s%s %s\n", id, n, name, r, s, sec, r, desc[id]; fflush() }
+      END { if (!length(seen)) print ENVIRON["_FZX_NOTE"] }' <(man::pages) -
   return 0
 }
 

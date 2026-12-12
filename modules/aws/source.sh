@@ -55,8 +55,6 @@ aws::clean() {
 # aws::color <name> <default SGR>: an escape sequence from FZX_COLORS
 aws::color() { printf '\e[%sm' "${FZX_COLORS[$1]:-$2}"; }
 
-# aws::note <text>: a row for a list with nothing to show
-aws::note() { printf '\t%s%s\e[0m\t%s\t\n' "$(aws::color dim '38;5;244')" "$1" "$1"; }
 
 # aws::failed <what> <stderr file>: the row and the log line for a list that cannot be read, naming the
 # way out when the credentials are what failed
@@ -123,7 +121,7 @@ aws::_source_ec2() {
     'Reservations[].Instances[].[InstanceId, State.Name, Tags[?Key==`Name`].Value | [0], InstanceType, PublicIpAddress, PrivateIpAddress, Placement.AvailabilityZone, LaunchTime, ImageId, VpcId, SubnetId, KeyName, join(`", "`, (SecurityGroups || `[]`)[].GroupName), join(`", "`, (Tags || `[]`)[].join(`"="`, [Key, Value]))]' ||
     return 1
   if [[ -z "$out" ]]; then
-    aws::note "$none in $(aws::region)"
+    fzx::note_row 1 "$none in $(aws::region)"
     return 0
   fi
   printf '%s\n' "$out" |
@@ -154,7 +152,7 @@ aws::_source_logs() {
   aws::_read "log groups" out logs describe-log-groups --output text --query \
     'logGroups[].[logGroupName, storedBytes, retentionInDays, creationTime, logGroupClass]' || return 1
   if [[ -z "$out" ]]; then
-    aws::note "no log groups in $(aws::region)"
+    fzx::note_row 1 "no log groups in $(aws::region)"
     return 0
   fi
   printf '%s\n' "$out" |

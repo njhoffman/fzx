@@ -283,6 +283,34 @@ fzx::sgr_strip() {
 
 # fzx::no_color: NO_COLOR is set and not empty (https://no-color.org)
 fzx::no_color() { [[ -n "${NO_COLOR:-}" ]]; }
+# fzx::note_row [-z] <id fields> <message>: a row saying why the list is empty, or what to type: that many empty
+# fields (the rows' ids), then the message, dim. After any header row. Its ids are empty, so `fzx rows` skips it
+# and an action or preview gets what it gets on an empty list (an add still works; a preview of an empty id draws
+# nothing). Failures are not notes: a source that fails says why in the footer (exit non-zero, reason on stderr)
+fzx::note_row() {
+  local _end=$'\n' _row
+  [[ "$1" == -z ]] && _end=$'\0' && shift
+  fzx::_note_text "$1" "$2" _row
+  printf '%s%s' "$_row" "$_end"
+}
+# fzx::or_note [-z] <id fields> <message>: stdin to stdout, or the note row when nothing came (one awk, however
+# long the list). The note says why a list is empty; print any header row before it, outside the pipe
+fzx::or_note() {
+  local _rs='\n' _row
+  [[ "$1" == -z ]] && _rs='\0' && shift
+  fzx::_note_text "$1" "$2" _row
+  # the row through the environment: -v would read its backslashes as escapes
+  _FZX_NOTE="$_row" LC_ALL=C awk -v RS="$_rs" -v ORS="$_rs" '{ print } END { if (!NR) print ENVIRON["_FZX_NOTE"] }'
+}
+fzx::_note_text() {
+  local _ids="" _i
+  for ((_i = 0; _i < $1; _i++)); do _ids+=$'\t'; done
+  if fzx::no_color; then
+    printf -v "$3" '%s%s' "$_ids" "$2"
+  else
+    printf -v "$3" '%s\e[%sm%s\e[0m' "$_ids" "${FZX_COLORS[dim]:-38;5;244}" "$2"
+  fi
+}
 
 # print an error, log it when logging is loaded, and exit: fzx::die <code> <message>
 fzx::die() {

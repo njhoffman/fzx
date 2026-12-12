@@ -158,11 +158,11 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   export STUB_AWS_EMPTY=1
   run src ec2
   [ "$status" -eq 0 ]
-  [ "$output" = $'\tno EC2 instances in us-east-2\tno EC2 instances in us-east-2\t' ]
+  [ "$output" = $'\tno EC2 instances in us-east-2' ]
   FZX_TOGGLES=running run src ec2
-  [[ "$output" == $'\tno running EC2 instances in us-east-2\t'* ]]
+  [[ "$output" == $'\tno running EC2 instances in us-east-2'* ]]
   run src logs
-  [[ "$output" == $'\tno log groups in us-east-2\t'* ]]
+  [[ "$output" == $'\tno log groups in us-east-2'* ]]
 }
 
 @test "the Region comes from the environment first, without asking the CLI" {
@@ -370,7 +370,7 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
 
 @test "table modes: an empty list and a failure read as the others do; a header row names the columns" {
   STUB_AWS_EMPTY=1 run src volumes
-  [[ "$output" == $'\tno EBS volumes in us-east-2\t'* ]]
+  [[ "$output" == $'\tno EBS volumes in us-east-2'* ]]
   STUB_AWS_FAIL='An error occurred (ExpiredToken)' FZX_MODE=sgs run "$AWSM/source.sh"
   [ "$status" -eq 1 ]
   [[ "$output" == *'cannot list security groups'*'aws login'* ]]
@@ -538,11 +538,11 @@ STUB
 @test "ecs, eks, rds: an empty list names the Region; a header row comes first" {
   export STUB_AWS_EMPTY=1
   run src ecs
-  [[ "$output" == $'\tno ECS clusters in us-east-2\t'* ]]
+  [[ "$output" == $'\tno ECS clusters in us-east-2'* ]]
   run src eks
-  [[ "$output" == $'\tno EKS clusters in us-east-2\t'* ]]
+  [[ "$output" == $'\tno EKS clusters in us-east-2'* ]]
   run src rds
-  [[ "$output" == $'\tno RDS instances in us-east-2\t'* ]]
+  [[ "$output" == $'\tno RDS instances in us-east-2'* ]]
   run bash -c "FZX_MODE=rds FZX_SORT_HEADER=1 '$AWSM/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "${lines[0]}" == $'\t'*NAME*ENGINE*CLASS*STATE*ENDPOINT* ]]
   run bash -c "FZX_MODE=ecs FZX_SORT_HEADER=1 '$AWSM/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"

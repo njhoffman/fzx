@@ -139,7 +139,7 @@ git::source_status() {
         printf '%s/%s\t\e[32m%s\e[31m%s\e[0m %s%s%s%s\n' "$GIT_TOP" "$path" "$x" "$y" "$icon" "$path" \
           "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
       fi
-    done
+    done | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
 }
 
 git::source_log() {
@@ -197,7 +197,8 @@ git::source_branches() {
 
 # stashes: the third field is the commit, which the actions find again wherever the stash has moved to
 git::source_stash() {
-  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e['"${FZX_COLORS[dim]:-38;5;244}"$'m%cr\e[0m %s\t%H' | git::emoji
+  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e['"${FZX_COLORS[dim]:-38;5;244}"$'m%cr\e[0m %s\t%H' | git::emoji |
+    fzx::or_note 1 "no stashes"
   return "${PIPESTATUS[0]}"
 }
 
@@ -331,7 +332,10 @@ git::source_diff() {
 # path<TAB>line<TAB>display", at --rev when given. An uppercase letter in it makes it case-sensitive
 git::source_grep() {
   local term="${FZF_QUERY:-}" args=(grep -z -n -I -E --full-name --color=never) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
-  [[ -n "$term" ]] || return 0
+  if [[ -z "$term" ]]; then
+    fzx::note_row 2 "type a pattern: the lines of the tracked files that match it are listed"
+    return 0
+  fi
   [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
   [[ "$term" == *[[:upper:]]* ]] || args+=(-i)
   args+=(-e "$term")
@@ -344,7 +348,8 @@ git::source_grep() {
     { if (rev != "" && index($0, rev) == 1) $0 = substr($0, length(rev) + 1)
       i = index($0, "\037"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
       j = index(rest, "\037"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1); gsub(/\t/, " ", text)
-      printf "%s%s\t%s\t%s%s:%s:%s %s\n", top, path, line, dim, path, line, rst, text }'
+      printf "%s%s\t%s\t%s%s:%s:%s %s\n", top, path, line, dim, path, line, rst, text }' |
+    fzx::or_note 2 "no line matches $term"
   return 0
 }
 
@@ -373,7 +378,8 @@ git::source_clean() {
       gsub(/\\"/, "\"", t); gsub(/\001/, "\\", t)
       return t
     }
-    /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }'
+    /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }' |
+    fzx::or_note 1 "nothing to clean: no untracked files$([[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] || printf ' (the ignored ones are left out)')"
 }
 
 # git::template_file <name> <var>: where a template is kept (its name may hold a / or anything else GitHub allows)

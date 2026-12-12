@@ -204,7 +204,7 @@ ssh::source() {
     uses=""
     ((n)) && uses="${n}x"
     printf '%s\t%s\t%s%-40s%s %s%5s %4s  %s%s\n' "$t" "$h" "$c$hc" "${t#ssh://}" "$r" "$dim" "$age" "$uses" "$src" "$r"
-  done
+  done | fzx::or_note 2 "no hosts: none in ~/.ssh/config, known_hosts or the shell history"
 }
 
 # ssh::stdin_rows: piped user@host lines into "TARGET<TAB>HOST<TAB>line" as the hosts' rows are (ssh://user@host:port

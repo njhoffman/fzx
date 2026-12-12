@@ -222,7 +222,14 @@ todos::_source() {
   printf -v sincestr '%(%F %R)T' "$since"
   # per file, its label and its resolved path (claims name files resolved): "file\x1flabel\x1freal" lines
   local meta="" reals=() i label times=""
-  ((${#files[@]})) || return 0
+  if ((!${#files[@]})); then
+    if [[ "${FZX_MODE:-here}" == all ]]; then
+      fzx::note_row 1 "no TODO.md in ghq's repositories or FZX_TODOS_ROOTS"
+    else
+      fzx::note_row 1 "no TODO.md here or in a directory above"
+    fi
+    return 0
+  fi
   # per file, its lines' last-change times (todos::updated), "file\x1fcache" lines: the updated sort's, and
   # when a done item without a (done ...) tag was ticked
   if [[ "${FZX_SORT:-urgency}" == updated ]]; then

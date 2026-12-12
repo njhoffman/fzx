@@ -119,8 +119,8 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   [ "$(cut -f4 <<< "$output" | paste -sd' ')" = "failed aborted" ]
   FZX_TOGGLES=here run rows runs "$BETA/test"
   [ "$(cut -f3 <<< "$output")" = "beta/20261202T110000Z-3" ]
-  FZX_TOGGLES=here run rows failures "$BATS_TEST_TMPDIR/alpha"
-  [ -z "$output" ]
+  NO_COLOR=1 FZX_TOGGLES=here run rows failures "$BATS_TEST_TMPDIR/alpha"
+  [ "$output" = $'\tno run with failures in '"${BATS_TEST_TMPDIR/#$HOME/\~}"'/alpha (the here toggle)' ]
 }
 
 @test "preview: a run is test-progress show; a failing test its name, file and messages" {

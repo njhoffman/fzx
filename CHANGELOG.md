@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Changed
+
+- An empty list says why instead of showing nothing: no containers, no paste buffers, no hosts, no stashes, nothing to commit, no crontab, no TODO.md, no test runs and others; the grep modes say what to type, then which pattern matched nothing (`fzx::note_row`, `fzx::or_note`).
+
 ## [0.195.0] - 2026-12-12
 
 ### Fixed

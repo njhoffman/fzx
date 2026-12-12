@@ -661,14 +661,17 @@ files::source() {
     grep)
       local query="${FZF_QUERY:-}" rc
       files::grep_term query
-      [[ -n "$query" ]] || return 0
+      if [[ -z "$query" ]]; then
+        fzx::note_row 2 "type a pattern: the lines that match it in the files here are listed"
+        return 0
+      fi
       files::grep "$query" |
         awk -v base="$FILES_BASE/" -v dim="$dim" -v rst="$rst" '
           { i = index($0, "\037"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
             j = index(rest, "\037"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1)
             rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
             printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }' |
-        fzx::glyphs_plain 3-
+        fzx::glyphs_plain 3- | fzx::or_note 2 "no line matches $query"
       rc="${PIPESTATUS[0]}"
       # rg and grep exit 1 when nothing matches
       ((rc <= 1)) || return "$rc"

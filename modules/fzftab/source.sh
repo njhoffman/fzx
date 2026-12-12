@@ -511,8 +511,7 @@ fzftab::rows_seen() {
   while IFS=$'\t' read -r k a b _; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
   while IFS=$'\t' read -r n cmds; do names+=("$n") cmd[$n]="$cmds"; done < <(fzftab::seen_names)
   ((${#names[@]})) || {
-    printf 'fzftab: no group names yet: fzf-tab writes them to %s (its group-log zstyle) as lists open\n' \
-      "${FZX_FZFTAB_GROUP_LOG:-}" >&2
+    fzx::note_row 1 "no group names yet: fzf-tab writes them to ${FZX_FZFTAB_GROUP_LOG:-its group-log} as lists open"
     return 0
   }
   mapfile -t specials < <(fzftab::specials)
@@ -531,7 +530,7 @@ fzftab::rows_seen() {
 # fzftab::rows_sources: the sources file's rows: command, group, module
 fzftab::rows_sources() {
   [[ -r "${FZX_FZFTAB_SOURCES_FILE:-}" ]] || {
-    printf 'fzftab: no sources file at %s (FZX_FZFTAB_SOURCES_FILE)\n' "${FZX_FZFTAB_SOURCES_FILE:-}" >&2
+    fzx::note_row 1 "no sources file at ${FZX_FZFTAB_SOURCES_FILE:-(FZX_FZFTAB_SOURCES_FILE is not set)}"
     return 0
   }
   awk -F'\t' -v A=$'\e[38;2;0;215;175m' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '

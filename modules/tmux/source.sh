@@ -113,7 +113,9 @@ tmux::source() {
       tmux::reference list "$mode"
       ;;
     *)
-      tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}"
+      # the note after the stream's own fields (its rows are made over again)
+      tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}" |
+        if [[ "$mode" == buffers ]]; then fzx::or_note 1 "no paste buffers: tmux keeps one for each copy"; else cat; fi
       local result=("${PIPESTATUS[@]}")
       ((result[0] == 0)) || return "${result[0]}"
       return "${result[1]}"

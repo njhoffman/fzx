@@ -125,7 +125,7 @@ EOF2
   run src selected
   [[ "${lines[6]}" == "$B|poe|serve"$'\t'"beta:serve"$'\t'"● beta:serve"* ]]
   run src repos
-  [[ "$output" == -$'\t'-$'\t'"no projects chosen"* ]]
+  [[ "$output" == $'\t\t'"no projects chosen"* ]]
   act projects run "$B"
   run src repos
   [ "${#lines[@]}" -eq 3 ]
@@ -149,7 +149,7 @@ EOF2
   [ ! -s "$FZX_STATE_DIR/tasks/selected" ] && [ ! -s "$FZX_STATE_DIR/tasks/projects" ]
   cd "$BATS_TEST_TMPDIR"
   run src selected
-  [[ "$output" == -$'\t'-$'\t'"no tasks here and none picked"* ]]
+  [[ "$output" == $'\t\t'"no tasks here and none picked"* ]]
 }
 
 @test "index: scanned once and served; past the ttl served stale and scanned again in the background" {
@@ -354,9 +354,9 @@ EOF2
   rm -rf "$ROOT"/github.com
   cd "$BATS_TEST_TMPDIR"
   run src all
-  [ "$output" = $'-\t-\tno repository has tasks (alt-s scans again)' ]
+  [ "$output" = $'\t\tno repository has tasks (alt-s scans again)' ]
   run src projects
-  [ "$output" = $'-\t-\tno repository has tasks (alt-s scans again)' ]
+  [ "$output" = $'\t\tno repository has tasks (alt-s scans again)' ]
   run src selected
-  [[ "$output" == -$'\t'-$'\t'"no tasks here and none picked"* ]]
+  [[ "$output" == $'\t\t'"no tasks here and none picked"* ]]
 }

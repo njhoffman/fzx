@@ -569,3 +569,19 @@ STUB
     grep -vE '/config\.sh:|^lib/help\.sh:|::(color|sgr) (dim|actions_label) '\''38;5;244'\''|^lib/colors\.sh:'"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
+
+@test "note_row and or_note: empty ids then the dim message; or_note passes a list through, else the note" {
+  load_libs
+  local bs='a \t b'
+  run fzx::note_row 2 "nothing here"
+  [ "$output" = $'\t\t\e[38;5;244mnothing here\e[0m' ]
+  NO_COLOR=1 run fzx::note_row 1 "$bs"
+  [ "$output" = $'\t'"$bs" ]
+  run fzx::or_note 1 none < <(printf 'a\nb\n')
+  [ "$output" = $'a\nb' ]
+  # a backslash in the message stays one (awk -v would make \t a tab)
+  NO_COLOR=1 run fzx::or_note 1 "$bs" < /dev/null
+  [ "$output" = $'\t'"$bs" ]
+  # NUL-separated
+  [ "$(NO_COLOR=1 fzx::or_note -z 1 none < /dev/null | od -An -c | tr -s ' ')" = ' \t n o n e \0' ]
+}

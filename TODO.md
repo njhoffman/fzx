@@ -35,6 +35,15 @@ Reviewed: 2026-12-11
       picker, or a values list / the query; alt-x removes; pending until alt-k), a second-color picker in groups and
       cycle, rows of unknown kinds kept on save, never an empty middle column. Own version; tell the fzf-tab
       session when committed.
+- [ ] **fzftab: settings from fzf-tab's zstyle spec** (p2) [feature] (added 2026-12-12): asked for by the user
+      through the fzf-tab session (fzf-tab 1.3.0+nj.74). Read fzf-tab's lib/zstyles.tsv (NAME KIND VALUES DEFAULT
+      SUMMARY ORIGIN, # comments, "-" for none; all 55 zstyles) instead of modules/fzftab/settings.tsv: found at
+      $FZX_FZFTAB_SPEC, $FZF_TAB_HOME/lib/zstyles.tsv, ~/.zinit/plugins/njhoffman---fzf-tab/lib/zstyles.tsv,
+      ~/ghq/github.com/njhoffman/fzf-tab/lib/zstyles.tsv. Every lookup through fzftab::catalog (source.sh:46, 485,
+      module.sh:53, preview.sh:242), editable kinds only (one any text number numbers; bool shown as one with
+      "yes no"; key keys style styles list map command path skipped). settings.tsv removed; tests use a fixture via
+      FZX_FZFTAB_SPEC (fzftab.bats:305 counts its rows). ORIGIN fork: a dim "fork" tag on the row (no effect under
+      upstream fzf-tab; agreed with the fzf-tab session). Tell the fzf-tab session when committed.
 
 ## 3. Keys and help
 
@@ -1249,35 +1258,38 @@ The scan's survey (key per action, confirm flags, sorts and rows per module) is 
 the conventions below are the majority forms, each with the modules that deviate. Settle each, then record it in
 docs/design.md's new-module checklist.
 
-- [ ] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11): alt-x removes/deletes in 14
+- [~] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11): alt-x removes/deletes in 14
       modules (bluetooth, docker, firewall, fzftab, fzx, gpg, kdeconnect, music, packages, pass, sessions, snippets,
       torrents), ctrl-x ends something running in aws, docker, network, systemd, tmux, torrents, nvim. Deviating:
       recent:remove and history:delete on ctrl-x; i3:kill, workspaces:kill and tests:stop on alt-x.
-- [ ] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11): aws:stop, docker:kill,
+- [~] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11): aws:stop, docker:kill,
       ps:kill, tmux:kill, network:kill confirm. docker:stop, systemd:stop, systemd:disable, fzftab:remove do not;
       docker's stop:compose even runs `compose down` (see the docker item); nvim quits a clean instance unasked;
       cron's alt-enter runs entries (root's through sudo) unasked; github's alt-k on an issue creates a remote branch.
-- [ ] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11):
+      Decided 2026-12-12: of the unconfirmed ones only nvim's quit of a clean instance asks; docker:stop, systemd:stop and :disable, fzftab:remove, cron's run and github's branch stay as they are.
+- [~] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11):
       rename is alt-R in files, i3, snippets, but alt-m in pass and alt-n in tmux (alt-R is also reset in workspaces and
       sandbox, rerun in tests, rescan in shell); edit is ctrl-e in 17 modules, alt-e in applications; run is alt-enter
       in cron, history, tmux, alt-e in kdeconnect (docker's exec elsewhere); add/new is alt-n in snippets, firewall,
       torrents, fzftab, pass:generate, alt-N in files, music, todos, git.new_branch; follow is ctrl-l in docker,
       systemd, aws, alt-F in logs and tests; save is alt-k (colors, fzftab), alt-s (music, nvim), alt-S (displays,
       snippets): pick one.
-- [ ] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11):
+      Decided 2026-12-12: save is alt-s everywhere (network's wifi scan keeps alt-s: it has no save); tests' rerun goes to alt-enter, workspaces' and sandbox's reset to alt-X.
+- [~] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11):
       ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
       plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,
       workspaces' alt-d is forget and its directory rows have no git/files/todos keys, ps uses alt-O. alt-O opens
       outside in aws, browser, capture, fonts, github, network, youtube; repos:browse and github:web use alt-W,
       workspaces:open alt-enter, i3's alt-O moves to an output. A second copy is alt-Y in applications, fonts, browser,
       glyphs, shell; transcript text alt-c, torrents magnet alt-m, gpg export alt-e.
-- [ ] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11): repos' rescan is ctrl-r
+- [~] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11): repos' rescan is ctrl-r
       (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
       kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's
       wifi scan on alt-s).
-- [ ] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11): alt-a narrows to running items in aws and
+- [~] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11): alt-a narrows to running items in aws and
       docker and to unsaved buffers in nvim, but widens to all outputs in displays and every run in history.
-- [ ] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11): the actions
+      Decided 2026-12-12: aws and docker open on running items and alt-a widens to all (as `docker ps -a`); nvim opens on all buffers, narrowing to unsaved moves to a toggle of its own.
+- [~] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11): the actions
       menu (source.sh:129, its preview) prints raw fzf names under FZX_KEY_STYLE short/glyph; menu's preview hard-codes
       "sort (f11/f12)" and "search scope (alt-q)"; colors' theme and presets previews hard-code key hints; packages
       (module.sh:46) and systemd (module.sh:23-27) put action keys in --header, where others keep context. Fix:
@@ -1293,7 +1305,7 @@ docs/design.md's new-module checklist.
       grep/replace rows, tests' test names, applications (desktop Name/Comment), bluetooth aliases, ps command lines,
       systemd descriptions, audio stream titles and player tracks (a newline in a title starts a row), capture's pane
       text; logs, claude, browser, git:grep, todos, kdeconnect, history, transcript do it.
-- [ ] **empty and error states: a shared fzx::note_row** (p3) [refactor] (added 2026-12-11): aws, kdeconnect, tasks,
+- [x] **empty and error states: a shared fzx::note_row** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:54): aws, kdeconnect, tasks,
       network, firewall, bluetooth draw a dim row with empty or "-" ids; github has error rows and runs' "no workflow
       runs". Blank instead: docker (daemon down or nothing), displays (no X), tmux buffers, ssh, man:content under its
       minimum, pass, snippets, github issues/prs/notifications, git status/stash/clean, tests with a toggle, cron with
@@ -1301,14 +1313,14 @@ docs/design.md's new-module checklist.
       text). git:grep and files:grep give no "type to grep" hint. Fix: `fzx::note_row [-z] <id fields> MESSAGE` (dim,
       after any header row, skipped by rows and actions), used by every source; failures through the failing-source
       item above.
-- [ ] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11): most draw a
+- [~] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11): most draw a
       bold title, a blank line, then dim aligned labels (audio, bluetooth, browser, kdeconnect, packages, sessions,
       ssh, workspaces, displays, firewall, docker). Deviating: i3 (no title, no color), network's interfaces, routes
       and wifi (raw `ip`/`nmcli` output), glyphs (starts blank). 20 previews hand-roll `%-Ns` tables (packages %-12s,
       aws %-10s, music %-6s/%-8s, ...), 35 never read FZF_PREVIEW_COLUMNS (audio's title cut at 80). Fix:
       `fzx::pv_title TEXT [NOTE]`, `fzx::pv_kv LABEL VALUE ...` (labels padded to the widest, values wrapped to the
       preview width, FZX_COLORS).
-- [ ] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11): docker's volumes, networks and
+- [~] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11): docker's volumes, networks and
       compose have no header row or sort (containers and images do); fzx's times and stats hand-build a lowercase dim
       header instead of fzx::header_print, and its history delete/copy are unscoped (alt-x asks, then does nothing in
       times and stats); git's branches COMMITTED shows "1 year, 2 months ago" (wider than 16) flagged desc, stash and
@@ -1316,11 +1328,11 @@ docs/design.md's new-module checklist.
       browser, applications, pass counts characters not cells (278 of 9169 browser rows misalign; workspaces' awk under
       LC_ALL=C counts bytes). Fix: header rows through lib/header.sh everywhere; one short-age helper; a shared awk
       `cells()` for padding.
-- [ ] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11):
+- [~] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11):
       17 of 52 modules set --multi; bluetooth, applications, browser, ps, repos, systemd, logs, dirs do not though their
       actions say "the selected ..." (global default in opts_build, or per module). tasks' run/args/edit and sandbox's
       apply take `$1` and drop the other marks silently.
-- [ ] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11): tmux::ask (actions.sh:15) is a bare
+- [~] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11): tmux::ask (actions.sh:15) is a bare
       `read`; tasks' args prompt (actions.sh:139) fzx::tty_read without history; docker cmd, firewall add, ssh,
       displays save use fzx::ask with a history file.
 - [ ] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11): the core's notify

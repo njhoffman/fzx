@@ -646,11 +646,11 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   [[ "$output" != *"apply the stash"* && "$output" == *"copy the selection"* ]]
 }
 
-@test "grep: tracked files by the query, at --rev too; no query lists nothing; a bad term is no match" {
+@test "grep: tracked files by the query, at --rev too; no query is a note to type; a bad term is no match" {
   echo 'needle here' > tracked.txt
   git add tracked.txt && git commit -qm 'add tracked'
   echo 'needle untracked' > loose.txt
-  [ -z "$(FZF_QUERY= src grep)" ]
+  [ "$(NO_COLOR=1 FZF_QUERY= src grep)" = $'\t\ttype a pattern: the lines of the tracked files that match it are listed' ]
   FZF_QUERY=NEEDLE run src grep
   [ "$output" = "" ] || [[ "$output" != *loose* ]]
   FZF_QUERY=needle run src grep
@@ -665,8 +665,8 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   # at a commit: its contents, ids in the work tree's paths
   FZF_QUERY=needle run src grep --rev HEAD~1
   [ "$output" = "$REAL/tracked.txt"$'\t1\ttracked.txt:1: needle here' ]
-  FZF_QUERY='(' run src grep
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  NO_COLOR=1 FZF_QUERY='(' run src grep
+  [ "$status" -eq 0 ] && [ "$output" = $'\t\tno line matches (' ]
   # the preview: the work tree's file, or the commit's
   FZX_MODE=grep run "$GIT_DIR_MOD/preview.sh" -- "$REAL/tracked.txt" 2
   [[ "$output" == *"Needle upper"* ]]

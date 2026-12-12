@@ -171,9 +171,9 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   [[ "${lines[1]}" == "/srv/app"$'\t'"/srv/app"$'\t'"cwd "*"DIR"*"/srv/app" ]]
   [[ "${lines[2]}" == *"20 "*"IPv4"*"TCP 127.0.0.1:8080 (LISTEN)" ]]
   grep -qx 'lsof -n -P -w -p 1234 -F ftn' "$CALLS"
-  run env FZX_MODE=files "$NET/source.sh" --pid "-/tcp/22"
+  run env NO_COLOR=1 FZX_MODE=files "$NET/source.sh" --pid "-/tcp/22"
   [ "$status" -eq 0 ]
-  [ "$output" = "-"$'\t'"-"$'\t'"no visible process for tcp/22: pick a row with a PID, or turn on root (sudo -n) first" ]
+  [ "$output" = $'\t\tno visible process for tcp/22: pick a row with a PID, or turn on root (sudo -n) first' ]
 }
 
 @test "kill: yours as you, another's through sudo, a port without a process through sudo fuser" {

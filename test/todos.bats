@@ -384,9 +384,9 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   printf '## Sub\n\n- [ ] **Sub item.** (p1) [bug] x\n' > "$P/sub/TODO.md"
   run bash -c "cd '$BATS_TEST_TMPDIR/elsewhere' && FZX_MODE=here '$TODOS/source.sh' --paste %1 --dir '$P/sub/deep' word | cut -f3"
   [ "$output" = 'TODO.md:3 ☐  (P1) [bug] Sub item' ]
-  # a directory that does not exist lists nothing
-  run bash -c "FZX_MODE=here '$TODOS/source.sh' --dir '$BATS_TEST_TMPDIR/nope'"
-  [ -z "$output" ]
+  # a directory that does not exist has no TODO.md: a note says so
+  run bash -c "NO_COLOR=1 FZX_MODE=here '$TODOS/source.sh' --dir '$BATS_TEST_TMPDIR/nope'"
+  [ "$output" = $'\tno TODO.md here or in a directory above' ]
 }
 
 @test "under fzx: --dir is not part of the query" {

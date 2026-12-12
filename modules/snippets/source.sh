@@ -40,24 +40,24 @@ snippets::source() {
   fzx::snippets_dir dir
   case "${FZX_MODE:-saved}" in
     saved)
-      [[ -d "$dir/saved" ]] || return 0
+      [[ -d "$dir/saved" ]] || { fzx::note_row 1 "no snippets yet: add one, or keep one from the history"; return 0; }
       for d in "$dir/saved"/*/; do
         d="${d%/}"
         [[ -f "$d/name" && -f "$d/value" ]] || continue
         name="$(< "$d/name")"
         snippets::_line "$d/value" line
         printf '%s\t%s\t%s%-24s%s %s\n' "${d##*/}" "$name" "$n" "${name//[[:cntrl:]]/}" "$r" "$line"
-      done | LC_ALL=C sort -t$'\t' -k2,2 | cut -f1,3
+      done | LC_ALL=C sort -t$'\t' -k2,2 | cut -f1,3 | fzx::or_note 1 "no snippets yet: add one, or keep one from the history"
       ;;
     history)
-      [[ -d "$dir/history" ]] || return 0
+      [[ -d "$dir/history" ]] || { fzx::note_row 1 "nothing pasted yet: capture's and tmux's pastes are kept here"; return 0; }
       command ls -1 -- "$dir/history" 2> /dev/null | LC_ALL=C sort -r | while IFS= read -r entry; do
         [[ "$entry" == .* ]] && continue
         snippets::_age "${entry%%.*}" age
         src="${entry#*.}"
         snippets::_line "$dir/history/$entry" line
         printf '%s\t%s%4s %-8s%s %s\n' "$entry" "$dim" "$age" "$src" "$r" "$line"
-      done
+      done | fzx::or_note 1 "nothing pasted yet: capture's and tmux's pastes are kept here"
       ;;
     *)
       printf 'snippets: unknown mode: %s\n' "$FZX_MODE" >&2

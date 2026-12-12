@@ -30,7 +30,7 @@ aws::_source_ecs() {
   aws::_read "ECS clusters" out ecs list-clusters --query 'clusterArns[]' --output text || return 1
   aws::_words arns "$out"
   if ((${#arns[@]} == 0)); then
-    aws::note "no ECS clusters in $(aws::region)"
+    fzx::note_row 1 "no ECS clusters in $(aws::region)"
     return 0
   fi
   # DescribeClusters takes 100 at a time
@@ -59,7 +59,7 @@ aws::_source_eks() {
   aws::_read "EKS clusters" out eks list-clusters --query 'clusters[]' --output text || return 1
   aws::_words names "$out"
   if ((${#names[@]} == 0)); then
-    aws::note "no EKS clusters in $(aws::region)"
+    fzx::note_row 1 "no EKS clusters in $(aws::region)"
     return 0
   fi
   fzx::mktemp tmp -d || return 2
@@ -98,7 +98,7 @@ aws::_source_rds() {
     'DBInstances[].[DBInstanceIdentifier, DBInstanceStatus, Engine, EngineVersion, DBInstanceClass, AvailabilityZone, Endpoint.Address, Endpoint.Port, MultiAZ, AllocatedStorage, StorageType, PubliclyAccessible, StorageEncrypted, InstanceCreateTime, DBClusterIdentifier, DBSubnetGroup.VpcId]' ||
     return 1
   if [[ -z "$out" ]]; then
-    aws::note "no RDS instances in $(aws::region)"
+    fzx::note_row 1 "no RDS instances in $(aws::region)"
     return 0
   fi
   aws::_awk_setup

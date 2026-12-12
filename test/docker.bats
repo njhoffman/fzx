@@ -274,7 +274,7 @@ STUB
   printf '#!/usr/bin/env bash\necho "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2\nexit 1\n' > "$stub"
   run src containers
   [ "$status" -eq 0 ]
-  [ "${lines[-1]}" = $'\tdocker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? (ctrl-r tries again)\t' ]
+  [ "${lines[-1]}" = $'\tdocker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? (ctrl-r tries again)' ]
   printf '#!/usr/bin/env bash\n[[ "$*" == "compose ls"* ]] && echo "[]"\nexit 0\n' > "$stub"
   local m
   for m in containers images volumes networks compose; do
@@ -282,7 +282,7 @@ STUB
     [[ "${lines[-1]}" == $'\tno '* ]] || { echo "$m: ${lines[-1]}"; return 1; }
   done
   FZX_TOGGLES=running run src containers
-  [ "${lines[-1]}" = $'\tno running containers\t' ]
+  [ "${lines[-1]}" = $'\tno running containers' ]
   # a name past its column is cut with an ellipsis: the image column starts where it does on a short row
   printf '#!/usr/bin/env bash\n[[ "$1" == ps ]] && printf "c1\\trunning\\t%%s\\tbusybox\\tUp\\t\\nc2\\trunning\\tweb\\tbusybox\\tUp\\t\\n" "a-very-long-container-name-past-the-column"\nexit 0\n' > "$stub"
   FZX_ICONS=none run src containers

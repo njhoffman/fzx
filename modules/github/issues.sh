@@ -193,5 +193,11 @@ github::issue_source() {
     printf '%s\terror\t-\t-\t-\t%scannot list %s:%s %s\n' "$GITHUB_ERROR" "$red" "$what" "$r" "$GITHUB_ERROR"
     return 1
   fi
+  if [[ "$(command jq length -- "$file" 2> /dev/null)" == 0 ]]; then
+    local state=open
+    [[ " ${FZX_TOGGLES:-} " == *" closed "* ]] && state="open or closed"
+    fzx::note_row 5 "no $state $what ${scope:+in $scope}${scope:-that involve you}"
+    return 0
+  fi
   github::issue_rows "$file" "$scope"
 }

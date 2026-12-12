@@ -163,9 +163,9 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
   run src notifications
   ! grep -q '/away1/notifications' "$CALLS" || false
   STUB_QUIET=1 run src notifications
-  [[ "$output" == $'\tno notifications\t'* ]]
+  [[ "$output" == $'\tno notifications'* ]]
   STUB_NONE=1 run src notifications
-  [[ "$output" == $'\tno device connected\t'* ]]
+  [[ "$output" == $'\tno device connected'* ]]
 }
 
 @test "notifications stay off disk: the module keeps nothing" {
@@ -187,7 +187,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 
 @test "commands: only devices with the plugin are asked; a colon in the command line stays; none says so" {
   run src commands
-  [[ "$output" == $'\tno connected device offers commands\t'* ]]
+  [[ "$output" == $'\tno connected device offers commands'* ]]
   ! grep -q -- '--list-commands' "$CALLS" || false
   export STUB_PLUGIN='"kdeconnect_remotecommands"'
   run src commands
@@ -257,7 +257,7 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
   FZX_KDECONNECT_SMS_WAIT=0 STUB_QUIET=1 run src sms
   [[ "$output" == $'\tno conversations yet'* ]]
   STUB_NONE=1 run src sms
-  [[ "$output" == $'\tno device connected\t'* ]]
+  [[ "$output" == $'\tno device connected'* ]]
 }
 
 @test "sms: no contacts synced: the numbers show" {
