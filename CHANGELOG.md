@@ -11,6 +11,10 @@ All notable changes to fzx are recorded here. The format follows
 
 - claude: the preview keeps each session transcript's title and last prompt until the file changes, instead of reading the five newest transcripts (tens of MB) on every move.
 
+### Fixed
+
+- history: with FZX_HISTORY_MULTILINE=0 rows reach the list as they are formatted (first rows in about 0.15s) instead of all at once at the end.
+
 ## [0.193.0] - 2026-12-12
 
 ### Fixed

@@ -312,7 +312,10 @@ history::source() {
     else
       history::raw "$where" "$sort"
     fi
-  } | history::format "$mode" | fzx::glyphs_plain -z
+  } | history::format "$mode" | {
+    # NUL-terminated items only with multi-line rows: sed -z would hold one-line rows until the end
+    if [[ "${FZX_HISTORY_MULTILINE:-1}" == 1 ]]; then fzx::glyphs_plain -z; else fzx::glyphs_plain; fi
+  }
   return "${PIPESTATUS[0]}"
 }
 

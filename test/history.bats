@@ -430,3 +430,16 @@ l6');
   n="$(FZX_MODE=host "$HIST/source.sh" | wc -l)"
   [ "$(history::summary history:host)" = "$n commands" ]
 }
+
+@test "one-line rows (FZX_HISTORY_MULTILINE=0) are not held as one NUL record: they reach fzf as they are formatted" {
+  # sed -z holds everything until its input ends (3s of 105k rows formatted on minerva); a line at a time streams
+  load_libs log config
+  fzx::config_load "$HIST" history
+  source "$HIST/source.sh" || :
+  fzx::glyphs_plain() { printf 'glyphs_plain %s\n' "$*" >> "$BATS_TEST_TMPDIR/gp"; cat; }
+  FZX_MODE=global FZX_SORT=frequent FZX_HISTORY_MULTILINE=0 history::source > /dev/null
+  [ "$(cat "$BATS_TEST_TMPDIR/gp")" = "glyphs_plain " ]
+  : > "$BATS_TEST_TMPDIR/gp"
+  FZX_MODE=global FZX_SORT=frequent FZX_HISTORY_MULTILINE=1 history::source > /dev/null
+  [ "$(cat "$BATS_TEST_TMPDIR/gp")" = "glyphs_plain -z" ]
+}

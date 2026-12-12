@@ -1098,7 +1098,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       source.sh:27,54 `xrandr --query` re-probes every output (EDID); the preview calls outputs once and modes twice
       plus `displayd monitors`. `--query` 50-260ms against `--current` ~0ms; one preview 1.0s. Fix: `--current` for
       source, preview and summaries; `--query` on ctrl-r and after actions.
-- [ ] **history: with FZX_HISTORY_MULTILINE=0 the list appears only when complete** (p3) [bug] (added 2026-12-11):
+- [x] **history: with FZX_HISTORY_MULTILINE=0 the list appears only when complete** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:14):
       source.sh:309 always pipes through `fzx::glyphs_plain -z`, so sed holds the whole output: first byte 0.7s
       (multiline 1) against 3.3s (0). Fix: -z only when FZX_HISTORY_MULTILINE=1.
 - [x] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): source.sh:41,
