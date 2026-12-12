@@ -41,7 +41,7 @@ FZX_COLORS[shell_masked]='38;5;203'
 
 # the completions mode lists zsh-complete's bindings (~/.shell's completion manager): the command (empty:
 # zsh-complete on PATH, else $SHELL_ROOT or ~/.shell's scripts/zsh-complete). Listing them takes it 15s or
-# more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; alt-R asks again
+# more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; the reload key (ctrl-r) asks again
 FZX_SHELL_ZSH_COMPLETE="${FZX_SHELL_ZSH_COMPLETE:-}"
 FZX_SHELL_COMPLETIONS_TTL="${FZX_SHELL_COMPLETIONS_TTL:-86400}"
 # the provider column: the curated ones (static, generated, local), the system's, the rest (plugins, fetched

@@ -8,4 +8,4 @@ action  claude  -       go to Claude Code there, or start it (tmux: its main-<na
 action  resume  alt-enter  the same, starting with claude --continue                  become
 action  edit    ctrl-e  open the project in $EDITOR                                  foreground
 action  card    alt-i   the full claude-projects card (tests, changelog) in $PAGER   foreground
-action  rescan  -       scan the projects again now                                  foreground,reload
+action  rescan  reload  scan the projects again now                                  foreground,reload

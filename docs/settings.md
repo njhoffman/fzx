@@ -355,7 +355,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_SHELL_DUMP_TTL` = `86400`: the zsh dump (shell/fzx.zsh writes it at the first prompt; its shell widget before opening the module) is used while younger than this many seconds; older or missing, an interactive `zsh -ic` dumps the shell
 - `FZX_SHELL_SECRETS` = `TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$`: parameters whose upper-cased names match this extended regular expression have their values masked (the reveal toggle shows exported ones). The zsh side reads FZX_SHELL_SECRETS from its own environment, with the same default: set it there too (zshrc) when you change it
-- `FZX_SHELL_ZSH_COMPLETE` = `""`: the completions mode lists zsh-complete's bindings (~/.shell's completion manager): the command (empty: zsh-complete on PATH, else $SHELL_ROOT or ~/.shell's scripts/zsh-complete). Listing them takes it 15s or more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; alt-R asks again
+- `FZX_SHELL_ZSH_COMPLETE` = `""`: the completions mode lists zsh-complete's bindings (~/.shell's completion manager): the command (empty: zsh-complete on PATH, else $SHELL_ROOT or ~/.shell's scripts/zsh-complete). Listing them takes it 15s or more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; the reload key (ctrl-r) asks again
 - `FZX_SHELL_COMPLETIONS_TTL` = `86400` (as above)
 
 ## snippets
@@ -383,7 +383,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_TASKS_ROOTS` = `()`: directories searched for repositories besides ghq's (FZX_TASKS_DEPTH levels deep)
 - `FZX_TASKS_DEPTH` = `3` (as above)
-- `FZX_TASKS_TTL` = `1h`: the scan of every repository is kept in $FZX_CACHE_DIR/tasks/index for this long (90, 90s, 5m, 2h, 1d; alt-s scans again), FZX_TASKS_JOBS repositories at a time; the repository you are in is read every time
+- `FZX_TASKS_TTL` = `1h`: the scan of every repository is kept in $FZX_CACHE_DIR/tasks/index for this long (90, 90s, 5m, 2h, 1d; the reload key, ctrl-r, scans again), FZX_TASKS_JOBS repositories at a time; the repository you are in is read every time
 - `FZX_TASKS_JOBS` = `8` (as above)
 
 ## tests

@@ -19,6 +19,6 @@ action  lock       alt-l   devices: lock it                                     
 action  unlock     alt-u   devices: unlock it                                             confirm
 action  pair       alt-P   devices: ask to pair (accept on the device)                    notify,reload
 action  unpair     alt-x   devices: unpair (pairing again takes the device)               confirm,reload
-action  refresh    alt-c   look for devices on the network again                          notify,reload
+action  refresh    reload  look for devices on the network again                          notify,reload
 action  dismiss    alt-d   notifications: dismiss                                         notify,reload
 action  run        alt-enter  commands: run it on the device                                 confirm

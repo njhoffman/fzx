@@ -356,9 +356,12 @@ EOF2
   rm -rf "$ROOT"/github.com
   cd "$BATS_TEST_TMPDIR"
   run src all
-  [ "$output" = $'\t\tno repository has tasks (alt-s scans again)' ]
+  [ "$output" = $'\t\tno repository has tasks (ctrl-r scans again)' ]
   run src projects
-  [ "$output" = $'\t\tno repository has tasks (alt-s scans again)' ]
+  [ "$output" = $'\t\tno repository has tasks (ctrl-r scans again)' ]
+  # the key named is the reload key, as the user's key style shows it
+  FZX_KEY_STYLE=short run src projects
+  [ "$output" = $'\t\tno repository has tasks (^R scans again)' ]
   run src selected
   [[ "$output" == $'\t\t'"no tasks here and none picked"* ]]
 }

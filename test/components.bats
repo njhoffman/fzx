@@ -198,6 +198,14 @@ load_own() {
   [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
 }
 
+@test "a rescan takes the reload key (its row's key is reload)" {
+  local m name key
+  for m in repos:rescan tasks:rescan claude:rescan shell:rescan kdeconnect:refresh; do
+    key="$(awk -v n="${m#*:}" '$1 == "action" && $2 == n { print $3 }' "$FZX_REPO/modules/${m%%:*}/components.tsv")"
+    [ "$key" = reload ] || { echo "$m: $key"; return 1; }
+  done
+}
+
 @test "a screen opened from another has its own toggles and sort, not the environment's" {
   stub_fzf
   FZX_TOGGLES="" FZX_SORT=name "$FZX" --keep -m files "$BATS_TEST_TMPDIR"

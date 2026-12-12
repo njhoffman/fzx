@@ -1297,7 +1297,7 @@ docs/design.md's new-module checklist.
       outside in aws, browser, capture, fonts, github, network, youtube; repos:browse and github:web use alt-W,
       workspaces:open alt-enter, i3's alt-O moves to an output. A second copy is alt-Y in applications, fonts, browser,
       glyphs, shell; transcript text alt-c, torrents magnet alt-m, gpg export alt-e.
-- [~] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11): repos' rescan is ctrl-r
+- [x] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:18): repos' rescan is ctrl-r
       (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
       kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's
       wifi scan on alt-s).

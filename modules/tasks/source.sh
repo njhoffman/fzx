@@ -283,6 +283,14 @@ tasks::projects() {
     }' "$index"
 }
 
+# tasks::_none_scanned: the note row of a scan that found no tasks, naming the key that scans again
+tasks::_none_scanned() {
+  local key
+  fzx::require keys
+  fzx::key_hint reload_hard key ctrl-r
+  fzx::note_row 2 "no repository has tasks ($key scans again)"
+}
+
 tasks::source() {
   local mode="${FZX_MODE:-selected}" out
   case "$mode" in
@@ -293,7 +301,7 @@ tasks::source() {
       elif [[ "$mode" == repos ]]; then
         fzx::note_row 2 'no projects chosen: choose them in the projects mode (enter or ctrl-t)'
       elif [[ "$mode" == all ]]; then
-        fzx::note_row 2 'no repository has tasks (alt-s scans again)'
+        tasks::_none_scanned
       else
         fzx::note_row 2 'no tasks here and none picked: pick them with ctrl-t in the repos or all mode'
       fi
@@ -303,7 +311,7 @@ tasks::source() {
       if [[ -n "$out" ]]; then
         printf '%s\n' "$out"
       else
-        fzx::note_row 2 'no repository has tasks (alt-s scans again)'
+        tasks::_none_scanned
       fi
       ;;
     *)

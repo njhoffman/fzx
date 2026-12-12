@@ -162,7 +162,10 @@ kdeconnect::_source_devices() {
   rm -f -- "$err"
   out="$(grep -E '^[^ ]+ ' <<< "$out" | kdeconnect::clean)"
   if [[ -z "$out" ]]; then
-    fzx::note_row 1 "no devices known: is KDE Connect open on the other device? (alt-c looks again)"
+    local key
+    fzx::require keys
+    fzx::key_hint reload_hard key ctrl-r
+    fzx::note_row 1 "no devices known: is KDE Connect open on the other device? ($key looks again)"
     return 0
   fi
   while read -r id name; do

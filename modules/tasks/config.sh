@@ -33,7 +33,7 @@ FZX_COLORS[tasks_kind_hatch]='38;5;159'
 FZX_TASKS_ROOTS=()
 FZX_TASKS_DEPTH=3
 # the scan of every repository is kept in $FZX_CACHE_DIR/tasks/index for this long (90, 90s, 5m, 2h, 1d;
-# alt-s scans again), FZX_TASKS_JOBS repositories at a time; the repository you are in is read every time
+# the reload key, ctrl-r, scans again), FZX_TASKS_JOBS repositories at a time; the repository you are in is read every time
 FZX_TASKS_TTL="${FZX_TASKS_TTL:-1h}"
 FZX_TASKS_JOBS=8
 

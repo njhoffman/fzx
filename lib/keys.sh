@@ -72,6 +72,14 @@ fzx::key_name() {
   printf -v "$2" '%s' "$_k"
 }
 
+# fzx::key_hint <FZX_KEYS name> <var> [default]: the key a hint names, as key_label shows it: the first of the
+# entry's keys (the default when the entry is unset, as in a module run on its own). Hints name keys through this,
+# never a key written into the text
+fzx::key_hint() {
+  local _k="${FZX_KEYS[$1]:-${3:-}}"
+  fzx::key_label "${_k%%,*}" "$2"
+}
+
 # fzx::key_label <key> <var> [style]: how a key is shown (FZX_KEY_STYLE, or the style given): full (fzf's
 # name, ctrl-x alt-left), short (^X M-x C-M-left S-up) or glyph (⌃X ⌥x ⌃⌥← ⇧↑). Only for display: config
 # and binds keep fzf's names.

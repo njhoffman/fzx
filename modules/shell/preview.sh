@@ -240,7 +240,13 @@ shell::preview_completion() {
     [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s\n' "$d" "$r" "$rev"
     printf '\n'
   done < <(grep -F $'\t'"$1"$'\t' "$file" 2> /dev/null)
-  [[ -n "$main" ]] || { printf 'no completion for %s (any more): alt-R asks zsh-complete again\n' "$1"; return 0; }
+  if [[ -z "$main" ]]; then
+    local key
+    fzx::require keys
+    fzx::key_hint reload_hard key ctrl-r
+    printf 'no completion for %s (any more): %s asks zsh-complete again\n' "$1" "$key"
+    return 0
+  fi
   [[ -r "$main" ]] && head -n "${FZF_PREVIEW_LINES:-60}" -- "$main" | shell::zsh_code
   return 0
 }
