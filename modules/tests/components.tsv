@@ -11,9 +11,9 @@ toggle  failed     alt-2   only failed or aborted runs                          
 toggle  here       alt-3   only this repository's runs                                            -
 action  show       -       an active run: its tmux pane; a finished one: replayed (test-progress watch -r bar --hold)  default,foreground
 action  go         ctrl-e  go there: a failing test's file at its line in $EDITOR, a run's project directory  become,builtin
-action  rerun      alt-R   run the project's tests again (test-progress -C ROOT) in a new tmux window  silent,notify
+action  rerun      alt-enter  run the project's tests again (test-progress -C ROOT) in a new tmux window  silent,notify
 action  log        alt-l   the run's output log in the pager                                      foreground
 action  stop       ctrl-x  stop an active run (SIGINT to test-progress; it ends as aborted)       confirm,silent,notify,reload
 action  dashboard  alt-D   every active run, live (test-progress dashboard)                       foreground
-action  follow     alt-F   follow the project's runs in a tmux split (test-progress watch --follow)  silent,notify
+action  follow     ctrl-l  follow the project's runs in a tmux split (test-progress watch --follow)  silent,notify
 action  copy       ctrl-y  copy the lines (PROJECT/ID, or a failure with its telling line)        silent,builtin

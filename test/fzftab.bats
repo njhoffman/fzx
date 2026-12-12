@@ -376,7 +376,7 @@ more_rows() {
   [ "$status" -eq 0 ]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform edit {1} {3} {4}" ]
   [ "$(fzf_bind alt-n)" = "alt-n:transform:$FZX _cb transform new" ]
-  [[ "$(fzf_bind alt-k)" == *'_cb notify save'* ]]
+  [[ "$(fzf_bind alt-s)" == *'_cb notify save'* ]]
   [[ "$(fzf_bind alt-x)" == *'remove'* ]]
   [[ "$(fzf_bind alt-up)" == *'up'* ]]
   [ "$(fzf_bind alt-e)" = "alt-e:transform:$FZX _cb transform edit2 {1} {5} {6}" ]

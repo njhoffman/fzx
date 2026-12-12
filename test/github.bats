@@ -1172,5 +1172,5 @@ clone_here() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=workflow runs of o/r, latest first "* ]]
   [[ "$(fzf_bind alt-l)" == *"_cb action log --repo o/r -- {+s1}"* ]]
-  [[ "$(fzf_bind alt-R)" == *"_cb action rerun --repo o/r -- {+s1}"* ]]
+  [[ "$(fzf_bind alt-enter)" == *"_cb action rerun --repo o/r -- {+s1}"* ]]
 }

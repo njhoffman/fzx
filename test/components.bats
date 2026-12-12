@@ -178,6 +178,26 @@ load_own() {
   [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
 }
 
+@test "the same verb takes the same key in every module (docs/design.md, Keys)" {
+  run bash -c '
+    declare -A want=([rename]=alt-R [edit]=ctrl-e [run]=alt-enter [rerun]=alt-enter [new]=alt-n [add]=alt-n
+      [follow]=ctrl-l [save]=alt-s [reset]=alt-X)
+    # the exceptions, settled 2026-12-12: music'"'"'s alt-n is the next song (its new: alt-N); colors'"'"' reset
+    # drops one pending value (alt-x, as a removal)
+    declare -A skip=([music:new]=1 [music:add]=1 [colors:reset]=1)
+    bad=()
+    for t in "$1"/modules/*/components.tsv; do
+      m="${t%/components.tsv}"; m="${m##*/}"
+      if [[ -x "$t" ]]; then rows="$(FZX_MODULE_DIR="${t%/*}" bash "$t" 2> /dev/null)"; else rows="$(< "$t")"; fi
+      while read -r kind name key _; do
+        [[ "$kind" == action && -n "${want[$name]:-}" && -z "${skip[$m:$name]:-}" ]] || continue
+        [[ "$key" == - || ",$key," == *",${want[$name]},"* ]] || bad+=("$m $name: $key, not ${want[$name]}")
+      done <<< "$rows"
+    done
+    ((${#bad[@]} == 0)) || { printf "%s\n" "${bad[@]}"; exit 1; }' _ "$FZX_REPO"
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+}
+
 @test "a screen opened from another has its own toggles and sort, not the environment's" {
   stub_fzf
   FZX_TOGGLES="" FZX_SORT=name "$FZX" --keep -m files "$BATS_TEST_TMPDIR"

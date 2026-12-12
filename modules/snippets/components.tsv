@@ -6,6 +6,6 @@ action  insert    -       print the text (the zsh widget inserts it; from the M-
 action  copy      ctrl-y  copy the text to the clipboard                                      notify
 action  edit      ctrl-e  edit the text in $EDITOR                                            foreground,reload
 action  new       alt-n   a new snippet: asks its name, then $EDITOR for the text             foreground,asks,reload
-action  save      alt-S   history: keep the entry as a snippet (asks a name)                  foreground,asks,reload
+action  save      alt-s   history: keep the entry as a snippet (asks a name)                  foreground,asks,reload
 action  rename    alt-R   saved: rename the snippet (asks the name)                           foreground,asks,reload
 action  remove    alt-x   remove the snippets or history entries                              confirm,reload

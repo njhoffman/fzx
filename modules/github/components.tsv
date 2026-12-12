@@ -38,5 +38,5 @@ action  comment   alt-m   issues, prs, notifications: comment (in $EDITOR)      
 action  close     alt-x   issues, prs, notifications: close the selected ones; runs: cancel the selected runs    foreground,confirm,reload
 action  reopen    alt-X   issues, prs, notifications: reopen the selected ones                                   foreground,confirm,reload
 action  log       alt-l   runs: the run's log in $PAGER (failed jobs only when it failed; a running one: watch it)  foreground
-action  rerun     alt-R   runs: run the failed jobs again (a run that did not fail: every job)    foreground,reload
+action  rerun     alt-enter  runs: run the failed jobs again (a run that did not fail: every job)    foreground,reload
 action  read      alt-u   notifications: mark the selected ones read                              notify,reload

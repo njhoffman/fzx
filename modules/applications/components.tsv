@@ -6,6 +6,6 @@ mode    actions      -       an entry's own actions (--file FILE)               
 toggle  hidden       alt-h   apps: what the spec hides too, dim (NoDisplay, Hidden, TryExec not installed, OnlyShowIn, NotShowIn)  -
 action  launch       -       launch (gtk-launch, detached), then close               become,default
 action  launch-stay  ctrl-o  launch (gtk-launch, detached)                           silent
-action  edit         alt-e   edit the desktop files                                  foreground,reload
+action  edit         ctrl-e  edit the desktop files                                  foreground,reload
 action  copy         ctrl-y  copy the desktop IDs                                    silent,builtin
 action  copy-exec    alt-Y   apps: copy the Exec lines                                     notify

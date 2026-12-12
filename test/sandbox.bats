@@ -251,7 +251,7 @@ target_up() {
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* ]]
   [[ "$(fzf_bind enter)" == *"action apply {+s1}"* ]]
   [[ "$(fzf_bind alt-x)" == *unset* && "$(fzf_bind alt-l)" == *relaunch* && "$(fzf_bind alt-e)" == *export* ]]
-  [[ "$(fzf_bind alt-D)" == *defaults* && "$(fzf_bind alt-i)" == *input* && "$(fzf_bind alt-R)" == *reset* ]]
+  [[ "$(fzf_bind alt-D)" == *defaults* && "$(fzf_bind alt-i)" == *input* && "$(fzf_bind alt-X)" == *reset* ]]
   source "$SB/manifest.sh"
   sandbox::applicable sandbox
   [[ "$(sandbox::summary sandbox)" == "fzf "* ]]

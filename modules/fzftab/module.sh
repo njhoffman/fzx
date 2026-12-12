@@ -6,7 +6,7 @@
 # `fzx -m fzftab[:cycle|:colors|:settings|:seen|:sources]`. Enter changes a color in the value picker
 # (colors:pick) or a setting in its values list (fzftab:values), alt-e a pattern's or cycle color's second color
 # (alt-E clears it), alt-n adds a pattern from the query (or a cycle color), alt-x removes, alt-up/alt-down
-# order; edits wait until alt-k saves them, and open shells read the file at their next prompt.
+# order; edits wait until alt-s saves them, and open shells read the file at their next prompt.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh

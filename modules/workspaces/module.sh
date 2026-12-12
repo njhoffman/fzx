@@ -2,7 +2,7 @@
 # workspaces: tmux workspaces (~/.config/tmux/scripts/workspace): predefined sessions, the family's open
 # sessions and recent directories, the picker i3's $mod+p opens (`workspace popup`). `fzx -m workspaces[:open|:recent|
 # :predefined]`. Enter opens the workspace in the main terminal (workspace open --main), alt-enter
-# here (several marked: all are created, the first is shown); ctrl-] prints the KEY (what `workspace pick` reads and opens here); alt-R resets an open session, ctrl-x kills one, alt-d forgets a recent directory.
+# here (several marked: all are created, the first is shown); ctrl-] prints the KEY (what `workspace pick` reads and opens here); alt-X resets an open session, ctrl-x kills one, alt-d forgets a recent directory.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh

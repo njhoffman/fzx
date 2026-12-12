@@ -208,8 +208,8 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --id-nth=1 "* && " ${FZF_ARGS[*]} " == *" --accept-nth=3 "* ]]
   [[ "$(fzf_bind enter)" == "enter:execute($FZX _cb action show {+s1})"* ]]
-  [[ "$(fzf_bind ctrl-e)" == *"go"* && "$(fzf_bind alt-R)" == *"rerun"* && "$(fzf_bind ctrl-x)" == *"stop"* ]]
-  [[ "$(fzf_bind alt-l)" == *"log"* && "$(fzf_bind alt-D)" == *"dashboard"* && "$(fzf_bind alt-F)" == *"follow"* ]]
+  [[ "$(fzf_bind ctrl-e)" == *"go"* && "$(fzf_bind alt-enter)" == *"rerun"* && "$(fzf_bind ctrl-x)" == *"stop"* ]]
+  [[ "$(fzf_bind alt-l)" == *"log"* && "$(fzf_bind alt-D)" == *"dashboard"* && "$(fzf_bind ctrl-l)" == *"follow"* ]]
 }
 
 @test "watcher: started while a run is going, stopped when none is; it posts a reload that keeps the focus" {

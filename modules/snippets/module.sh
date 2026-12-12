@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # snippets: named snippets you keep, and the paste history (what capture's and the tmux module's paste
 # actions sent; lib/snippets.sh). `fzx -m snippets[:history]`. Enter prints the text (from the M-o popup,
-# pastes it into the pane), ctrl-y copies it, ctrl-e edits it, alt-n adds a snippet, alt-S keeps a history
+# pastes it into the pane), ctrl-y copies it, ctrl-e edits it, alt-n adds a snippet, alt-s keeps a history
 # entry as one, alt-R renames, alt-x removes.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

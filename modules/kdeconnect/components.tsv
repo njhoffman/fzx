@@ -21,4 +21,4 @@ action  pair       alt-P   devices: ask to pair (accept on the device)          
 action  unpair     alt-x   devices: unpair (pairing again takes the device)               confirm,reload
 action  refresh    alt-c   look for devices on the network again                          notify,reload
 action  dismiss    alt-d   notifications: dismiss                                         notify,reload
-action  run        alt-e   commands: run it on the device                                 confirm
+action  run        alt-enter  commands: run it on the device                                 confirm

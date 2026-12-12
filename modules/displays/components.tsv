@@ -11,7 +11,7 @@ displayd &&
   printf 'mode\tprofiles\t-\tdisplayd'"'"'s profiles: the ones that fit what is connected, the default here marked\t-\n'
 cat << 'EOF'
 toggle  all       alt-a  outputs: the disconnected ones too                                       -
-action  power     alt-s  outputs: turn on (its preferred mode, right of one that is on) or off; the last one on stays on  notify,reload
+action  power     ctrl-alt-o  outputs: turn on (its preferred mode, right of one that is on) or off; the last one on stays on  notify,reload
 action  primary   alt-p  outputs: make it the primary output                                      notify,reload
 action  place     alt-m  outputs: place it next to another output that is on (asks where, and next to which)  foreground,asks,reload
 action  rotate    alt-R  outputs: rotate it (asks: normal, left, right, inverted)                 foreground,asks,reload
@@ -22,7 +22,7 @@ displayd || exit 0
 cat << 'EOF'
 action  apply     -      profiles: apply the profile (displayd apply; enter)                      notify,reload
 action  default   alt-D  profiles: make it the default for the monitors connected now (displayd default)  notify,reload
-action  save      alt-S  save the layout on screen as a displayd profile (asks a name, and whether to make it the default)  foreground,asks,reload
+action  save      alt-s  save the layout on screen as a displayd profile (asks a name, and whether to make it the default)  foreground,asks,reload
 action  rescue    -      displayd rescue: the laptop panel alone, held until the monitors change  notify,reload
 action  daemon    -      stop the displayd daemon when it runs, else start it                     notify
 EOF

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # displays: xrandr's outputs and their modes, and displayd's profiles (~/git/displayd) when it is installed.
-# `fzx -m displays[:profiles]`. outputs: enter lists the output's modes (enter there sets one), alt-s turns it
+# `fzx -m displays[:profiles]`. outputs: enter lists the output's modes (enter there sets one), ctrl-alt-o turns it
 # on or off, alt-p makes it primary, alt-m places it, alt-R rotates it, alt-a shows the disconnected ones;
-# profiles: enter applies one, alt-D makes it the default here; alt-S saves the layout on screen.
+# profiles: enter applies one, alt-D makes it the default here; alt-s saves the layout on screen.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh

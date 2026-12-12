@@ -1278,7 +1278,7 @@ docs/design.md's new-module checklist.
       docker's stop:compose even runs `compose down` (see the docker item); nvim quits a clean instance unasked;
       cron's alt-enter runs entries (root's through sudo) unasked; github's alt-k on an issue creates a remote branch.
       Decided 2026-12-12: of the unconfirmed ones only nvim's quit of a clean instance asks; docker:stop, systemd:stop and :disable, fzftab:remove, cron's run and github's branch stay as they are.
-- [~] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11):
+- [x] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:56):
       rename is alt-R in files, i3, snippets, but alt-m in pass and alt-n in tmux (alt-R is also reset in workspaces and
       sandbox, rerun in tests, rescan in shell); edit is ctrl-e in 17 modules, alt-e in applications; run is alt-enter
       in cron, history, tmux, alt-e in kdeconnect (docker's exec elsewhere); add/new is alt-n in snippets, firewall,
@@ -1286,6 +1286,8 @@ docs/design.md's new-module checklist.
       systemd, aws, alt-F in logs and tests; save is alt-k (colors, fzftab), alt-s (music, nvim), alt-S (displays,
       snippets): pick one.
       Decided 2026-12-12: save is alt-s everywhere (network's wifi scan keeps alt-s: it has no save); tests' rerun goes to alt-enter, workspaces' and sandbox's reset to alt-X.
+      Also decided: displays' power is ctrl-alt-o (ctrl-o stays its drill into the modes), colors' SGR copy has no key;
+      git's revert, displays' rotate and music's recommend keep alt-R (no rename there); music keeps alt-N for new.
 - [~] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11):
       ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
       plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,

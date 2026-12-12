@@ -20,7 +20,7 @@ toggle  empty    alt-e  variables, hooks: include empty values               -
 toggle  short    alt-c  commands: show names and aliases only                   -
 action  switch  alt-s   switch to session, window or pane (attach outside tmux)  become
 action  kill    ctrl-x  kill session, window, pane or delete buffer            foreground,reload,confirm
-action  rename  alt-n   rename session, window or pane title                  foreground,reload
+action  rename  alt-R   rename session, window or pane title                  foreground,reload
 action  move    alt-m   move window to session or pane to another pane        foreground,reload
 action  swap    -       swap two windows or panes                             foreground,reload
 action  link    -       link window into another session                      foreground,reload

@@ -10,7 +10,7 @@ toggle  claude      -          all: directories with Claude Code sessions that a
 toggle  repos       -          all: git repositories that are not workspaces yet                   -
 action  main        -          open the workspaces, the first in the main terminal (workspace open --main)  default,become
 action  open        alt-enter  open the workspaces, the first here (workspace open)          become
-action  reset       alt-R      kill the open sessions and build them again from their layout  confirm,reload
+action  reset       alt-X      kill the open sessions and build them again from their layout  confirm,reload
 action  kill        ctrl-x     kill the open sessions (their clients stay in the family)    confirm,reload
 action  forget      alt-d      drop the recent directories from the list                     notify,reload
 action  copy        ctrl-y     copy the keys (session names, directories)                    silent,builtin

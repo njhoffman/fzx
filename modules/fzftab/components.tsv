@@ -11,4 +11,4 @@ action  clear2  alt-E     groups, cycle: clear the second color (pending until s
 action  up      alt-up    groups, cycle: move the row up (the first pattern that matches wins)  silent,reload
 action  down    alt-down  groups, cycle: move the row down                            silent,reload
 action  revert  alt-z     groups, cycle, colors, settings, seen: drop every unsaved change  confirm,reload
-action  save    alt-k     groups, cycle, colors, settings, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload
+action  save    alt-s     groups, cycle, colors, settings, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload

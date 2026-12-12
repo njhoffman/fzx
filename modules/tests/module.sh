@@ -2,8 +2,8 @@
 # tests: the test runs test-progress keeps (~/.shell/scripts/test-progress), across projects.
 # `fzx -m tests[:projects|:failures|:timeline]`. Enter shows a run: an active one's tmux pane, a finished one
 # replayed in place (test-progress watch -r bar --hold); ctrl-e opens a failing test at its line (a run: its
-# project's directory); alt-R reruns the project's tests in a new tmux window, alt-l pages the output log, ctrl-x
-# stops an active run, alt-D opens the dashboard of active runs, alt-F follows the project's runs in a split.
+# project's directory); alt-enter reruns the project's tests in a new tmux window, alt-l pages the output log, ctrl-x
+# stops an active run, alt-D opens the dashboard of active runs, ctrl-l follows the project's runs in a split.
 # While a run is going the list reloads by itself.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -2,7 +2,7 @@
 # colors: the 256-color palette, the terminal's 16 colors, X11 color names and fzx's own FZX_COLORS, with swatches and samples;
 # the theme selector over every color setting, fzf's and fzx's.
 # `fzx -m colors[:16|:names|:fzx|:theme]`. Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
-# In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-k saves them into
+# In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
 # ~/.config/fzx/theme.sh; alt-p shows them in a sample fzf in a tmux split; alt-t lists base16 presets
 # (colors:presets), enter there sets fzf's keys to one.
 
@@ -35,7 +35,7 @@ colors::opts() {
       ;;
     presets)
       fzx::bind enter "transform:$(fzx::cb transform preset '{1}')" \
-        "set fzf's keys to this scheme (pending until alt-k saves); the theme's other fzf keys are reset"
+        "set fzf's keys to this scheme (pending until alt-s saves); the theme's other fzf keys are reset"
       ;;
     pick)
       fzx::bind enter "transform:$(fzx::cb transform pick '{1}')" \
