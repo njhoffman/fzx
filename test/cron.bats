@@ -234,6 +234,30 @@ id2	" ]
   [[ "$output" == *$'next runs\n  Fri 2026-01-02 00:00\n  Sat 2026-01-03 00:00\n  Sun 2026-01-04 00:00\n  Mon 2026-01-05 00:00\n  Tue 2026-01-06 00:00'* ]]
 }
 
+@test "dates: one date for every expression's next run and two for a preview's; never and unreadable lines keep their place" {
+  # a date that logs each call, in front of the real one
+  local real
+  real="$(command -v date)"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$BATS_TEST_TMPDIR/dates" "$real" > "$STUBS/date"
+  chmod +x "$STUBS/date"
+  : > "$BATS_TEST_TMPDIR/dates"
+  bash -c "source '$CRON/preview.sh'; cron::runs 5 'a' 'b'" > /dev/null
+  [ "$(grep -vc '^-u ' "$BATS_TEST_TMPDIR/dates")" -le 2 ]
+  : > "$BATS_TEST_TMPDIR/dates"
+  FZX_MODE=user run "$CRON/source.sh"
+  [ "$status" -eq 0 ]
+  # (the systemd-analyze stub calls date -u -d itself)
+  [ "$(grep -vc '^-u ' "$BATS_TEST_TMPDIR/dates")" -le 1 ]
+  run bash -c "source '$CRON/source.sh'; printf '%s\n' never '2026-01-02 00:00:00 UTC' 'not a date' never | cron::_epochs"
+  [ "$output" = $'never\n1767312000\nnever\nnever' ]
+}
+
+@test "run asks first, naming the entries" {
+  load_libs components
+  FZX_MODULE=cron FZX_MODULE_DIR="$CRON" fzx::comp_load "$CRON" cron
+  [[ "$(fzx::comp_rows action | awk -F'\t' '$2 == "run" { print $5 }')" == *confirm* ]]
+}
+
 @test "actions: disable comments your entry out and back in; a line that is not an entry is left" {
   "$CRON/actions.sh" disable user:-:3
   [ "$(sed -n 3p "$BATS_TEST_TMPDIR/crontab")" = "#*/15 * * * * echo quarter" ]

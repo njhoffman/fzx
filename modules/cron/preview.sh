@@ -10,14 +10,18 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../lib/render.sh"
 # cron::runs <count> <expr...>: the next runs of the expressions together, earliest first, in local time
 # (read from systemd-analyze's UTC lines: zone abbreviations such as CST are ambiguous to date -d)
 cron::runs() {
-  local n="$1" e t
+  local n="$1" e out
+  local -a exprs=()
   shift
-  for e in "$@"; do
-    [[ -n "$e" ]] || continue
-    command systemd-analyze calendar --iterations="$n" "$e" 2> /dev/null |
-      awk '/\(in UTC\):/ { sub(/.*\(in UTC\): /, ""); print }'
-  done | while IFS= read -r t; do command date -d "$t" +%s 2> /dev/null; done | sort -n -u | head -n "$n" |
-    while IFS= read -r t; do command date -d "@$t" '+%a %Y-%m-%d %H:%M'; done
+  for e in "$@"; do [[ -n "$e" ]] && exprs+=("$e"); done
+  ((${#exprs[@]})) || return 0
+  # one systemd-analyze for them all; one that fails on an expression, one per expression
+  if ! out="$(command systemd-analyze calendar --iterations="$n" "${exprs[@]}" 2> /dev/null)"; then
+    out="$(for e in "${exprs[@]}"; do command systemd-analyze calendar --iterations="$n" "$e" 2> /dev/null; done)"
+  fi
+  # the UTC lines, then two dates: to seconds, and the earliest n back to local time
+  awk '/\(in UTC\):/ { sub(/.*\(in UTC\): /, ""); print }' <<< "$out" | cron::_epochs | grep -v '^never$' | sort -n -u | head -n "$n" | sed 's/^/@/' |
+    command date -f - '+%a %Y-%m-%d %H:%M' 2> /dev/null
 }
 
 # cron::preview <id>

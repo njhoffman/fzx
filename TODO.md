@@ -1009,11 +1009,11 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11): preview.sh:214-216 runs
       album_songs three times; the song preview resolves music_dir and md5sum twice (song ~550ms, album ~650ms). A
       missing cover is remembered forever (`$img.none`, :22). Fix: compute once; a TTL or mtime check for .none.
-- [ ] **colors: sgr and escape copy nothing in presets but report success** (p3) [bug] (added 2026-12-11):
+- [~] **colors: sgr and escape copy nothing in presets but report success** (p3) [bug] (added 2026-12-11):
       components.tsv:16-17 unscoped; presets rows have empty fields 3 and 4. Fix: scope them; fail "nothing to copy".
-- [ ] **colors: hard-coded key hints in the theme and presets previews** (p3) [refactor] (added 2026-12-11): preview.sh:48,
+- [~] **colors: hard-coded key hints in the theme and presets previews** (p3) [refactor] (added 2026-12-11): preview.sh:48,
       :143 go stale under remapped keys. Fix: from `fzx::comp_rows action`, or drop them (f1 lists them).
-- [ ] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11): aws components.tsv:22, :29,
+- [~] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11): aws components.tsv:22, :29,
       fonts :7 are `silent`. Fix: `notify`.
 - [x] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): actions.sh:110-113 sets rc inside a
       pipeline subshell. Fix: `${PIPESTATUS[0]}`.
@@ -1057,9 +1057,9 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **fzftab: the preview writes the working copy** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): fzftab::work runs 3-6 times per
       focus, creating state/fzftab_work and folding theme_pending in, racing a reload; `_write` and `save` use fixed
       `.tmp` names. Fix: a read-only working-copy read, once per preview; tmp names with $BASHPID.
-- [ ] **cron: alt-enter runs entries with no question** (p3) [feature] (added 2026-12-11): run (components.tsv:11,
+- [x] **cron: alt-enter runs entries with no question** (p3) [feature] (added 2026-12-11) (done 2026-12-12 05:58): run (components.tsv:11,
       foreground) runs every selected entry, root's through sudo. Fix: `confirm`, or `asks` showing command, user, dir.
-- [ ] **cron: date forks per run in the preview and per expression in the source** (p3) [perf] (added 2026-12-11):
+- [x] **cron: date forks per run in the preview and per expression in the source** (p3) [perf] (added 2026-12-11) (done 2026-12-12 05:58):
       cron::runs (preview.sh:12-20) ~11 forks (223ms of 0.5s); cron::_next one `date -d` per expression. Fix: one
       `date -f -` each way.
 - [ ] **shell: builtin and parameter previews redo whole tables per focus** (p3) [perf] (added 2026-12-11):

@@ -230,6 +230,22 @@ cron::entries() {
 # cron::_next <records file>: the records with the next run's epoch appended (field 9; "" for none): one
 # systemd-analyze call for every expression, one per expression when that fails (an expression it rejects
 # would shift the answers). anacron jobs from their spool file's mtime
+# cron::_epochs: stdin's times (systemd-analyze's, or "never") as epoch seconds, a line each ("never" kept), with
+# one date for them all; a line date cannot read makes it go line by line, so each keeps its place
+cron::_epochs() {
+  local in out t
+  in="$(cat)"
+  [[ -n "$in" ]] || return 0
+  if out="$(awk '{ print ($0 == "never" ? "@0" : $0) }' <<< "$in" | command date -f - +%s 2> /dev/null)" &&
+    (($(wc -l <<< "$out") == $(wc -l <<< "$in"))); then
+    awk '{ print ($0 == "0" ? "never" : $0) }' <<< "$out"
+    return 0
+  fi
+  while IFS= read -r t; do
+    if [[ "$t" == never ]]; then echo never; else command date -d "$t" +%s 2> /dev/null || echo never; fi
+  done <<< "$in"
+}
+
 cron::_next() {
   local records="$1" exprs=() e out times spool="${FZX_CRON_ANACRON_SPOOL:-/var/spool/anacron}"
   mapfile -t exprs < <(awk -F '\t' '{ if ($6 != "") print $6; if ($7 != "") print $7 }' "$records" | sort -u)
@@ -244,10 +260,10 @@ cron::_next() {
   fi
   # per expression, in order: its UTC time, or "never"; where the local time is UTC there is no line of its own for it
   times="$(awk '/Normalized form:/ { if (n++) print t; t = "never" } /Next elapse: [^n]/ { sub(/.*Next elapse: /, ""); t = $0 } /\(in UTC\):/ { sub(/.*\(in UTC\): /, ""); t = $0 } END { if (n) print t }' <<< "$out" |
-    while IFS= read -r t; do
-      if [[ "$t" == never ]]; then echo never; else command date -d "$t" +%s 2> /dev/null || echo never; fi
-    done)"
-  awk -F '\t' -v OFS='\t' -v spool="$spool" -v now="${FZX_CRON_NOW:-$(date +%s)}" -v tz="$(date +%z)" '
+    cron::_epochs)"
+  local tz
+  printf -v tz '%(%z)T' -1
+  awk -F '\t' -v OFS='\t' -v spool="$spool" -v now="${FZX_CRON_NOW:-$EPOCHSECONDS}" -v tz="$tz" '
     BEGIN { off = (substr(tz, 1, 1) == "-" ? -1 : 1) * (substr(tz, 2, 2) * 3600 + substr(tz, 4, 2) * 60) }
     function q(s) { gsub(/\047/, "\047\\\047\047", s); return "\047" s "\047" }
     NR == FNR { t[$1] = $2; next }
@@ -281,7 +297,7 @@ cron::_in() {
 
 # cron::_rows <records with next>: the display rows, sorted
 cron::_rows() {
-  local mode="${FZX_MODE:-all}" sort="${FZX_SORT:-next}" now="${FZX_CRON_NOW:-$(date +%s)}"
+  local mode="${FZX_MODE:-all}" sort="${FZX_SORT:-next}" now="${FZX_CRON_NOW:-$EPOCHSECONDS}"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" s=$'\e['"${FZX_COLORS[cron_schedule]:-38;5;110}m"
   local u=$'\e['"${FZX_COLORS[cron_user]:-38;5;180}m" x=$'\e['"${FZX_COLORS[cron_invalid]:-38;5;203}m"
   local hl=$'\e['"${FZX_COLORS[sorted]:-4}m" r=$'\e[0m'
@@ -320,7 +336,7 @@ cron::_rows() {
 # cron::scripts <records with next>: the run-parts directories' scripts, each with the next run of the job
 # that runs its directory (an anacron job before a crontab line: /etc/crontab defers to anacron)
 cron::scripts() {
-  local recs="$1" dir f period nx job now="${FZX_CRON_NOW:-$(date +%s)}" when name
+  local recs="$1" dir f period nx job now="${FZX_CRON_NOW:-$EPOCHSECONDS}" when name
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" s=$'\e['"${FZX_COLORS[cron_schedule]:-38;5;110}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" s="" r=""
   for dir in ${FZX_CRON_SCRIPT_DIRS:-/etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly}; do

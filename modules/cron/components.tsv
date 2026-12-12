@@ -8,5 +8,5 @@ sort    next     -          all, user, system: next run first                   
 sort    file     -          all, user, system: in file order                                       -
 action  edit     ctrl-e     your crontab: crontab -e; another user's: sudo crontab -u; system files and scripts: sudoedit at the line  foreground,reload
 action  disable  alt-d      comment the entry out, or back in; scripts: chmod -x, or +x (others' and system files: a cached sudo)  notify,reload
-action  run      alt-enter  run now as cron would: as its user, in its home, with only cron's environment (anacron: anacron -f -n)  foreground
+action  run      alt-enter  run now as cron would: as its user, in its home, with only cron's environment (anacron: anacron -f -n)  confirm,foreground
 action  copy     ctrl-y     copy the commands                                                      silent,builtin
