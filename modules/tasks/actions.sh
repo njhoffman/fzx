@@ -89,7 +89,10 @@ tasks::_run_loop() {
   for id; do
     [[ -n "$id" ]] || continue
     if ((ask)); then
-      fzx::tty_read -r -e -p "$(printf '\e[1m%s\e[0m args: ' "${id##*|}")" args || return 0
+      # earlier arguments with up and down (fzx::ask); a blank line runs it without, ctrl-c stops
+      args=""
+      declare -F fzx::ask > /dev/null || fzx::require ask
+      FZX_ASK_STDIN=1 fzx::ask "$FZX_STATE_DIR/tasks/args" "${id##*|} args:" args || (($? == 1)) || return 0
     fi
     n=$((n + 1))
     tasks::_run "$id" "$args" || return

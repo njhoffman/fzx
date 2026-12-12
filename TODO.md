@@ -1332,7 +1332,7 @@ docs/design.md's new-module checklist.
       17 of 52 modules set --multi; bluetooth, applications, browser, ps, repos, systemd, logs, dirs do not though their
       actions say "the selected ..." (global default in opts_build, or per module). tasks' run/args/edit and sandbox's
       apply take `$1` and drop the other marks silently.
-- [~] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11): tmux::ask (actions.sh:15) is a bare
+- [x] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:26): tmux::ask (actions.sh:15) is a bare
       `read`; tasks' args prompt (actions.sh:139) fzx::tty_read without history; docker cmd, firewall add, ssh,
       displays save use fzx::ask with a history file.
 - [ ] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11): the core's notify

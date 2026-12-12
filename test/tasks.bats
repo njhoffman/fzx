@@ -342,6 +342,8 @@ EOF2
   printf 'X=1\nX=2\n' > "$BATS_TEST_TMPDIR/tty"
   FZX_TTY="$BATS_TEST_TMPDIR/tty" run "$FZX_REPO/modules/tasks/actions.sh" args "$d|make|a" "$d|make|c"
   [ "$(cat "$CALLS")" = $'make a X=1\nmake c X=2' ]
+  # the answers are a history the next args prompt offers (up and down), newest last
+  [ "$(cat "$FZX_STATE_DIR/tasks/args")" = $'X=1\nX=2' ]
   # edit: each definition at its line
   rm -f "$CALLS"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" >> "%s"\n' "$CALLS" > "$STUBS/ed"

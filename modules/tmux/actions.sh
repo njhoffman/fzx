@@ -28,9 +28,11 @@ tmux::object_id() {
   esac
 }
 
+# tmux::ask <prompt> <var> <history>: a line from the terminal through fzx::ask (up and down: earlier answers of
+# that history, $FZX_STATE_DIR/tmux/HISTORY); a blank line or ctrl-c cancels
 tmux::ask() {
-  printf '%s' "$1" > /dev/tty
-  IFS= read -r "$2" < /dev/tty
+  declare -F fzx::ask > /dev/null || fzx::require ask
+  fzx::ask "$FZX_STATE_DIR/tmux/$3" "$1" "$2"
 }
 
 tmux::helper() {
@@ -214,7 +216,7 @@ tmux::action() {
       ;;
     rename)
       [[ "$mode" != buffers ]] || return 0
-      tmux::ask "New name for $id (blank cancels): " value || return 0
+      tmux::ask "rename $id to:" value names || return 0
       [[ -n "$value" ]] || return 0
       case "$mode" in
         sessions) command tmux rename-session -t "$id" -- "$value" ;;
@@ -225,7 +227,7 @@ tmux::action() {
     move)
       case "$mode" in
         windows)
-          tmux::ask 'Destination session, optionally :INDEX (blank cancels): ' value || return 0
+          tmux::ask 'move to the session (SESSION or SESSION:INDEX):' value sessions || return 0
           [[ -n "$value" ]] || return 0
           # the index may be one no window has yet: only the session is looked up
           local index="" dest
@@ -236,7 +238,7 @@ tmux::action() {
           command tmux move-window -s "$id" -t "$dest:$index"
           ;;
         panes)
-          tmux::ask 'Destination pane, SESSION:WINDOW.PANE (blank cancels): ' value || return 0
+          tmux::ask 'move to the pane (SESSION:WINDOW.PANE):' value panes || return 0
           [[ -n "$value" ]] || return 0
           local dest
           tmux::_dest pane "$value" dest || return
@@ -248,12 +250,12 @@ tmux::action() {
       case "$mode" in windows | panes) ;; *) return 0 ;; esac
       local dest
       if [[ "$mode" == windows ]]; then
-        tmux::ask 'Swap with window, SESSION:WINDOW (blank cancels): ' value || return 0
+        tmux::ask 'swap with the window (SESSION:WINDOW):' value windows || return 0
         [[ -n "$value" ]] || return 0
         tmux::_dest window "$value" dest || return
         command tmux swap-window -s "$id" -t "$dest"
       else
-        tmux::ask 'Swap with pane, SESSION:WINDOW.PANE (blank cancels): ' value || return 0
+        tmux::ask 'swap with the pane (SESSION:WINDOW.PANE):' value panes || return 0
         [[ -n "$value" ]] || return 0
         tmux::_dest pane "$value" dest || return
         command tmux swap-pane -s "$id" -t "$dest"
@@ -261,7 +263,7 @@ tmux::action() {
       ;;
     link)
       [[ "$mode" == windows ]] || return 0
-      tmux::ask 'Link into session (blank cancels): ' value || return 0
+      tmux::ask 'link into the session:' value sessions || return 0
       [[ -n "$value" ]] || return 0
       local dest
       tmux::_dest session "$value" dest || return
