@@ -23,9 +23,9 @@ fzx::clip_tool() {
 # fzx::clip: stdin to the clipboard (Wayland, X11, macOS, then tmux's paste buffer)
 fzx::clip() {
   case "$(fzx::clip_tool)" in
-    wl-copy) wl-copy ;;
-    xclip) xclip -selection clipboard ;;
-    xsel) xsel --clipboard --input ;;
+    wl-copy) fzx::_clip_owner wl-copy ;;
+    xclip) fzx::_clip_owner xclip -selection clipboard ;;
+    xsel) fzx::_clip_owner xsel --clipboard --input ;;
     pbcopy) pbcopy ;;
     tmux) tmux load-buffer - ;;
     *)
@@ -33,6 +33,19 @@ fzx::clip() {
       return 1
       ;;
   esac
+}
+
+# fzx::_clip_owner <command...>: the clipboard tool in a session of its own. On X and Wayland the copy lives as long
+# as the process that keeps serving it (xclip, xsel and wl-copy stay behind for that); left in fzx's session, it
+# died with the popup or terminal fzx ran in (the hangup when it closed), and the clipboard was empty after. Waits
+# until the tool has read all of stdin, so a caller's pipe is done when this returns
+fzx::_clip_owner() {
+  if command -v setsid > /dev/null; then
+    # setsid -w: waits for the tool's first process, which reads stdin and forks the one that stays
+    setsid -w "$@" > /dev/null 2>&1
+  else
+    "$@" > /dev/null 2>&1
+  fi
 }
 
 # fzx::open_url <url...>: each in the default browser (xdg-open, else macOS open); false if one failed

@@ -603,3 +603,15 @@ STUB
   run fzx::pv_kv k $'l1\n\e[1mbold\e[0m'
   [ "${lines[1]}" = $'  \e[1mbold\e[0m' ]
 }
+
+@test "clip: the clipboard tool runs in a session of its own, so closing fzx's popup or terminal keeps the copy" {
+  load_libs builtin
+  local bin="$BATS_TEST_TMPDIR/clipbin"
+  mkdir -p "$bin"
+  printf '#!/bin/bash\ncat > "%s/clip.txt"\nps -o sid= -p $$ | tr -d " " > "%s/clip.sid"\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" > "$bin/xclip"
+  chmod +x "$bin/xclip"
+  printf 'a glyph \xef\x80\x80\n' | PATH="$bin:$PATH" WAYLAND_DISPLAY= DISPLAY=:9 fzx::clip
+  # the text is all there when clip returns
+  [ "$(< "$BATS_TEST_TMPDIR/clip.txt")" = $'a glyph \xef\x80\x80' ]
+  [ "$(< "$BATS_TEST_TMPDIR/clip.sid")" != "$(ps -o sid= -p $$ | tr -d ' ')" ]
+}
