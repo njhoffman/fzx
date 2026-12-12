@@ -740,3 +740,14 @@ names() {
   cmp "$B/wide" "$BATS_TEST_TMPDIR/wide"
   [[ "$output" == *"UTF-16, left as it was"* ]]
 }
+
+@test "grep: a matched line's selectors, joiners and skin tones go from the shown text, tabs and all; the path stays" {
+  command -v rg > /dev/null || skip "rg not installed"
+  local d="$BATS_TEST_TMPDIR/glyphs" heart
+  heart="$(printf '\u2764\ufe0f')"
+  mkdir -p "$d/x$heart"
+  printf 'needle %s\tafter %s\n' "$heart" "$heart" > "$d/x$heart/f"
+  run bash -c "FZX_MODE=grep FZF_QUERY=needle '$FILES/source.sh' '$d'"
+  [ "$(cut -f1 <<< "$output")" = "$d/x$heart/f" ]
+  [[ "$(cut -f3- <<< "$output")" == *"needle $(printf '\u2764')"$'\t'"after $(printf '\u2764')" ]]
+}

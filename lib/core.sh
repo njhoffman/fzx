@@ -244,7 +244,8 @@ fzx::pause() {
 # the emoji and text variation selectors (U+FE0F, U+FE0E: a heart then draws as text), skin tones (U+1F3FB-U+1F3FF),
 # the zero-width joiner (U+200D: a family emoji draws as its members) and the keycap mark (U+20E3). Zero-width
 # spaces, direction marks and plain wide emoji agree already and stay. With FIELD numbers only those tab-separated
-# fields change (a display column, never an id); -z takes NUL-separated records whole. FZX_GLYPHS_PLAIN=0 passes
+# fields change (a display column, never an id; N-: field N to the last, for text that may hold tabs); -z takes
+# NUL-separated records whole. FZX_GLYPHS_PLAIN=0 passes
 # everything through (a terminal that draws them as fzf counts them). Byte patterns, so any locale and awk do. A
 # reader that stops early (fzf leaving, head) is no error worth a word: with SIGPIPE ignored, as CI runners start
 # jobs, sed and awk would say "Broken pipe" on stderr, which lands in the list.
@@ -259,8 +260,11 @@ fzx::glyphs_plain() {
   else
     local IFS=,
     LC_ALL=C awk -F'\t' -v OFS='\t' -v fields="$*" 'BEGIN { n = split(fields, f, ",") }
-      { for (i = 1; i <= n; i++) if (f[i] + 0 <= NF)
-          gsub(/\357\270[\216\217]|\342\200\215|\360\237\217[\273-\277]|\342\203\243/, "", $(f[i]))
+      { for (i = 1; i <= n; i++) {
+          last = f[i] ~ /-$/ ? NF : f[i] + 0
+          for (j = f[i] + 0; j <= last && j <= NF; j++)
+            gsub(/\357\270[\216\217]|\342\200\215|\360\237\217[\273-\277]|\342\203\243/, "", $j)
+        }
         print; fflush() }' 2> /dev/null
   fi
 }

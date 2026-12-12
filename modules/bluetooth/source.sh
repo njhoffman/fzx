@@ -144,14 +144,17 @@ bluetooth::list() {
   local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && b="" on="" off="" dim="" r=""
   bluetooth::_icons
-  command jq -r --arg mode "$mode" --arg b "$b" --arg on "$on" --arg off "$off" --arg dim "$dim" --arg r "$r" \
+  command jq -r --arg mode "$mode" --arg plain "${FZX_GLYPHS_PLAIN:-1}" --arg b "$b" --arg on "$on" --arg off "$off" --arg dim "$dim" --arg r "$r" \
     "${BLUETOOTH_ICON_ARGS[@]}" "$BLUETOOTH_JQ"'
     def icon: {"input-mouse": $bt_mouse, "input-keyboard": $bt_keyboard, "audio-headset": $bt_headset,
       "audio-headphones": $bt_headphones, "audio-card": $bt_speaker, "phone": $bt_phone, "computer": $bt_computer,
       "input-gaming": $bt_gamepad, "video-display": $bt_display}[.icon] // $bt_device;
     def rank: if .connected then 0 elif .paired then 1 else 2 end;
+    # what fzf and the terminal count differently (fzx::glyphs_plain): out of a name before it is padded
+    def plain: if $plain == "1" then gsub("[\\x{FE0E}\\x{FE0F}\\x{200D}\\x{20E3}\\x{1F3FB}-\\x{1F3FF}]"; "") else . end;
     (controller | '"$BLUETOOTH_HEADER_JQ"'),
     (devices | map(select($mode == "all" or .paired)) | sort_by(rank, (if rank == 2 then -(.rssi // -999) else 0 end), (.name | ascii_downcase))[] |
+      (.name |= plain) |
       [.address, .name,
        ((if .connected then $on + "●" + $r elif .paired then $dim + "○" + $r else " " end) + " " +
         (icon | if . == "" then "" else . + " " end) +

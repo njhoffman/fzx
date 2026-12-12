@@ -1289,7 +1289,7 @@ docs/design.md's new-module checklist.
       history, files, capture, fzftab, colors, glyphs, logs, systemd; packages' own packages_dim/packages_key. The
       common form: `${FZX_COLORS[dim]:-38;5;244}`, blanked when NO_COLOR is set (audio, sessions, snippets, transcript,
       actions, firewall, ssh, displays, aws, music, fonts, cron, shell, sandbox, kdeconnect).
-- [ ] **text from elsewhere goes through fzx::glyphs_plain** (p3) [refactor] (added 2026-12-11): missing in files
+- [x] **text from elsewhere goes through fzx::glyphs_plain** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:10): missing in files
       grep/replace rows, tests' test names, applications (desktop Name/Comment), bluetooth aliases, ps command lines,
       systemd descriptions, audio stream titles and player tracks (a newline in a title starts a row), capture's pane
       text; logs, claude, browser, git:grep, todos, kdeconnect, history, transcript do it.

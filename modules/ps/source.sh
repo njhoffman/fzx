@@ -135,7 +135,9 @@ ps::source() {
   if ((rc != 0)) && [[ "$out" != *PID* ]]; then
     return "$rc"
   fi
-  printf '%s\n' "$out" | ps::color "$kernel" "$scol"
+  # whole rows: the ids are pids, and a command line is text from elsewhere (fzx::glyphs_plain)
+  # shellcheck disable=SC2119  # no fields: the whole text
+  printf '%s\n' "$out" | ps::color "$kernel" "$scol" | fzx::glyphs_plain
 }
 
 # ps::stdin_rows: piped lines into "PID<TAB>line": the pid from the PID column of a header line (the header itself

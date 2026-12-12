@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Fixed
+
+- Emoji selectors, joiners and skin tones no longer push a row's border out in files grep and replace, tests' names, applications, bluetooth names, ps command lines and systemd descriptions; they go from the shown text, as in other modules.
+
 ## [0.194.0] - 2026-12-12
 
 ### Fixed

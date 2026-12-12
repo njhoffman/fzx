@@ -532,7 +532,8 @@ files::replace_rows() {
       { path = $1; gsub(/\033\[[0-9;]*m/, "", path); line = $2; gsub(/\033\[[0-9;]*m/, "", line)
         text = $0; sub(/^[^\x1f]*\x1f[^\x1f]*\x1f/, "", text)
         rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
-        printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }'
+        printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }' |
+    fzx::glyphs_plain 3-
   local rc="${PIPESTATUS[0]}"
   ((rc <= 1)) || return "$rc"
   return 0
@@ -666,7 +667,8 @@ files::source() {
           { i = index($0, "\037"); path = substr($0, 1, i - 1); rest = substr($0, i + 1)
             j = index(rest, "\037"); line = substr(rest, 1, j - 1); text = substr(rest, j + 1)
             rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
-            printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }'
+            printf "%s\t%s\t%s%s:%s:%s %s\n", path, line, dim, rel, line, rst, text }' |
+        fzx::glyphs_plain 3-
       rc="${PIPESTATUS[0]}"
       # rg and grep exit 1 when nothing matches
       ((rc <= 1)) || return "$rc"

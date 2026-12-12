@@ -179,6 +179,14 @@ systemd::header() {
 }
 
 systemd::source() {
+  # shellcheck disable=SC2119  # no fields: the whole text
+  systemd::_source "$@" | fzx::glyphs_plain
+  return "${PIPESTATUS[0]}"
+}
+
+# systemd::_source: the mode's rows; whole rows go through fzx::glyphs_plain, since unit names are ASCII (systemd
+# escapes the rest) and the descriptions are text from elsewhere
+systemd::_source() {
   systemd::header
   case "${FZX_MODE:-user}" in
     user) systemd::units user --all ;;

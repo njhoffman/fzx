@@ -298,3 +298,12 @@ stub_systemctl() {
   run "$MODS/systemd/source.sh"
   [ "$(files)" -eq 4 ]
 }
+
+@test "systemd: a description's emoji selector goes (fzx::glyphs_plain)" {
+  stub_cmd systemctl 'case "$*" in
+    *list-unit-files*) ;;
+    *list-units*) printf "s1.service loaded active running Love \xe2\x9d\xa4\xef\xb8\x8f\n" ;;
+  esac'
+  FZX_MODE=system run "$MODS/systemd/source.sh"
+  [[ "$output" == *"Love "$'\xe2\x9d\xa4'* && "$output" != *$'\xef\xb8\x8f'* ]]
+}

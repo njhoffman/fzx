@@ -59,6 +59,9 @@ setup() {
     run env PATH="$BATS_TEST_TMPDIR/$awk:$PATH" bash -c 'source "$1/lib/core.sh"; fzx::glyphs_plain 2 3 <<< "$2"' _ "$FZX_REPO" "$row"
     [ "$output" = "id-$heart"$'\t'"shown $(printf '\u2764')"$'\t'"also $(printf '\U1F44D')"$'\t'"kept $skin" ]
   done
+  # N-: field N to the last (text that may hold tabs)
+  run bash -c 'source "$1/lib/core.sh"; fzx::glyphs_plain 2- <<< "$2"' _ "$FZX_REPO" "$row"
+  [ "$output" = "id-$heart"$'\t'"shown $(printf '\u2764')"$'\t'"also $(printf '\U1F44D')"$'\t'"kept $(printf '\U1F44D')" ]
   # a reader that stops early: nothing on stderr, even with SIGPIPE ignored (CI runners start jobs so)
   # (the feeders' own complaints, seq's and sed's, are not the helper's)
   run bash -c 'trap "" PIPE; source "$1/lib/core.sh"; seq 200000 2> /dev/null | fzx::glyphs_plain | head -c 10 > /dev/null;

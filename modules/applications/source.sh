@@ -103,7 +103,7 @@ applications::actions() {
         shown++
       }
       if (!shown) print "-", "-", d "this entry has no actions" r, "", ""
-    }' "$1" 2> /dev/null
+    }' "$1" 2> /dev/null | fzx::glyphs_plain 3,4
 }
 
 applications::source() {
@@ -122,7 +122,8 @@ applications::source() {
   local show=0 c=$'\e['"${FZX_COLORS[applications_category]:-38;5;110}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" hidden "* ]] && show=1
   [[ -n "${NO_COLOR:+x}" ]] && c="" d="" r=""
-  applications::entries | awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" '
+  # name, generic name and comment as drawn, before they are padded to their width
+  applications::entries | fzx::glyphs_plain 3,4,5 | awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" '
     # the first registered main category in Categories
     function main_cat(c,   n, p, i) {
       n = split(c, p, ";")

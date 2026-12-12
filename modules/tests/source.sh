@@ -215,7 +215,7 @@ tests::source() {
           cj, wj, J[i], r, d, wk, K[i], r, counts(i) sprintf("%*s", wc - vlen(counts(i)), ""), d, sprintf("%*s", wd, dur(E[i])), r,
           when, J[i], I[i], St[i]
       }
-    }' <<< "$list"
+    }' <<< "$list" | fzx::glyphs_plain 2
   # the watcher waits for this before its next interval (tests::watch)
   [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && : > "$FZX_SESSION_DIR/state/tests_loaded"
   return 0

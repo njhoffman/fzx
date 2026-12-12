@@ -179,3 +179,12 @@ gtk-launch kde-tool.desktop" ]
   [[ "$output" =~ ^(1\ entry|[0-9]+\ entries)$ ]]
   [ "${output%% *}" -eq "$(FZX_MODE=apps FZX_TOGGLES="" "$APPS/source.sh" | wc -l)" ]
 }
+
+@test "entries: a name's emoji selector goes before it is padded (fzx::glyphs_plain)" {
+  entry "$H/heart.desktop" "[Desktop Entry]" "Type=Application" "Name=Love $(printf '\u2764\ufe0f')" "Exec=heart"
+  run "$APPS/source.sh"
+  local row
+  row="$(grep heart.desktop <<< "$output")"
+  [ "$(cut -f4 <<< "$row")" = "Love $(printf '\u2764')" ]
+  [[ "$(cut -f3 <<< "$row")" != *$'\xef\xb8\x8f'* ]]
+}
