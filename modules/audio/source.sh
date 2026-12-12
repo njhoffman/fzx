@@ -9,7 +9,12 @@ audio::args() {
   declare -g AUDIO_MOVE=""
   while (($#)); do
     case "$1" in
-      --move) AUDIO_MOVE="${2:-}" && shift 2 ;;
+      --move)
+        # a stream index; checked, or a missing one would leave shift 2 failing in a loop that never ends
+        [[ "${2:-}" =~ ^[0-9]+$ ]] || { printf 'audio: --move needs a stream index\n' >&2; return 2; }
+        AUDIO_MOVE="$2"
+        shift 2
+        ;;
       --) shift; break ;;
       *) printf 'audio: unknown argument: %s\n' "$1" >&2; return 2 ;;
     esac

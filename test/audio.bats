@@ -104,6 +104,14 @@ src() { FZX_MODE="$1" "$AUDIO/source.sh" "${@:2}"; }
   [[ "${lines[1]}" == $'bluez_output.speaker\tdevice\t  '* ]]
 }
 
+@test "sinks --move without a stream index is an error, not a launch that never ends" {
+  run timeout 5 bash -c "FZX_MODE=sinks '$AUDIO/source.sh' --move"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *'--move needs a stream index'* ]]
+  run timeout 5 bash -c "FZX_MODE=sinks '$AUDIO/source.sh' --move --"
+  [ "$status" -eq 2 ]
+}
+
 @test "players: the state, the player, artist and title; one without a track" {
   run src players
   [ "${#lines[@]}" -eq 2 ]

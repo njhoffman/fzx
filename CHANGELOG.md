@@ -8,6 +8,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- audio: `--move` without a stream index is an error; the launch used to loop forever.
 - repos and claude: a repository whose `git status` runs longer than the preview shows its first lines, instead of
   "(status took too long)" (the cut killed git, which read as a failure).
 
