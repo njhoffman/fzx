@@ -10,7 +10,7 @@ displays::applicable() {
   [[ -n "${DISPLAY:-}" ]] && command -v xrandr > /dev/null || return 1
   case "$1" in
     displays:profiles) command -v "${FZX_DISPLAYS_DISPLAYD:-displayd}" > /dev/null ;;
-    *) command xrandr --query > /dev/null 2>&1 ;;
+    *) command xrandr --current > /dev/null 2>&1 ;;
   esac
 }
 
@@ -25,7 +25,7 @@ displays::summary() {
         END { printf "%s%s\n", plural(n, "profile"), (d != "" ? ", default: " d : "") }'
       ;;
     *)
-      displays::outputs | awk -F'\t' "$FZX_AWK_PLURAL"'
+      DISPLAYS_XRANDR=current displays::outputs | awk -F'\t' "$FZX_AWK_PLURAL"'
         $2 != "disconnected" { c++ }
         $2 == "on" { on = on (on != "" ? ", " : "") $1 " " $4 }
         END { printf "%s connected%s\n", c + 0, (on != "" ? "; on: " on : "") }'

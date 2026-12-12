@@ -20,11 +20,25 @@ displays::args() {
   done
 }
 
+# displays::xrandr: xrandr's report. The list probes the outputs (--query, which reads every monitor's EDID: a
+# monitor plugged in since shows); a caller that sets DISPLAYS_XRANDR=current takes the server's last state
+# (--current: no probe), as the preview and the menu's summary do on every focus. DISPLAYS_XRANDR_TEXT, when
+# set, is the report already read (the preview reads it once for the output and its modes)
+displays::xrandr() {
+  if [[ -n "${DISPLAYS_XRANDR_TEXT+x}" ]]; then
+    printf '%s\n' "$DISPLAYS_XRANDR_TEXT"
+  elif [[ "${DISPLAYS_XRANDR:-query}" == current ]]; then
+    command xrandr --current 2> /dev/null
+  else
+    command xrandr --query 2> /dev/null
+  fi
+}
+
 # displays::outputs: xrandr's outputs as "name<TAB>state<TAB>primary<TAB>mode<TAB>rate<TAB>pos<TAB>rotation<TAB>preferred",
 # state on (a mode on screen), off (connected, no mode) or disconnected; mode, rate and pos (+X+Y) of the
 # mode on screen, the preferred mode (+) for any connected one
 displays::outputs() {
-  command xrandr --query 2> /dev/null | awk '
+  displays::xrandr | awk '
     function flush() { if (name != "") printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", name, state, primary, mode, rate, pos, rot, pref }
     /^[^ ]+ (connected|disconnected)/ {
       flush()
@@ -51,7 +65,7 @@ displays::outputs() {
 # displays::modes <output>: the output's modes as "WxH<TAB>rate<TAB>marks", marks "*" (on screen) and "+"
 # (preferred), in xrandr's order, each mode and rate once
 displays::modes() {
-  command xrandr --query 2> /dev/null | awk -v out="$1" '
+  displays::xrandr | awk -v out="$1" '
     /^[^ ]+ (connected|disconnected)/ { on = $1 == out; next }
     on && /^   [0-9]+x[0-9]+/ {
       m = $1; n = 0

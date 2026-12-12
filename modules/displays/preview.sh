@@ -12,7 +12,9 @@ displays::preview() {
   [[ -n "$id" ]] || return 0
   case "${FZX_MODE:-outputs}" in
     outputs)
-      local name state primary mode rate pos rot pref line fp="" label="" n
+      local name state primary mode rate pos rot pref line fp="" label="" n DISPLAYS_XRANDR_TEXT
+      # one read of the server's state for the output and its modes, no probe: this runs on every focus
+      DISPLAYS_XRANDR_TEXT="$(DISPLAYS_XRANDR=current displays::xrandr)"
       line="$(displays::outputs | awk -F'\t' -v o="$id" '$1 == o' | tr '\t' '\037')"
       [[ -n "$line" ]] || { printf 'no output %s\n' "$id"; return 0; }
       IFS=$'\x1f' read -r name state primary mode rate pos rot pref <<< "$line"

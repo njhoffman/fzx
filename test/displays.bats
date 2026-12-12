@@ -25,7 +25,7 @@ OUT
   cat > "$BATS_TEST_TMPDIR/bin/xrandr" << 'STUB'
 #!/usr/bin/env bash
 printf 'xrandr %s\n' "$*" >> "$CALLS"
-[[ "$1" == --query ]] && cat "$BATS_TEST_TMPDIR/xrandr.out"
+[[ "$1" == --query || "$1" == --current ]] && cat "$BATS_TEST_TMPDIR/xrandr.out"
 exit 0
 STUB
   cat > "$BATS_TEST_TMPDIR/bin/displayd" << 'STUB'
@@ -169,4 +169,20 @@ displayd start" ]
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
   FZX_DISPLAYS_DISPLAYD=no-displayd run "$DSP/components.tsv"
   [[ "$output" != *profiles* && "$output" != *rescue* && "$output" == *power* ]]
+}
+
+@test "preview and summary: the server's state read once (--current), the outputs never probed; the list probes" {
+  : > "$CALLS"
+  FZX_MODE=outputs run "$DSP/preview.sh" DP-3 on
+  [ "$status" -eq 0 ]
+  [[ "$output" == *modes* ]]
+  [ "$(grep -c '^xrandr' "$CALLS")" -eq 1 ]
+  grep -qx 'xrandr --current' "$CALLS"
+  : > "$CALLS"
+  source "$DSP/manifest.sh"
+  displays::applicable displays
+  [[ "$(displays::summary displays)" == *DP-3* ]]
+  ! grep -q -- '--query' "$CALLS" || false
+  FZX_MODE=outputs "$DSP/source.sh" > /dev/null
+  grep -qx 'xrandr --query' "$CALLS"
 }
