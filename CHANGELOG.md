@@ -17,6 +17,10 @@ All notable changes to fzx are recorded here. The format follows
   waits 2s on the network every time (loads, `fzx rows kdeconnect`, fzf-tab previews). alt-c still looks again.
 - colors: colors:fzx, the first colors:theme load and the menu's summary read fzx's color table from the cache dir
   while no config layer has changed, instead of sourcing every module's config each time (1s idle, many under load).
+- transcript: on long sessions, reloads while Claude works are paced (at least 2s apart, and twice as long as a
+  load takes, with one more after the last write); an entry's preview is kept while the transcript keeps its size;
+  the sessions preview reads a transcript's last 4 MB (`FZX_TRANSCRIPT_TAIL_BYTES`). On a 128 MB transcript the
+  sessions preview went from 1.6s to 0.25s, and a cached entry from 1.4s to under 0.1s.
 
 ## [0.186.2] - 2026-12-12
 

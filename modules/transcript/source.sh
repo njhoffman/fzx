@@ -79,7 +79,34 @@ transcript::source() {
   fi
   transcript::watch_start "$path"
   transcript::kinds kinds
+  local t0="${EPOCHREALTIME//[.,]/}"
   CLAUDE_LOG_COLORS="${c:-}" "$cmd" --file "$path" --kinds "$kinds" "${colors[@]}" 2> /dev/null | command tac | fzx::glyphs_plain 3
+  # how long a load takes, for the watcher's pace (transcript::_hold)
+  [[ -z "${FZX_SESSION_DIR:-}" || ! -d "$FZX_SESSION_DIR/state" ]] ||
+    printf '%s\n' "$((${EPOCHREALTIME//[.,]/} - t0))" > "$FZX_SESSION_DIR/state/transcript_load_us"
+}
+
+# transcript::_hold <fd> <last post, us> <list file>: wait until the next reload is due: at least
+# FZX_TRANSCRIPT_WATCH_GAP seconds (default 2) after the last one, and twice as long as the last load took
+# (state/transcript_load_us, beside the list file), so a session being worked in does not keep a core busy on a
+# long transcript. Writes in the meantime are read and dropped (inotify, with fd), and the reload after the wait
+# takes them in. Without an fd it sleeps
+transcript::_hold() {
+  local fd="$1" last="$2" load=0 gap now left
+  [[ -r "${3%/*}/transcript_load_us" ]] && read -r load < "${3%/*}/transcript_load_us"
+  [[ "$load" =~ ^[0-9]+$ ]] || load=0
+  gap="$(command awk -v g="${FZX_TRANSCRIPT_WATCH_GAP:-2}" 'BEGIN { printf "%d", g * 1000000 }')"
+  ((2 * load > gap)) && gap=$((2 * load))
+  while :; do
+    now="${EPOCHREALTIME//[.,]/}" left=$((last + gap - now))
+    ((left > 0)) || return 0
+    printf -v left '%d.%06d' $((left / 1000000)) $((left % 1000000))
+    if [[ -n "$fd" ]]; then
+      read -r -t "$left" -u "$fd" _ || (($? > 128)) || return 0
+    else
+      sleep "$left"
+    fi
+  done
 }
 
 # transcript::watch_start <path>: in a session, the watcher that reloads the list as the transcript grows
@@ -125,9 +152,9 @@ transcript::_follow() {
 # transcript::watch <fzf socket> <list file>: until the socket goes, a reload when the transcript named in the
 # list file grows (Claude Code appends to it). inotifywait on the file (FZX_TRANSCRIPT_WATCH_INOTIFY=0: skip
 # it), a burst of writes (a turn streams several records) collapsed into one reload; without it, the file's
-# size every FZX_TRANSCRIPT_WATCH_POLL seconds
+# size every FZX_TRANSCRIPT_WATCH_POLL seconds. Reloads are paced by transcript::_hold
 transcript::watch() {
-  local sock="$1" path reload act fd inotify size now
+  local sock="$1" path reload act fd inotify size now last=0
   path="$(command head -n1 -- "$2" 2> /dev/null)"
   [[ -f "$path" ]] || return 0
   fzx::require opts
@@ -141,8 +168,10 @@ transcript::watch() {
     while [[ -S "$sock" ]]; do
       if read -r -t 10 -u "$fd" _; then
         while read -r -t 0.5 -u "$fd" _; do :; done
+        transcript::_hold "$fd" "$last" "$2"
         transcript::_follow "$sock" "$reload" act
         transcript::_post "$sock" "$act" || break
+        last="${EPOCHREALTIME//[.,]/}"
       elif (($? <= 128)); then
         break
       fi
@@ -158,9 +187,11 @@ transcript::watch() {
       sleep "${FZX_TRANSCRIPT_WATCH_POLL:-2}"
       now="$(command stat -c %s -- "$path" 2> /dev/null)"
       [[ "$now" == "$size" ]] && continue
-      size="$now"
+      transcript::_hold "" "$last" "$2"
+      size="$(command stat -c %s -- "$path" 2> /dev/null)"
       transcript::_follow "$sock" "$reload" act
       transcript::_post "$sock" "$act" || break
+      last="${EPOCHREALTIME//[.,]/}"
     done
   fi
 }

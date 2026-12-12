@@ -1166,7 +1166,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
 - [ ] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11): source.sh:58,
       actions.sh:24/40 `$file.$BASHPID`. Fix: fzx::mktemp, or remove stale ones before building.
-- [ ] **transcript: long sessions cost seconds of CPU per reload and per focus change** (p2) [perf] (added 2026-12-11):
+- [x] **transcript: long sessions cost seconds of CPU per reload and per focus change** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:37):
       source.sh:82, preview.sh:16 and :25 each run claude-log over the whole transcript: on a 90 MB transcript the
       source takes 1.8s CPU, `--show ID` 1.7s, the sessions preview 1.5s (measured). The watcher (source.sh:134-152)
       posts a full reload-sync per burst of writes, so a session being worked in keeps a core busy. Fix: throttle

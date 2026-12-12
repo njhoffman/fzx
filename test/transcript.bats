@@ -136,7 +136,7 @@ watch_bg() {
   rm -f "$FZX_WATCH_READY"
   cat > "$BATS_TEST_TMPDIR/bin/curl" << STUB
 #!/usr/bin/env bash
-if [[ " \$* " == *" -X POST "* ]]; then printf '%s\n' "\${@: -1}" >> "$BATS_TEST_TMPDIR/posts"
+if [[ " \$* " == *" -X POST "* ]]; then printf '%s\n' "\${@: -1}" >> "$BATS_TEST_TMPDIR/posts"; date +%s.%N >> "$BATS_TEST_TMPDIR/posts_t"
 else printf '{"position": %s, "query": ""}\n' "\$(cat "$BATS_TEST_TMPDIR/pos")"; fi
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/curl"
@@ -162,7 +162,7 @@ posts_reach() {
 }
 
 @test "watcher: a grown transcript reloads; on the newest entry it moves to the new one, elsewhere it stays" {
-  export FZX_TRANSCRIPT_WATCH_INOTIFY=0 FZX_TRANSCRIPT_WATCH_POLL=0.2
+  export FZX_TRANSCRIPT_WATCH_INOTIFY=0 FZX_TRANSCRIPT_WATCH_POLL=0.2 FZX_TRANSCRIPT_WATCH_GAP=0.1
   echo 0 > "$BATS_TEST_TMPDIR/pos"
   watch_bg
   printf '{"type": "user"}\n' >> "$TRANS"
@@ -177,6 +177,66 @@ posts_reach() {
   local i
   for ((i = 0; i < 50; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
   ! kill -0 "$WATCH_PID" 2> /dev/null || false
+}
+
+@test "watcher: reloads are paced by the last load's time; writes in the wait make one reload after it" {
+  command -v inotifywait > /dev/null || skip "no inotifywait"
+  export FZX_TRANSCRIPT_WATCH_GAP=0.1
+  echo 0 > "$BATS_TEST_TMPDIR/pos"
+  # a load took 1.5s: reloads at least 3s apart
+  echo 1500000 > "$BATS_TEST_TMPDIR/transcript_load_us"
+  watch_bg
+  printf '{"type": "user"}\n' >> "$TRANS"
+  posts_reach 1
+  local i
+  for ((i = 0; i < 4; i++)); do printf '{"type": "assistant"}\n' >> "$TRANS"; sleep 0.3; done
+  posts_reach 2
+  sleep 1
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/posts")" -eq 2 ]
+  awk 'NR == 1 { a = $1 } NR == 2 { exit !($1 - a >= 2.9) }' "$BATS_TEST_TMPDIR/posts_t"
+  rm "$SOCK"
+  for ((i = 0; i < 150; i++)); do kill -0 "$WATCH_PID" 2> /dev/null || break; sleep 0.1; done
+}
+
+@test "load: its time is kept for the watcher's pace" {
+  src --session s1 > /dev/null
+  [[ "$(cat "$FZX_SESSION_DIR/state/transcript_load_us")" =~ ^[0-9]+$ ]]
+}
+
+@test "preview: an entry is cached while the transcript keeps its size and width" {
+  printf '%s' "$TRANS" > "$FZX_SESSION_DIR/state/transcript_path"
+  printf 'x\n' > "$TRANS"
+  bash "$TR/preview.sh" 1 reply > /dev/null
+  run bash "$TR/preview.sh" 1 reply
+  [ "$output" = "show 1 --no-color" ]
+  [ "$(grep -c -- '--show 1 ' "$CALLS")" -eq 1 ]
+  FZF_PREVIEW_COLUMNS=33 bash "$TR/preview.sh" 1 reply > /dev/null
+  [ "$(grep -c -- '--show 1 ' "$CALLS")" -eq 2 ]
+  printf 'y\n' >> "$TRANS"
+  bash "$TR/preview.sh" 1 reply > /dev/null
+  [ "$(grep -c -- '--show 1 ' "$CALLS")" -eq 3 ]
+  # another entry is its own
+  run bash "$TR/preview.sh" 2 reply
+  [ "$output" = "show 2 --no-color" ]
+}
+
+@test "preview: a long session's conversation comes from the transcript's end, the whole file when that is short" {
+  head -c 5000 /dev/zero | tr '\0' 'x' > "$TRANS"
+  export FZX_TRANSCRIPT_TAIL_BYTES=1000
+  FZF_PREVIEW_LINES=1 run bash "$TR/preview.sh" s1 session
+  [[ "${lines[2]}" == "conversation of --file "* && "${lines[2]}" != *"--file $TRANS "* ]]
+  [ "$(grep -c -- '--plain' "$CALLS")" -eq 1 ]
+  # the stub says one line: fewer than 5, so the whole transcript is read
+  : > "$CALLS"
+  FZF_PREVIEW_LINES=5 run bash "$TR/preview.sh" s1 session
+  [[ "$(grep -- '--plain' "$CALLS" | tail -1)" == "--file $TRANS "* ]]
+  [ "$(grep -c -- '--plain' "$CALLS")" -eq 2 ]
+  # a short transcript is read once, whole
+  : > "$CALLS"
+  printf 'x\n' > "$TRANS"
+  FZF_PREVIEW_LINES=5 run bash "$TR/preview.sh" s1 session
+  [ "$(grep -c -- '--plain' "$CALLS")" -eq 1 ]
+  [[ "$(grep -- '--plain' "$CALLS")" == "--file $TRANS "* ]]
 }
 
 @test "watcher under fzx: started by a load in a session, kept across reloads, stopped in sessions mode" {
