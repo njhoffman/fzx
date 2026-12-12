@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.187.1] - 2026-12-12
+
 ### Fixed
 
 - tests: the counts column is padded to the widest and durations are right-aligned, so durations and ages line up.
