@@ -31,6 +31,9 @@ fixture_dump() {
     printf 'bind\tviins\t"^A" vi-beginning-of-line\n'
     printf 'bind\tvicmd\t"0" undefined-key\n'
     printf 'user\tmy-edit\tmy-edit\t%s\n' "$BATS_TEST_TMPDIR/fn/widgets.zsh"
+    printf 'user\tbeginning-of-line\t_zsh_highlight_widget_orig-s000-r738-beginning-of-line\t%s\n' "$BATS_TEST_TMPDIR/fsh/fast-syntax-highlighting.plugin.zsh"
+    printf 'bind\temacs\t"^Xs" sudo-line\n'
+    printf 'user\tsudo-line\t_zsh_highlight_widget_orig-s000-r738-sudo-line\t%s\n' "$BATS_TEST_TMPDIR/fsh/fast-syntax-highlighting.plugin.zsh"
   } > "$DUMP"
 }
 
@@ -51,7 +54,7 @@ plain() { printf '%s\n' "${lines[@]}" | cut -f2 | sed 's/  */ /g'; }
   fixture_dump
   run src zsh
   [ "$status" -eq 0 ]
-  [ "${#lines[@]}" -eq 7 ]
+  [ "${#lines[@]}" -eq 8 ]
   [[ "${lines[0]}" == 'bindkey -M emacs "^A" beginning-of-line'$'\t'*$'\tbeginning-of-line' ]]
   run plain_out
   [[ "$output" == *"emacs ctrl-a beginning-of-line Move to the beginning of the line."* ]]
@@ -60,6 +63,8 @@ plain() { printf '%s\n' "${lines[@]}" | cut -f2 | sed 's/  */ /g'; }
   [[ "$output" == *"emacs paste bracketed-paste"* ]]
   [[ "$output" == *'emacs ctrl-x g send "git status^M" types the string'* ]]
   [[ "$output" != *self-insert* && "$output" != *undefined-key* ]]
+  # a user widget the highlighter wrapped: no wrapper's name
+  [[ "$output" == *"emacs ctrl-x s sudo-line user widget (wrapped)"* && "$output" != *_zsh_highlight* ]]
 }
 
 plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
@@ -90,8 +95,12 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   fixture_dump
   run prev 'bindkey -M emacs "^A" beginning-of-line' x beginning-of-line
   [[ "${lines[0]}" == *beginning-of-line* && "$output" == *"If already there, the previous one."* ]]
+  # a highlighter's wrapper: zle's description, the wrapper noted, no user widget
+  [[ "$output" == *"wrapped by fast-syntax-highlighting.plugin.zsh"* && "$output" != *"user widget"* ]]
   [[ "$output" == *$'bound to\n  emacs    ctrl-a'* ]]
   [[ "$output" == *"the same key in each keymap"*"viins    ctrl-a"*"vi-beginning-of-line"* ]]
+  run prev 'bindkey -M emacs "^Xs" sudo-line' x sudo-line
+  [[ "$output" == *"user widget, wrapped by fast-syntax-highlighting.plugin.zsh"* && "$output" != *_zsh_highlight* ]]
   run prev 'bindkey -M emacs "^X^E" my-edit' x my-edit
   [[ "$output" == *"user widget  my-edit  in $BATS_TEST_TMPDIR/fn/widgets.zsh"* ]]
   FZF_DEFAULT_OPTS='--bind ctrl-b:half-page-up+offset-middle' FZX_MODE=fzf run prev ctrl-b x yours
@@ -109,4 +118,28 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   rm -f "$DUMP"
   FZX_ZSH_NO_KEYS_DUMP=1 zsh -f -i -c "source '$zsh_int'; fzx-keys-refresh; sleep 1" 2> /dev/null
   [ ! -e "$DUMP" ]
+}
+
+@test "zsh rows are kept until the dump changes; a fresh zle cache needs no man" {
+  fixture_dump
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho man >> "%s/man.calls"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/man"
+  chmod +x "$BATS_TEST_TMPDIR/bin/man"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src zsh
+  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 8 ]
+  [ ! -e "$BATS_TEST_TMPDIR/man.calls" ]
+  local kept
+  kept="$(ls "$FZX_CACHE_DIR"/keybindings/zsh_rows.*)"
+  [ -s "$kept" ]
+  # the preview reads the kept rows
+  printf 'garbage\n' >> "$kept"
+  run prev 'bindkey -M emacs "^A" beginning-of-line' x beginning-of-line
+  [[ "$output" == *"bound to"* ]]
+  run src zsh
+  [[ "$output" == *garbage* ]]
+  # a new dump: built again
+  sleep 0.01
+  printf 'bind\temacs\t"^B" backward-char\n' >> "$DUMP"
+  run src zsh
+  [[ "$output" != *garbage* && "$output" == *backward-char* ]]
 }

@@ -41,9 +41,14 @@ keybindings::zsh_dump() {
 }
 
 # keybindings::zle_docs: "widget<TAB>first sentence<TAB>description" for zsh's standard widgets, from the
-# STANDARD WIDGETS section of zshzle(1); cached until the man page changes
+# STANDARD WIDGETS section of zshzle(1); cached until the man page changes, which is looked for (man -w, a fork)
+# only once the cache is a day old
 keybindings::zle_docs() {
   local cache="$FZX_CACHE_DIR/keybindings/zle.tsv" page
+  if [[ -s "$cache" ]] && (($(date +%s) - $(stat -c %Y -- "$cache") < 86400)); then
+    command cat -- "$cache"
+    return 0
+  fi
   page="$(command man -w zshzle 2> /dev/null)" || return 0
   if [[ ! -s "$cache" || "$page" -nt "$cache" ]]; then
     mkdir -p -- "${cache%/*}"
@@ -62,6 +67,22 @@ keybindings::zle_docs() {
       END { flush() }' > "$cache.$$" && mv -f -- "$cache.$$" "$cache"
   fi
   command cat -- "$cache"
+}
+
+# keybindings::zsh_rows_kept: the zsh rows of the current dump, kept while they are newer than the dump and zle's
+# docs (the list and every preview read them; building them takes about half a second)
+keybindings::zsh_rows_kept() {
+  local dump file docs="$FZX_CACHE_DIR/keybindings/zle.tsv" key text
+  text="$(keybindings::zsh_dump)" || return
+  keybindings::zsh_dump_path dump
+  key="$(printf '%s|%s|%s' "${NO_COLOR:+plain}" "${FZX_KEYBINDINGS_ZSH_SKIP[*]}" "${FZX_COLORS[keys_widget]:-}" | cksum)"
+  file="$FZX_CACHE_DIR/keybindings/zsh_rows.${key%% *}"
+  if [[ -s "$file" && "$file" -nt "$dump" && (! -e "$docs" || "$file" -nt "$docs") ]]; then
+    command cat -- "$file"
+    return 0
+  fi
+  mkdir -p -- "${file%/*}"
+  keybindings::zsh_rows <<< "$text" > "$file.$$" && mv -f -- "$file.$$" "$file" && command cat -- "$file"
 }
 
 # the zsh rows: dump lines (stdin) with the zle docs and the user widgets' first comment lines
@@ -102,10 +123,15 @@ keybindings::zsh_rows() {
     # the comment right above the function definition in its file (or, for a file named after the
     # function, its first comment)
     function comment(fn, file,   line, lines, i, j, def, base, s) {
-      if (file == "" || (getline line < file) < 0) return ""
-      i = 0; lines[++i] = line
-      while ((getline line < file) > 0) lines[++i] = line
-      close(file)
+      if (file == "") return ""
+      # each file read once: many widgets come from one plugin file
+      if (!(file in nread)) {
+        nread[file] = 0
+        while ((getline line < file) > 0) text[file, ++nread[file]] = line
+        close(file)
+      }
+      i = nread[file]
+      for (j = 1; j <= i; j++) lines[j] = text[file, j]
       for (j = 1; j <= i; j++) {
         s = lines[j]; sub(/^[ \t]+/, "", s); sub(/^function[ \t]+/, "", s)
         if (index(s, fn) == 1 && substr(s, length(fn) + 1, 1) ~ /^([ \t({]|)$/) { def = j; break }
@@ -135,6 +161,9 @@ keybindings::zsh_rows() {
         if (index(skip, " " widget " ")) continue
         key = substr(raw, 2, length(raw) - 2)
         if (substr(widget, 1, 1) == "\"") { shown = "send " widget; desc = "types the string"; c = cd }
+        # zsh-syntax-highlighting (and fast-) rebind zle widgets to wrappers that call them: still the widget
+        else if ((widget in ufn) && ufn[widget] ~ /^_zsh_highlight_widget_/ && (widget in doc)) { shown = widget; c = cw; desc = doc[widget] }
+        else if (ufn[widget] ~ /^_zsh_highlight_widget_/) { shown = widget; c = cu; desc = "user widget (wrapped)" }
         else if (widget in ufn) {
           shown = widget; c = cu
           if (!(widget in udesc)) udesc[widget] = comment(ufn[widget], ufile[widget])
@@ -162,8 +191,7 @@ keybindings::source() {
   case "${FZX_MODE:-zsh}" in
     zsh)
       local dump
-      dump="$(keybindings::zsh_dump)" || return
-      keybindings::zsh_rows <<< "$dump"
+      keybindings::zsh_rows_kept
       ;;
     tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux/source.sh" ;;
     fzf) keybindings::fzf_rows ;;

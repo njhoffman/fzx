@@ -13,15 +13,20 @@ keybindings::preview_zsh() {
   dump="$(keybindings::zsh_dump 2> /dev/null)" || return 0
   printf '%s%s%s\n' "$B" "$widget" "$R"
   IFS=$'\t' read -r _ _ fn file < <(awk -F'\t' -v w="$widget" '$1 == "user" && $2 == w' <<< "$dump")
-  if [[ -n "$fn" ]]; then
+  # zle's description; a highlighter's wrapper around a zle widget is that widget, the wrapper a note
+  [[ "$widget" == \"* || (-n "$fn" && "$fn" != _zsh_highlight_widget_*) ]] ||
+    desc="$(keybindings::zle_docs | awk -F'\t' -v w="$widget" '$1 == w { print $3; exit }')"
+  if [[ "$fn" == _zsh_highlight_widget_* && -z "$desc" ]]; then
+    printf '%suser widget%s, wrapped by %s\n' "$D" "$R" "${file##*/}"
+  elif [[ -n "$fn" && -z "$desc" ]]; then
     printf '%suser widget%s  %s%s\n' "$D" "$R" "$fn" "${file:+  ${D}in${R} ${file/#"$HOME"/\~}}"
   elif [[ "$widget" == \"* ]]; then
     printf '%stypes%s %s\n' "$D" "$R" "$widget"
   else
-    desc="$(keybindings::zle_docs | awk -F'\t' -v w="$widget" '$1 == w { print $3; exit }')"
+    [[ -n "$fn" ]] && printf '%swrapped by%s %s\n' "$D" "$R" "${file##*/}"
     [[ -n "$desc" ]] && printf '\n%s\n' "$desc" | fold -s -w "$cols"
   fi
-  rows="$(keybindings::zsh_rows <<< "$dump")"
+  rows="$(keybindings::zsh_rows_kept)"
   printf '\n%sbound to%s\n' "$B" "$R"
   # the keymap and key columns of the display
   awk -F'\t' -v w="$widget" '$3 == w { d = $2; gsub(/\033\[[0-9;:]*m/, "", d); print "  " substr(d, 1, 27) }' <<< "$rows"
