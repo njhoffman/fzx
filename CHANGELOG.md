@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.177.0] - 2026-12-11
+
+### Added
+
+- git: the blame mode, forgit's blame: every tracked file (`--rev`: as of a commit), its blame in the preview with
+  the lines colored by age; ctrl-e edits the selected files.
+
 ## [0.176.0] - 2026-12-11
 
 ### Added

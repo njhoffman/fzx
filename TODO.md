@@ -222,8 +222,9 @@ Reviewed: 2026-12-10
       file's diff (delta), enter full screen, ctrl-e edits it.
       Done (0.176.0): `git:diff [--rev A | --rev A..B]`, alt-v blame; paths and enter's full screen left out (enter
       prints the paths, as status does; fzx's preview zoom is the full screen).
-- [ ] **git: blame of any tracked file** (p3) [feature] (added 2026-12-11): forgit step 3, forgit's blame picks from every
+- [x] **git: blame of any tracked file** (p3) [feature] (added 2026-12-11) (done 2026-12-11 21:29): forgit step 3, forgit's blame picks from every
       tracked file; alt-v already shows blame for status and commit files.
+      Done (0.177.0): the blame mode, every tracked file (at --rev too), blamed in the preview.
 - [ ] **git: forgit's smaller verbs** (p3) [feature] (added 2026-12-11): forgit step 4: branches: enter on a query that
       names no branch creates it; a key for the commits a branch has that HEAD lacks (HEAD..BRANCH, to pick);
       status: restore a file from HEAD outside FZX_GIT_DESTRUCTIVE (it asks).

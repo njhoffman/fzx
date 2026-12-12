@@ -389,7 +389,7 @@ git::action() {
       fi
       ;;
     patch:status) git::paths add -p -- "$@" ;;
-    edit:status | edit:commit | edit:diff | edit:grep)
+    edit:status | edit:commit | edit:diff | edit:blame | edit:grep)
       local editor=()
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
       fzx::require go

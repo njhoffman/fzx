@@ -168,6 +168,28 @@ src() {
   [[ "$output" == *"+three"* ]]
 }
 
+@test "blame: every tracked file, at --rev too; the preview blames it, lines colored by age" {
+  mkdir -p d && echo deep > d/x.txt && git add d/x.txt
+  run src blame
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "$REAL/a.txt $REAL/d/x.txt $REAL/s.txt " ]
+  [[ "$output" == *"$REAL/d/x.txt"$'\t'"d/x.txt"* ]]
+  # the directory dim
+  grep -q $'\t\e\[38;5;244md/\e\[0mx.txt' "$BATS_TEST_TMPDIR/src.out"
+  cd d
+  run src blame
+  [[ "$output" == *"$REAL/a.txt"* ]]
+  run src blame --rev feature
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "$REAL/a.txt $REAL/f.txt " ]
+  run src blame --rev nosuch
+  [ "$status" -eq 2 ]
+  cd "$REPO"
+  run prev blame "$REAL/a.txt"
+  [[ "${lines[0]}" == *" 1) one" && "$output" == *"Not Committed Yet"*"changed" ]]
+  run prev_rev blame feature "$REAL/f.txt"
+  [[ "$output" == *"1) f" ]]
+}
+
 @test "branches: local and remote, current marked, upstream tracking, no remote HEAD" {
   git -C "$REMOTE" symbolic-ref HEAD refs/heads/main
   git fetch -q origin

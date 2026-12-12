@@ -9,6 +9,7 @@ command cat << 'EOF'
 mode  status     -  changed files                            default
 mode  log        -  commits                                  -
 mode  diff       -  files changed: unstaged, or --rev A (the work tree against A) or --rev A..B   -
+mode  blame      -  tracked files (--rev: at a commit), blamed in the preview, lines colored by age   -
 mode  branches   -  local and remote branches                -
 mode  tags       -  tags, newest first                       -
 mode  stash      -  stashes                                  -
@@ -26,7 +27,7 @@ action  reset    alt-X   log, reflog: reset the branch to the selected commit (a
 action  stage    alt-s   status: stage the selected files                                         foreground,reload
 action  unstage  alt-u   status: unstage the selected files                                       foreground,reload
 action  patch    alt-p   status: stage parts of the selected files (add -p)                       foreground,reload
-action  edit     ctrl-e  status, commit, diff, grep: open the selected files in $EDITOR                       foreground,reload
+action  edit     ctrl-e  status, commit, diff, blame, grep: open the selected files in $EDITOR                       foreground,reload
 action  switch   alt-c   branches: switch (remote: create a tracking branch); log, reflog, tags: check out, detached; commit: restore the selected files as of this commit  foreground,restart
 action  pick     alt-k   log, reflog: cherry-pick the selected commits, oldest first; stash: apply the stash  foreground,restart
 action  revert   alt-R   log, reflog: revert the selected commits, newest first                   foreground,restart

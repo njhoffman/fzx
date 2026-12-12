@@ -167,6 +167,10 @@ git::preview() {
     templates) git::preview_template "$id" ;;
     commit) git::preview_commit "$id" "${GIT_IDS[1]:-}" "$view" ;;
     diff) git::preview_diff "$id" "${GIT_IDS[1]:-}" "$view" ;;
+    blame)
+      local rel="${id#"$GIT_TOP"/}"
+      if [[ -n "$GIT_REV" ]]; then git::blame "$GIT_REV" -- "$rel"; else git::blame -- "$rel"; fi
+      ;;
     log | reflog)
       # a line of the tree that is only graph
       [[ -n "$id" ]] || return 0

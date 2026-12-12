@@ -292,6 +292,24 @@ git::diff_range() {
   return 0
 }
 
+# the blame mode: every tracked file (at --rev when given) as "ABSPATH<TAB>display", its directory dim
+git::source_blame() {
+  if [[ -n "$GIT_REV" ]]; then
+    git::g rev-parse --quiet --verify "$GIT_REV^{commit}" > /dev/null || {
+      printf 'git: not a revision: %s\n' "$GIT_REV" >&2
+      return 2
+    }
+    git::g ls-tree -r -z --name-only --full-tree "$GIT_REV"
+  else
+    git::g ls-files -z --full-name -- "$GIT_TOP"
+  fi | LC_ALL=C.UTF-8 awk -v RS='\0' -v top="$GIT_TOP" '{
+      d = $0; b = $0
+      if (sub(/[^\/]*$/, "", d)) b = substr($0, length(d) + 1)
+      printf "%s/%s\t\033[38;5;244m%s\033[0m%s\n", top, $0, d, b
+    }'
+  return "${PIPESTATUS[0]}"
+}
+
 # the diff mode: the files `git diff [--rev ...]` changes
 git::source_diff() {
   local range
@@ -421,6 +439,7 @@ git::source() {
     clean) git::source_clean ;;
     commit) git::source_commit ;;
     diff) git::source_diff ;;
+    blame) git::source_blame ;;
     templates) git::plain 2 git::source_templates ;;
     *)
       printf 'git: unknown mode: %s\n' "$FZX_MODE" >&2
