@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- fzftab: a seen name made into a pattern has its glob characters escaped, so "a (b)" or "files [git]" colors that group.
+- fzftab: the sources preview describes a mode from the module's resolved table, so executable tables (dirs, capture) and your own modules are found.
+- fzftab: the preview no longer writes the working copy (it read and rewrote it several times per focus, racing a reload); temporary files are named per process.
+- fzftab: alt-x and alt-E no longer flash the terminal.
+
 ## [0.189.0] - 2026-12-12
 
 ### Added

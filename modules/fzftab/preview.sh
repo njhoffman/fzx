@@ -182,13 +182,11 @@ fzftab::_seen() {
 
 fzftab::_source_preview() {
   # <src:N>: the sources file's Nth row and the module's mode
-  local n="${1#src:}" cmd group target note mod mode desc
+  local n="${1#src:}" cmd group target note desc
   IFS=$'\t' read -r cmd group target note < <(awk -F'\t' -v n="$n" '/^#/ || NF < 3 { next } ++i == n' "${FZX_FZFTAB_SOURCES_FILE:-/dev/null}")
   [[ -n "${target:-}" ]] || return 0
-  mod="${target%%:*}" mode="${target#*:}"
-  [[ "$mode" == "$target" ]] && mode=""
-  desc="$(awk -F'\t| {2,}' -v m="$mode" '$1 == "mode" && (m == "" ? $5 ~ /default/ : $2 == m) { print $4; exit }' \
-    "$FZX_ROOT/modules/$mod/components.tsv" 2> /dev/null)"
+  # the resolved tables of every module (executable ones, the user's own), as the completion lists them
+  desc="$("$FZX_ROOT/bin/fzx" _complete targets 2> /dev/null | awk -F'\t' -v t="$target" '$1 == t { print $2; exit }')"
   printf '%scommand%s %s\n%sgroup%s   %s\n%smodule%s  fzx -m %s\n' "$FZFTAB_D" "$FZFTAB_R" "$cmd" "$FZFTAB_D" "$FZFTAB_R" "$group" \
     "$FZFTAB_D" "$FZFTAB_R" "$target"
   [[ -n "$desc" ]] && printf '         %s\n' "$desc"
@@ -272,6 +270,9 @@ fzftab::preview() {
   local id="${1:-}" style="${2:-}" esc="${3:-}" style2="${4:-}" esc2="${5:-}" gname roles=1 i=0 c n shown=0
   local -a FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=() FZFTAB_NAMES=()
   local FZFTAB_FOCUS_SGR=""
+  # the working copy, read once and never written: the preview runs on every focus, beside reloads
+  local FZFTAB_ROWS
+  FZFTAB_ROWS="$(FZFTAB_READONLY=1 fzftab::work)"
   fzftab::_palette
   case "$id" in
     map:*)

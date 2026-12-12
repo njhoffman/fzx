@@ -1045,16 +1045,16 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       with a lock and reload when done; rescan background,reload.
 - [x] **capture: pane text reaches rows and preview without fzx::glyphs_plain** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): source.sh
       ~357-366, preview.sh:43-55. Fix: `| fzx::glyphs_plain 2` on the display field only, and on the preview.
-- [ ] **fzftab: the sources preview reads descriptions from the bare components.tsv** (p3) [bug] (added 2026-12-11):
+- [x] **fzftab: the sources preview reads descriptions from the bare components.tsv** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55):
       preview.sh:186-187 reads `$FZX_ROOT/modules/$mod/components.tsv` as text: nothing for executable tables (dirs,
       capture), and modules under ~/.config/fzx/modules are missed. Fix: fzx::module_find and the resolved
       components. (Its `fzx rows` sample is capped at 2s since 0.182.1; a per-target cache would make it instant.)
-- [ ] **fzftab: a seen name becomes an unescaped glob** (p3) [bug] (added 2026-12-11): enter on a seen row stores the name
+- [x] **fzftab: a seen name becomes an unescaped glob** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): enter on a seen row stores the name
       as a pattern as it is; "a (b)" or "files [git]" do not match themselves under extended_glob. Verified. Fix:
       escape the glob metacharacters for patterns from seen names.
-- [ ] **fzftab: alt-x remove flashes the terminal** (p3) [bug] (added 2026-12-11): components.tsv:6 flags remove only
+- [x] **fzftab: alt-x remove flashes the terminal** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): components.tsv:6 flags remove only
       `reload` (an execute); up and down are silent,reload. Fix: `silent,reload`.
-- [ ] **fzftab: the preview writes the working copy** (p3) [bug] (added 2026-12-11): fzftab::work runs 3-6 times per
+- [x] **fzftab: the preview writes the working copy** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): fzftab::work runs 3-6 times per
       focus, creating state/fzftab_work and folding theme_pending in, racing a reload; `_write` and `save` use fixed
       `.tmp` names. Fix: a read-only working-copy read, once per preview; tmp names with $BASHPID.
 - [ ] **cron: alt-enter runs entries with no question** (p3) [feature] (added 2026-12-11): run (components.tsv:11,

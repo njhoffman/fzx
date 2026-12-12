@@ -226,6 +226,39 @@ lib() {
     "$output" == *"takes over 2s"* ]]
 }
 
+@test "preview: a source's mode described from its resolved table: an executable one, a module of the user's own" {
+  lib
+  source "$FZFTAB/preview.sh" || :
+  mkdir -p "$FZX_CONFIG_DIR/modules/mine"
+  printf '#!/usr/bin/env bash\n# mine: a module of my own.\n' > "$FZX_CONFIG_DIR/modules/mine/module.sh"
+  printf 'mode  here  -  the rows of my own  default\n' > "$FZX_CONFIG_DIR/modules/mine/components.tsv"
+  export FZX_MODULE_PATH="$FZX_CONFIG_DIR/modules:$FZX_MODULE_PATH"
+  printf '%s\n' $'cd *\t*dir*\tdirs:bookmarks\tbookmarks' $'mine *\t*mine*\tmine:here\tmine' > "$FZX_FZFTAB_SOURCES_FILE"
+  FZF_TAB_ROWS_TIMEOUT=0.1 run fzftab::preview "src:1" "" ""
+  [[ "$output" == *"fzx -m dirs:bookmarks"*"named directories"* ]]
+  FZF_TAB_ROWS_TIMEOUT=0.1 run fzftab::preview "src:2" "" ""
+  [[ "$output" == *"fzx -m mine:here"*"the rows of my own"* ]]
+}
+
+@test "a seen name becomes a pattern matching only itself; the preview writes nothing; tmp names are this process's" {
+  lib
+  printf '%s\n' $'seen:files [git]\t31' $'seen:a (b)\t32' > "$FZX_SESSION_DIR/state/theme_pending"
+  # the preview: the pending values shown, nothing written
+  source "$FZFTAB/preview.sh" || :
+  run fzftab::preview "map:placeholder" "244" "38;5;244"
+  [ ! -e "$FZX_SESSION_DIR/state/fzftab_work" ]
+  [ -s "$FZX_SESSION_DIR/state/theme_pending" ]
+  [ "$(FZFTAB_READONLY=1 fzftab::work | head -2)" = $'map\ta \\(b\\)\tgreen\nmap\tfiles \\[git\\]\tred' ]
+  # the list folds them in
+  run fzftab::work
+  [[ "$output" == *$'map\tfiles \\[git\\]\tred'* ]]
+  [ ! -s "$FZX_SESSION_DIR/state/theme_pending" ]
+  run zsh -f -c 'setopt extended_glob; [[ "files [git]" == ${~1} && "files g" != ${~1} ]]' _ 'files \[git\]'
+  [ "$status" -eq 0 ]
+  grep -q 'BASHPID' "$FZFTAB/source.sh"
+  ! grep -q '\.tmp"' "$FZFTAB/source.sh" "$FZFTAB/actions.sh"
+}
+
 # more_rows: the colors file with rows of every kind: a second color on a pattern and a cycle color, a role, two
 # settings (one quoted for its edge spaces) and a kind fzx does not know
 more_rows() {

@@ -89,7 +89,7 @@ fzftab::save() {
   fi
   [[ -r "$file" ]] && head="$(awk '/^#/ { print; next } { exit }' "$file")"
   mkdir -p -- "$(dirname -- "$file")"
-  printf '%s%s%s\n' "$head" "${head:+$'\n'}" "$rows" > "$file.tmp" && mv -f -- "$file.tmp" "$file" || return 1
+  printf '%s%s%s\n' "$head" "${head:+$'\n'}" "$rows" > "$file.$BASHPID" && mv -f -- "$file.$BASHPID" "$file" || return 1
   fzftab::revert
   printf 'fzftab: saved %s\n' "$file"
 }

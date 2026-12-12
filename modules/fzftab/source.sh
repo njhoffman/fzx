@@ -142,7 +142,23 @@ fzftab::_write() {
     done
     out+="$line"$'\n'
   done
-  printf '%s' "$out" > "$1.tmp" && mv -f -- "$1.tmp" "$1"
+  [[ "$1" == - ]] && { printf '%s' "$out"; return 0; }
+  # a name of this process's own: two callbacks writing at once never share one
+  printf '%s' "$out" > "$1.$BASHPID" && mv -f -- "$1.$BASHPID" "$1"
+}
+
+# fzftab::glob_quote <name> <var>: the name as a zsh pattern that matches only itself (extended_glob's
+# metacharacters escaped)
+fzftab::glob_quote() {
+  local _s="$1" _o="" _c _i
+  for ((_i = 0; _i < ${#_s}; _i++)); do
+    _c="${_s:_i:1}"
+    case "$_c" in
+      [][\*?\(\)\|\<\>\#~^\\]) _o+="\\$_c" ;;
+      *) _o+="$_c" ;;
+    esac
+  done
+  printf -v "$2" '%s' "$_o"
 }
 
 # fzftab::_upsert <kind> <name> <value>: a color or set row's value, a new one after the last of its kind (else at
@@ -190,6 +206,8 @@ fzftab::_set() {
       ;;
     map:* | seen:*)
       pat="${id#*:}"
+      # a seen name is a name, not a pattern: "a (b)" must match only itself
+      [[ "$id" == seen:* ]] && fzftab::glob_quote "$pat" pat
       for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
         [[ "${FZFTAB_K[i]}" == map ]] || continue
         ((first < 0)) && first=$i
@@ -219,15 +237,37 @@ fzftab::_set() {
 }
 
 # fzftab::work: the working copy's rows (fzftab::saved's format), the picker's values folded in first.
-# Standalone: the file's rows
+# Standalone: the file's rows. FZFTAB_READONLY=1 (the preview): the same rows, with nothing written; FZFTAB_ROWS
+# set: those rows (the preview reads them once)
 fzftab::work() {
   local f pending id sgr style
+  if [[ -n "${FZFTAB_ROWS+x}" ]]; then
+    [[ -n "$FZFTAB_ROWS" ]] && printf '%s\n' "$FZFTAB_ROWS"
+    return 0
+  fi
   if ! fzftab::work_file f; then
     fzftab::saved
     return 0
   fi
-  [[ -f "$f" ]] || fzftab::saved > "$f"
   pending="$FZX_SESSION_DIR/state/theme_pending"
+  if [[ "${FZFTAB_READONLY:-0}" == 1 ]]; then
+    if [[ -s "$pending" ]]; then
+      local -a FZFTAB_K=() FZFTAB_A=() FZFTAB_B=() FZFTAB_C=()
+      if [[ -f "$f" ]]; then fzftab::_read "$f"; else fzftab::_read <(fzftab::saved); fi
+      while IFS=$'\t' read -r id sgr; do
+        [[ -n "$id" && -n "$sgr" && "$sgr" != - ]] || continue
+        if [[ "$id" == set:* ]]; then style="$sgr"; else fzftab::style_of "$sgr" style; fi
+        [[ -n "$style" ]] && fzftab::_set "$id" "$style"
+      done < "$pending"
+      fzftab::_write -
+    elif [[ -f "$f" ]]; then
+      cat "$f"
+    else
+      fzftab::saved
+    fi
+    return 0
+  fi
+  [[ -f "$f" ]] || fzftab::saved > "$f"
   if [[ -s "$pending" ]]; then
     fzftab::_read "$f"
     while IFS=$'\t' read -r id sgr; do

@@ -6,8 +6,8 @@ mode    settings  -  fzf-tab's settings (zstyles under ':fzf-tab:*'), with fzf-t
 mode    seen     -  every group name fzf-tab has met (its group-log), the color it gets; * when something else uses the name  -
 mode    sources  -  command lines whose list and preview an fzx module draws (fzf-tab-sources.tsv; read only)  -
 mode    values   -  a setting's values (--key set:NAME --value VALUE): enter sets it and goes back  hidden
-action  remove  alt-x     groups, cycle, colors, settings: remove the rows (a role or setting back to fzf-tab's default; pending until saved)  reload
-action  clear2  alt-E     groups, cycle: clear the second color (pending until saved)  reload
+action  remove  alt-x     groups, cycle, colors, settings: remove the rows (a role or setting back to fzf-tab's default; pending until saved)  silent,reload
+action  clear2  alt-E     groups, cycle: clear the second color (pending until saved)  silent,reload
 action  up      alt-up    groups, cycle: move the row up (the first pattern that matches wins)  silent,reload
 action  down    alt-down  groups, cycle: move the row down                            silent,reload
 action  revert  alt-z     groups, cycle, colors, settings, seen: drop every unsaved change  confirm,reload
