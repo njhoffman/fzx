@@ -1134,10 +1134,10 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **network: interfaces complete to an IP; connections sort IPs as text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:03): source.sh:126
       word = first address (127.0.0.1 for lo); set `FZX_WORD_NTHS[interfaces]=1`. :91 sorts the remote column as a
       string. Fix: a key padded per octet / IPv6 group. Done: the address-aware key; the interfaces word was already the name (FZX_WORD_NTHS, de7feec).
-- [ ] **tmux: the reference modes complete to whole command lines** (p3) [bug] (added 2026-12-11): FZX_WORD_NTHS covers
+- [x] **tmux: the reference modes complete to whole command lines** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:15): FZX_WORD_NTHS covers
       sessions, windows, panes only; `fzx rows tmux:keys` gives "bind-key -T copy-mode Escape ...". Fix: word = key,
       command or option name; or rows refuses these modes.
-- [ ] **docker: blank list when the daemon is down or nothing exists; long names misalign** (p3) [bug] (added 2026-12-11):
+- [~] **docker: blank list when the daemon is down or nothing exists; long names misalign** (p3) [bug] (added 2026-12-11):
       only the header row on failure or emptiness; :37 pads NAME (28) and IMAGE (34) without cutting. Fix: a dim
       message row; cut with an ellipsis as volumes do.
 - [x] **repos, claude: "(status took too long)" when git status has more lines than the preview shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 04:31):

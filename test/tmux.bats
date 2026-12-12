@@ -664,3 +664,15 @@ NVIM
   # the id goes out byte for byte: actions name the buffer
   [[ "$output" == *$'\n'name$'\xff\t'* ]]
 }
+
+@test "words: the reference modes complete to a command's or an option's name; key bindings to none" {
+  load_libs log config
+  fzx::config_load "$FZX_REPO/modules/tmux" tmux
+  [ "${FZX_WORD_NTHS[keys]}" = none ]
+  local m
+  for m in commands options variables styles formats status hooks buffers; do
+    [ -z "${FZX_WORD_NTHS[$m]:-}" ] || { echo "$m: ${FZX_WORD_NTHS[$m]}"; return 1; }
+  done
+  # unset: the word is the id, field 1 (FZX_ID_NTH)
+  [ "$FZX_ID_NTH" = 1 ]
+}

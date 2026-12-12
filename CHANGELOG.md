@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Fixed
+
+- tmux: shell completion from the commands and options lists inserts the command or option name; key bindings, whole bind-key lines, offer no word.
+
 ## [0.192.0] - 2026-12-12
 
 ### Fixed
