@@ -20,7 +20,7 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "${lines[0]}" == "colors "*"rows "*" ms ("*" rows)  preview "*" ms" ]]
   [[ "${lines[1]}" == "nosuchmodule "*"rows failed (rc 2)" ]]
-  [[ "${lines[2]}" == "2 targets timed, 1 failed, load "* ]]
+  [[ "${lines[2]}" == "2 targets timed, 1 failed, 0 not completion lists, load "* ]]
   [ "$(awk -F'\t' '$5 == "colors" && $6 == "rows" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
   [ "$(awk -F'\t' '$5 == "colors" && $6 == "preview" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
   [ "$(awk -F'\t' '$5 == "colors" { print $3; exit }' "$BENCH")" = "$(< "$FZX_REPO/VERSION")" ]
@@ -87,4 +87,11 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "${lines[0]}" == "counter "*"rows "*"preview "*" ms" ]]
   [ "$(< "$COUNTER_FILE")" -eq 2 ]
+  # a mode a completion cannot list (no words) is no failure
+  echo 'FZX_WORD_NTH=none' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
+  run "$FZX" bench --runs 1 counter
+  [ "${lines[0]}" = "counter                  not a completion list" ]
+  [[ "${lines[1]}" == "1 targets timed, 0 failed, 1 not completion lists, load "* ]]
+  run "$FZX" bench --report counter
+  [[ "${lines[1]}" == "counter "*" n/a "* ]]
 }

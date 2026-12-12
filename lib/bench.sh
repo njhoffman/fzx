@@ -78,7 +78,7 @@ fzx::bench() {
   fi
   ((${#targets[@]})) || fzx::bench_targets targets
   ((${#targets[@]})) || fzx::die 1 "bench: nothing to time here"
-  local id version load ms rc i rows_ms=() prev_ms=() count n=0 failed=0 tmp
+  local id version load ms rc i rows_ms=() prev_ms=() count n=0 failed=0 unlisted=0 tmp
   fzx::now_ms id
   version="$(< "$FZX_ROOT/VERSION")"
   read -r load _ < /proc/loadavg 2> /dev/null || load=-
@@ -123,6 +123,12 @@ fzx::bench() {
     [[ "$prc" =~ ^[1-9] ]] &&
       printf '%s\t%s\t%s\t%s\t%s\tpreview\t%s\t%s\t-\n' "$id" "$id" "$version" "$load" "$t" "$ms" "$prc" >> "$FZX_BENCH_FILE"
     n=$((n + 1))
+    # 3: not a list a completion takes (fzx rows), which is no failure
+    if ((rrc == 3)); then
+      unlisted=$((unlisted + 1))
+      printf '%-24s not a completion list\n' "$t"
+      continue
+    fi
     ((rrc == 0)) || failed=$((failed + 1))
     if ((rrc)); then
       printf '%-24s rows failed (rc %s)\n' "$t" "$rrc"
@@ -133,7 +139,8 @@ fzx::bench() {
       printf '\n'
     fi
   done
-  printf '%d targets timed, %d failed, load %s; fzx bench --report, or fzx -m fzx:times\n' "$n" "$failed" "$load"
+  printf '%d targets timed, %d failed, %d not completion lists, load %s; fzx bench --report, or fzx -m fzx:times\n' \
+    "$n" "$failed" "$unlisted" "$load"
 }
 
 # fzx::bench_table: the latest run of each target, tab-separated: target, when (ms), rows median, preview median
@@ -164,7 +171,7 @@ fzx::bench_report() {
     want != "  " && index(want, " " $1 " ") == 0 { next }
     { print }' | sort -t$'\t' -k3,3nr | awk -F'\t' "$when"'
     BEGIN { printf "%-24s %-16s %8s %8s %7s %-9s %5s\n", "TARGET", "WHEN", "ROWS", "PREVIEW", "LISTED", "VERSION", "LOAD" }
-    { printf "%-24s %-16s %8s %8s %7s %-9s %5s\n", $1, when(int($2 / 1000)), $6 == 0 ? $3 "ms" : "rc " $6, $4 == "-" || $4 ~ /^rc/ ? $4 : $4 "ms", $5, $7, $8 }'
+    { printf "%-24s %-16s %8s %8s %7s %-9s %5s\n", $1, when(int($2 / 1000)), $6 == 0 ? $3 "ms" : $6 == 3 ? "n/a" : "rc " $6, $4 == "-" || $4 ~ /^rc/ ? $4 : $4 "ms", $5, $7, $8 }'
 }
 
 # fzx::bench_prune: past 512 KiB, keep each target's latest FZX_BENCH_KEEP (5) runs (fzx gc)

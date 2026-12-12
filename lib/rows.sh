@@ -57,7 +57,7 @@ fzx::_rows_load() {
       --no-preview) _FZX_ROWS[preview]="" ;;
       --disabled | --read0)
         printf 'fzx: %s:%s cannot list its rows for a completion (%s)\n' "$module" "$mode" "$o" >&2
-        return 1
+        return 3
         ;;
     esac
     prev="$o"
@@ -67,11 +67,11 @@ fzx::_rows_load() {
   [[ "${_FZX_ROWS[delim]}" == '\t' ]] && _FZX_ROWS[delim]=$'\t'
   if [[ "${_FZX_ROWS[word]}" == none ]]; then
     printf 'fzx: %s:%s lists nothing a shell would take as a word\n' "$module" "$mode" >&2
-    return 1
+    return 3
   fi
   if [[ -z "${_FZX_ROWS[word]}" ]]; then
     printf 'fzx: %s:%s has no word for a completion (no --accept-nth or FZX_WORD_NTH)\n' "$module" "$mode" >&2
-    return 1
+    return 3
   fi
   # a delimiter other than a tab or fzf's default (whitespace) is a regex: not read here
   if [[ -n "${_FZX_ROWS[delim]}" && "${_FZX_ROWS[delim]}" != $'\t' ]]; then

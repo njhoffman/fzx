@@ -17,6 +17,10 @@ All notable changes to fzx are recorded here. The format follows
 
 - github: notifications about an issue or a pull request take its actions: alt-k checkout, alt-m comment, alt-x close and alt-X reopen. Those actions on anything else (a release, a run) now say so instead of doing nothing.
 
+### Changed
+
+- `fzx rows` exits 3, not 1, for a mode a completion cannot list (its rows are no words, or NUL-separated); 1 stays for an empty list. `fzx bench` lists those as "not a completion list" (n/a in the report) instead of counting them as failures.
+
 ## [0.193.1] - 2026-12-12
 
 ### Changed

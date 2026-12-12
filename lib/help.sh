@@ -171,7 +171,8 @@ x	fzx preview lib/core.sh:20	lib/core.sh around line 20
 @	fzx rows	Print a module's rows for a shell completion list (fzf-tab)
 u	fzx rows MODULE[:MODE]
 d	WORD<TAB>ROW a line, the column titles first. Rows whose plain text repeats an earlier one are left out; a
-d	module with none to give prints nothing and fails, so the completion keeps its own.
+d	module with none to give prints nothing and fails, so the completion keeps its own: 1 when its list is empty,
+d	3 when the mode is not one a completion can list (its rows are no words, or NUL-separated).
 a	MODULE[:MODE]	The module, or one of its modes	_fzx_targets
 x	fzx rows ps	The processes, as fzf-tab lists them
 

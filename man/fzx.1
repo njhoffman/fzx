@@ -190,7 +190,7 @@ The line to show and mark
 \fBfzx rows \fIMODULE\fB[:\fIMODE\fB]\fR
 Print a module's rows for a shell completion list (fzf\-tab).
 .IP
-WORD<TAB>ROW a line, the column titles first. Rows whose plain text repeats an earlier one are left out; a module with none to give prints nothing and fails, so the completion keeps its own.
+WORD<TAB>ROW a line, the column titles first. Rows whose plain text repeats an earlier one are left out; a module with none to give prints nothing and fails, so the completion keeps its own: 1 when its list is empty, 3 when the mode is not one a completion can list (its rows are no words, or NUL\-separated).
 .RS
 .TP
 \fB\fIMODULE\fB[:\fIMODE\fB]\fR

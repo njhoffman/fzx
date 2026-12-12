@@ -241,7 +241,7 @@ EOF
   [[ "$output" == *w-one* ]]
   printf 'FZX_WORD_NTH=none\n' >> "$BATS_TEST_TMPDIR/modules/rowsfix/config.sh"
   run --separate-stderr "$FZX" rows rowsfix:plain < /dev/null
-  [ "$status" -eq 1 ] && [ -z "$output" ]
+  [ "$status" -eq 3 ] && [ -z "$output" ]
   [[ "$stderr" == *"rowsfix:plain lists nothing a shell would take as a word"* ]]
 }
 
