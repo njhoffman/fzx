@@ -15,6 +15,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_POPUP_LAYOUTS` = `("0:center,100%" "140:center,90%,85%" "220:center,80%")`: size and position of a plain popup (fzf's --popup on tmux/Zellij) and float (a floating tmux pane, tmux new-pane) by the width of the whole tmux window (not the calling pane: they cover its splits), else the terminal: "MINCOLS:SPEC" entries, the one with the largest MINCOLS that fits applies. SPEC is fzf's --popup syntax, [center|top|bottom|left|right][,W[%]][,H[%]]. Set per module in its config.sh; --popup=OPTS / --float=OPTS and popup:OPTS / float:OPTS placements win.
 - `FZX_POPUP_OPTS` = `""`: one fixed spec for every popup / float instead (set in the user's config.sh, it wins over every module's FZX_POPUP_LAYOUTS); empty uses the layouts, and center,80% when they are () or no entry fits
 - `FZX_FLOAT_OPTS` = `""` (as above)
+- `FZX_STDIN_DETECT` = `(git docker ps files)`: piping (cmd | fzx): the modules asked first whether they recognise the input's first lines (FZX_STDIN_DETECT_LINES of them, waited for at most FZX_STDIN_WAIT_MS), then every other module with a detect hook; the first that does runs on the lines, none: the stdin module, the lines alone. Where it opens: a placement as in FZX_PLACEMENTS (inline: in the terminal), unless --popup/--fit/--split/--float says; FZX_STDIN_OFF=1 (in the environment) leaves stdin alone
+- `FZX_STDIN_DETECT_LINES` = `20` (as above)
+- `FZX_STDIN_WAIT_MS` = `1000` (as above)
+- `FZX_STDIN_PLACEMENT` = `fit` (as above)
 - `FZX_POPUP_FIT` = `0`: fit: a popup sized to its rows (the "fit" placement): as many rows as the list has and as wide as its widest, plus fzf's chrome (FZX_POPUP_FIT_COLS columns; FZX_PREVIEW_FIT_ROWS rows) and the preview's share when it stands beside or under the list, never smaller than FZX_POPUP_MIN (columns rows) nor larger than the window. A launch with no measurement yet opens at the plain popup's size and is resized once its source has run; the measurement is kept per module and view for the next launch. FZX_POPUP_FIT=1 (in a module's config.sh) sizes its plain popups so too, and drops fit from its placement cycle
 - `FZX_POPUP_MIN` = `(60 12)` (as above)
 - `FZX_POPUP_FIT_COLS` = `6` (as above)
@@ -334,6 +338,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SSH_PREVIEW_REMOTE` = `1` (as above)
 - `FZX_SSH_PREVIEW_BYTES` = `262144` (as above)
 - `FZX_SSH_CONTROL_PERSIST` = `60`: one connection for the listing and the previews, closed this many seconds after the last; empty: one each
+
+## stdin
+
+- `FZX_POPUP_FIT` = `1`: a popup is sized to the lines (lib/fit.sh)
 
 ## tasks
 

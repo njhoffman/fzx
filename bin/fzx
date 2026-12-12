@@ -321,6 +321,24 @@ main() {
   done
 
   fzx::require log session config opts run
+  # piped input (lib/stdin.sh): spooled, and the module that recognises it runs on it (a module given takes it
+  # when it can, in the mode it recognises or its own)
+  if ((!resume)) && [[ -z "${FZX_STDIN_OFF:-}" ]] && { fzx::require stdin; fzx::stdin_piped; }; then
+    fzx::config_load
+    local spool target=""
+    fzx::stdin_spool spool || fzx::die 1 "cannot spool stdin under $FZX_RUNTIME_DIR"
+    if [[ -z "$module" ]]; then
+      fzx::stdin_detect "$spool" target
+      module="$target"
+    fi
+    _FZX_STDIN_FILE="$spool"
+    # a picker when the output goes on (cmd | fzx | xargs ...), and always for lines no module knows
+    [[ ! -t 1 || "${module%%:*}" == stdin ]] && export FZX_PRINT=1
+    [[ -n "$placement" ]] || placement="${FZX_STDIN_PLACEMENT-fit}"
+    [[ "$placement" == inline ]] && placement=""
+    # fit and popups need tmux or Zellij: elsewhere the lines open in the terminal
+    [[ -z "$placement" ]] || fzx::placement_ok "$placement" || placement=""
+  fi
   ((resume)) || [[ -n "$placement" ]] || fzx::placement_from_fzf_tmux placement || :
   if [[ -n "$to" ]]; then
     # resolved once, here: a pane id stays the pane's wherever it moves

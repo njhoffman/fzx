@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.170.0] - 2026-12-11
+
+### Added
+
+- Piping: `cmd | fzx` shows the lines in the module that recognises them, as they came, with its preview and
+  actions: `ps aux`/`pgrep -a` in ps, `git log --oneline` in git, `docker ps`/`docker images` in docker, paths and
+  `rg -n` hits in files (ctrl-e opens a hit at its line); anything else in the new stdin module. `cmd | fzx | ...`
+  prints the picked lines; in tmux the lines open in a popup sized to them (`FZX_STDIN_PLACEMENT`). A module given
+  with `-m` takes the lines too; `FZX_STDIN_OFF=1` leaves stdin alone. Modules recognise their lines with a
+  `<module>::detect` hook and map them with `<module>::stdin_rows`.
+
 ## [0.169.0] - 2026-12-11
 
 ### Added

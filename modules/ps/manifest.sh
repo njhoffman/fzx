@@ -22,3 +22,22 @@ ps::summary() {
 
 # the summaries are cached once for every directory: they describe the machine, not the directory
 ps::summary_global() { :; }
+
+# ps::detect: piped input: ps-like output (a header with a PID column) or lines that start with a pid of a
+# running process (pgrep -a, pidof's one per line); shown as all processes
+ps::detect() {
+  local l first=1 n=0 hit=0 pid
+  while IFS= read -r l; do
+    if ((first)); then
+      first=0
+      [[ " $l " =~ \ PID\  ]] && { printf 'all'; return 0; }
+    fi
+    [[ -n "$l" ]] || continue
+    n=$((n + 1))
+    pid="${l#"${l%%[![:space:]]*}"}"
+    pid="${pid%%[[:space:]]*}"
+    [[ "$pid" =~ ^[0-9]+$ && -d "/proc/$pid" ]] && hit=$((hit + 1))
+  done
+  ((n && hit * 4 >= n * 3)) || return 1
+  printf 'all'
+}

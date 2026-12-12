@@ -678,6 +678,25 @@ files::source() {
   esac
 }
 
+# files::stdin_rows: piped lines into "PATH<TAB>LINE<TAB>line": the path absolute, the line number of a grep hit
+# (path:line:...) or empty; colors are left in the shown line only
+files::stdin_rows() {
+  LC_ALL=C.UTF-8 awk -v pwd="$PWD" -v home="$HOME" '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      path = s; line = ""
+      if (match(s, /^.+:[0-9]+(:|$)/)) {
+        head = substr(s, 1, RLENGTH); sub(/:$/, "", head)
+        n = split(head, parts, ":"); line = parts[n]
+        path = substr(head, 1, length(head) - length(line) - 1)
+      }
+      if (path ~ /^~\//) path = home substr(path, 2)
+      else if (path !~ /^\//) path = pwd "/" path
+      print path "\t" line "\t" raw
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

@@ -397,7 +397,8 @@ files::new() {
   fi || { files::wait; return 1; }
 }
 
-# files::action edit <path...> | (grep mode) edit <path> <line>: open in $EDITOR (foreground);
+# files::action edit <path...> | (grep mode) edit <path> <line> | (piped lines) edit <path...> -- <line...>: open
+# in $EDITOR (foreground);
 # files::action trash <path...>: files::trash
 files::action() {
   local action="${1:-}"
@@ -422,10 +423,20 @@ files::action() {
     edit:*)
       (($#)) || return 0
       local editor=()
+      # piped lines (files::stdin_rows): "paths... -- lines...": one at its line (a grep hit), several opened whole
+      local i paths=() lines=() into=paths
+      for i in "$@"; do
+        if [[ "$i" == -- && "$into" == paths ]]; then into=lines; elif [[ "$into" == paths ]]; then paths+=("$i"); else lines+=("$i"); fi
+      done
+      if [[ "$into" == lines ]]; then
+        ((${#paths[@]})) || return 0
+        set -- "${paths[@]}"
+        ((${#paths[@]} == 1)) && [[ "${lines[0]:-}" =~ ^[0-9]+$ ]] && set -- "+${lines[0]}" -- "${paths[0]}"
+      fi
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
       fzx::require go
       fzx::go_editor editor
-      "${editor[@]}" -- "$@"
+      if [[ "${1:-}" == +* ]]; then "${editor[@]}" "$@"; else "${editor[@]}" -- "$@"; fi
       ;;
     *)
       printf 'files: unknown action: %s\n' "$action" >&2

@@ -41,7 +41,14 @@ fzx -m files --popup -- ~/src  # in a tmux popup, with the module's own argument
 fzx -m ps --dry-run            # print the fzf command instead of running it
 fzx -m todos --to left --loop  # stay open; enter pastes the picks into the pane on the left
 fzx config -m git              # the resolved config: layers, keys, colors, settings
+ps aux | grep zsh | fzx        # piped lines: the module that knows them (ps), its preview and keys
+rg -n TODO | fzx | cut -d: -f1 # the lines you pick go on, as with fzf
 ```
+
+Piped into, fzx asks the modules whether they know the lines: `ps`/`pgrep` output goes to ps, `git log --oneline`
+to git, `docker ps`/`docker images` to docker, paths and `rg -n` hits to files; anything else is a plain list. fzf
+shows the lines as they came, with the module's preview and actions; when the output is piped on, enter prints
+the picked lines. In tmux they open in a popup sized to them (`FZX_STDIN_PLACEMENT`).
 
 Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 
@@ -103,6 +110,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | sandbox | try fzf's options and actions on a live fzf in a split beside it, and watch the events it fires |
 | sessions | fzx's own session trees: resume kept ones, open a copy of live ones |
 | shell | commands on PATH, zsh builtins, aliases, functions, parameters and completions (zsh-complete) |
+| stdin | lines piped into fzx that no module recognises (`cmd \| fzx`): pick some, they are printed |
 | ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch, list the files there |
 | snippets | named snippets you keep, and the history of what fzx pasted |
 | systemd | user and system units, failed ones, timers and sockets |

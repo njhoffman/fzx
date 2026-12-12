@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.144.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, systemd, sandbox, tasks, tests, tmux,
+docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
 todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -83,8 +83,14 @@ Reviewed: 2026-12-10
       `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
       `just man` recipe and a test that it is current, so help, completion and man page share one source.
       Done: `fzx _man` (lib/man.sh) from fzx::usage_table and the repository's modules; test/manpage.bats.
-- [~] **Piping** (p3) [feature] (added 2026-10-20): when stdin is not a tty and no module is given, match each manifest's `detect`
+- [x] **Piping** (p3) [feature] (added 2026-10-20) (done 2026-12-11 18:51): when stdin is not a tty and no module is given, match each manifest's `detect`
       against the first lines and pick the module (design.md, "Piping").
+      Done (0.170.0): lib/stdin.sh, the stdin module, detect and stdin_rows in files, git, ps and docker; the
+      lines shown as they came, in a fit popup in tmux; test/stdin.bats.
+- [ ] **Piping: more modules recognise their lines** (p3) [feature] (added 2026-12-11): a detect and stdin_rows for
+      systemd (`systemctl list-units`), docker compose (`docker compose ps`), logs (`journalctl` lines), ssh
+      (`user@host` lists), git branches and status (`git branch`, `git status --short`), and `git log` in its
+      long form (the hash on a `commit` line, the lines under it belonging to it).
 - [x] **A popup sized to its rows** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:28): the `fit` placement, after fzf-tab's
       ftb-tmux-popup, with a minimum size (`FZX_POPUP_MIN`) so it never gets too small; in ctrl-^'s cycle, and
       what a plain popup of menu and actions does (`FZX_POPUP_FIT=1`). Piping's popups use it.

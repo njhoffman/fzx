@@ -180,6 +180,9 @@ fzx::_cb_mode() {
 fzx::_cb_persist() {
   local _p _f=""
   fzx::meta_get persist _p || _p=session
+  # piped lines are read straight through, as they come: a stream (tail -f) never ends
+  fzx::require stdin
+  fzx::stdin_on && _p=none
   if [[ "$_p" == cache:* ]] && fzx::comp_field mode "$FZX_MODE" flags _f 2> /dev/null && [[ ",$_f," == *,nopersist,* ]]; then
     _p=session
   fi
@@ -232,6 +235,17 @@ fzx::_cb_header_row() {
   IFS= read -r -d "$_d" _row || :
   [[ -n "$_row" ]] && fzx::state_set header_row "$_row"
   command cat > /dev/null
+}
+
+# fzx::_cb_rows: the module's source with the session's arguments, or for piped lines (lib/stdin.sh) those lines
+# through the module's <module>::stdin_rows
+fzx::_cb_rows() {
+  fzx::require stdin
+  if fzx::stdin_on; then
+    fzx::stdin_source
+  else
+    "$FZX_MODULE::source" "${FZX_ARGS[@]}"
+  fi
 }
 
 # fzx::_cb_fit_tee <file>: the source's rows measured into FILE (fzx::fit_measure), whole once they have all come
@@ -354,9 +368,9 @@ fzx::_cb_source() {
     fzx::require fit
     if fzx::fit_on; then
       fit="$FZX_SESSION_DIR/fit.$BASHPID"
-      { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee "$fit") | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee "$fit") | fzx::_cb_count > "$count"; } 3>&1
     else
-      { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     fi
     rc="${PIPESTATUS[0]}"
     if [[ -n "$fit" ]]; then
@@ -381,7 +395,7 @@ fzx::_cb_source() {
   fzx::data_key view
   fzx::data_path data "$view"
   tmp="$data.$BASHPID"
-  "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
+  fzx::_cb_rows 2> >(fzx::_cb_stderr) | fzx::freeze_rows | tee -- "$tmp"
   # the source's status, else the first of the others to fail: tee (a full disk) leaves the rows cut short
   local ps=("${PIPESTATUS[@]}")
   rc="${ps[0]}"

@@ -101,6 +101,23 @@ for p in projects:
 ' "$@"
 }
 
+# docker::stdin_rows: piped docker output into "ID<TAB>line": the CONTAINER ID or IMAGE ID column's value (the
+# header line has none)
+docker::stdin_rows() {
+  LC_ALL=C.UTF-8 awk '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      if (NR == 1) {
+        at = index(s, "CONTAINER ID"); if (!at) at = index(s, "IMAGE ID")
+        if (!at && match(s, / ID /)) at = RSTART + 1
+        print "\t" raw; next
+      }
+      id = substr(s, at); sub(/[[:space:]].*/, "", id)
+      print id "\t" raw
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

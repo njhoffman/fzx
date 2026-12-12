@@ -40,3 +40,21 @@ files::summary() {
       ;;
   esac
 }
+
+# files::detect: piped input (fzx::stdin_detect): most of the first lines are paths that exist here, or
+# grep hits (path:line:...) in files that do; their rows are files'
+files::detect() {
+  local l p n=0 hit=0
+  while IFS= read -r l; do
+    [[ -n "$l" ]] || continue
+    n=$((n + 1))
+    while [[ "$l" =~ $'\e'\[[0-9\;:]*m ]]; do l="${l/"${BASH_REMATCH[0]}"/}"; done
+    p="$l"
+    [[ "$l" =~ ^(.+):([0-9]+)(:|$) ]] && p="${BASH_REMATCH[1]}"
+    p="${p/#\~/$HOME}"
+    [[ -e "$p" ]] && hit=$((hit + 1))
+  done
+  # most: a list with a heading or a summary line still counts
+  ((n && hit * 4 >= n * 3)) || return 1
+  printf 'files'
+}

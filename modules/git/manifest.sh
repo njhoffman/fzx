@@ -101,3 +101,23 @@ git::summary() {
     *) return 0 ;;
   esac
 }
+
+# git::detect: piped input in a git repository: most of the first lines hold a commit (an abbreviated or whole
+# hash first, after a --graph's lines and marks), the first of them a commit here: git log's commits
+git::detect() {
+  local l n=0 hit=0 first=""
+  git rev-parse --git-dir > /dev/null 2>&1 || return 1
+  while IFS= read -r l; do
+    while [[ "$l" =~ $'\e'\[[0-9\;:]*m ]]; do l="${l/"${BASH_REMATCH[0]}"/}"; done
+    [[ -n "$l" ]] || continue
+    n=$((n + 1))
+    if [[ "$l" =~ ^[*|/\\\ _]*(commit\ )?([0-9a-f]{7,40})([[:space:]]|$) ]]; then
+      hit=$((hit + 1))
+      [[ -n "$first" ]] || first="${BASH_REMATCH[2]}"
+    fi
+  done
+  ((n && hit * 4 >= n * 3)) || return 1
+  # a hash of this repository's, not a number that looks like one (pids of 7 digits)
+  git rev-parse --verify -q "$first^{commit}" > /dev/null || return 1
+  printf 'log'
+}

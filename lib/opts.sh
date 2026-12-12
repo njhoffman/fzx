@@ -618,6 +618,11 @@ fzx::opts_build() {
   # count them by NUL (meta/read0)
   [[ "${FZX_READ0:-0}" == 1 ]] && FZX_OPTS+=(--read0 --highlight-line)
   fzx::in_session && fzx::meta_set read0 "${FZX_READ0:-0}"
+  # piped lines (lib/stdin.sh): fzf shows them as they came, over the module's own fields
+  if fzx::in_session; then
+    fzx::require stdin
+    fzx::stdin_on && fzx::stdin_opts
+  fi
   fzx::_freeze_opts
   # the search scope, over the module's own --nth (fields as they are after the split above)
   if fzx::in_session && [[ -n "${FZX_SCOPE:-}" ]]; then

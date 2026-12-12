@@ -86,6 +86,11 @@ files::opts() {
       --scheme=path
       --preview "$(fzx::cb preview '{1}')"
     )
+    # piped lines (files::stdin_rows: path, line, the line as it came): a grep hit previews and opens at its line
+    if fzx::in_session && fzx::require stdin && fzx::stdin_on; then
+      FZX_OPTS+=(--preview "$(fzx::cb preview '{1}' '{2}')")
+      FZX_ACTION_ARGS_FOR['edit']='{+s1} -- {+s2}'
+    fi
     if [[ "$FZX_MODE" == locate ]]; then
       # the query is locate's words: the database answers, fzf does not filter
       local db="" age=""

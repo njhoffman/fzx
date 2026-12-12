@@ -25,6 +25,13 @@ fzx::run_new() {
   trap 'exit 129' HUP
   trap 'exit 143' TERM
   [[ -n "$placement" ]] && fzx::state_set placement "$placement"
+  # piped lines (lib/stdin.sh): the spool moves into the session (its writer keeps it open); the owner stops the
+  # writer when it ends
+  if [[ -n "${_FZX_STDIN_FILE:-}" ]]; then
+    mv -f -- "$_FZX_STDIN_FILE" "$FZX_SESSION_DIR/stdin" && _FZX_STDIN_FILE="$FZX_SESSION_DIR/stdin"
+    fzx::meta_set stdin "$_FZX_STDIN_FILE"
+    fzx::meta_set stdin_pid "${_FZX_STDIN_PID:-}"
+  fi
   # --query: the first launch restores it like a query saved before become()
   [[ -n "${_FZX_START_QUERY:-}" ]] && fzx::state_set query "$_FZX_START_QUERY"
   local rc current
@@ -101,6 +108,9 @@ fzx::_stat_exit() {
 # fzx::_owner_exit <rc> <keep>: the EXIT trap; an owner ended by a signal never got its exit row
 fzx::_owner_exit() {
   fzx::log_guard_stop
+  # the pipe's reader (lib/stdin.sh), and its spool when it never made it into a session
+  [[ -n "${_FZX_STDIN_PID:-}" ]] && kill "$_FZX_STDIN_PID" 2> /dev/null
+  [[ -n "${_FZX_STDIN_FILE:-}" && "$_FZX_STDIN_FILE" != */stdin ]] && rm -f -- "$_FZX_STDIN_FILE"
   # only a run that got as far as its start row gets an exit row
   [[ -n "${_FZX_STARTED:-}" ]] && ((!_FZX_EXIT_STATED)) && fzx::_stat_exit "$1"
   fzx::_resize_hook_unset "$FZX_SESSIONS_DIR/$_FZX_ROOT_SESSION"
@@ -198,8 +208,11 @@ fzx::_launch() {
     fi
     fzx::_start_mode mode
   fi
-  # a hidden mode is the session's only one: the mode keys and the component line leave it alone
+  # a hidden mode is the session's only one: the mode keys and the component line leave it alone; so is the
+  # mode piped lines are shown in (lib/stdin.sh), whose rows are of that mode
   fzx::_mode_hidden "$mode" && FZX_MODES=("$mode")
+  fzx::require stdin
+  fzx::stdin_on && FZX_MODES=("$mode")
   printf '%s\0' "${FZX_MODES[@]}" > "$FZX_SESSION_DIR/meta/modes"
   fzx::state_set mode "$mode"
   export FZX_MODE="$mode"

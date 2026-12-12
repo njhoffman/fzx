@@ -138,6 +138,24 @@ ps::source() {
   printf '%s\n' "$out" | ps::color "$kernel" "$scol"
 }
 
+# ps::stdin_rows: piped lines into "PID<TAB>line": the pid from the PID column of a header line (the header itself
+# has none), else the first word
+ps::stdin_rows() {
+  LC_ALL=C.UTF-8 awk '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      if (NR == 1 && (" " s " ") ~ / PID /) {
+        for (i = 1; i <= NF; i++) if ($i == "PID") col = i
+        print "\t" raw; next
+      }
+      n = split(s, f, " ")
+      pid = col ? f[col] : f[1]
+      if (pid !~ /^[0-9]+$/) pid = ""
+      print pid "\t" raw
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

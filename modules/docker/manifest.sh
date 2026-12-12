@@ -31,3 +31,17 @@ docker::summary() {
 
 # the summaries are cached once for every directory: they describe the machine, not the directory
 docker::summary_global() { :; }
+
+# docker::detect: piped docker output: `docker ps` (CONTAINER ID) as containers, `docker images` (IMAGE ID, or
+# docker 25's IMAGE and ID columns) as images
+docker::detect() {
+  local l
+  IFS= read -r l || return 1
+  case "$l" in
+    "CONTAINER ID"*) printf 'containers' ;;
+    REPOSITORY*"IMAGE ID"*) printf 'images' ;;
+    # docker 25's images table
+    IMAGE*" ID "*) printf 'images' ;;
+    *) return 1 ;;
+  esac
+}

@@ -367,6 +367,21 @@ git::source() {
   esac
 }
 
+# git::stdin_rows: piped lines into "HASH<TAB>line" (no hash: an empty id, a graph line or a message line)
+git::stdin_rows() {
+  LC_ALL=C.UTF-8 awk '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      id = ""
+      if (match(s, /^[*|\/\\ _]*(commit )?[0-9a-f]+/)) {
+        h = substr(s, 1, RLENGTH); sub(/^[*|\/\\ _]*(commit )?/, "", h)
+        if (length(h) >= 7 && length(h) <= 40) id = h
+      }
+      print id "\t" raw
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

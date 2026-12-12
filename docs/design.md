@@ -235,7 +235,8 @@ modules/<name>/
   actions.sh    defines <name>::action <action> <items...> for its action rows; runnable directly
   config.sh     optional overrides of global config
   manifest.sh   optional: menu entries (<name>::manifest) and the <name>::applicable and
-                <name>::summary hooks; see Menu
+                <name>::summary hooks; see Menu. Optionally <name>::detect: whether piped lines are
+                the module's (see Piping), with <name>::stdin_rows in source.sh
 ```
 
 Each script defines namespaced functions and ends with a guard so it is both importable and executable:
@@ -815,6 +816,7 @@ given only a `--language` (zsh commands, man pages, logs) go to bat.
 | `youtube` | search (YouTube through yt-dlp, `FZX_YOUTUBE_RESULTS` (30) a search; enter runs the query, an empty query lists the recent searches, `FZX_YOUTUBE_HISTORY_MAX`; searches cached `FZX_YOUTUBE_CACHE_TTL`), formats (hidden: a video's formats, `--url URL`, a child session from alt-F). Preview: the thumbnail (chafa, `FZX_YOUTUBE_THUMBS`, fetched once with curl) above the details and description | `[--query Q]`; formats: `--url URL` | ctrl-o play in mpv (detached, `FZX_YOUTUBE_PLAYER`), alt-a the audio in this terminal, alt-O browser, alt-m save as mp3 (`FZX_YOUTUBE_AUDIO_DIR`, needs ffmpeg), alt-d download (formats: also enter; the selected ones, a video-only one merged with the best audio; `FZX_YOUTUBE_VIDEO_DIR`), alt-L library (`FZX_YOUTUBE_LIBRARY_CMD` with the urls, e.g. `(musicman youtube)`; enter on the marked videos with `FZX_YOUTUBE_ENTER=library`, not in a picker), alt-F formats; tab marks several | video URLs |
 | `menu` | list (module order), groups (most used first, then by group) | | enter opens the entry (on a group header: moves down) | entry id |
 | `actions` | | groups of `names args... --fzx--` (built by the actions key) | enter runs the action, then back | |
+| `stdin` | main: lines piped into fzx that no module recognises (see Piping), as they came; the preview (hidden) the whole line | | enter prints the lines picked (always a picker); ctrl-y copies them | the line |
 
 `files` uses `FZX_PERSIST=cache:5m`; its base directory is resolved physically (`pwd -P`) because fd and rg
 report resolved paths. `logs` reads `FZX_LOGS_FILES` (name to path) and `FZX_LOGS_GLOBS` from config.
@@ -1218,9 +1220,40 @@ left out) and session ids. It asks `fzx _complete targets|modules|sessions` whil
 module or mode needs no new script. Install it into a directory on `fpath` before compinit
 (`fzx completion zsh > "${fpath[1]}/_fzx"`), or as a generated provider of ~/.shell's zsh-complete.
 
-## Piping (later)
+## Piping
 
-If stdin is not a tty and no module is given, match each manifest's `detect` against the first lines.
+`cmd | fzx` (lib/stdin.sh): when stdin is a pipe or a non-empty file (not a terminal, and not the /dev/null a
+launcher gives), `bin/fzx` copies it into a spool under `FZX_RUNTIME_DIR` with a background `cat` (fzf
+restarts through `become()`, so the lines are read more than once, and a stream that never ends, `tail -f`,
+keeps coming) and waits for its first `FZX_STDIN_DETECT_LINES` lines, its end, or `FZX_STDIN_WAIT_MS`. With no
+module given, each module's `<module>::detect` (in manifest.sh, read the lines on stdin, print the mode to run in
+or fail) is asked in `FZX_STDIN_DETECT` order (git docker ps files), then every other module with the hook by
+name; the first that recognises the lines runs, none: the `stdin` module. A module given (`-m files`) takes the
+lines in its own mode. The owner moves the spool into the session (`stdin`, `meta/stdin`, the reader's pid in
+`meta/stdin_pid`) and stops the reader when it ends.
+
+The module runs in the mode it named and that mode alone (as a hidden mode does), and its source is replaced:
+`fzx::_cb_rows` reads the spool (followed with `tail --pid` while the reader is still going) through
+`<module>::stdin_rows` (in source.sh), a filter that puts the module's id fields before each line, tab-separated,
+the line last as it came (its tabs as spaces): ps the PID column's value (the column a `PID` header names, else
+the first word), git the hash after a graph's marks, docker the `CONTAINER ID` / `IMAGE ID` column, files the
+absolute path and a grep hit's line (`path\tline\tline as it came`). A line without an id gets an empty one.
+After the module's options `fzx::stdin_opts` makes fzf show the last field (`--delimiter=\t --with-nth=-1`),
+drops the module's `--nth`, `--header-lines`, `--keep-right` and `--freeze-left`, turns a first line without an
+id into the header (`ps aux`'s), and in a picker prints the lines (`--accept-nth=-1`). Its preview and actions
+read the ids as on the module's own rows; files previews and opens a grep hit at its line (`edit` gets
+`paths -- lines`). The data is not kept (`persist none`): a stream is read as it comes.
+
+Detection is cheap and conservative: three quarters of the non-empty first lines must fit (a heading or summary
+line may not), git only in a repository and only when the first hash is a commit there (pids of seven digits
+look like abbreviated hashes), docker by its table header, files only for paths that exist. `git log` in its
+long form is not recognised (one line in five holds the hash): `--oneline` is.
+
+Where the lines open: `FZX_STDIN_PLACEMENT` (`fit`, a popup sized to them; `inline`), unless a placement flag
+says; where the placement cannot run (outside tmux and Zellij), in the terminal. With its output not a terminal
+(`cmd | fzx | xargs ...`) fzx is a picker (`FZX_PRINT=1`) and prints the lines picked; to a terminal, enter does
+what the module's enter does (files opens the file), and the `stdin` module always prints. `FZX_STDIN_OFF=1`
+leaves stdin alone (a script whose stdin is a pipe for other reasons).
 
 ## Order of work
 
