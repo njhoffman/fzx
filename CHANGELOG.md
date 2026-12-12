@@ -13,6 +13,7 @@ All notable changes to fzx are recorded here. The format follows
 - docker: a list the daemon cannot give (not running, no access) or that has nothing in it shows a dim message row instead of an empty list; long container and image names are cut with an ellipsis so the columns stay aligned.
 - claude: the preview counts and lists TODO items being worked on (- [~]) as open, as repos and workspaces do.
 - tasks: the all and projects modes say "no repository has tasks (alt-s scans again)" when the scan finds none, instead of all pointing at ctrl-t and projects showing nothing.
+- history: the menu's directory count matches the list (subdirectories, a symlinked path and this host only), and the host count uses the list's condition too.
 
 ### Changed
 

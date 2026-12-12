@@ -418,3 +418,15 @@ l6');
   [ "${#lines[@]}" -eq 4 ]
   [[ "$output" != *"ls -la"* ]]
 }
+
+@test "summary: the directory and host counts are the lists' own (subdirectories, the resolved path, this host)" {
+  load_libs log config menu
+  fzx::menu_entries history "$FZX_REPO/modules/history"
+  cd "$BATS_TEST_TMPDIR/link"
+  local n
+  n="$(FZX_MODE=directory "$HIST/source.sh" | wc -l)"
+  [ "$n" -eq 3 ]
+  [ "$(history::summary history:directory)" = "3 commands" ]
+  n="$(FZX_MODE=host "$HIST/source.sh" | wc -l)"
+  [ "$(history::summary history:host)" = "$n commands" ]
+}

@@ -1104,7 +1104,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): source.sh:41,
       history::session prints "" so the query reads `history.session =  group by` ("near group: syntax error",
       reproduced with HOST=nohost). Fix: fall back to -1, or a "-" row.
-- [ ] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11): manifest.sh:19 counts
+- [x] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:22): manifest.sh:19 counts
       `places.dir = '$dir'` only; the mode also takes subdirectories and the resolved path (summary 145, list 198).
       Fix: reuse history::where directory.
 - [ ] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11): six sqlite3
