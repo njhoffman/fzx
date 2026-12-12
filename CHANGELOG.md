@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - tmux: shell completion from the commands and options lists inserts the command or option name; key bindings, whole bind-key lines, offer no word.
+- docker: a list the daemon cannot give (not running, no access) or that has nothing in it shows a dim message row instead of an empty list; long container and image names are cut with an ellipsis so the columns stay aligned.
 
 ## [0.192.0] - 2026-12-12
 

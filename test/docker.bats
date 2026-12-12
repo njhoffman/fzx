@@ -268,3 +268,24 @@ STUB
   grep -qx 'restart c1 c2' "$CALLS"
   grep -qx 'compose -p site restart' "$CALLS"
 }
+
+@test "lists: the daemon down or nothing there is a message row, not an empty list; long names are cut" {
+  local stub="$BATS_TEST_TMPDIR/bin/docker"
+  printf '#!/usr/bin/env bash\necho "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2\nexit 1\n' > "$stub"
+  run src containers
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = $'\tdocker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? (ctrl-r tries again)\t' ]
+  printf '#!/usr/bin/env bash\n[[ "$*" == "compose ls"* ]] && echo "[]"\nexit 0\n' > "$stub"
+  local m
+  for m in containers images volumes networks compose; do
+    run src "$m"
+    [[ "${lines[-1]}" == $'\tno '* ]] || { echo "$m: ${lines[-1]}"; return 1; }
+  done
+  FZX_TOGGLES=running run src containers
+  [ "${lines[-1]}" = $'\tno running containers\t' ]
+  # a name past its column is cut with an ellipsis: the image column starts where it does on a short row
+  printf '#!/usr/bin/env bash\n[[ "$1" == ps ]] && printf "c1\\trunning\\t%%s\\tbusybox\\tUp\\t\\nc2\\trunning\\tweb\\tbusybox\\tUp\\t\\n" "a-very-long-container-name-past-the-column"\nexit 0\n' > "$stub"
+  FZX_ICONS=none run src containers
+  [[ "${lines[-2]}" == *"a-very-long-container-name-…"* ]]
+  [ "$(LC_ALL=C.UTF-8 awk -F'\t' '{ print index($2, "busybox") }' <<< "${lines[-2]}")" = "$(LC_ALL=C.UTF-8 awk -F'\t' '{ print index($2, "busybox") }' <<< "${lines[-1]}")" ]
+}
