@@ -47,3 +47,36 @@ systemd::summary() {
 
 # the summaries are cached once for every directory: they describe the machine, not the directory
 systemd::summary_global() { :; }
+
+# systemd::detect: piped systemctl output: list-units or list-unit-files (their UNIT header, or most of the first
+# lines a unit name after the state mark); shown in the user manager's mode when most of the units are the user
+# manager's, else the system's
+systemd::detect() {
+  local l n=0 hit=0 user=0 units=() u known
+  while IFS= read -r l; do
+    while [[ "$l" =~ $'\e'\[[0-9\;:]*m ]]; do l="${l/"${BASH_REMATCH[0]}"/}"; done
+    [[ -n "${l// /}" ]] || continue
+    [[ "$l" =~ ^[[:space:]]*UNIT[[:space:]] ]] && continue
+    n=$((n + 1))
+    if u="$(systemd::_unit_of "$l")"; then
+      hit=$((hit + 1))
+      units+=("$u")
+    fi
+  done
+  ((n && hit * 4 >= n * 3)) || return 1
+  # shellcheck source=./source.sh
+  declare -F systemd::_user_units > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
+  known="$(systemd::_user_units)"
+  for u in "${units[@]}"; do
+    grep -qxF -- "$u" <<< "$known" && user=$((user + 1))
+  done
+  ((user * 2 > ${#units[@]})) && printf 'user' || printf 'system'
+}
+
+# systemd::_unit_of <line>: the unit a systemctl line starts with (after a ● or * mark), printed; fails for none
+systemd::_unit_of() {
+  [[ "$1" =~ ^[[:space:]]*([●*×○↻]?[[:space:]]*)([^[:space:]]+\.(service|socket|timer|target|mount|automount|path|scope|slice|device|swap))([[:space:]]|$) ]] ||
+    return 1
+  printf '%s' "${BASH_REMATCH[2]}"
+}
+

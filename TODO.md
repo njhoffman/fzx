@@ -96,10 +96,11 @@ Reviewed: 2026-12-10
       underline (`col -bx`) and lets bat's man syntax guess; render the page's markup instead, in a style picked
       from samples, one of them matching Neovim's `:Man` colors (or nvcat).
       Done (0.171.0): the "calm" style picked from seven samples; colors in FZX_COLORS[man_*].
-- [ ] **Piping: more modules recognise their lines** (p3) [feature] (added 2026-12-11): a detect and stdin_rows for
+- [x] **Piping: more modules recognise their lines** (p3) [feature] (added 2026-12-11) (done 2026-12-11 20:25): a detect and stdin_rows for
       systemd (`systemctl list-units`), docker compose (`docker compose ps`), logs (`journalctl` lines), ssh
       (`user@host` lists), git branches and status (`git branch`, `git status --short`), and `git log` in its
       long form (the hash on a `commit` line, the lines under it belonging to it).
+      Done (0.173.0): git status/branches/long log, systemd, docker compose ps/ls, ssh, journal lines (logs, `journalctl -t`).
 - [x] **A popup sized to its rows** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:28): the `fit` placement, after fzf-tab's
       ftb-tmux-popup, with a minimum size (`FZX_POPUP_MIN`) so it never gets too small; in ctrl-^'s cycle, and
       what a plain popup of menu and actions does (`FZX_POPUP_FIT=1`). Piping's popups use it.
@@ -199,9 +200,10 @@ Reviewed: 2026-12-10
       #4907) `progress` in the --listen GET status resets when a search starts, so 100 means the matches
       belong to the query shown. lib/debug.sh prints `reading` but not `progress`; live checks
       (test/tmux.bats) could wait for progress 100 instead of a fixed time.
-- [ ] **debug preview: color highlighting** (p3) [feature] (added 2026-12-11): the f2 debug preview
+- [x] **debug preview: color highlighting** (p3) [feature] (added 2026-12-11) (done 2026-12-11 20:25): the f2 debug preview
       (`fzx::debug_preview`, lib/debug.sh) is plain text; color its section headings, keys and values (and
       errors or warnings) as the other previews do, from the module's theme colors.
+      Done (0.173.0): FZX_COLORS[debug_*]; values by kind, a module debug line reporting a failure in debug_bad.
 
 ## 5. Module improvements
 
@@ -548,10 +550,18 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
-- [ ] **The menu's refresh-stop test can wait out the whole refresh under load** (p3) [test] (added 2026-12-11): test/menu.bats "refresh:
+- [ ] **menu "applicable hides an entry" fails under heavy load** (p3) [test] (added 2026-12-11): test/menu.bats:98
+      failed once at load 40 on 12 CPUs (two suites at once): the counter entry's applicable check ran past
+      FZX_APPLICABLE_TIMEOUT and was left out. Alone it passes. Raise the timeout in that test.
+- [ ] **`producer | grep -q` under pipefail** (p3) [cleanup] (added 2026-12-11): grep's early exit can kill the
+      producer with SIGPIPE and pipefail turn a match into a failure (fzx::bg_alive's did, 0.173.0). 13 left in
+      modules (network, kdeconnect, tasks, displays, packages, cron, todos, shell): short outputs written at once,
+      so unlikely; make them `grep -c`/here-strings or drop pipefail locally.
+- [x] **The menu's refresh-stop test can wait out the whole refresh under load** (p3) [test] (added 2026-12-11) (done 2026-12-11 20:25): test/menu.bats "refresh:
       leaving the menu stops a refresh still running": failed once in the parallel suite (61s, the load at 20): escape said
       abort and the 60s summary ran to its end. Alone it passes, in about 1s. The test, or a refresh that a stop right
       after its start misses.
+      Done (0.173.0): a real bug: fzx::bg_alive's `tr | grep -q` under pipefail failed when tr got SIGPIPE (a large environment), so the refresh was not stopped; grep -z reads the file.
 - [x] **Flaky split abort test in CI** (p2) [test] (added 2026-12-05) (done 2026-12-05 03:47): test/placement.bats:428, "split: the
       pane's exit status is the owner's; a pane closed by hand counts as an abort", failed now and then on GitHub's
       runners (the v0.147.0 and v0.147.1 tag runs; main's runs of the same commits passed it).

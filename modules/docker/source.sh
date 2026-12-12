@@ -101,20 +101,31 @@ for p in projects:
 ' "$@"
 }
 
-# docker::stdin_rows: piped docker output into "ID<TAB>line": the CONTAINER ID or IMAGE ID column's value (the
-# header line has none)
+# docker::stdin_rows: piped docker output into "ID<TAB><TAB>NAME<TAB>line" (NAME where the module's rows have it,
+# the third field: what copy takes), the header line without an id. By the header: `docker ps` (CONTAINER ID; the
+# name its last column), `docker images` (IMAGE ID, REPOSITORY:TAG; docker 25's IMAGE and ID), `docker compose ps`
+# (the container's NAME first) and `docker compose ls` (the project's NAME first)
 docker::stdin_rows() {
   LC_ALL=C.UTF-8 awk '
     {
       raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       if (NR == 1) {
-        at = index(s, "CONTAINER ID"); if (!at) at = index(s, "IMAGE ID")
-        if (!at && match(s, / ID /)) at = RSTART + 1
-        print "\t" raw; fflush(); next
+        kind = "first"; at = 1
+        if ((at = index(s, "CONTAINER ID"))) kind = (s ~ /NAMES[ \t]*$/) ? "ps" : "id"
+        else if ((at = index(s, "IMAGE ID"))) kind = "images"
+        else if (s ~ /^IMAGE / && match(s, / ID /)) { kind = "images25"; at = RSTART + 1 }
+        print "\t\t\t" raw; fflush(); next
       }
       id = substr(s, at); sub(/[[:space:]].*/, "", id)
-      print id "\t" raw; fflush()
+      n = split(s, f, /[[:space:]]+/)
+      name = ""
+      if (kind == "ps") name = f[n]
+      else if (kind == "images") name = f[1] ":" f[2]
+      else if (kind == "images25") name = f[1]
+      else name = id
+      if (id == "") name = ""
+      print id "\t\t" name "\t" raw; fflush()
     }'
 }
 

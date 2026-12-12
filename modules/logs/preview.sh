@@ -24,6 +24,8 @@ logs::show() {
       SYSTEMD_COLORS=1 command journalctl "--${kind#unit-}" -u "$target" -n "$lines" --no-pager "${f[@]}"
       ;;
     docker) command docker logs --tail "$lines" "${f[@]}" "$target" 2>&1 ;;
+    # a journal identifier (piped journal lines: the program that wrote the line)
+    ident) SYSTEMD_COLORS=1 command journalctl -t "$target" -n "$lines" --no-pager "${f[@]}" ;;
     *)
       printf 'logs: unknown kind: %s\n' "$kind" >&2
       return 2

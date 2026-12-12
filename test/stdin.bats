@@ -63,6 +63,11 @@ fzf_has() {
   [ "$(detects $'CONTAINER ID   IMAGE   COMMAND\nabc123def456   alpine  sh\n')" = docker:containers ]
   [ "$(detects $'REPOSITORY   TAG   IMAGE ID   CREATED\nalpine  3  e365c00d8d70  1d\n')" = docker:images ]
   [ "$(detects $'IMAGE                ID             DISK USAGE\nalpine:3  e365c00d8d70  8M\n')" = docker:images ]
+  [ "$(detects $'NAME         IMAGE   COMMAND   SERVICE\nproj-web-1   nginx   x   web\n')" = docker:containers ]
+  [ "$(detects $'NAME   STATUS       CONFIG FILES\nproj   running(1)   /a.yml\n')" = docker:compose ]
+  [ "$(detects $'me@charon\nroot@10.0.0.5:2222 backup\n')" = ssh:hosts ]
+  [ "$(detects $'Dec 11 20:10:06 host systemd[1]: Started x.\n-- Boot 1 --\nDec 11 20:10:07 host cron[9]: y\n')" = logs:units ]
+  [ "$(detects $'  UNIT           LOAD   ACTIVE\n  cron.service   loaded active\n  ssh.socket     loaded active\n')" = systemd:system ]
   cd "$FZX_REPO"
   [ "$(detects $'lib/core.sh\nlib/run.sh\nREADME.md\n')" = files:files ]
   [ "$(detects $'lib/core.sh:12:x\nlib/run.sh:3:  y\n')" = files:files ]
@@ -76,6 +81,11 @@ fzf_has() {
   cd "$repo"
   [ "$(detects "$(git log --oneline)"$'\n')" = git:log ]
   [ "$(detects "$(git log --oneline --graph --color=always)"$'\n')" = git:log ]
+  [ "$(detects "$(git log)"$'\n')" = git:log ]
+  git -C "$repo" branch dev
+  [ "$(detects "$(git branch -v)"$'\n')" = git:branches ]
+  touch new.txt
+  [ "$(detects "$(git status --short)"$'\n')" = git:status ]
   # hashes outside a repository are not commits
   local log
   log="$(git log --oneline)"
@@ -114,9 +124,34 @@ fzf_has() {
   [ "${lines[1]}" = $'\t|' ]
   [ "${lines[2]%%$'\t'*}" = 0123456789abcdef0123456789abcdef01234567 ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'CONTAINER ID   IMAGE\nabc123def456   alpine'
-  [ "$output" = $'\tCONTAINER ID   IMAGE\nabc123def456\tabc123def456   alpine' ]
+  [ "$output" = $'\t\t\tCONTAINER ID   IMAGE\nabc123def456\t\tabc123def456\tabc123def456   alpine' ]
+  run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'CONTAINER ID   IMAGE    NAMES\nabc123def456   alpine   web-1'
+  [ "${lines[1]}" = $'abc123def456\t\tweb-1\tabc123def456   alpine   web-1' ]
+  run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'NAME         IMAGE   SERVICE\nproj-web-1   nginx   web'
+  [ "${lines[1]}" = $'proj-web-1\t\tproj-web-1\tproj-web-1   nginx   web' ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'REPOSITORY  TAG  IMAGE ID      SIZE\nalpine      3    e365c00d8d70  8M'
   [ "${lines[1]%%$'\t'*}" = e365c00d8d70 ]
+  [ "$(cut -f3 <<< "${lines[1]}")" = alpine:3 ]
+  # git: the long log's lines are their commit's; status paths absolute, a rename's old one third; branches
+  run bash -c "source '$d/git/source.sh'; git::stdin_rows" <<< $'commit 0123456789abcdef0123456789abcdef01234567\nAuthor: a\n\n    msg'
+  [ "$(cut -f1 <<< "$output" | sort -u)" = 0123456789abcdef0123456789abcdef01234567 ]
+  run bash -c "cd '$FZX_REPO/lib' && FZX_MODE=status; source '$d/git/source.sh'; git::stdin_rows" <<< $' M core.sh\nR  old.sh -> lib/run.sh\n## main'
+  [ "${lines[0]}" = "$FZX_REPO/lib/core.sh"$'\t\t\t M core.sh' ]
+  [ "${lines[1]}" = "$FZX_REPO/lib/run.sh"$'\t\t'"$FZX_REPO/lib/old.sh"$'\tR  old.sh -> lib/run.sh' ]
+  [ "${lines[2]}" = $'\t\t\t## main' ]
+  run bash -c "FZX_MODE=branches; source '$d/git/source.sh'; git::stdin_rows" <<< $'* main\n  remotes/origin/dev  1a2b3c4 x\n* (HEAD detached at v1)'
+  [ "$output" = $'main\t* main\norigin/dev\t  remotes/origin/dev  1a2b3c4 x\nHEAD\t* (HEAD detached at v1)' ]
+  # systemd: the manager that knows the unit
+  run bash -c "source '$d/systemd/source.sh'; systemd::_user_units() { echo mine.service; }; systemd::stdin_rows" <<< $'  UNIT  LOAD\n● mine.service loaded\n  cron.service loaded\n\n2 loaded units listed.'
+  [ "${lines[0]}" = $'\t\t  UNIT  LOAD' ]
+  [ "${lines[1]}" = $'user:mine.service\tmine.service\t● mine.service loaded' ]
+  [ "${lines[2]}" = $'system:cron.service\tcron.service\t  cron.service loaded' ]
+  # ssh: a port makes an ssh:// target
+  run bash -c "source '$d/ssh/source.sh'; ssh::stdin_rows" <<< $'me@charon\nroot@10.0.0.5:2222 backup\nnot a host'
+  [ "$output" = $'me@charon\tcharon\tme@charon\nssh://root@10.0.0.5:2222\t10.0.0.5\troot@10.0.0.5:2222 backup\n\t\tnot a host' ]
+  # logs: the journal line's identifier
+  run bash -c "source '$d/logs/source.sh'; logs::stdin_rows" <<< $'Dec 11 20:10:06 host systemd[1]: Started x.\n2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\n-- Boot 1 --'
+  [ "$output" = $'ident\tsystemd\tDec 11 20:10:06 host systemd[1]: Started x.\nident\tsshd-session\t2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\n\t-- Boot 1 --' ]
   run bash -c "cd /tmp && HOME=/home/u; source '$d/files/source.sh'; files::stdin_rows" <<< $'a/b.txt\n/abs/c:12:hit: x\n~/d\n\e[35ma.sh\e[0m:3:y'
   [ "${lines[0]}" = $'/tmp/a/b.txt\t\ta/b.txt' ]
   [ "${lines[1]}" = $'/abs/c\t12\t/abs/c:12:hit: x' ]

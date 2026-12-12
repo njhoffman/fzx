@@ -205,6 +205,25 @@ ssh::source() {
   done
 }
 
+# ssh::stdin_rows: piped user@host lines into "TARGET<TAB>HOST<TAB>line" as the hosts' rows are (ssh://user@host:port
+# for a port), a line without a destination with an empty id
+ssh::stdin_rows() {
+  LC_ALL=C.UTF-8 awk '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      id = ""; host = ""
+      if (match(s, /^[ \t]*(ssh:\/\/)?[A-Za-z0-9._-]+@[A-Za-z0-9.-]+(:[0-9]+)?([ \t]|$)/)) {
+        t = substr(s, 1, RLENGTH); gsub(/[ \t]/, "", t); sub(/^ssh:\/\//, "", t)
+        port = ""
+        if (match(t, /:[0-9]+$/)) { port = substr(t, RSTART); t = substr(t, 1, RSTART - 1) }
+        host = t; sub(/^[^@]*@/, "", host)
+        id = (port == "" || port == ":22") ? t : "ssh://" t port
+      }
+      print id "\t" host "\t" raw; fflush()
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

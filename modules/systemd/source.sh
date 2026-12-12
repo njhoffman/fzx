@@ -162,6 +162,33 @@ systemd::source() {
   esac
 }
 
+# systemd::_user_units: the user manager's units, loaded or installed, one per line
+systemd::_user_units() {
+  {
+    SYSTEMD_COLORS=0 command systemctl --user list-units --all --no-legend --plain --no-pager 2> /dev/null
+    SYSTEMD_COLORS=0 command systemctl --user list-unit-files --no-legend --plain --no-pager 2> /dev/null
+  } | awk '{ print $1 }'
+}
+
+# systemd::stdin_rows: piped systemctl lines into "MANAGER:UNIT<TAB>UNIT<TAB>line" (the user manager's when it
+# knows the unit, else the system's); a line without a unit (the header, the legend) has an empty id
+systemd::stdin_rows() {
+  local user
+  user="$(systemd::_user_units)"
+  LC_ALL=C.UTF-8 awk -v user="$user" '
+    BEGIN { n = split(user, u, "\n"); for (i = 1; i <= n; i++) mine[u[i]] = 1 }
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      sub(/^[ \t]*(●|\*|×|○|↻)?[ \t]*/, "", s)
+      id = ""
+      if (match(s, /^[^ \t]+\.(service|socket|timer|target|mount|automount|path|scope|slice|device|swap)([ \t]|$)/)) {
+        unit = s; sub(/[ \t].*/, "", unit); id = ((unit in mine) ? "user" : "system") ":" unit "\t" unit
+      }
+      print (id == "" ? "\t" : id) "\t" raw; fflush()
+    }'
+}
+
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log config

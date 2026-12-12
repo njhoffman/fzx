@@ -185,6 +185,15 @@ declare -gA FZX_COLORS=(
   [help_free]="1;38;5;114"
   [help_outside]="1;38;5;209"
   [help_age]="38;5;114"
+  # the debug preview (f2): section headings, row names, and values: plain, numbers and sizes, paths, a live owner,
+  # failures (a dead owner, errors; the module's debug lines that report one too)
+  [debug_heading]="1;38;5;75"
+  [debug_key]="38;5;110"
+  [debug_value]="38;5;252"
+  [debug_number]="38;5;179"
+  [debug_path]="38;5;114"
+  [debug_ok]="38;5;114"
+  [debug_bad]="38;5;203"
   # the prompt icon once the list is loaded, and while it loads
   [prompt_loaded]="38;5;45;1"
   [prompt_loading]="38;5;240"

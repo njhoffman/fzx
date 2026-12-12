@@ -45,8 +45,10 @@ ps aux | grep zsh | fzx        # piped lines: the module that knows them (ps), i
 rg -n TODO | fzx | cut -d: -f1 # the lines you pick go on, as with fzf
 ```
 
-Piped into, fzx asks the modules whether they know the lines: `ps`/`pgrep` output goes to ps, `git log --oneline`
-to git, `docker ps`/`docker images` to docker, paths and `rg -n` hits to files; anything else is a plain list. fzf
+Piped into, fzx asks the modules whether they know the lines: `ps`/`pgrep -a` output goes to ps, `git log`,
+`git status -s` and `git branch` to git, `docker ps`/`images` and `docker compose ps`/`ls` to docker, `systemctl
+list-units` to systemd, `journalctl` lines to logs, `user@host` lists to ssh, paths and `rg -n` hits to files;
+anything else is a plain list. fzf
 shows the lines as they came, with the module's preview and actions; when the output is piped on, enter prints
 the picked lines. In tmux they open in a popup sized to them (`FZX_STDIN_PLACEMENT`).
 

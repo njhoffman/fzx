@@ -387,6 +387,32 @@ every group name fzf\-tab has met (its group\-log), the color it gets; * when so
 command lines whose list and preview an fzx module draws (fzf\-tab\-sources.tsv; read only)
 .RE
 .TP
+\fBgithub\fR
+search GitHub's repositories and code, list your repositories and star
+.RS
+.TP
+\fB:repos\fR
+search repositories (GitHub qualifiers in the query: language:go stars:>100)
+.TP
+\fB:code\fR
+search code (qualifiers: repo:o/r language:sh filename:x path:y)
+.TP
+\fB:mine\fR
+your repositories (\-\-owner NAME: someone else's), last pushed first
+.TP
+\fB:starred\fR
+the repositories you starred, last starred first
+.TP
+\fB:issues\fR
+issues of the repository here (\-\-repo OWNER/REPO), else involving you
+.TP
+\fB:prs\fR
+pull requests of the repository here (\-\-repo OWNER/REPO), else involving you
+.TP
+\fB:notifications\fR
+your notifications (unread; the latest 50)
+.RE
+.TP
 \fBgit\fR
 status, log, branches, tags, stash, reflog and work trees of a reposit
 .RS
@@ -417,32 +443,6 @@ search tracked files as you type (git grep; \-\-rev REV: at a commit)
 .TP
 \fB:clean\fR
 what git clean would remove
-.RE
-.TP
-\fBgithub\fR
-search GitHub's repositories and code, list your repositories and star
-.RS
-.TP
-\fB:repos\fR
-search repositories (GitHub qualifiers in the query: language:go stars:>100)
-.TP
-\fB:code\fR
-search code (qualifiers: repo:o/r language:sh filename:x path:y)
-.TP
-\fB:mine\fR
-your repositories (\-\-owner NAME: someone else's), last pushed first
-.TP
-\fB:starred\fR
-the repositories you starred, last starred first
-.TP
-\fB:issues\fR
-issues of the repository here (\-\-repo OWNER/REPO), else involving you
-.TP
-\fB:prs\fR
-pull requests of the repository here (\-\-repo OWNER/REPO), else involving you
-.TP
-\fB:notifications\fR
-your notifications (unread; the latest 50)
 .RE
 .TP
 \fBglyphs\fR

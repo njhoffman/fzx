@@ -143,7 +143,9 @@ fzx::bg_alive() {
   fzx::_kv_get "$_bga_dir/state/bg_pgid" _bga_pg 2> /dev/null || return 1
   [[ "$_bga_pg" =~ ^[0-9]+$ && -r "/proc/$_bga_pg/environ" ]] || return 1
   _bga_sid="${_bga_dir##*/}"
-  tr '\0' '\n' < "/proc/$_bga_pg/environ" 2> /dev/null | grep -qxF "FZX_SESSION=$_bga_sid" || return 1
+  # grep reads the file itself: piped from tr, its early exit on a match could kill tr (SIGPIPE, a large
+  # environment written in more than one go) and pipefail fail the check, leaving the job running
+  grep -qxzF "FZX_SESSION=$_bga_sid" "/proc/$_bga_pg/environ" 2> /dev/null || return 1
   [[ -z "${2:-}" ]] || printf -v "$2" '%s' "$_bga_pg"
 }
 

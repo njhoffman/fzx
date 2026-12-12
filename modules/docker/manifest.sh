@@ -32,8 +32,9 @@ docker::summary() {
 # the summaries are cached once for every directory: they describe the machine, not the directory
 docker::summary_global() { :; }
 
-# docker::detect: piped docker output: `docker ps` (CONTAINER ID) as containers, `docker images` (IMAGE ID, or
-# docker 25's IMAGE and ID columns) as images
+# docker::detect: piped docker output: `docker ps` (CONTAINER ID) and `docker compose ps` (NAME, IMAGE, SERVICE)
+# as containers, `docker images` (IMAGE ID, or docker 25's IMAGE and ID columns) as images, `docker compose ls`
+# (NAME, STATUS, CONFIG FILES) as compose
 docker::detect() {
   local l
   IFS= read -r l || return 1
@@ -42,6 +43,9 @@ docker::detect() {
     REPOSITORY*"IMAGE ID"*) printf 'images' ;;
     # docker 25's images table
     IMAGE*" ID "*) printf 'images' ;;
+    # docker compose ps: the project's containers; docker compose ls: the projects
+    NAME*IMAGE*SERVICE*) printf 'containers' ;;
+    NAME*STATUS*"CONFIG FILES"*) printf 'compose' ;;
     *) return 1 ;;
   esac
 }
