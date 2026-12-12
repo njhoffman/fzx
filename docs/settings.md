@@ -119,7 +119,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## browser
 
-- `FZX_BROWSER_FIREFOX_DIR` = `$HOME/.mozilla/firefox`: Firefox: the directory with profiles.ini, and the command that opens a URL (with -P PROFILE). Empty picks one per profile: Developer Edition's (firefox-devedition, /usr/lib/firefox-devedition/firefox) for the profiles it names dev-edition-*, else firefox
+- `FZX_BROWSER_FIREFOX_DIR` = `$HOME/.mozilla/firefox`: Firefox: the directory with profiles.ini, and the command that opens a URL (with --profile DIR). Empty picks one per profile: Developer Edition's (firefox-devedition, /usr/lib/firefox-devedition/firefox) for the profiles it names dev-edition-*, else firefox
 - `FZX_BROWSER_FIREFOX_CMD` = `""` (as above)
 - `FZX_BROWSER_HISTORY_MAX` = `5000`: history entries read per profile, the most recent first
 

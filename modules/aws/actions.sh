@@ -90,10 +90,17 @@ aws::action() {
       for id in "${ids[@]}"; do fzx::open_url "$(aws::console_url "$mode" "$region" "$id")" || rc=$?; done
       ;;
     logs:ec2)
-      for id in "${ids[@]}"; do
-        printf '=== %s\n' "$id"
-        aws::cli ec2 get-console-output --instance-id "$id" --latest --query Output --output text 2>&1 || rc=$?
-      done | aws::clean | ${PAGER:-less -R}
+      # the loop runs in the pipeline's subshell: its failures come back through PIPESTATUS
+      (
+        r=0
+        for id in "${ids[@]}"; do
+          printf '=== %s\n' "$id"
+          aws::cli ec2 get-console-output --instance-id "$id" --latest --query Output --output text 2>&1 || r=$?
+        done
+        exit "$r"
+      ) | aws::clean | ${PAGER:-less -R}
+      local st="${PIPESTATUS[0]}"
+      ((st == 0)) || rc="$st"
       ;;
     logs:logs)
       # ctrl-c ends the follow, not fzx

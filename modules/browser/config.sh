@@ -29,7 +29,7 @@ declare -gA FZX_BROWSER_CHROMIUM_DIRS FZX_BROWSER_CHROMIUM_CMDS
 : "${FZX_BROWSER_CHROMIUM_CMDS[brave]:=brave-browser}"
 : "${FZX_BROWSER_CHROMIUM_CMDS[vivaldi]:=vivaldi}"
 
-# Firefox: the directory with profiles.ini, and the command that opens a URL (with -P PROFILE). Empty picks
+# Firefox: the directory with profiles.ini, and the command that opens a URL (with --profile DIR). Empty picks
 # one per profile: Developer Edition's (firefox-devedition, /usr/lib/firefox-devedition/firefox) for the
 # profiles it names dev-edition-*, else firefox
 FZX_BROWSER_FIREFOX_DIR="${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}"

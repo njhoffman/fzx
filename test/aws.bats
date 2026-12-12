@@ -274,6 +274,14 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   [[ "$output" == *'following 2 log groups'* && "$output" == *'[/app/api]'*tailed* && "$output" == *'[/app/web]'*tailed* ]]
 }
 
+@test "logs action: a console output that fails is the action's failure" {
+  run act ec2 logs i-web
+  [ "$status" -eq 0 ]
+  STUB_AWS_FAIL='An error occurred (UnauthorizedOperation)' run act ec2 logs i-web
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'=== i-web'*'UnauthorizedOperation'* ]]
+}
+
 @test "inspect: the instance's JSON; a log group by its exact name, not as a prefix" {
   run act ec2 inspect i-web
   grep -q 'ec2 describe-instances --instance-ids i-web --output json' "$CALLS"

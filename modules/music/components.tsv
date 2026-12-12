@@ -39,7 +39,7 @@ else
   row action add alt-a 'add the selection to the end of the queue' notify
   row action insert alt-i 'play the selection next' notify
 fi
-row action remove alt-x 'queue: remove the selected songs' silent,reload
+row action remove alt-x 'queue: remove the selected songs' notify,reload
 if ((mm)); then
   row action delete alt-X "playlists: delete the selected playlists; smart: delete the selected smart playlists" confirm,reload
 else

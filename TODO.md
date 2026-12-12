@@ -995,7 +995,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
       FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
       reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
-- [ ] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11): components.tsv:42 `silent,reload`;
+- [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;
       play, add, insert, back are notify. Fix: `notify,reload`.
 - [ ] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11):
       components.tsv:37-39 unscoped. Fix: scope as the musicman rows are.
@@ -1008,7 +1008,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       :143 go stale under remapped keys. Fix: from `fzx::comp_rows action`, or drop them (f1 lists them).
 - [ ] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11): aws components.tsv:22, :29,
       fonts :7 are `silent`. Fix: `notify`.
-- [ ] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11): actions.sh:110-113 sets rc inside a
+- [x] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): actions.sh:110-113 sets rc inside a
       pipeline subshell. Fix: `${PIPESTATUS[0]}`.
 - [ ] **aws: ec2 and rds rows within a state keep the API's order** (p3) [feature] (added 2026-12-11): source.sh:144,
       services.sh:153 sort on the rank alone. Fix: key `rank "\t" tolower(label)`.
@@ -1016,7 +1016,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       unscoped, silent. Fix: scope it to fasd, zlua, dirs, fasd-dirs, visited; `notify,reload`.
 - [ ] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11):
       preview.sh:152 `snap info` (0.9s). Fix: keep it a minute in the session, as aws::_cached does.
-- [ ] **fonts: docs: the module comment names the wrong key** (p3) [docs] (added 2026-12-11): module.sh:3 says alt-y;
+- [x] **fonts: docs: the module comment names the wrong key** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): module.sh:3 says alt-y;
       copy-files is alt-Y.
 - [x] **fzftab: cd <TAB> waited over a minute for `fzx rows dirs`** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:00):
       ~/.shell 0.225.0's fzf-tab-sources.tsv mapped `cd *` / `*director*` to dirs, whose standalone all mode walks ~
@@ -1159,7 +1159,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
 - [ ] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11): rows show the date only. Fix: a
       VISITS column, `column=VISITS` on the sort row.
-- [ ] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11): config.sh:32 says
+- [x] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): config.sh:32 says
       "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
 - [x] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:58,
       actions.sh:24/40 `$file.$BASHPID`. Fix: fzx::mktemp, or remove stale ones before building.

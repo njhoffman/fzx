@@ -8,6 +8,10 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- aws: an instance's console output (ctrl-l in ec2) that fails reports the failure; it always succeeded.
+- music: removing songs from the queue reports success or failure, as play, add and insert do.
+- fonts and browser: the module comment names alt-Y for copying font files; the Firefox setting describes the
+  `--profile DIR` it passes.
 - packages, glyphs and transcript: their temp files come from fzx::mktemp, so a cache build, download or reload
   that fzf kills part way leaves nothing gc does not remove; transcript view and text no longer use a predictable
   name in /tmp, nor leave their file when no session is resolved.
