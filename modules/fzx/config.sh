@@ -8,6 +8,7 @@ declare -gA FZX_COLORS FZX_ICON_MODES
 FZX_ICON="󰋚"
 FZX_ICON_MODES[history]="󰋚"
 FZX_ICON_MODES[times]="󱎫"
+FZX_ICON_MODES[stats]="󰄨"
 # the icon's color in the menu
 FZX_COLORS[fzx_icon]="38;5;180"
 

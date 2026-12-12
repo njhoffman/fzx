@@ -30,7 +30,7 @@ fzx::transform() {
   local name="${1:-}" e="${2:-}" target cwd="" args=() out child note
   [[ "$name" == open ]] || { printf 'fzx: unknown transform: %s\n' "$name" >&2; return 2; }
   fzx::require snapshot session nav callback
-  if [[ "${FZX_MODE:-}" == times ]]; then
+  if [[ "${FZX_MODE:-}" == times || "${FZX_MODE:-}" == stats ]]; then
     if [[ -z "$e" || "$e" == */* ]] || ! fzx::module_find "$e" > /dev/null 2>&1; then
       printf 'bell'
       return 0

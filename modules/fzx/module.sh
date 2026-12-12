@@ -17,14 +17,14 @@ fzx::opts() {
     --no-sort
     --preview "$(fzx::cb preview '{1}')"
   )
-  if [[ "$FZX_MODE" == times ]]; then
+  if [[ "$FZX_MODE" == times || "$FZX_MODE" == stats ]]; then
     FZX_OPTS+=(--header-lines=1 "--preview-window=right,55%,nohidden")
   else
     FZX_OPTS+=("--preview-window=right,45%,nohidden")
   fi
   if fzx::in_session; then
     fzx::bind enter "transform:$(fzx::cb transform open '{1}')" \
-      "history: open the entry again, cursor and selection put back; times: open the module"
+      "history: open the entry again, cursor and selection put back; times, stats: open the module"
   fi
 }
 

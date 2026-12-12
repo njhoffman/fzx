@@ -134,3 +134,51 @@ field() { # field <module> <name>: from fzx::stats_modules
   FZX_STATS=0 FZX_STATS_PREVIEW_SAMPLE=1 "$FZX" _cb preview 1 > /dev/null
   [ "$(awk -F'\t' '$6 == "preview"' "$FZX_STATS_FILE" | wc -l)" -eq 2 ]
 }
+
+# use: slowmod switched to mode b, toggled t on, sorted by s, ran act twice (one failed), went to fastmod; fastmod
+# reached from slowmod and from menu with a mode
+usage() {
+  fixture
+  row 5001 r1 slowmod mode 0 - "a>b"
+  row 5002 r1 slowmod toggle 0 - t:on
+  row 5003 r1 slowmod toggle 0 - t:off
+  row 5004 r1 slowmod sort 0 - "x>s"
+  row 5005 r1 slowmod action 30 2 act:0
+  row 5006 r1 slowmod action 30 1 act:1
+  row 5007 r1 slowmod nav 0 - goto:fastmod
+  row 5008 r9 menu nav 0 - goto:fastmod:other
+  row 5009 r1 slowmod placement 0 - popup
+}
+
+@test "stats source: a header, then the modules by runs: runs, accepted, aborted, actions, nav, last use" {
+  usage
+  FZX_MODE=stats run "$FZM/source.sh"
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == $'\t'*"module"*"runs"*"accept"*"abort"*"actions"*"nav"*"last used" ]]
+  [[ "${lines[1]}" == $'slowmod\t'*"slowmod"*" 4 "*" 1 "*" 3 "*" 2 "*" 2 "*" ago" ]]
+  [[ "${lines[2]}" == $'fastmod\t'* ]]
+}
+
+@test "stats preview: how runs end, modes, toggles, sorts, actions and failures, from and to, placements, hours" {
+  usage
+  FZX_MODE=stats run "$FZM/preview.sh" slowmod
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "slowmod  4 runs started here, on 1 days" ]]
+  [[ "$output" == *"runs ended"*"abort                        3   75%"* ]]
+  [[ "$output" == *"modes shown"*"m "*"b "* ]]
+  [[ "$output" == *"toggles turned on"$'\n'"  t                            1  100%"* ]]
+  [[ "$output" == *"sorts chosen"$'\n'"  s "* ]]
+  [[ "$output" == *"actions"$'\n'"  act                          2  100%"$'\n'"  act failed 1 times"* ]]
+  [[ "$output" == *"went on to"$'\n'"  fastmod "* ]]
+  [[ "$output" == *"placements"$'\n'"  popup "* ]]
+  [[ "$output" == *"hours of the day"* ]]
+  FZX_MODE=stats run "$FZM/preview.sh" fastmod
+  [[ "${lines[0]}" == "fastmod  1 runs started here, on 1 days; opened 2 times from other screens" ]]
+  [[ "$output" == *"reached from"*"menu "*"slowmod "* ]]
+  FZX_MODE=stats run "$FZM/preview.sh" nosuch
+  [ "$output" = "no use of nosuch recorded yet" ]
+  load_libs log config menu
+  source "$FZM/manifest.sh"
+  run fzx::summary fzx:stats
+  [ "$output" = "5 runs of 2 modules, the most slowmod" ]
+}

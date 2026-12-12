@@ -5,9 +5,10 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# fzx::preview <entry | module (times)>
+# fzx::preview <entry | module (times, stats)>
 fzx::preview() {
   [[ "${FZX_MODE:-history}" == times ]] && { fzx::_fm_preview_times "${1:-}"; return; }
+  [[ "${FZX_MODE:-history}" == stats ]] && { fzx::_fm_preview_stats "${1:-}"; return; }
   local e="${1:-}" dir v now at=0 ago f n=0 line item i=0 max=40
   local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
@@ -182,6 +183,69 @@ fzx::_fm_preview_times() {
     "first rows: from a screen's start to its first load done. preview: one in ${FZX_STATS_PREVIEW_SAMPLE:-5} previews is timed, every one over ${FZX_STATS_PREVIEW_SLOW_MS:-300}ms counted slow." \
     "rank: 1 is the most (or the slowest) of the modules that have the figure; median: theirs." |
     fold -s -w "${FZF_PREVIEW_COLUMNS:-80}" | sed "s/^/$d/; s/\$/$r/"
+}
+
+# stats: how the module is used: how runs end, the modes, toggles, sorts and actions chosen, where it is reached from
+# and goes to, the placements it opens in, and the hours and days it is used
+fzx::_fm_preview_stats() {
+  local m="$1" when
+  local b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" bar=$'\e['"${FZX_COLORS[fzx_icon]:-38;5;180}m" r=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && b="" d="" bar="" r=""
+  fzx::require stats
+  [[ -s "$FZX_STATS_FILE" ]] || { printf 'no stats recorded yet\n'; return 0; }
+  fzx::_awk_when when
+  awk -F'\t' -v m="$m" -v b="$b" -v d="$d" -v bar="$bar" -v r="$r" -v w="${FZF_PREVIEW_COLUMNS:-80}" "$when"'
+    function top(arr, label,   k, n, i, j, t, key, cnt, shown, total) {
+      n = 0; total = 0
+      for (k in arr) { key[++n] = k; total += arr[k] }
+      if (!n) return
+      for (i = 2; i <= n; i++) for (j = i; j > 1 && (arr[key[j]] > arr[key[j - 1]] || (arr[key[j]] == arr[key[j - 1]] && key[j] < key[j - 1])); j--) { t = key[j]; key[j] = key[j - 1]; key[j - 1] = t }
+      printf "\n%s%s%s\n", b, label, r
+      for (i = 1; i <= n && i <= 8; i++) printf "  %-24s %5d  %s%3d%%%s\n", key[i], arr[key[i]], d, 100 * arr[key[i]] / total, r
+      if (n > 8) printf "  %s... %d more%s\n", d, n - 8, r
+    }
+    $6 == "start" { startmod[$2] = $4 }
+    $4 != m && !($6 == "exit" && startmod[$2] == m) && !($6 == "nav" && index($9 ":", "goto:" m ":") == 1) { next }
+    $6 == "start" && $4 == m { runs++; opened[$5]++; hour[int(substr(when(int($1 / 1000)), 12, 2))]++; day[substr(when(int($1 / 1000)), 1, 10)]++; mine[$2] = 1 }
+    $6 == "placement" && mine[$2] { place[$9]++ }
+    $6 == "exit" && startmod[$2] == m { split($9, e, " "); k = e[2] == "hangup" || e[2] == "term" ? "abort" : e[2]; ends[k]++; nexit++ }
+    $6 == "mode" && $4 == m { split($9, t, ">"); sub(/:.*/, "", t[2]); opened[t[2]]++ }
+    $6 == "toggle" && $4 == m && $9 ~ /:on$/ { k = $9; sub(/:on$/, "", k); tog[k]++ }
+    $6 == "sort" && $4 == m { n = split($9, t, ">"); srt[t[n]]++ }
+    $6 == "action" && $4 == m { k = $9; rc = k; sub(/:[^:]*$/, "", k); sub(/.*:/, "", rc); act[k]++; if (rc != 0) actfail[k]++ }
+    $6 == "nav" && index($9 ":", "goto:" m ":") == 1 && $4 != m { from[$4]++ }
+    $6 == "nav" && $4 == m && $9 ~ /^goto:/ { k = substr($9, 6); sub(/:.*/, "", k); to[k]++ }
+    $6 == "nav" && $4 == m && $9 == "back" { back++ }
+    END {
+      if (!runs && !length(from) && !length(act) && !length(opened)) { printf "no use of %s recorded yet\n", m; exit }
+      nf = 0; for (k in from) nf += from[k]
+      printf "%s%s%s  %d runs started here, on %d days", b, m, r, runs, length(day)
+      if (nf) printf "; opened %d times from other screens", nf
+      printf "\n"
+      if (nexit) {
+        printf "\n%sruns ended%s\n", b, r
+        for (k in ends) printf "  %-24s %5d  %s%3d%%%s\n", k, ends[k], d, 100 * ends[k] / nexit, r
+      }
+      top(opened, "modes shown (started in, or switched to)")
+      top(tog, "toggles turned on")
+      top(srt, "sorts chosen")
+      top(act, "actions")
+      for (k in actfail) printf "  %s%s failed %d times%s\n", d, k, actfail[k], r
+      top(from, "reached from")
+      top(to, "went on to")
+      if (back) printf "  %s(back %d times)%s\n", d, back, r
+      top(place, "placements")
+      if (runs) {
+        printf "\n%shours of the day (runs started)%s\n", b, r
+        max = 0; for (h = 0; h < 24; h++) if (hour[h] > max) max = hour[h]
+        width = w - 12; if (width > 40) width = 40; if (width < 8) width = 8
+        for (h = 0; h < 24; h++) if (hour[h]) {
+          n = int(hour[h] * width / max + 0.5); if (n < 1) n = 1
+          s = ""; for (i = 0; i < n; i++) s = s "█"
+          printf "  %02d  %s%s%s %d\n", h, bar, s, r, hour[h]
+        }
+      }
+    }' "$FZX_STATS_FILE"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

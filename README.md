@@ -96,7 +96,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | firewall | ufw rules and application profiles |
 | fonts | font families with a sample drawn in each |
 | fzftab | fzf-tab's group colors: patterns, the cycle, every group name met, and the commands fzx formats |
-| fzx | fzx's own records: history, the screens left, to open again with their cursor and selection (`fzx --resume` opens the newest); times, how fast each module is, with advice |
+| fzx | fzx's own records: history, the screens left, to open again with their cursor and selection (`fzx --resume` opens the newest); times, how fast each module is, with advice; stats, how each is used |
 | git | status, log (a branch tree or a flat list), diff (between revisions or against the work tree), blame, branches, tags, stash, reflog and work trees |
 | github | repository and code search, your repositories and stars, issues, pull requests, runs, notifications |
 | glyphs | Nerd Font glyphs, Unicode characters and blocks, emoji, gitmoji |

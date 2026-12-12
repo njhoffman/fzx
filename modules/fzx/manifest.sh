@@ -4,12 +4,13 @@
 fzx::manifest() {
   fzx::entry fzx:history "fzx history: screens left, to open again"
   fzx::entry fzx:times "fzx times: how fast each module is"
+  fzx::entry fzx:stats "fzx stats: how each module is used"
 }
 
 # fzx::applicable <target>: history with an entry, times with stats recorded
 fzx::applicable() {
   local d
-  if [[ "${1:-}" == fzx:times ]]; then
+  if [[ "${1:-}" == fzx:times || "${1:-}" == fzx:stats ]]; then
     [[ -s "${FZX_STATS_FILE:-$FZX_STATE_DIR/stats.tsv}" ]]
     return
   fi
@@ -26,6 +27,12 @@ fzx::summary() {
     fzx::require stats
     fzx::stats_modules | awk -F'\t' 'NR > 1 && $6 > 0 { n++; if ($8 + 0 > max) { max = $8 + 0; m = $1 } }
       END { if (!n) print "nothing timed yet"; else printf "%d modules timed, the slowest source %s (p95 %.1fs)\n", n, m, max / 1000 }'
+    return 0
+  fi
+  if [[ "${1:-}" == fzx:stats ]]; then
+    fzx::require stats
+    fzx::stats_modules | awk -F'\t' 'NR > 1 && $2 > 0 { n++; t += $2; if ($2 > max) { max = $2; m = $1 } }
+      END { if (!n) print "no runs yet"; else printf "%d runs of %d modules, the most %s\n", t, n, m }'
     return 0
   fi
   fzx::require snapshot

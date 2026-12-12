@@ -131,10 +131,34 @@ fzx::_fm_times() {
   done < "$table" | sort -t$'\t' -k1,1nr -k2,2 | cut -f2-
 }
 
+# stats: a header row, then a row per module used, most runs first: icon, module, runs, accepted and aborted,
+# actions, navigation, last use
+fzx::_fm_stats() {
+  local table m runs last acc abo act nav now ago icon d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" bo=$'\e[1m' r=$'\e[0m'
+  local -A icons=()
+  [[ -n "${NO_COLOR:+x}" ]] && d="" bo="" r=""
+  fzx::mktemp table
+  trap 'rm -f -- "$table"' RETURN
+  fzx::_fm_table "$table"
+  fzx::_fm_icons icons
+  fzx::now_ms now
+  printf '\t%s  %-14s %6s  %6s  %6s  %7s  %5s  %9s%s\n' "$d " module runs accept abort actions nav "last used" "$r"
+  while IFS=$'\t' read -r m runs last _ _ _ _ _ _ _ _ _ _ acc abo act _ _ nav _; do
+    [[ "$m" == module ]] && continue
+    ((runs + act + nav > 0)) || continue
+    fzx::_fm_ago "$last" "$now" ago
+    icon="${icons[$m]:-}"
+    [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && icon="$(printf '%s' "$icon" | sed $'s/\e\\[[0-9;]*m//g')"
+    printf '%s\t%s\t%s\t%s %s%-14s%s %6s  %6s  %6s  %7s  %5s  %9s\n' "$runs" "$act" "$m" "${icon:- }" "$bo" "$m" "$r" \
+      "$runs" "$acc" "$abo" "$act" "$nav" "$ago ago"
+  done < "$table" | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | cut -f3-
+}
+
 fzx::source() {
   case "${FZX_MODE:-history}" in
     history) fzx::_fm_history ;;
     times) fzx::_fm_times ;;
+    stats) fzx::_fm_stats ;;
     *)
       printf 'fzx: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

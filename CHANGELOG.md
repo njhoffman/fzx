@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.181.0] - 2026-12-11
+
+### Added
+
+- `fzx -m fzx:stats`: per module its runs, accepted and aborted, actions, navigation and last use; the preview shows
+  how its runs ended, the modes shown, toggles turned on, sorts chosen, actions (and their failures), the screens
+  it was reached from and went on to, its placements, and the hours its runs start. Enter opens the module.
+
 ## [0.180.0] - 2026-12-11
 
 ### Added
