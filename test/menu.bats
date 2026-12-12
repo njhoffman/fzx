@@ -847,3 +847,16 @@ EOF2
   output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   [[ "$output" == *"▌ sort (f5/f6)"* ]]
 }
+
+@test "rows: the menu's words are the targets (module:mode), not its internal ids" {
+  # the fixture modules, and the menu itself (the real modules' summaries run real tools)
+  mkdir -p "$BATS_TEST_TMPDIR/mm"
+  ln -s "$FZX_REPO/modules/menu" "$BATS_TEST_TMPDIR/mm/menu"
+  export FZX_MODULE_PATH="$BATS_TEST_DIRNAME/fixtures/modules:$BATS_TEST_TMPDIR/mm"
+  run --separate-stderr "$FZX" rows menu < /dev/null
+  [ "$status" -eq 0 ]
+  local w
+  w="$(printf '%s\n' "$output" | cut -f1)"
+  [[ "$w" != *"#"* ]]
+  printf '%s\n' "$w" | grep -qx 'counter:two'
+}

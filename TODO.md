@@ -1221,8 +1221,8 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): snippets::_line (source.sh:11) runs awk per
       entry (219 forks for 200 pastes, strace); a single-line entry reads "(+1 lines)". Fix: one awk over all files
       (FNR==1/ENDFILE) or `mapfile -n 2`; fzx::plural for the count.
-- [ ] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11): accept-nth=1 gives "audio#1"; the
-      target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh.
+- [x] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:20): accept-nth=1 gives "audio#1"; the
+      target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh. Done in de7feec; a test added.
 - [x] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): source.sh:55
       `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
       the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
