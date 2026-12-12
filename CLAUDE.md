@@ -16,10 +16,12 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 - `bin/fzx preview <path>[:line]`: a file as previews draw it (`FZX_PREVIEW_DEBUG=1`: which detector and renderer)
 - `just install`: symlink `bin/fzx` into ~/.local/bin and `man/fzx.1` into ~/.local/share/man/man1;
   `shell/fzx.zsh`: zsh widgets (source from zshrc)
-- `just man`: regenerate `man/fzx.1` from the help's table and the modules (after changing either; test/manpage.bats
-  checks it)
+- `just man`: regenerate `man/fzx.1` from the help's spec (`lib/help.sh`) and the modules (after changing either;
+  test/manpage.bats checks it); `just readme`: the README's `fzx --help` block (test/usage.bats checks it)
+- `lib/help.sh`: the one spec behind `fzx --help`, `fzx COMMAND --help`, `fzx help TOPIC`, the man page, the README
+  block and both completions (help-format v1; test/usage.bats checks layout, speed and the completion data)
 - `just settings`: regenerate `docs/settings.md` from the config files (after changing a setting; test/settings.bats)
-- `bin/fzx completion zsh`: the zsh completion (lists come from `fzx _complete` at completion time)
+- `bin/fzx completion zsh|bash`: the completions (lists come from `fzx _complete` at completion time)
 - `FZX_LOG_LEVEL=debug` then `bin/fzx debug tail`: callbacks, their durations and the fzf actions they return
 - `bin/fzx debug attach` (or `debug state` / `debug send ACTION`): inspect and drive the fzf on screen
 

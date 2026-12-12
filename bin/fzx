@@ -16,102 +16,6 @@ else
   source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/core.sh"
 fi
 
-# fzx::usage: the help, from one table: "#" a line of its own, "@" a section, the rest what to type<TAB>what it
-# does. Each section's descriptions start in one column. Colored on a terminal, unless NO_COLOR is set. Fitted to
-# $COLUMNS, else to the terminal: descriptions wrap inside their column, and an entry wider than the column it
-# may have (45% of the width) gets a line of its own. Written to a file or a pipe without COLUMNS nothing wraps
-fzx::usage() {
-  local title="" head="" cmd="" meta="" var="" rst="" cols="${COLUMNS:-}" size
-  if [[ -t 1 ]]; then
-    # /dev/tty: inside $(...) stdout is the pipe being read, not the terminal
-    if [[ -z "$cols" ]] && size="$(stty size < /dev/tty 2> /dev/null)"; then cols="${size#* }"; fi
-    if [[ -z "${NO_COLOR:-}" ]]; then
-      title=$'\e[1m' head=$'\e[1;38;5;39m' cmd=$'\e[38;5;73m' meta=$'\e[38;5;110m' var=$'\e[38;5;117m' rst=$'\e[0m'
-    fi
-  fi
-  [[ "$cols" =~ ^[0-9]+$ ]] || cols=0
-  awk -F'\t' -v cols="$cols" -v title="$title" -v head="$head" -v cmd="$cmd" -v meta="$meta" -v var="$var" -v rst="$rst" '
-    # paint(left): what to fill in (MODULE, SID, a word in capitals) stands out from what to type
-    function paint(left) { if (rst != "") gsub(/[A-Z][A-Z_]+/, meta "&" cmd, left); return cmd left rst }
-    function paint_text(text) { if (rst != "") gsub(/\$?FZX_[A-Z_]+/, var "&" rst, text); return text }
-    # wrap(text, room): its words into lines[], at most room wide; a word wider than that stays whole
-    function wrap(text, room,  w, nw, i, line) {
-      nw = split(text, w, " "); nlines = 0; line = ""
-      for (i = 1; i <= nw; i++) {
-        if (line != "" && room > 0 && length(line) + 1 + length(w[i]) > room) { lines[++nlines] = line; line = w[i] }
-        else line = (line == "" ? w[i] : line " " w[i])
-      }
-      lines[++nlines] = line
-    }
-    function flush(  i, j, col, room, indent, cap) {
-      col = width; room = 0
-      if (cols > 0) {
-        cap = int(cols * 0.45)
-        if (cap < 16) cap = 16
-        if (col > cap) col = cap
-        room = cols - col - 4
-        if (room < 20) room = 20
-      }
-      indent = sprintf("%" (col + 4) "s", "")
-      for (i = 1; i <= n; i++) {
-        wrap(d[i], room)
-        if (length(l[i]) > col) printf "  %s\n%s%s\n", paint(l[i]), indent, paint_text(lines[1])
-        else printf "  %s  %s\n", paint(sprintf("%-" col "s", l[i])), paint_text(lines[1])
-        for (j = 2; j <= nlines; j++) printf "%s%s\n", indent, paint_text(lines[j])
-      }
-      n = 0; width = 0
-    }
-    $1 == "#" { print title $2 rst; next }
-    $1 == "@" { flush(); printf "\n%s%s%s\n", head, $2, rst; next }
-    { n++; l[n] = $1; d[n] = $2; if (length($1) > width) width = length($1) }
-    END { flush() }' < <(fzx::usage_table)
-}
-
-# fzx::usage_table: the help's rows, read by fzx::usage and the man page (lib/man.sh)
-fzx::usage_table() {
-  cat << 'EOF'
-#	usage: fzx [-m MODULE[:MODE]] [OPTIONS] [--] [ARGS...]
-@	Run
-fzx	open the menu of modules
-fzx [-m] MODULE[:MODE] [OPTIONS] [--] [ARGS...]	run a module; ARGS fzx does not recognise are passed to it
-fzx --resume[=SID] [-m :MODE] [--dry-run]	restart a session, reusing its cached data; with none, open the newest history entry
-@	Commands
-fzx gc [--all]	remove dead sessions, their orphaned children and stale cache entries; --all: kept sessions too
-fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]	usage statistics
-fzx bench [--runs N] [--report] [MODULE[:MODE]...]	time modules' rows and previews cold (bench.tsv, apart from stats); fzx:times shows them
-fzx config [-m MODULE]	the resolved config layers, keys, colors and settings
-fzx jump [--pick] [--] [WORDS...]	the directory g / gg cd into (shell/fzx.zsh)
-fzx keys --conflicts	the keys of fzx and its modules that tmux, i3 or the terminal take first
-fzx keys [KEY...]	keys in use (KEYs as fzx's, your fzf binds, fzf's defaults) and free keys
-fzx builtin copy|copy-line|view|confirm [ARGS...]	run a built-in action
-fzx preview PATH[:LINE] [LINE]	a file rendered by its type (plain fzf: ~/.shell/scripts/fzf-preview)
-fzx rows MODULE[:MODE]	a module's rows for a shell completion list: WORD<TAB>ROW, the column titles first (fzf-tab)
-fzx preview-item MODULE[:MODE] WORD	the module's preview of the item a completion inserts as WORD (fzf-tab)
-fzx debug ls	sessions, their module:mode, parent and owner
-fzx debug tail [SID]	follow the log: callbacks, their durations and the fzf actions they return
-fzx debug attach [SID]	inspect and drive the fzf on screen
-fzx debug state [SID] [N]	a session's state
-fzx debug send ACTION [SID]	send an action to the fzf on screen
-fzx completion zsh	print the zsh completion: fzx completion zsh > "${fpath[1]}/_fzx"
-@	Options
--m, --mode MODULE[:MODE]	run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
-    --resume[=SID]	restart a session (SID defaults to $FZX_SESSION; with neither, the newest history entry)
-    --popup[=OPTS]	start in a tmux/Zellij popup (fzf --popup syntax, default from FZX_POPUP_LAYOUTS)
-    --fit	start in a popup sized to its rows (FZX_POPUP_MIN and the window bound it)
-    --float[=OPTS]	start in a floating tmux pane (tmux new-pane; --popup syntax, default from FZX_POPUP_LAYOUTS)
-    --split[=DIR,SIZE]	start in a tmux split pane (DIR up|down|left|right, default down,40%)
-    --query=QUERY	start with QUERY typed in
-    --print	a picker: enter prints the selection instead of running a default action (FZX_PRINT=1)
-    --to PANE|DIR	a picker: enter pastes the selection into a tmux pane (%N, a tmux target, or the one left|right|up|down of this pane; found at launch, followed when it moves)
-    --submit	with --to: press Enter after the paste
-    --loop	a picker that stays open: enter prints (or with --to pastes) the selection, then reloads; ctrl-] does it and closes
-    --dry-run	print the resolved fzf command instead of running it
-    --keep	keep the session directory after exit (until fzx gc --all)
--h, --help	show this help
--V, --version	print the version
-EOF
-}
-
 # module_follows <args...>: a later -m or --resume says what runs (its arguments may come before it)
 module_follows() {
   local a
@@ -150,6 +54,23 @@ unknown_argument() {
 }
 
 main() {
+  # a command's help (fzx debug tail --help): before the command reads its arguments
+  case "${1:-}" in
+    help)
+      shift
+      fzx::require help
+      # fzx help --help: the help command's own page
+      fzx::help_wanted "$@" && set -- help
+      fzx::help "$@"
+      return
+      ;;
+    debug | jump | keys | builtin | rows | preview-item | preview | bench | stats | config | completion | gc)
+      if { fzx::require help; fzx::help_wanted "${@:2}"; }; then
+        fzx::help "$@"
+        return
+      fi
+      ;;
+  esac
   case "${1:-}" in
     -V | --version)
       local version
@@ -247,8 +168,14 @@ main() {
     _man)
       # the repository's modules only: a user's own (FZX_CONFIG_DIR/modules) stay out of the page; every
       # mode, whatever is installed here (fzx::comp_all)
-      fzx::require complete man
-      fzx::man "$(fzx::usage_table)" "$(FZX_COMPONENTS_ALL=1 FZX_MODULE_PATH="$FZX_ROOT/modules" fzx::complete targets)"
+      fzx::require complete man help
+      fzx::man "$(fzx::help_spec)" "$(FZX_COMPONENTS_ALL=1 FZX_MODULE_PATH="$FZX_ROOT/modules" fzx::complete targets)"
+      return
+      ;;
+    _readme)
+      # the README's usage block (just readme)
+      fzx::require help
+      fzx::help_readme
       return
       ;;
     gc)
@@ -259,7 +186,7 @@ main() {
       ;;
   esac
 
-  local module="" resume=0 sid="" dry_run=0 keep="${FZX_KEEP:-0}" placement="" to="" args=()
+  local module="" resume=0 sid="" dry_run=0 keep="${FZX_KEEP:-0}" placement="" to="" args=() help=0
   while (($#)); do
     case "$1" in
       -m | --mode)
@@ -319,10 +246,8 @@ main() {
       --submit) export FZX_OUTPUT_SUBMIT=1 && shift ;;
       --loop) export FZX_LOOP=1 FZX_PRINT=1 && shift ;;
       --keep) keep=1 && shift ;;
-      -h | --help)
-        fzx::usage
-        return 0
-        ;;
+      # the help of the module, when one is named (before or after), else fzx's
+      -h | --help) help=1 && shift ;;
       --)
         shift
         args+=("$@")
@@ -342,6 +267,11 @@ main() {
     esac
   done
 
+  if ((help)); then
+    fzx::require help
+    if [[ -n "$module" && "$module" != :* ]]; then fzx::help "$module"; else fzx::help; fi
+    return
+  fi
   fzx::require log session config opts run
   # piped input (lib/stdin.sh): spooled, and the module that recognises it runs on it (a module given takes it
   # when it can, in the mode it recognises or its own)

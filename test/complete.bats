@@ -38,8 +38,9 @@ setup() {
   command -v zsh > /dev/null || skip "zsh not installed"
   "$FZX" completion zsh > "$BATS_TEST_TMPDIR/_fzx"
   zsh -n "$BATS_TEST_TMPDIR/_fzx"
-  run "$FZX" completion bash
+  run "$FZX" completion fish
   [ "$status" -eq 2 ]
+  [[ "$output" == *"zsh or bash"* ]]
 }
 
 @test "completion zsh: in a real shell, tab lists commands, module:mode targets, options and --to panes" {
@@ -74,6 +75,8 @@ print "== options"; complete_line 'fzx stats --' '--since'
 print "== flags"; complete_line 'fzx --' '--submit'
 print "== panes"; complete_line 'fzx --to ' 'right'
 print "== resume"; complete_line 'fzx --resume -' '--mode'
+print "== debug"; complete_line 'fzx debug ' 'attach'
+print "== split"; complete_line 'fzx --split=' 'right'
 EOF
   FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 150 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local commands targets options
@@ -82,30 +85,35 @@ EOF
   options="${output#*== options}" options="${options%%== flags*}"
   local flags panes
   flags="${output#*== flags}" flags="${flags%%== panes*}" panes="${output#*== panes}" panes="${panes%%== resume*}"
-  local resume="${output#*== resume}"
-  [[ "$commands" == *"completion "*"-- print a shell completion script"* && "$commands" == *"preview-item "*"-- the preview of a completion"* && "$commands" == *"stats "*"-- runs, callbacks"* ]]
+  local resume="${output#*== resume}" debug split
+  resume="${resume%%== debug*}" debug="${output#*== debug}" debug="${debug%%== split*}" split="${output#*== split}"
+  # (the commands' descriptions are their help's line 1)
+  [[ "$commands" == *"completion "*"-- Print a shell completion script"* && "$commands" == *"preview-item "*"-- Show the module's preview of a completion"* && "$commands" == *"stats "*"-- Show how each module is used"* ]]
   [[ "$targets" == *"files:grep"*"-- search file contents as you type"* && "$targets" == *"files:dirs"* ]]
-  [[ "$options" == *"--since"*"-- only what ran since"* && "$options" == *"--module"* ]]
+  [[ "$options" == *"--since"*"-- Only what ran since"* && "$options" == *"--module"* ]]
   # fzx's own flags; --to offers the directions (and, inside tmux, the window's panes)
-  [[ "$flags" == *"--loop"*"-- keep the list open"* && "$flags" == *"--to"* && "$flags" == *"--submit"* ]]
+  [[ "$flags" == *"--loop"*"-- A picker that stays open"* && "$flags" == *"--to"* && "$flags" == *"--submit"* ]]
   [[ "$panes" == *"left"*"-- the pane to the left"* && "$panes" == *"right"* ]]
   # --resume -m :MODE: -m stays on offer after --resume
   [[ "$resume" == *"--mode"* ]]
+  # a command's own commands; a switch's literal values with their topic's summary
+  [[ "$debug" == *"tail"*"-- Follow the log"* && "$debug" == *"send"* ]]
+  [[ "$split" == *"left"*"-- The pane to the left of this one"* ]]
 }
 
-@test "completion zsh: every option and command the help lists is completed" {
+@test "completion zsh: every switch and command the help lists is completed, commands apart from switches" {
   local help comp opt cmd missing=()
-  help="$(COLUMNS=0 "$FZX" --help)"
+  help="$(NO_COLOR=1 "$FZX" --help)"
   comp="$("$FZX" completion zsh)"
-  # options: the long names in the help's Options section
   while read -r opt; do
-    [[ "$comp" == *"$opt"* ]] || missing+=("$opt")
-  done < <(sed -n '/^Options/,$p' <<< "$help" | grep -oE -- '--[a-z][a-z-]*' | sort -u)
-  # commands: the word after "fzx " in the help's Commands section
+    [[ "$comp" == *"$opt["* || "$comp" == *"$opt=["* || "$comp" == *"$opt=-["* ]] || missing+=("$opt")
+  done < <(sed -n '/^Switches:/,/^$/p' <<< "$help" | grep -oE -- '(^|  |, )-[-a-zA-Z]+' | grep -oE -- '-[-a-zA-Z]+' | sort -u)
   while read -r cmd; do
     [[ "$comp" == *"'$cmd:"* ]] || missing+=("$cmd")
-  done < <(sed -n '/^Commands/,/^Options/p' <<< "$help" | awk '$1 == "fzx" { print $2 }' | sort -u)
+  done < <(sed -n '/^Commands:/,/^$/p' <<< "$help" | awk 'NR > 1 && NF { print $1 }')
   [ "${#missing[@]}" -eq 0 ] || { printf 'not completed: %s\n' "${missing[@]}"; return 1; }
+  # commands are described under their own tag, switches by _arguments
+  [[ "$comp" == *"_describe -t commands 'fzx command' commands"* ]]
 }
 
 @test "_complete targets: kept, until a module changes" {

@@ -57,9 +57,18 @@ presets DIR:
 dry-run MODULE *ARGS:
     bin/fzx -m {{ MODULE }} --dry-run {{ ARGS }}
 
-# write man/fzx.1 from the help's table and the modules (test/manpage.bats fails when it is out of date)
+# write man/fzx.1 from the help's spec and the modules (test/manpage.bats fails when it is out of date)
 man:
     bin/fzx _man > man/fzx.1
+
+# write the README's usage block (`fzx --help`, between its fzx-help markers) from the help's spec
+# (test/usage.bats fails when it is out of date)
+readme:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    block="$(bin/fzx _readme)"
+    awk -v block="$block" '/<!-- fzx-help:start -->/ { print; print block; skip = 1; next } /<!-- fzx-help:end -->/ { skip = 0 } !skip' README.md > README.md.new
+    mv README.md.new README.md
 
 # write docs/settings.md from the config files (test/settings.bats fails when it is out of date)
 settings:

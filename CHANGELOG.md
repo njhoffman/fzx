@@ -6,6 +6,25 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.189.0] - 2026-12-12
+
+### Added
+
+- `fzx COMMAND --help` (also `-h` and `fzx help COMMAND`) for every command and the ones under it (`fzx debug tail --help`), in the help-format v1 layout: Usage, Description, Commands, Arguments, Switches, Examples.
+- `fzx MODULE --help` (or `fzx help MODULE[:MODE]`): a module's modes, keys and settings; for a mode, its own summary first.
+- `fzx help left|right|up|down`: the directions `--to` and `--split` take, with zsh completion showing each one's summary.
+- `fzx completion bash`.
+- The README's usage block is `fzx --help`, written by `just readme`.
+
+### Changed
+
+- `fzx --help` follows help-format v1. It wraps to `FZF_PREVIEW_COLUMNS`, then `COLUMNS`, at most 100 columns, and is colored on a terminal or with `CLICOLOR_FORCE=1`.
+- The help, the man page, the README block and both completions come from one spec (`lib/help.sh`). The man page gains each command's switches and the examples. The zsh completion's descriptions are each command's help summary.
+
+### Fixed
+
+- The help and completion now list `fzx gc --quiet`, `fzx jump --files` and `fzx builtin go`.
+
 ## [0.188.0] - 2026-12-12
 
 ### Added

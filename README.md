@@ -50,6 +50,109 @@ ps aux | grep zsh | fzx        # piped lines: the module that knows them (ps), i
 rg -n TODO | fzx | cut -d: -f1 # the lines you pick go on, as with fzf
 ```
 
+`fzx --help` (and `fzx COMMAND --help`, `fzx MODULE --help`; `just readme` writes this block):
+
+<!-- fzx-help:start -->
+```
+fzx - Run fzf modules: lists with their own modes, previews and actions
+
+Usage:
+  fzx [MODULE[:MODE]] [switches] [-- ARGS...]
+  fzx -m MODULE[:MODE] [switches] [-- ARGS...]
+  fzx --resume[=SID] [-m :MODE]
+  fzx COMMAND [ARGS...]
+
+Description:
+  Each module is a list (processes, git refs, files, GitHub issues, tmux panes, packages, ...) with
+  its own modes, toggles, sort orders, previews and actions, and fzx runs them all with one
+  interface: the same keys, help (f1), placements and navigation between lists. Without a module it
+  opens the menu of modules; arguments fzx does not recognise are passed to the module. Piped lines
+  open in the module that recognises them.
+
+Commands:
+  gc            Remove dead sessions, orphaned children and stale cache entries
+  stats         Show how each module is used: its runs and loads, and how fast
+  bench         Time modules' rows and previews cold
+  config        Show a module's resolved config: layers, keys, colors, settings
+  jump          Print the directory g and gg cd into, or the files v opens
+  keys          Show the keys in use and the free ones, or the ones taken first
+  builtin       Run a built-in action on lines, as its key does
+  preview       Show a file as previews draw it, by its type
+  rows          Print a module's rows for a shell completion list (fzf-tab)
+  preview-item  Show the module's preview of a completion's item (fzf-tab)
+  debug         Inspect and drive sessions, and follow the log
+  completion    Print a shell completion script
+  help          Show the help of fzx, one of its commands or a module
+
+Switches:
+  -m, --mode=MODULE[:MODE]  Run MODULE (searched in $FZX_MODULE_PATH), in MODE; with --resume, only
+                            :MODE
+  --resume[=SID]            Restart a session, reusing its cached data (default: $FZX_SESSION, else
+                            the newest history entry)
+  --popup[=OPTS]            Start in a tmux or Zellij popup (fzf --popup syntax; default: from
+                            FZX_POPUP_LAYOUTS)
+  --fit                     Start in a popup sized to its rows (FZX_POPUP_MIN and the window bound
+                            it)
+  --float[=OPTS]            Start in a floating tmux pane (--popup syntax; default: from
+                            FZX_POPUP_LAYOUTS)
+  --split[=DIR,SIZE]        Start in a tmux split pane, DIR of this one, SIZE of it (default:
+                            down,40%)
+  --query=QUERY             Start with QUERY typed in
+  --print                   A picker: enter prints the selection instead of running a default action
+                            (FZX_PRINT=1)
+  --to=PANE                 A picker: enter pastes the selection into a tmux pane (%N, a tmux
+                            target, or left, right, up, down of this one)
+  --submit                  With --to: press Enter in the pane after the paste
+  --loop                    A picker that stays open: enter prints (or pastes) the selection and
+                            reloads; ctrl-] does it and closes
+  --dry-run                 Print the resolved fzf command instead of running it
+  --keep                    Keep the session directory after exit (until fzx gc --all)
+  -h, --help                Show this help (fzx COMMAND --help, fzx MODULE --help: theirs)
+  -V, --version             Print the version
+
+Environment:
+  FZX_MODULE_PATH    Directories searched for modules, colon-separated (default:
+                     $FZX_CONFIG_DIR/modules, then the repository's modules)
+  FZX_CONFIG_DIR     Where fzx reads its configuration (default: $XDG_CONFIG_HOME/fzx)
+  FZX_STATE_DIR      Where it keeps history and statistics (default: $XDG_STATE_HOME/fzx)
+  FZX_CACHE_DIR      Where it keeps caches (default: $XDG_CACHE_HOME/fzx)
+  FZX_RUNTIME_DIR    Where it keeps sessions (default: $XDG_RUNTIME_DIR/fzx)
+  FZX_LOG_LEVEL      debug: log every callback, its duration and the fzf actions it returns (fzx
+                     debug tail)
+  FZX_PREVIEW_DEBUG  1: previews start with a line saying how the file was detected and rendered
+  FZX_PRINT          1: the same as --print
+  NO_COLOR           Set: the help is printed without colors (CLICOLOR_FORCE=1: with them, into a
+                     pipe)
+
+Files:
+  <repository>/config/defaults.sh
+                           fzx's defaults
+  <module>/config.sh       A module's own defaults: its keys, colors and caching
+  ~/.config/fzx/config.sh  Your settings, for every module
+  ~/.config/fzx/theme.sh   The colors colors:theme saves
+  ~/.config/fzx/modules/MODULE/config.sh
+                           Your settings for one module; modules of your own go in
+                           ~/.config/fzx/modules too
+
+Examples:
+  fzx
+      The menu of every module's entries
+  fzx git:branches
+      The git module in its branches mode
+  fzx -m files --popup -- ~/src
+      Files under ~/src, in a tmux popup
+  fzx -m todos --to left --loop
+      Stay open; enter pastes the picks into the pane on the left
+  fzx -m ps --dry-run
+      Print the fzf command the ps module would run
+
+See also:
+  fzf(1), tmux(1)
+
+Run fzx COMMAND --help or fzx MODULE --help for details.
+```
+<!-- fzx-help:end -->
+
 Piped into, fzx asks the modules whether they know the lines: `ps`/`pgrep -a` output goes to ps, `git log`,
 `git status -s` and `git branch` to git, `docker ps`/`images` and `docker compose ps`/`ls` to docker, `systemctl
 list-units` to systemd, `journalctl` lines to logs, `user@host` lists to ssh, paths and `rg -n` hits to files;

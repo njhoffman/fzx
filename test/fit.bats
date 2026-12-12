@@ -258,7 +258,7 @@ popup_arg() {
   run "$FZX" --help
   [[ "$output" == *"--fit"* ]]
   run "$FZX" completion zsh
-  [[ "$output" == *"--fit[start in a popup sized to its rows]"* ]]
+  [[ "$output" == *"--fit[Start in a popup sized to its rows"* ]]
   run "$FZX" -m counter --fit --dry-run
   [[ "$output" == *"--popup=center,90%,85%"* ]]
 }

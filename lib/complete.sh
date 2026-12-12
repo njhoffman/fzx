@@ -84,12 +84,15 @@ fzx::complete() {
   esac
 }
 
-# fzx::completion <shell>: the completion script for the shell (zsh only)
+# fzx::completion <shell>: the completion script for the shell; its commands, switches and operands come from
+# the help's spec (lib/help.sh), the lists from `fzx _complete` as you complete
 fzx::completion() {
+  fzx::require help
   case "${1:-}" in
     zsh) fzx::_completion_zsh ;;
+    bash) fzx::_completion_bash ;;
     *)
-      printf 'usage: fzx completion zsh\n' >&2
+      printf 'fzx: completion: zsh or bash, not %s; fzx completion --help\n' "${1:-nothing}" >&2
       return 2
       ;;
   esac
@@ -139,86 +142,117 @@ _fzx_panes() {
   _describe -t panes pane panes
 }
 
-_fzx() {
-  local curcontext="$curcontext" state line ret=1
-  typeset -A opt_args
-  local -a commands=(
-    'gc:remove dead sessions and stale caches'
-    'stats:runs, callbacks and their timings'
-    'bench:time modules cold, apart from the stats'
-    'config:the resolved configuration of a module'
-    'jump:the directory g and gg cd into'
-    'keys:keys in use and free keys'
-    'builtin:the built-in actions (copy, copy-line, view, confirm)'
-    'preview:a file rendered by its type'
-    'rows:a module'"'"'s rows for a shell completion list'
-    'preview-item:the preview of a completion'"'"'s item'
-    'debug:inspect and drive sessions'
-    'completion:print a shell completion script'
-  )
-  if ((CURRENT > 2)) && ((${commands[(I)${words[2]}:*]})); then
-    local cmd="${words[2]}"
-    shift words
-    ((CURRENT--))
-    curcontext="${curcontext%:*:*}:fzx-$cmd:"
-    case "$cmd" in
-      gc) _arguments '--all[also kept sessions]' && ret=0 ;;
-      stats)
-        _arguments \
-          '--since[only what ran since]:age:(90s 5m 2h 7d)' \
-          '--module[one module]:module:_fzx_modules' \
-          '--raw[the rows as they are kept]' && ret=0
-        ;;
-      bench)
-        _arguments \
-          '--runs[runs of each target]:count:(1 3 5 10)' \
-          '--report[the latest run of each target]' \
-          '*:target:_fzx_modules' && ret=0
-        ;;
-      config) _arguments '(-m --mode)'{-m,--mode}'[a module]:module:_fzx_modules' '1::module:_fzx_modules' && ret=0 ;;
-      jump) _arguments '--pick[pick even when one directory matches]' '*:word: ' && ret=0 ;;
-      keys) _arguments '*:fzf key: ' && ret=0 ;;
-      builtin) _arguments '1:built-in action:(copy copy-line view confirm)' '*:argument: ' && ret=0 ;;
-      preview) _arguments '1:file:_files' '2::line: ' && ret=0 ;;
-      rows) _arguments '1:module[\:mode]:_fzx_targets' && ret=0 ;;
-      preview-item) _arguments '1:module[\:mode]:_fzx_targets' '2:word: ' && ret=0 ;;
-      debug)
-        _arguments '1:debug command:((ls\:"the sessions" tail\:"follow the log" attach\:"a prompt on a session" state\:"a session'"'"'s state" send\:"send an fzf action"))' \
-          '*::argument:->debug' && ret=0
-        [[ "$state" == debug ]] && _fzx_sessions && ret=0
-        ;;
-      completion) _arguments '1:shell:(zsh)' && ret=0 ;;
-    esac
-    return ret
-  fi
-  _arguments -s -S -C \
-    '(-m --mode)'{-m,--mode=}'[run a module, in a mode (with --resume\: \:MODE)]:module[\:mode]:_fzx_targets' \
-    '--resume=-[restart the interface of a session]::session:_fzx_sessions' \
-    '(--popup --float --split)--fit[start in a popup sized to its rows]' \
-    '(--fit --float --split)--popup=-[start in a tmux or Zellij popup]::popup options (center,80%): ' \
-    '(--popup --fit --split)--float=-[start in a floating tmux pane]::popup options (center,80%): ' \
-    '(--popup --fit --float)--split=-[start in a tmux split pane]::direction and size:(up down left right down,40% right,50%)' \
-    '--query=[start with this query typed in]:query: ' \
-    '--dry-run[print the fzf command instead of running it]' \
-    '--print[a picker: enter prints the selection instead of running a default action]' \
-    '--to=[paste the selection into a tmux pane: an id or a direction]:pane:_fzx_panes' \
-    '--submit[with --to: press Enter in the pane after the paste]' \
-    '--loop[keep the list open after enter, reloaded]' \
-    '--keep[keep the session directory after exit]' \
-    '(- *)'{-h,--help}'[show the help]' \
-    '(- *)'{-V,--version}'[print the version]' \
-    '*:: :->args' && ret=0
-  if [[ "$state" == args ]]; then
-    # the first word without -m is a command; after it, or with a module, the module's arguments
-    if ((CURRENT == 1)) && [[ -z "${opt_args[-m]-}${opt_args[--mode]-}${opt_args[--resume]-}" ]]; then
-      _describe -t commands 'fzx command' commands && ret=0
-    else
-      _files && ret=0
-    fi
-  fi
-  return ret
-}
-
+ZSH
+  fzx::help_spec | awk -F'\t' -f <(fzx::_completion_awk) -e '
+    # zq(s): s inside single quotes
+    function zq(s) { gsub(/\047/, "\047\\\047\047", s); return s }
+    # zd(s): a description inside an _arguments spec: brackets and colons escaped
+    function zd(s) { gsub(/\\/, "\\\\", s); gsub(/\[/, "\\[", s); gsub(/\]/, "\\]", s); gsub(/:/, "\\:", s); return s }
+    # zact(a, label): a completion; a list of words each with a topic gets their summaries
+    function zact(a, label,   ws, nw, i, out) {
+      if (a == "") return ":" label ": "
+      if (a ~ /^\(.*\)$/) {
+        nw = split(substr(a, 2, length(a) - 2), ws, " ")
+        out = ""
+        for (i = 1; i <= nw; i++) {
+          if (!(ws[i] in TOPIC)) return ":" label ":" a
+          out = out (i > 1 ? " " : "") ws[i] "\\:\"" TOPIC[ws[i]] "\""
+        }
+        return ":" label ":((" out "))"
+      }
+      return ":" label ":" a
+    }
+    # zswitch(page, i): the _arguments spec of a switch: its forms exclusive alternatives (with the switches of
+    # its group); --help and --version exclude everything
+    function zswitch(c, i,   nn, nm, k, excl, out, form, g, j, gn, gm) {
+      nn = forms(SW[c, i], nm)
+      excl = ""
+      for (k = 1; k <= nn; k++) excl = excl (excl == "" ? "" : " ") nm[k]
+      g = SG[c, i]
+      if (g != "") for (j = 1; j <= NS[c]; j++) if (j != i && SG[c, j] == g) {
+        gn = forms(SW[c, j], gm); for (k = 1; k <= gn; k++) excl = excl " " gm[k]
+      }
+      # (forms() keeps the value in globals, and the group loop read other switches over it)
+      nn = forms(SW[c, i], nm)
+      if (nm[1] == "-h" || nm[1] == "-V") excl = "- *"
+      out = ""
+      for (k = 1; k <= nn; k++) {
+        form = nm[k]
+        if (VAL == "") out = out " \047(" excl ")" form "[" zq(zd(SD[c, i])) "]\047"
+        else if (OPTV) out = out " \047(" excl ")" form (substr(form, 1, 2) == "--" ? "=-" : "") "[" zq(zd(SD[c, i])) "]:" zq(zact(SC[c, i], tolower(VAL))) "\047"
+        else out = out " \047(" excl ")" form (substr(form, 1, 2) == "--" ? "=" : "") "[" zq(zd(SD[c, i])) "]" zq(zact(SC[c, i], tolower(VAL))) "\047"
+      }
+      sub(/^ /, "", out)
+      return out
+    }
+    # zargs(page): its switches and operands, as _arguments words
+    function zargs(c,   i, out, w, pos) {
+      out = ""
+      for (i = 1; i <= NS[c]; i++) out = out " \\\n          " zswitch(c, i)
+      pos = 0
+      for (i = 1; i <= NA[c]; i++) {
+        w = AW[c, i]
+        if (w ~ /\.\.\./) { sub(/ *\.\.\./, "", w); out = out " \\\n          \047*:" zq(tolower(w)) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047" }
+        else out = out " \\\n          \047" (++pos) "::" zq(tolower(w)) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047"
+      }
+      return out
+    }
+    function zcommands(c, var,   i, k, out) {
+      out = "  local -a " var "=("
+      for (i = 1; i <= NP; i++) if (PARENT[P[i]] == c) out = out "\n    \047" zq(LEAF[P[i]]) ":" zq(SUM[P[i]]) "\047"
+      return out "\n  )"
+    }
+    END {
+      print "_fzx() {"
+      print "  local curcontext=\"$curcontext\" state line ret=1"
+      print "  typeset -A opt_args"
+      print zcommands("fzx", "commands")
+      print "  if ((CURRENT > 2)) && ((${commands[(I)${words[2]}:*]})); then"
+      print "    local cmd=\"${words[2]}\""
+      print "    shift words"
+      print "    ((CURRENT--))"
+      print "    curcontext=\"${curcontext%:*:*}:fzx-$cmd:\""
+      print "    case \"$cmd\" in"
+      for (i = 1; i <= NP; i++) {
+        c = P[i]
+        if (PARENT[c] != "fzx") continue
+        print "      " LEAF[c] ")"
+        if (KIDS[c]) {
+          print "  " zcommands(c, "sub")
+          print "        if ((CURRENT == 2)); then"
+          print "          _describe -t commands \047" zq(LEAF[c]) " command\047 sub && ret=0"
+          print "        else"
+          print "          shift words"
+          print "          ((CURRENT--))"
+          print "          case \"${words[1]}\" in"
+          for (j = 1; j <= NP; j++) if (PARENT[P[j]] == c) {
+            print "            " LEAF[P[j]] ") _arguments -s -S" zargs(P[j]) " && ret=0 ;;"
+          }
+          print "          esac"
+          print "        fi"
+        } else {
+          print "        _arguments -s -S" zargs(c) " && ret=0"
+        }
+        print "        ;;"
+      }
+      print "    esac"
+      print "    return ret"
+      print "  fi"
+      print "  _arguments -s -S -C" zargs("fzx") " \\\n          \047*:: :->args\047 && ret=0"
+      print "  if [[ \"$state\" == args ]]; then"
+      print "    # the first word without -m is a command or a module; after it, or with a module, the module\047s arguments"
+      print "    if ((CURRENT == 1)) && [[ -z \"${opt_args[-m]-}${opt_args[--mode]-}${opt_args[--resume]-}\" ]]; then"
+      print "      _describe -t commands \047fzx command\047 commands && ret=0"
+      print "      _fzx_targets && ret=0"
+      print "    else"
+      print "      _files && ret=0"
+      print "    fi"
+      print "  fi"
+      print "  return ret"
+      print "}"
+      print ""
+    }'
+  command cat << 'ZSH'
 if [[ "$funcstack[1]" == _fzx ]]; then
   _fzx "$@"
 else
@@ -226,3 +260,127 @@ else
 fi
 ZSH
 }
+
+# fzx::_completion_awk: the awk that reads the help's spec into arrays the completion writers use:
+#   P[1..NP] the pages, PARENT/LEAF/SUM/KIDS each page's parent page, last word, summary, child count;
+#   SW/SD/SC/SG[page, i] its switches (forms, description, completion, group), NS[page];
+#   AW/AC[page, i] its operands, NA[page]; forms(sw, names) splits a switch into its names (VAL, OPTV: the value
+#   it takes and whether it may be left out)
+fzx::_completion_awk() {
+  command cat << 'AWK'
+function forms(sw, names,   n, parts, i, f) {
+  VAL = ""; OPTV = 0
+  if (match(sw, /\[=[^]]*\]$/)) { VAL = substr(sw, RSTART + 2, RLENGTH - 3); OPTV = 1; sw = substr(sw, 1, RSTART - 1) }
+  else if (match(sw, /=[^ ,]+$/)) { VAL = substr(sw, RSTART + 1); sw = substr(sw, 1, RSTART - 1) }
+  gsub(/\[:[A-Z]+\]/, "", VAL)
+  n = split(sw, parts, /, */)
+  for (i = 1; i <= n; i++) names[i] = parts[i]
+  return n
+}
+$1 == "@" {
+  c = $2; P[++NP] = c; SUM[c] = $3; NS[c] = 0; NA[c] = 0
+  nw = split(c, w, " "); LEAF[c] = w[nw]
+  PARENT[c] = (nw > 1 ? substr(c, 1, length(c) - length(w[nw]) - 1) : "")
+  if (PARENT[c] != "") KIDS[PARENT[c]]++
+  next
+}
+$1 == "%" { TOPIC[$2] = $3; c = ""; next }
+c == "" { next }
+$1 == "s" { NS[c]++; SW[c, NS[c]] = $2; SD[c, NS[c]] = $3; SC[c, NS[c]] = $4; SG[c, NS[c]] = $5 }
+$1 == "a" { NA[c]++; AW[c, NA[c]] = $2; AC[c, NA[c]] = $4 }
+AWK
+}
+
+# fzx::_completion_bash: the bash completion. A table from the spec: per page its commands, switches (=: takes a
+# value) and their completions, its operands' completions; the lists come from `fzx _complete`
+fzx::_completion_bash() {
+  command cat << 'BASH'
+# bash completion for fzx, printed by `fzx completion bash` (lib/complete.sh, from the help's spec in lib/help.sh).
+# Modules, modes and sessions are asked of `fzx _complete` while completing.
+
+# _fzx_words <completion>: the words a spec completion offers for the current word
+_fzx_words() {
+  local cur="${COMP_WORDS[COMP_CWORD]}" line
+  case "$1" in
+    _fzx_targets) COMPREPLY+=($(compgen -W "$(fzx _complete targets 2> /dev/null | cut -f1)" -- "$cur")) ;;
+    _fzx_modules) COMPREPLY+=($(compgen -W "$(fzx _complete modules 2> /dev/null)" -- "$cur")) ;;
+    _fzx_sessions) COMPREPLY+=($(compgen -W "$(fzx _complete sessions 2> /dev/null | cut -f1)" -- "$cur")) ;;
+    _fzx_panes)
+      COMPREPLY+=($(compgen -W "left right up down" -- "$cur"))
+      [[ -n "${TMUX:-}" ]] && COMPREPLY+=($(compgen -W "$(tmux list-panes -F '#{pane_id}' 2> /dev/null)" -- "$cur"))
+      ;;
+    _files) COMPREPLY+=($(compgen -f -- "$cur")) ;;
+    \(*\)) line="${1#(}" && COMPREPLY+=($(compgen -W "${line%)}" -- "$cur")) ;;
+  esac
+}
+
+_fzx() {
+  local cur="${COMP_WORDS[COMP_CWORD]}" prev="${COMP_WORDS[COMP_CWORD - 1]}" page="fzx" i=1 w n=0 comp
+  local -A kids=() switches=() swcomp=() opcomp=() oprest=()
+BASH
+  fzx::help_spec | awk -F'\t' -f <(fzx::_completion_awk) -e '
+    function bq(s) { gsub(/\047/, "\047\\\047\047", s); return "\047" s "\047" }
+    END {
+      for (p = 1; p <= NP; p++) {
+        c = P[p]; ks = ""; ss = ""
+        for (q = 1; q <= NP; q++) if (PARENT[P[q]] == c) ks = ks " " LEAF[P[q]]
+        if (ks != "") print "  kids[" bq(c) "]=" bq(substr(ks, 2))
+        for (i = 1; i <= NS[c]; i++) {
+          nn = forms(SW[c, i], nm)
+          for (k = 1; k <= nn; k++) {
+            ss = ss " " nm[k] (VAL != "" && substr(nm[k], 1, 2) == "--" ? "=" : "")
+            if (VAL != "") print "  swcomp[" bq(c " " nm[k]) "]=" bq(SC[c, i] == "" ? " " : SC[c, i])
+          }
+        }
+        if (ss != "") print "  switches[" bq(c) "]=" bq(substr(ss, 2))
+        pos = 0
+        for (i = 1; i <= NA[c]; i++) {
+          if (AW[c, i] ~ /\.\.\./) print "  oprest[" bq(c) "]=" bq(AC[c, i] == "" ? " " : AC[c, i])
+          else print "  opcomp[" bq(c " " (++pos)) "]=" bq(AC[c, i] == "" ? " " : AC[c, i])
+        }
+      }
+    }'
+  command cat << 'BASH'
+  # the page the words so far name (fzx debug tail), then the operands after it
+  while ((i < COMP_CWORD)); do
+    w="${COMP_WORDS[i]}"
+    if [[ " ${kids[$page]-} " == *" $w "* ]] && ((n == 0)); then
+      page="$page $w"
+    elif [[ "$w" != -* ]] && [[ -z "${swcomp[$page $prev]+x}" || "$w" != "${COMP_WORDS[i]}" ]]; then
+      [[ -n "${swcomp[$page ${COMP_WORDS[i - 1]}]+x}" && "${COMP_WORDS[i - 1]}" != *=* ]] || ((++n))
+    fi
+    ((i++))
+  done
+  COMPREPLY=()
+  # a switch's value: --to=left, or --to left
+  if [[ "$cur" == --*=* && -n "${swcomp[$page ${cur%%=*}]+x}" ]]; then
+    comp="${swcomp[$page ${cur%%=*}]}"
+    local pre="${cur%%=*}="
+    COMP_WORDS[COMP_CWORD]="${cur#*=}"
+    _fzx_words "$comp"
+    COMPREPLY=("${COMPREPLY[@]/#/$pre}")
+    return 0
+  fi
+  if [[ -n "${swcomp[$page $prev]+x}" ]]; then
+    _fzx_words "${swcomp[$page $prev]}"
+    return 0
+  fi
+  if [[ "$cur" == -* ]]; then
+    COMPREPLY=($(compgen -W "${switches[$page]-} -h --help" -- "$cur"))
+    [[ "${COMPREPLY[*]}" == *= ]] && compopt -o nospace 2> /dev/null
+    return 0
+  fi
+  if ((n == 0)) && [[ -n "${kids[$page]-}" ]]; then
+    COMPREPLY=($(compgen -W "${kids[$page]}" -- "$cur"))
+    [[ "$page" == fzx ]] && _fzx_words _fzx_targets
+    return 0
+  fi
+  comp="${opcomp[$page $((n + 1))]-${oprest[$page]-}}"
+  [[ -n "$comp" ]] && _fzx_words "$comp"
+  [[ "$page" == fzx ]] && _fzx_words _files
+  return 0
+}
+complete -F _fzx fzx
+BASH
+}
+

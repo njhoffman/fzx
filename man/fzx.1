@@ -1,128 +1,288 @@
 .TH FZX 1 "" "fzx" "fzx manual"
 .SH NAME
-fzx \- an fzf module manager
+fzx \- Run fzf modules: lists with their own modes, previews and actions
 .SH SYNOPSIS
-\fBfzx [\-m \fIMODULE\fB[:\fIMODE\fB]] [\fIOPTIONS\fB] [\-\-] [\fIARGS\fB...]\fR
+\fBfzx [\fIMODULE\fB[:\fIMODE\fB]] [switches] [\-\- \fIARGS\fB...]\fR
+.br
+\fBfzx \-m \fIMODULE\fB[:\fIMODE\fB] [switches] [\-\- \fIARGS\fB...]\fR
+.br
+\fBfzx \-\-resume[=\fISID\fB] [\-m :\fIMODE\fB]\fR
+.br
+\fBfzx \fICOMMAND\fB [\fIARGS\fB...]\fR
 .SH DESCRIPTION
-Each module is a list (processes, git refs, files, GitHub issues, tmux panes, packages, ...) with its
-own modes, toggles, sort orders, previews and actions, and
-.B fzx
-runs them all with one interface: the same keys, help (f1), placements (inline, split, tmux popup or
-float) and navigation between lists, which keeps each screen\(aqs query and position when you go back.
-.PP
-Without arguments it opens the menu of modules. A module runs as
-.BI "fzx \-m " MODULE [: MODE ]\fR;
-arguments fzx does not recognise are passed to the module.
-.SH RUN
-.TP
-\fBfzx\fR
-open the menu of modules
-.TP
-\fBfzx [\-m] \fIMODULE\fB[:\fIMODE\fB] [\fIOPTIONS\fB] [\-\-] [\fIARGS\fB...]\fR
-run a module; ARGS fzx does not recognise are passed to it
-.TP
-\fBfzx \-\-resume[=\fISID\fB] [\-m :\fIMODE\fB] [\-\-dry\-run]\fR
-restart a session, reusing its cached data; with none, open the newest history entry
-.SH COMMANDS
-.TP
-\fBfzx gc [\-\-all]\fR
-remove dead sessions, their orphaned children and stale cache entries; \-\-all: kept sessions too
-.TP
-\fBfzx stats [\-\-since 90s|5m|2h|7d] [\-\-module \fINAME\fB] [\-\-raw]\fR
-usage statistics
-.TP
-\fBfzx bench [\-\-runs N] [\-\-report] [\fIMODULE\fB[:\fIMODE\fB]...]\fR
-time modules' rows and previews cold (bench.tsv, apart from stats); fzx:times shows them
-.TP
-\fBfzx config [\-m \fIMODULE\fB]\fR
-the resolved config layers, keys, colors and settings
-.TP
-\fBfzx jump [\-\-pick] [\-\-] [\fIWORDS\fB...]\fR
-the directory g / gg cd into (shell/fzx.zsh)
-.TP
-\fBfzx keys \-\-conflicts\fR
-the keys of fzx and its modules that tmux, i3 or the terminal take first
-.TP
-\fBfzx keys [\fIKEY\fB...]\fR
-keys in use (KEYs as fzx's, your fzf binds, fzf's defaults) and free keys
-.TP
-\fBfzx builtin copy|copy\-line|view|confirm [\fIARGS\fB...]\fR
-run a built\-in action
-.TP
-\fBfzx preview \fIPATH\fB[:\fILINE\fB] [\fILINE\fB]\fR
-a file rendered by its type (plain fzf: ~/.shell/scripts/fzf\-preview)
-.TP
-\fBfzx rows \fIMODULE\fB[:\fIMODE\fB]\fR
-a module's rows for a shell completion list: WORD<TAB>ROW, the column titles first (fzf\-tab)
-.TP
-\fBfzx preview\-item \fIMODULE\fB[:\fIMODE\fB] \fIWORD\fB\fR
-the module's preview of the item a completion inserts as WORD (fzf\-tab)
-.TP
-\fBfzx debug ls\fR
-sessions, their module:mode, parent and owner
-.TP
-\fBfzx debug tail [\fISID\fB]\fR
-follow the log: callbacks, their durations and the fzf actions they return
-.TP
-\fBfzx debug attach [\fISID\fB]\fR
-inspect and drive the fzf on screen
-.TP
-\fBfzx debug state [\fISID\fB] [N]\fR
-a session's state
-.TP
-\fBfzx debug send \fIACTION\fB [\fISID\fB]\fR
-send an action to the fzf on screen
-.TP
-\fBfzx completion zsh\fR
-print the zsh completion: fzx completion zsh > "${fpath[1]}/_fzx"
+Each module is a list (processes, git refs, files, GitHub issues, tmux panes, packages, ...) with its own modes, toggles, sort orders, previews and actions, and fzx runs them all with one interface: the same keys, help (f1), placements and navigation between lists. Without a module it opens the menu of modules; arguments fzx does not recognise are passed to the module. Piped lines open in the module that recognises them.
 .SH OPTIONS
 .TP
-\fB\-m, \-\-mode \fIMODULE\fB[:\fIMODE\fB]\fR
-run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
+\fB\-m, \-\-mode=\fIMODULE\fB[:\fIMODE\fB]\fR
+Run MODULE (searched in $FZX_MODULE_PATH), in MODE; with \-\-resume, only :MODE
 .TP
 \fB\-\-resume[=\fISID\fB]\fR
-restart a session (SID defaults to $FZX_SESSION; with neither, the newest history entry)
+Restart a session, reusing its cached data (default: $FZX_SESSION, else the newest history entry)
 .TP
 \fB\-\-popup[=\fIOPTS\fB]\fR
-start in a tmux/Zellij popup (fzf \-\-popup syntax, default from FZX_POPUP_LAYOUTS)
+Start in a tmux or Zellij popup (fzf \-\-popup syntax; default: from FZX_POPUP_LAYOUTS)
 .TP
 \fB\-\-fit\fR
-start in a popup sized to its rows (FZX_POPUP_MIN and the window bound it)
+Start in a popup sized to its rows (FZX_POPUP_MIN and the window bound it)
 .TP
 \fB\-\-float[=\fIOPTS\fB]\fR
-start in a floating tmux pane (tmux new\-pane; \-\-popup syntax, default from FZX_POPUP_LAYOUTS)
+Start in a floating tmux pane (\-\-popup syntax; default: from FZX_POPUP_LAYOUTS)
 .TP
 \fB\-\-split[=\fIDIR\fB,\fISIZE\fB]\fR
-start in a tmux split pane (DIR up|down|left|right, default down,40%)
+Start in a tmux split pane, DIR of this one, SIZE of it (default: down,40%)
 .TP
 \fB\-\-query=\fIQUERY\fB\fR
-start with QUERY typed in
+Start with QUERY typed in
 .TP
 \fB\-\-print\fR
-a picker: enter prints the selection instead of running a default action (FZX_PRINT=1)
+A picker: enter prints the selection instead of running a default action (FZX_PRINT=1)
 .TP
-\fB\-\-to \fIPANE\fB|\fIDIR\fB\fR
-a picker: enter pastes the selection into a tmux pane (%N, a tmux target, or the one left|right|up|down of this pane; found at launch, followed when it moves)
+\fB\-\-to=\fIPANE\fB\fR
+A picker: enter pastes the selection into a tmux pane (%N, a tmux target, or left, right, up, down of this one)
 .TP
 \fB\-\-submit\fR
-with \-\-to: press Enter after the paste
+With \-\-to: press Enter in the pane after the paste
 .TP
 \fB\-\-loop\fR
-a picker that stays open: enter prints (or with \-\-to pastes) the selection, then reloads; ctrl\-] does it and closes
+A picker that stays open: enter prints (or pastes) the selection and reloads; ctrl\-] does it and closes
 .TP
 \fB\-\-dry\-run\fR
-print the resolved fzf command instead of running it
+Print the resolved fzf command instead of running it
 .TP
 \fB\-\-keep\fR
-keep the session directory after exit (until fzx gc \-\-all)
+Keep the session directory after exit (until fzx gc \-\-all)
 .TP
 \fB\-h, \-\-help\fR
-show this help
+Show this help (fzx COMMAND \-\-help, fzx MODULE \-\-help: theirs)
 .TP
 \fB\-V, \-\-version\fR
-print the version
+Print the version
+.SH COMMANDS
+.TP
+\fBfzx gc [switches]\fR
+Remove dead sessions, orphaned children and stale cache entries.
+.IP
+Runs quietly on every new session too. A session whose owner died (a crash, a killed terminal) is removed with its children; so are temporary files whose process is gone.
+.RS
+.TP
+\fB\-\-all\fR
+Also the sessions kept with \-\-keep
+.TP
+\fB\-\-quiet\fR
+Print nothing
+.RE
+.TP
+\fBfzx stats [switches]\fR
+Show how each module is used: its runs and loads, and how fast.
+.IP
+Per module the median and 95th percentile of its runs and source loads, and how many loads were slow (FZX_STATS_SLOW_MS). fzx bench times them cold, apart from these.
+.RS
+.TP
+\fB\-\-since=\fIAGE\fB\fR
+Only what ran since AGE ago: seconds, minutes, hours or days (90s, 5m, 2h, 7d)
+.TP
+\fB\-\-module=\fINAME\fB\fR
+Only this module
+.TP
+\fB\-\-raw\fR
+The rows as they are kept
+.RE
+.TP
+\fBfzx bench [switches] [\fIMODULE\fB[:\fIMODE\fB]...]\fR
+Time modules' rows and previews cold.
+.IP
+Results go to bench.tsv, apart from the stats; fzx:times shows them. Without targets every module runs, but the network, password prompts and fzx's own screens only when named (FZX_BENCH_NAMED_ONLY).
+.RS
+.TP
+\fB\fIMODULE\fB[:\fIMODE\fB] ...\fR
+The modules or modes to time (default: all of them)
+.TP
+\fB\-\-runs=N\fR
+Runs of each target (default: 3)
+.TP
+\fB\-\-report\fR
+Print the latest run of each target instead of running
+.RE
+.TP
+\fBfzx config [\-m] [\fIMODULE\fB]\fR
+Show a module's resolved config: layers, keys, colors, settings.
+.IP
+Every layer in the order it is read, each overriding the ones before: fzx's defaults, the module's config.sh, your config.sh, theme.sh and your config.sh for the module.
+.RS
+.TP
+\fB\fIMODULE\fB\fR
+The module (default: fzx's own settings only)
+.TP
+\fB\-m, \-\-mode=\fIMODULE\fB\fR
+The same as MODULE
+.RE
+.TP
+\fBfzx jump [switches] [\-\-] [\fIWORDS\fB...]\fR
+Print the directory g and gg cd into, or the files v opens.
+.IP
+A single word that is a directory is that directory; no words open the picker over every frecent directory. g takes the best match (when $PWD is one, the next, so repeating it steps through them); gg (\-\-pick) opens the picker when several match. Prints nothing and fails when nothing was chosen. shell/fzx.zsh defines g, gg and v.
+.RS
+.TP
+\fB\fIWORDS\fB ...\fR
+What the directory's path matches
+.TP
+\fB\-\-pick\fR
+Open the picker when several directories match
+.TP
+\fB\-\-files\fR
+The files v opens instead of a directory
+.RE
+.TP
+\fBfzx keys [\fIKEY\fB...]\fR
+.br
+\fBfzx keys \-\-conflicts\fR
+Show the keys in use and the free ones, or the ones taken first.
+.IP
+The keys fzx binds, your fzf binds and fzf's defaults, then the free keys. \-\-conflicts lists the keys fzx and its modules bind that tmux, i3 or the terminal take before fzf sees them, and exits 1 when there are any.
+.RS
+.TP
+\fB\fIKEY\fB ...\fR
+Only these keys (fzf's names: ctrl\-x, alt\-enter, f1)
+.TP
+\fB\-\-conflicts\fR
+The keys something else takes first
+.RE
+.TP
+\fBfzx builtin \fIACTION\fB [\fIARGS\fB...]\fR
+Run a built\-in action on lines, as its key does.
+.TP
+\fBfzx builtin copy [\fILINE\fB...]\fR
+Copy the arguments, a line each, to the clipboard.
+.IP
+The first of wl\-copy, xclip, xsel, pbcopy and tmux's buffer that is there.
+.TP
+\fBfzx builtin copy\-line [\fILINE\fB...]\fR
+Copy the lines as the list shows them, without hidden fields.
+.TP
+\fBfzx builtin view [\fILINE\fB...]\fR
+Show the module's preview of the lines in a pager.
+.IP
+The pager is $PAGER, else less \-R. Outside fzx without a module, the lines themselves.
+.TP
+\fBfzx builtin go [\fILINE\fB...]\fR
+Open the lines' files in the editor, or cd into their directory.
+.IP
+Each line is a path or a grep hit (path:line:...): a text file opens at its line, a directory is cd'd into, anything else opens with its application.
+.TP
+\fBfzx builtin confirm \fIWHAT\fB [\fIARGS\fB...]\fR
+Ask a yes or no question on the terminal.
+.IP
+Succeeds on y. FZX_TTY names the terminal (default: /dev/tty).
+.TP
+\fBfzx preview \fIPATH\fB[:\fILINE\fB] [\fILINE\fB]\fR
+Show a file as previews draw it, by its type.
+.IP
+The same body every module's preview gives a path or a grep hit. Plain fzf: ~/.shell/scripts/fzf\-preview.
+.RS
+.TP
+\fB\fIPATH\fB[:\fILINE\fB]\fR
+A file or directory, or a grep hit (path:line:...)
+.TP
+\fB\fILINE\fB\fR
+The line to show and mark
+.RE
+.TP
+\fBfzx rows \fIMODULE\fB[:\fIMODE\fB]\fR
+Print a module's rows for a shell completion list (fzf\-tab).
+.IP
+WORD<TAB>ROW a line, the column titles first. Rows whose plain text repeats an earlier one are left out; a module with none to give prints nothing and fails, so the completion keeps its own.
+.RS
+.TP
+\fB\fIMODULE\fB[:\fIMODE\fB]\fR
+The module, or one of its modes
+.RE
+.TP
+\fBfzx preview\-item \fIMODULE\fB[:\fIMODE\fB] \fIWORD\fB\fR
+Show the module's preview of a completion's item (fzf\-tab).
+.IP
+The preview of the first row whose word is WORD, with the module's own preview command and placeholders.
+.RS
+.TP
+\fB\fIMODULE\fB[:\fIMODE\fB]\fR
+The module, or one of its modes
+.TP
+\fB\fIWORD\fB\fR
+The word the completion inserts
+.RE
+.TP
+\fBfzx debug \fICOMMAND\fB [\fIARGS\fB...]\fR
+Inspect and drive sessions, and follow the log.
+.IP
+SID defaults to the newest session whose fzf is listening: the one on screen.
+.TP
+\fBfzx debug ls\fR
+List the sessions, their module and mode, parent and owner.
+.TP
+\fBfzx debug tail [\fISID\fB]\fR
+Follow the log: callbacks, how long they took, the actions they return.
+.RS
+.TP
+\fB\fISID\fB\fR
+One session (default: every session)
+.RE
+.TP
+\fBfzx debug attach [\fISID\fB]\fR
+Open a prompt that inspects and drives the fzf on screen.
+.IP
+help at the prompt lists its commands; ctrl\-d leaves.
+.RS
+.TP
+\fB\fISID\fB\fR
+The session
+.RE
+.TP
+\fBfzx debug state [\fISID\fB] [\fILIMIT\fB]\fR
+Print a session's fzf state once, as JSON.
+.RS
+.TP
+\fB\fISID\fB\fR
+The session
+.TP
+\fB\fILIMIT\fB\fR
+The most items to include
+.RE
+.TP
+\fBfzx debug send \fIACTION\fB [\fISID\fB]\fR
+Send one action to the fzf on screen.
+.RS
+.TP
+\fB\fIACTION\fB\fR
+An fzf action: change\-query(foo), down, reload(...)
+.TP
+\fB\fISID\fB\fR
+The session
+.RE
+.TP
+\fBfzx completion zsh | bash\fR
+Print a shell completion script.
+.IP
+Modules, modes and sessions are asked of fzx while completing, so new modules need no new script.
+.TP
+\fBfzx completion zsh\fR
+Print the zsh completion function.
+.TP
+\fBfzx completion bash\fR
+Print the bash completion function.
+.TP
+\fBfzx help [\fICOMMAND\fB [\fISUBCOMMAND\fB] | \fIMODULE\fB[:\fIMODE\fB]]\fR
+Show the help of fzx, one of its commands or a module.
+.IP
+The same text as COMMAND \-\-help (or MODULE \-\-help). A module's page lists its modes, its keys and where its settings are.
+.RS
+.TP
+\fB\fICOMMAND\fB\fR
+A command: gc, stats, debug, ...
+.TP
+\fB\fIMODULE\fB[:\fIMODE\fB]\fR
+A module, or one of its modes
+.RE
 .SH MODULES
-Each module, then its modes (\fBfzx \-m\fR \fImodule\fR\fB:\fR\fImode\fR).
+Each module, then its modes (\fBfzx \-m\fR \fImodule\fR\fB:\fR\fImode\fR); \fBfzx\fR \fImodule\fR \fB\-\-help\fR shows its page.
 .TP
 \fBactions\fR
 the actions menu
@@ -1015,45 +1175,67 @@ search YouTube (enter runs the query)
 .RE
 .SH ENVIRONMENT
 .TP
-.B FZX_MODULE_PATH
-Directories searched for modules, colon-separated (default: \fI$FZX_CONFIG_DIR/modules\fR, then the
-repository's \fImodules\fR).
+\fBFZX_MODULE_PATH\fR
+Directories searched for modules, colon\-separated (default: $FZX_CONFIG_DIR/modules, then the repository's modules).
 .TP
-.BR FZX_CONFIG_DIR ", " FZX_STATE_DIR ", " FZX_CACHE_DIR ", " FZX_RUNTIME_DIR
-Where fzx reads its configuration and keeps state, caches and sessions (defaults under
-\fI$XDG_CONFIG_HOME\fR, \fI$XDG_STATE_HOME\fR, \fI$XDG_CACHE_HOME\fR and \fI$XDG_RUNTIME_DIR\fR, each in
-\fIfzx\fR).
+\fBFZX_CONFIG_DIR\fR
+Where fzx reads its configuration (default: $XDG_CONFIG_HOME/fzx).
 .TP
-.B FZX_LOG_LEVEL
-\fBdebug\fR logs every callback, its duration and the fzf actions it returns (\fBfzx debug tail\fR).
+\fBFZX_STATE_DIR\fR
+Where it keeps history and statistics (default: $XDG_STATE_HOME/fzx).
 .TP
-.B FZX_PREVIEW_DEBUG
-\fB1\fR: previews start with a line saying how the file was detected and rendered.
+\fBFZX_CACHE_DIR\fR
+Where it keeps caches (default: $XDG_CACHE_HOME/fzx).
 .TP
-.B FZX_PRINT
-\fB1\fR: the same as \fB\-\-print\fR.
+\fBFZX_RUNTIME_DIR\fR
+Where it keeps sessions (default: $XDG_RUNTIME_DIR/fzx).
 .TP
-.B NO_COLOR
-Set: the help is printed without colors.
+\fBFZX_LOG_LEVEL\fR
+debug: log every callback, its duration and the fzf actions it returns (fzx debug tail).
+.TP
+\fBFZX_PREVIEW_DEBUG\fR
+1: previews start with a line saying how the file was detected and rendered.
+.TP
+\fBFZX_PRINT\fR
+1: the same as \-\-print.
+.TP
+\fBNO_COLOR\fR
+Set: the help is printed without colors (CLICOLOR_FORCE=1: with them, into a pipe).
 .SH FILES
 Configuration layers, read in this order, each overriding the ones before:
 .TP
-.I <repository>/config/defaults.sh
+\fI<repository>/config/defaults.sh\fR
 fzx's defaults.
 .TP
-.I <module>/config.sh
+\fI<module>/config.sh\fR
 A module's own defaults: its keys, colors and caching.
 .TP
-.I ~/.config/fzx/config.sh
+\fI~/.config/fzx/config.sh\fR
 Your settings, for every module.
 .TP
-.I ~/.config/fzx/theme.sh
-The colors \fBcolors:theme\fR saves.
+\fI~/.config/fzx/theme.sh\fR
+The colors colors:theme saves.
 .TP
-.I ~/.config/fzx/modules/<module>/config.sh
-Your settings for one module; modules of your own go in \fI~/.config/fzx/modules\fR too.
+\fI~/.config/fzx/modules/MODULE/config.sh\fR
+Your settings for one module; modules of your own go in ~/.config/fzx/modules too.
 .PP
 \fBfzx config \-m\fR \fImodule\fR prints the layers as they resolve.
+.SH EXAMPLES
+.TP
+\fBfzx\fR
+The menu of every module's entries.
+.TP
+\fBfzx git:branches\fR
+The git module in its branches mode.
+.TP
+\fBfzx \-m files \-\-popup \-\- ~/src\fR
+Files under ~/src, in a tmux popup.
+.TP
+\fBfzx \-m todos \-\-to left \-\-loop\fR
+Stay open; enter pastes the picks into the pane on the left.
+.TP
+\fBfzx \-m ps \-\-dry\-run\fR
+Print the fzf command the ps module would run.
 .SH SEE ALSO
 .BR fzf (1),
 .BR tmux (1)

@@ -20,7 +20,7 @@ Reviewed: 2026-12-11
 
 - [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
       its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
-- [~] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12): ~/.claude/CLAUDE.md's "--help format":
+- [x] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12) (done 2026-12-12 05:42): ~/.claude/CLAUDE.md's "--help format":
       line 1 `fzx - summary`, Usage, Commands, Switches, Examples; `fzx SUB --help` (and -h, `fzx help SUB`) for
       every subcommand (rows, preview-item, bench, config, debug, ...), colored, width-aware, under 300 ms (timed in
       the tests); help, man page, README usage and the zsh and bash completions from one spec. fzf-tab's previews
