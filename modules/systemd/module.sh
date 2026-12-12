@@ -19,12 +19,6 @@ systemd::opts() {
   )
   # copy the unit names, not the manager:unit ids
   FZX_ACTION_ARGS_FOR['copy']='{+2}'
-  # the header lists the action keys from the table, so it cannot drift from the bindings
-  local _k name key hints=""
-  while IFS=$'\t' read -r _k name key _ _; do
-    [[ "$key" == - ]] || hints+="${hints:+  }$key $name"
-  done < <(fzx::comp_rows action)
-  FZX_OPTS+=("--header=$hints")
 }
 
 fzx::module_main "$@"

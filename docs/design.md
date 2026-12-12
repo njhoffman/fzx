@@ -291,7 +291,9 @@ What a module ships with, beyond the scripts above:
   alt-a widens a list to all (displays' disconnected outputs, history's every run, docker's and aws' stopped ones):
   a list that opens narrowed has an `all` toggle, never a toggle that narrows on alt-a.
   A rescan (a source's cache built again: repos, tasks, claude, shell's completions, kdeconnect's devices) is the
-  reload key: its row's key is `reload`. A hint names a key through `fzx::key_hint`, never in its text.
+  reload key: its row's key is `reload`. A hint names a key through `fzx::key_hint`, never in its text, and a key
+  shown anywhere goes through `fzx::key_label` (FZX_KEY_STYLE). `--header` holds context, never key hints: f1 and
+  the actions menu list the keys.
   ctrl-o drills into the item (a child list: a process's children, a repository's git, a video's formats), alt-d
   browses its files, alt-O opens it outside fzx (the browser, a tmux workspace), and alt-Y copies a second form of
   it (ctrl-y being the first).

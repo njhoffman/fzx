@@ -148,7 +148,8 @@ stub_systemctl() {
   [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action restart {+s1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
   [ "$(fzf_bind ctrl-l)" = "ctrl-l:execute($FZX _cb action journal {+s1})" ]
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --header=alt-s start  ctrl-x stop  alt-R restart  alt-L reload  alt-e enable  alt-d disable  ctrl-l journal  ctrl-e edit "* ]]
+  # no key hints in the header (f1 and the actions menu list them)
+  [[ " ${FZF_ARGS[*]} " != *" --header=alt-"* ]]
 }
 
 @test "systemd: by name, or by state (failed, running, other active, inactive), the sorted column underlined" {

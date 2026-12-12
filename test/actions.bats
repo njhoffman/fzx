@@ -11,7 +11,7 @@ setup() {
   cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
 action  mark   alt-m  mark the items      silent,reload
 action  edit   alt-e  edit the items      foreground,restart
-action  pick   alt-y  print a value       print
+action  pick   alt-u  print a value       print
 action  zap    alt-z  zap the items       silent,reload,confirm
 action  open   -      open the item       become,default
 EOF2
@@ -47,7 +47,7 @@ fake_clipboard() {
   run "$FZX" -m counter
   [ "$(fzf_bind alt-m)" = "alt-m:execute-silent($FZX _cb action mark {+1})+reload($FZX _cb source)" ]
   [ "$(fzf_bind alt-e)" = "alt-e:execute($FZX _cb action edit {+1})+transform($FZX _cb nav restart)" ]
-  [ "$(fzf_bind alt-y)" = "alt-y:become($FZX _cb action pick {+1})" ]
+  [ "$(fzf_bind alt-u)" = "alt-u:become($FZX _cb action pick {+1})" ]
   # confirm needs the terminal, so it runs in the foreground even when flagged silent
   [ "$(fzf_bind alt-z)" = "alt-z:execute($FZX _cb action zap {+1})+reload($FZX _cb source)" ]
   # the default action takes enter; without a key it has no other binding
@@ -305,9 +305,14 @@ menu_open() {
   # silent+reload, foreground+restart, print, become+default (no key), a built-in (no key)
   [ "${lines[0]}" = $'mark\t↯ ↻ mark          alt-m    mark the items' ]
   [ "${lines[1]}" = $'edit\t▶ ↻ edit          alt-e    edit the items' ]
-  [ "${lines[2]}" = $'pick\t⇥   pick          alt-y    print a value' ]
+  [ "${lines[2]}" = $'pick\t⇥   pick          alt-u    print a value' ]
   [ "${lines[3]}" = $'open\t⇥   open                 ⏎ open the item' ]
   [ "${lines[4]}" = $'copy-line\t↯   copy-line     alt-y    copy the whole lines' ]
+  # the keys as the user's key style shows them
+  echo 'FZX_KEY_STYLE=short' >> "$FZX_CONFIG_DIR/config.sh"
+  NO_COLOR=1 FZX_ICONS=unicode FZX_SESSION="$CHILD" run "$FZX" _cb source
+  [ "${lines[0]}" = $'mark\t↯ ↻ mark          M-m    mark the items' ]
+  sed -i '$d' "$FZX_CONFIG_DIR/config.sh"
   # no icons: the name starts the row
   NO_COLOR=1 FZX_ICONS=none FZX_SESSION="$CHILD" run "$FZX" _cb source
   [ "${lines[0]}" = $'mark\tmark          alt-m    mark the items' ]
@@ -364,7 +369,7 @@ menu_open() {
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb source
   [[ "$output" != *$'\e['* ]]
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb preview pick
-  [[ "$output" != *$'\e['* && "$output" == *$'flags\n  print       replaces fzf and prints a value\n\n'* && "$output" == *"key    alt-y"* ]]
+  [[ "$output" != *$'\e['* && "$output" == *$'flags\n  print       replaces fzf and prints a value\n\n'* && "$output" == *"key    alt-u"* ]]
 }
 
 @test "actions menu: mode-scoped descriptions show the parent's mode's part; idle actions are left out" {

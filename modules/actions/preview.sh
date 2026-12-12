@@ -55,6 +55,8 @@ actions::preview() {
   if [[ "$key" == - ]]; then
     actions::sgr dim '38;5;244' none cap
   else
+    fzx::require keys
+    fzx::keys_label "$key" key
     actions::sgr actions_key '38;5;180;48;5;236' " $key " cap
   fi
   printf '%s %s\n' "$label" "$cap"

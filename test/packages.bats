@@ -402,7 +402,7 @@ EOF
   [ "$status" -eq 2 ]
 }
 
-@test "packages: action keys bound and in the header; enter prints names; copy copies names" {
+@test "packages: action keys bound, none in the header; enter prints names; copy copies names" {
   stub_apt
   stub_fzf
   run "$FZX" -m packages
@@ -411,7 +411,8 @@ EOF
   [[ "$(fzf_bind alt-x)" == *"_cb action remove {+s1}"* ]]
   [[ "$(fzf_bind alt-m)" == *'_cb toggle manual'* ]]
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --header=alt-i install  alt-u upgrade  alt-x remove "* ]]
+  # the header holds context, never keys (f1 and the actions menu list them)
+  [[ " ${FZF_ARGS[*]} " != *" --header=alt-"* ]]
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
 }
 
@@ -640,7 +641,7 @@ stub_registries() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* ]]
   [[ " ${FZF_ARGS[*]} " == *" change:reload:sleep 0.3; $FZX _cb search "* ]]
-  [[ " ${FZF_ARGS[*]} " == *" --header=type to search; "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --header=type to search "* ]]
 }
 
 @test "packages: search switches in place: search off and the change reload rebound going in, the other way out" {
@@ -651,7 +652,7 @@ stub_registries() {
   run "$FZX" _cb mode search
   [ "$status" -eq 0 ]
   [[ "$output" != become:* ]]
-  [[ "$output" == *"+disable-search+rebind(change)+change-header(type to search; "* ]]
+  [[ "$output" == *"+disable-search+rebind(change)+change-header(type to search)"* ]]
   run "$FZX" _cb mode apt
   [[ "$output" == *"+enable-search+unbind(change)+change-header("* && "$output" != *"type to search"* ]]
   # every mode under fzx binds the search's reload; outside search it starts unbound

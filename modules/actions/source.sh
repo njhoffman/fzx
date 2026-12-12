@@ -106,7 +106,7 @@ actions::source() {
   local dir k n key desc flags mode="" modes=() rows=() w=0 nw=12 i icon name cap def dsc owned=0 enter=""
   actions::parent dir || return
   [[ -f "$dir/meta/enter" ]] && { owned=1; enter="$(< "$dir/meta/enter")"; }
-  fzx::require components
+  fzx::require components keys
   [[ -f "$dir/state/mode" ]] && mode="$(< "$dir/state/mode")"
   while IFS=$'\t' read -r k n _; do
     [[ "$k" == mode ]] && modes+=("$n")
@@ -118,6 +118,8 @@ actions::source() {
     if ((${#modes[@]})); then
       fzx::mode_desc "$desc" "$mode" desc "${modes[@]}" || continue
     fi
+    # the key as the user's key style shows it (FZX_KEY_STYLE)
+    [[ "$key" == - ]] || fzx::keys_label "$key" key
     # "-" for empty fields: tab is whitespace to read, so an empty field would shift the others
     rows+=("$n"$'\t'"${key:--}"$'\t'"${desc:--}"$'\t'"${flags:--}")
     [[ "$key" != - ]] && ((${#key} > w)) && w=${#key}

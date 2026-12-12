@@ -1307,7 +1307,7 @@ docs/design.md's new-module checklist.
 - [x] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:14): alt-a narrows to running items in aws and
       docker and to unsaved buffers in nvim, but widens to all outputs in displays and every run in history.
       Decided 2026-12-12: aws and docker open on running items and alt-a widens to all (as `docker ps -a`); nvim opens on all buffers, narrowing to unsaved moves to a toggle of its own.
-- [~] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11): the actions
+- [x] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:26): the actions
       menu (source.sh:129, its preview) prints raw fzf names under FZX_KEY_STYLE short/glyph; menu's preview hard-codes
       "sort (f11/f12)" and "search scope (alt-q)"; colors' theme and presets previews hard-code key hints; packages
       (module.sh:46) and systemd (module.sh:23-27) put action keys in --header, where others keep context. Fix:

@@ -16,6 +16,7 @@ All notable changes to fzx are recorded here. The format follows
 - docker's containers and aws' EC2 instances open on the running ones, and alt-a widens to every state (as docker ps -a); nvim's unsaved-only toggle moves to alt-u. alt-a widens a list in every module.
 - The reload key (ctrl-r) scans again in tasks, claude, shell's completions and kdeconnect, as it does in repos; the hints that name it follow your key style.
 - ctrl-o drills into an item and alt-Y copies its second form everywhere: youtube's formats move to ctrl-o (play to alt-enter), claude's git to ctrl-o, ps's open files to alt-d, transcript's text, torrents' magnet link and gpg's export to alt-Y.
+- The actions menu shows keys in your key style (FZX_KEY_STYLE short or glyph); packages and systemd no longer list their action keys in the header (f1 and the actions menu do).
 
 ## [0.196.0] - 2026-12-12
 

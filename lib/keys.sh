@@ -80,6 +80,17 @@ fzx::key_hint() {
   fzx::key_label "${_k%%,*}" "$2"
 }
 
+# fzx::keys_label <key,key...> <var>: each key of a list as key_label shows it, joined with ", "
+fzx::keys_label() {
+  local _ks _k _l _out=""
+  IFS=, read -ra _ks <<< "$1"
+  for _k in "${_ks[@]}"; do
+    fzx::key_label "$_k" _l
+    _out+="${_out:+, }$_l"
+  done
+  printf -v "$2" '%s' "$_out"
+}
+
 # fzx::key_label <key> <var> [style]: how a key is shown (FZX_KEY_STYLE, or the style given): full (fzf's
 # name, ctrl-x alt-left), short (^X M-x C-M-left S-up) or glyph (⌃X ⌥x ⌃⌥← ⇧↑). Only for display: config
 # and binds keep fzf's names.
