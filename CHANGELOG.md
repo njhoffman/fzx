@@ -6,6 +6,24 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.184.0] - 2026-12-12
+
+### Added
+
+- `fzx rows` stops a source after `FZX_ROWS_TIMEOUT` seconds (5) with everything it started, and gives no rows then.
+- `fzx rows` serves a module whose lists persist (browser, files, man: `FZX_PERSIST=cache:TTL`) from the entry a
+  session kept, and keeps one itself.
+- `FZX_WORD_NTH=none` (or per mode): a list with no word a shell takes; `fzx rows` refuses it. `FZX_ROWS_KIND_NTH`
+  names the field whose `error` marks a row that is no completion.
+
+### Fixed
+
+- `fzx rows dirs` walked all of ~ and never finished: it serves the kept list and walks again behind it.
+- Shell completions no longer offer message rows (tasks' "no tasks here"), github's error rows ("HTTP 401: Bad
+  credentials"), todo lines, cron commands, sandbox options, fzf-tab's own sources, pane text or tmux's command
+  lines; network interfaces complete to their names, not an address; the menu completes module names, not
+  "audio#1".
+
 ## [0.183.0] - 2026-12-12
 
 ### Added

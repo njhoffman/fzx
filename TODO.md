@@ -891,7 +891,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       aws::_report, music::shown, bluetooth::wait, repos::wait, claude::wait (never called), tasks "(exit N; press a
       key)", youtube, ssh, ...). Fix: the action callback, with a tty and rc != 0, prints one dim "failed (exit N),
       press a key" and reads a key (or `fzx::pause [rc]` in lib, no wait off a tty); drop the copies.
-- [ ] **rows: message, error and non-word rows reach completion** (p2) [bug] (added 2026-12-11): lib/rows.sh:149-158 takes
+- [x] **rows: message, error and non-word rows reach completion** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:21): lib/rows.sh:149-158 takes
       every row's accept field: tasks' "-" message rows (source.sh:293-295), github's error rows (`GH_TOKEN=bogus fzx
       rows github:issues` offers "HTTP 401: Bad credentials"; github::list also logs a jq "Cannot index string").
       todos (the printable line), cron (the command), sandbox, fzftab and capture answer `fzx rows` with words no
@@ -900,7 +900,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       rows skips ids "" and "-" and rows of kind error; an `FZX_WORD_NTH=none` opt-out rows refuses, as for --disabled
       modes; the word fixes above. Candidates the other way: shell's aliases, functions, params have fast real-word
       rows no fzf-tab line uses yet.
-- [ ] **fzx rows has no cache and no time limit: dirs never finishes** (p2) [perf] (added 2026-12-11): dirs:all needs a
+- [x] **fzx rows has no cache and no time limit: dirs never finishes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:21): dirs:all needs a
       session for its kept list (source.sh:172), so `fzx rows dirs` walks ~ (230k directories, killed at 30-60s);
       tests 10s, aws 4.6s, browser 3.8s, systemd 2-4s (list-unit-files), kdeconnect 2.6s. lib/rows.sh:79 runs every
       source cold. Fix: rows serves the module's persistent cache entry (FZX_PERSIST cache:<ttl>, keyed as
