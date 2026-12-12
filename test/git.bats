@@ -1179,3 +1179,24 @@ STUB
   git check-ignore -q -- '[ab].log'
   ! git check-ignore -q -- a.log
 }
+
+@test "dotfiles: ctrl-o on a branch and alt-H open the next screen on the dotbare repository (--dotfiles)" {
+  dotbare_fixture
+  git --git-dir="$CFG" branch side
+  load_libs log session
+  fzx::session_create git "$GIT_DIR_MOD" --dotfiles
+  fzx::state_set mode branches
+  child_args() {
+    local child="${1% -m*}"
+    child="${child##* }"
+    mapfile -d '' -t args < "$FZX_RUNTIME_DIR/sessions/$child/meta/args"
+    printf '%s\n' "${args[*]}"
+  }
+  local args
+  run "$FZX" _cb transform missing --dotfiles -- side
+  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]]
+  [ "$(child_args "$output")" = "--rev HEAD..side --dotfiles" ]
+  run "$FZX" _cb transform into --dotfiles -- side
+  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]]
+  [ "$(child_args "$output")" = "--rev side --dotfiles" ]
+}

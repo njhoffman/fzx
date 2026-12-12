@@ -8,12 +8,13 @@
 # Mode from $FZX_MODE (default status).
 
 # git::args [--all] [--rev REV] [--dotfiles] [DIR]: GIT_TOP (work tree root), GIT_ALL, GIT_REV, GIT_DOTFILES and
-# GIT_REPO_ARGS (--git-dir and --work-tree for git::g). --dotfiles is the dotbare repository
+# GIT_REPO_ARGS (--git-dir and --work-tree for git::g), GIT_WHERE (what names this repository to another git
+# screen: --dotfiles, or the work tree). --dotfiles is the dotbare repository
 # (FZX_GIT_DOTBARE_DIR, a bare one, and its work tree FZX_GIT_DOTBARE_TREE); its git options stay in
 # GIT_REPO_ARGS instead of GIT_DIR in the environment, which fzf would hand to every module reached from here.
 git::args() {
   local dir=""
-  GIT_ALL=0 GIT_REV="" GIT_DOTFILES=0 GIT_REPO_ARGS=()
+  GIT_ALL=0 GIT_REV="" GIT_DOTFILES=0 GIT_REPO_ARGS=() GIT_WHERE=()
   while (($#)); do
     case "$1" in
       --all) GIT_ALL=1 ;;
@@ -51,12 +52,16 @@ git::args() {
       printf 'git: no dotbare repository at %s (work tree %s)\n' "$gd" "$tree" >&2
       return 2
     }
+    # shellcheck disable=SC2034  # read by actions.sh
+    GIT_WHERE=(--dotfiles)
     return 0
   fi
   GIT_TOP="$(command git -C "${dir:-.}" rev-parse --show-toplevel 2> /dev/null)" || {
     printf 'git: not inside a git work tree: %s\n' "${dir:-$PWD}" >&2
     return 2
   }
+  # shellcheck disable=SC2034  # read by actions.sh
+  GIT_WHERE=("$GIT_TOP")
 }
 
 # between the ids and the rows' third fields in the arguments of actions that act on stashes
@@ -460,18 +465,18 @@ git::stdin_rows() {
     branches)
       LC_ALL=C.UTF-8 awk '
         {
-          raw = $0; gsub(/\t/, "    ", raw)
+          whole = $0; raw = $0; gsub(/\t/, "    ", raw)
           s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
           id = ""
           if (s ~ /^[*+ ] \(HEAD/) id = "HEAD"
           else if (match(s, /^[*+ ] [^ \t]+/)) { id = substr(s, 3, RLENGTH - 2); sub(/^remotes\//, "", id) }
-          print id "\t" raw; fflush()
+          print id "\t" whole "\t" raw; fflush()
         }'
       ;;
     *)
       LC_ALL=C.UTF-8 awk '
         {
-          raw = $0; gsub(/\t/, "    ", raw)
+          whole = $0; raw = $0; gsub(/\t/, "    ", raw)
           s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
           id = ""
           if (match(s, /^[*|\/\\ _]*(commit )?[0-9a-f]+/)) {
@@ -480,7 +485,7 @@ git::stdin_rows() {
           }
           # the long form: the author, date and message lines belong to the commit above them
           if (id == "" && cur != "") id = cur
-          print id "\t" raw; fflush()
+          print id "\t" whole "\t" raw; fflush()
         }'
       ;;
   esac
@@ -488,10 +493,10 @@ git::stdin_rows() {
 
 # git::_stdin_status: `git status --short` (or --porcelain) lines into the status mode's rows
 git::_stdin_status() {
-  local top l s xy path orig
+  local top l s xy path orig whole
   top="$(command git rev-parse --show-toplevel 2> /dev/null)"
   while IFS= read -r l || [[ -n "$l" ]]; do
-    s="$l"
+    s="$l" whole="$l"
     while [[ "$s" =~ $'\e'\[[0-9\;:]*m ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
     l="${l//$'\t'/    }"
     if [[ "$s" =~ ^([\ MADRCUT?!][\ MADRCUT?!])\ (.+)$ ]]; then
@@ -502,9 +507,9 @@ git::_stdin_status() {
       path="${path#\"}" path="${path%\"}" orig="${orig#\"}" orig="${orig%\"}"
       git::_stdin_abs path "$top"
       [[ -z "$orig" ]] || git::_stdin_abs orig "$top"
-      printf '%s\t\t%s\t%s\n' "$path" "$orig" "$l"
+      printf '%s\t\t%s\t%s\t%s\n' "$path" "$orig" "$whole" "$l"
     else
-      printf '\t\t\t%s\n' "$l"
+      printf '\t\t\t%s\t%s\n' "$whole" "$l"
     fi
   done
 }

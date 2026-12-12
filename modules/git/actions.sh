@@ -458,8 +458,8 @@ git::transform() {
       [[ -n "$id" ]] || return 0
       fzx::require nav
       case "${FZX_MODE:-}" in
-        branches | tags) fzx::nav goto git:log --rev "$id" "$GIT_TOP" ;;
-        log | reflog | stash) fzx::nav goto git:commit --rev "$id" "$GIT_TOP" ;;
+        branches | tags) fzx::nav goto git:log --rev "$id" "${GIT_WHERE[@]}" ;;
+        log | reflog | stash) fzx::nav goto git:commit --rev "$id" "${GIT_WHERE[@]}" ;;
         worktrees) fzx::nav goto git:status "$id" ;;
         *) return 0 ;;
       esac
@@ -469,7 +469,7 @@ git::transform() {
       git::split "$@" || return
       command -v gh > /dev/null || { printf 'bell'; return 0; }
       fzx::require nav
-      if ((GIT_DOTFILES)); then fzx::nav goto git:templates --dotfiles; else fzx::nav goto git:templates "$GIT_TOP"; fi
+      fzx::nav goto git:templates "${GIT_WHERE[@]}"
       ;;
     template-done)
       # back to the screen they were asked for on, read again
@@ -516,7 +516,7 @@ git::transform() {
       local id="${GIT_IDS[0]:-}"
       [[ -n "$id" ]] || return 0
       fzx::require nav
-      fzx::nav goto git:log --rev "HEAD..$id" "$GIT_TOP"
+      fzx::nav goto git:log --rev "HEAD..$id" "${GIT_WHERE[@]}"
       ;;
     view)
       [[ "${FZX_MODE:-}" == status || "${FZX_MODE:-}" == commit || "${FZX_MODE:-}" == diff ]] || return 0
