@@ -913,7 +913,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       source cold. Fix: rows serves the module's persistent cache entry (FZX_PERSIST cache:<ttl>, keyed as
       `_session_new` does) and dirs reads `dirs::all_file` when fresh; `FZX_ROWS_TIMEOUT` (fzx::kill_tree on expiry).
       (~/.shell 0.225.1 caps fzf-tab's calls at 2s meanwhile.)
-- [ ] **A stdin spool is left behind when fzx stops before its session** (p3) [bug] (added 2026-12-11): fzx::stdin_spool
+- [x] **A stdin spool is left behind when fzx stops before its session** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:09): fzx::stdin_spool
       (bin/fzx:351) spools before module_find, `--to` and `--submit` checks; their fzx::die leaves stdin.* (the EXIT
       trap is set only in run_new, lib/run.sh:23). Verified: `seq 5 | fzx -m nosuchmodule`. Fix: the trap right after
       spooling; gc removes stdin.* whose writer pid is gone.

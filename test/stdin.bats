@@ -48,6 +48,24 @@ fzf_has() {
   [ "$status" -eq 1 ]
 }
 
+@test "a spool fzx stops before a session takes is removed; gc removes one whose fzx died" {
+  # an unknown module, --submit without --to: fzx dies after spooling
+  run bash -c "seq 5 | '$FZX' -m nosuchmodule"
+  [ "$status" -ne 0 ]
+  run bash -c "seq 5 | '$FZX' --submit"
+  [ "$status" -ne 0 ]
+  [ -z "$(compgen -G "$FZX_RUNTIME_DIR/stdin.*")" ]
+  # a spool from an fzx killed outright: its pid is in the name
+  mkdir -p "$FZX_RUNTIME_DIR"
+  local dead=999999
+  while [[ -d /proc/$dead ]]; do dead=$((dead - 1)); done
+  : > "$FZX_RUNTIME_DIR/stdin.$dead.abcdef"
+  : > "$FZX_RUNTIME_DIR/stdin.$$.ghijkl"
+  "$FZX" gc > /dev/null
+  [ ! -e "$FZX_RUNTIME_DIR/stdin.$dead.abcdef" ]
+  [ -e "$FZX_RUNTIME_DIR/stdin.$$.ghijkl" ]
+}
+
 @test "detect: ps output and pids, git log in a repository, docker tables, paths and grep hits; else stdin" {
   load_libs log config stdin
   fzx::config_load

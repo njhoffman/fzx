@@ -39,10 +39,10 @@ fzx::gc() {
     fi
   done
 
-  # what a killed source left (fzx::mktemp)
+  # what a killed source left (fzx::mktemp), and stdin spools whose fzx died before a session took them
   local tmp pid
-  for tmp in "$FZX_CACHE_DIR"/tmp/*; do
-    pid="${tmp##*/}" pid="${pid%%.*}"
+  for tmp in "$FZX_CACHE_DIR"/tmp/* "$FZX_RUNTIME_DIR"/stdin.*; do
+    pid="${tmp##*/}" pid="${pid#stdin.}" pid="${pid%%.*}"
     [[ "$pid" =~ ^[0-9]+$ && ! -d "/proc/$pid" ]] && rm -rf -- "$tmp"
   done
 

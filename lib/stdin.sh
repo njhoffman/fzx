@@ -14,11 +14,15 @@ fzx::stdin_piped() {
 # fzx::stdin_spool <var>: stdin copied into a new file under FZX_RUNTIME_DIR by a background cat (so a stream
 # that never ends, tail -f, still shows its lines as they come); the file's path into var, the writer's pid
 # into _FZX_STDIN_PID. The first lines are waited for (FZX_STDIN_DETECT_LINES of them, the end of the input,
-# or FZX_STDIN_WAIT_MS), so detection has something to read.
+# or FZX_STDIN_WAIT_MS), so detection has something to read. The name carries fzx's pid (stdin.PID.XXXXXX), so gc
+# removes a spool whose fzx is gone; until a session takes it, an EXIT trap stops the writer and removes it
+# (run_new's own trap takes over from there).
 fzx::stdin_spool() {
   local _ss_file _ss_want="${FZX_STDIN_DETECT_LINES:-20}" _ss_ms="${FZX_STDIN_WAIT_MS:-1000}" _ss_i _ss_n
   mkdir -p -- "$FZX_RUNTIME_DIR" || return 1
-  _ss_file="$(mktemp "$FZX_RUNTIME_DIR/stdin.XXXXXX")" || return 1
+  _ss_file="$(mktemp "$FZX_RUNTIME_DIR/stdin.$$.XXXXXX")" || return 1
+  _FZX_STDIN_FILE="$_ss_file"
+  trap 'fzx::stdin_drop' EXIT
   # an explicit redirection: without job control bash gives a background command /dev/null for stdin
   command cat < /dev/stdin > "$_ss_file" &
   _FZX_STDIN_PID=$!
@@ -31,6 +35,13 @@ fzx::stdin_spool() {
     sleep 0.02
   done
   printf -v "$1" '%s' "$_ss_file"
+}
+
+# fzx::stdin_drop: the spool's writer stopped and the spool removed, unless a session has taken it (its stdin)
+fzx::stdin_drop() {
+  [[ -n "${_FZX_STDIN_PID:-}" ]] && kill "$_FZX_STDIN_PID" 2> /dev/null
+  [[ -n "${_FZX_STDIN_FILE:-}" && "$_FZX_STDIN_FILE" != */stdin ]] && rm -f -- "$_FZX_STDIN_FILE"
+  return 0
 }
 
 # fzx::stdin_detect <spool> <var>: the first module of FZX_STDIN_DETECT (then every other module with a detect
