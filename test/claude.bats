@@ -147,6 +147,10 @@ claude_fn() {
   [[ "$output" == *'alpha  git  0.2.0'* ]]
   [[ "$output" == *'TODO (2 open, 1 P1)'*'P1 Two.'*'P3 One.'* ]]
   [[ "$output" == *'Sessions (4)'*'alpha-work'*'fix the thing'*'only a prompt'* ]]
+  # an item being worked on ("- [~]") is open too, as repos and workspaces count it
+  sed -i 's/^- \[ \] \*\*One/- [~] **One/' "$P/alpha/TODO.md"
+  run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *'TODO (2 open, 1 P1)'*'P1 Two.'*'P3 One.'* ]]
 }
 
 @test "preview: a status longer than the preview is cut, not reported as too long (under pipefail, as fzx runs it)" {

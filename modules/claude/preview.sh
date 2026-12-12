@@ -64,13 +64,13 @@ claude::preview() {
       --format='%C(white)%h%C(reset) %s %C(dim)%cr%C(reset)%C(auto)%d' -n 5 -- . 2> /dev/null
   fi
   local todo="$dir/TODO.md"
-  if [[ -f "$todo" ]] && grep -q '^- \[ \]' "$todo"; then
+  if [[ -f "$todo" ]] && grep -q '^- \[[ ~]\]' "$todo"; then
     fzx::icon_label todo TODO 1 l_todo
-    printf '\n%s %s(%s open' "$l_todo" "$D" "$(grep -c '^- \[ \]' "$todo")"
+    printf '\n%s %s(%s open' "$l_todo" "$D" "$(grep -c '^- \[[ ~]\]' "$todo")"
     ((${p1:-0})) && printf ', %s P1' "$p1"
     ((${overdue:-0})) && printf ', %s overdue' "$overdue"
     printf ')%s\n' "$R"
-    grep -n '^- \[ \]' "$todo" | sed -E 's/^([0-9]+):- \[ \] \*\*([^*]+)\*\*.*\((p[123])\).*/\3\t\2\t\1/' |
+    grep -n '^- \[[ ~]\]' "$todo" | sed -E 's/^([0-9]+):- \[[ ~]\] \*\*([^*]+)\*\*.*\((p[123])\).*/\3\t\2\t\1/' |
       grep -E '^p[123]'$'\t' | sort -s -k1,1 | head -n 6 |
       awk -F'\t' -v d="$D" -v r="$R" -v c1=$'\e['"${FZX_COLORS[claude_p1]:-38;5;203}m" '
         { p = ($1 == "p1") ? c1 : ($1 == "p2") ? "\033[38;5;255m" : d; printf "  %s%s%s %s %s:%s%s\n", p, toupper($1), r, $2, d, $3, r }'
