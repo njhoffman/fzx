@@ -28,7 +28,8 @@ colors::action() {
       return 2
       ;;
   esac
-  ((${#out[@]})) || return 0
+  # rows without the field (presets have no SGR): say so, not a copy of nothing
+  ((${#out[@]})) || { printf 'colors: nothing to copy\n' >&2; return 1; }
   printf '%s\n' "${out[@]}" | fzx::clip
 }
 

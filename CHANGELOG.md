@@ -12,11 +12,13 @@ All notable changes to fzx are recorded here. The format follows
 - fzftab: the sources preview describes a mode from the module's resolved table, so executable tables (dirs, capture) and your own modules are found.
 - fzftab: the preview no longer writes the working copy (it read and rewrote it several times per focus, racing a reload); temporary files are named per process.
 - fzftab: alt-x and alt-E no longer flash the terminal.
+- colors: alt-s and alt-e on preset rows say there is nothing to copy instead of reporting a copy; they are offered only in the modes whose rows have SGR.
 
 ### Changed
 
 - cron: alt-enter (run) asks first, naming the entries.
 - cron: the list and the preview read every next run with one `date` (a preview's runs: 124 ms to 45 ms).
+- colors: the theme and presets previews no longer name keys, which went stale when rebound; f1 lists them.
 
 ## [0.189.0] - 2026-12-12
 

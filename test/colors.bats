@@ -64,6 +64,19 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'\\e[38;5;81m\n\\e[1;38;2;1;2;3m' ]
   run "$COLORS/actions.sh" bogus x
   [ "$status" -eq 2 ]
+  # rows without the field (presets): a failure that says so, the clipboard left alone
+  run "$COLORS/actions.sh" sgr '' ''
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"nothing to copy"* ]]
+  [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'\\e[38;5;81m\n\\e[1;38;2;1;2;3m' ]
+  # sgr and escape are offered where rows have SGR, not in presets
+  ! grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q presets
+  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, names, fzx, theme, pick:'
+}
+
+@test "previews name no keys (they can be rebound; f1 lists them)" {
+  run grep -nE "alt-[a-z]|ctrl-[a-z]" "$COLORS/preview.sh"
+  [ -z "$output" ]
 }
 
 @test "under fzx: the preview gets the hidden fields, the copy actions theirs" {

@@ -43,7 +43,8 @@ colors::theme_preview() {
       printf '  \e[%s;48;5;254m %s \e[0m\n\n' "$sgr" "$text"
     fi
   fi
-  printf '%senter%s change it  %salt-x%s reset  %salt-k%s save  %salt-p%s sample\n' "$D" "$R" "$D" "$R" "$D" "$R" "$D" "$R"
+  # (no key names: they can be rebound; f1 lists them)
+  printf '%senter changes it; f1 lists the keys to reset, save and sample%s\n' "$D" "$R"
 }
 
 # colors::preset_preview <slug>: a preset: its 16 colors, a small fzf drawn in them, the keys it sets
@@ -94,7 +95,7 @@ colors::preset_preview() {
       printf '  \e[%sm Abc  %s %-12s %s\n' "$(_sgr 38 "$key")" "$R" "$key" "$hex"
     fi
   done < <(colors::preset_items "$slug")
-  printf '\n%senter: set these (pending until alt-k saves); the theme'"'"'s other fzf keys are reset%s\n' "$D" "$R"
+  printf '\n%senter: set these (pending until saved); the theme'"'"'s other fzf keys are reset%s\n' "$D" "$R"
 }
 
 # colors::preview <id> <hex> <sgr> (theme: <id> <value> <sgr>)
