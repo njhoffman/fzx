@@ -127,6 +127,30 @@ listening() {
   [[ "$output" != *"persistent cache"* ]]
 }
 
+@test "f2: colored: headings, names, and values by kind; NO_COLOR plain in the same layout" {
+  stub_fzf
+  "$FZX" --keep -m counter:two
+  local sid plain
+  sid="$(basename "$(session_dirs)")"
+  echo 42 > "$FZX_RUNTIME_DIR/sessions/$sid/state/count"
+  echo "error: it broke" > "$FZX_RUNTIME_DIR/sessions/$sid/state/last"
+  echo "/some/where" > "$FZX_RUNTIME_DIR/sessions/$sid/state/place"
+  echo "plain words" > "$FZX_RUNTIME_DIR/sessions/$sid/state/words"
+  unset NO_COLOR
+  FZX_SESSION="$sid" FZF_PREVIEW_COLUMNS=120 run "$FZX" _cb debug $'a\tb'
+  [[ "$output" == *$'\e[1;38;5;75msession\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;110mcount                 \e[0m \e[38;5;179m42\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;203merror: it broke\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;114m/some/where\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;252mplain words\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;203m'*"(dead)"* ]]
+  [[ "$output" == *$'a\e[38;5;244m⇥\e[0mb'* ]]
+  plain="$(sed 's/\x1b\[[0-9;:]*m//g' <<< "$output")"
+  NO_COLOR=1 FZX_SESSION="$sid" FZF_PREVIEW_COLUMNS=120 run "$FZX" _cb debug $'a\tb'
+  [[ "$output" != *$'\e['* ]]
+  [ "$(grep -v 's old' <<< "$output")" = "$(grep -v 's old' <<< "$plain")" ]
+}
+
 @test "f2: cache: modules show their persistent cache entry" {
   stub_fzf
   mkdir -p "$FZX_CONFIG_DIR/modules/counter"

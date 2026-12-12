@@ -367,19 +367,84 @@ git::source() {
   esac
 }
 
-# git::stdin_rows: piped lines into "HASH<TAB>line" (no hash: an empty id, a graph line or a message line)
+# git::stdin_rows: piped lines into rows of the mode their module detected (git::detect):
+#   log: "HASH<TAB>line"; a graph line, or no hash, an empty id; in the long form (`commit HASH`) the lines under a
+#     commit are its own
+#   status: "PATH<TAB><TAB>ORIG<TAB>line", the paths absolute as the status mode's are (ORIG a rename's old path);
+#     a path is the current directory's (--short) or, failing that, the top's (--porcelain)
+#   branches: "BRANCH<TAB>line" (a remote branch without remotes/)
 git::stdin_rows() {
-  LC_ALL=C.UTF-8 awk '
-    {
-      raw = $0; gsub(/\t/, "    ", raw)
-      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
-      id = ""
-      if (match(s, /^[*|\/\\ _]*(commit )?[0-9a-f]+/)) {
-        h = substr(s, 1, RLENGTH); sub(/^[*|\/\\ _]*(commit )?/, "", h)
-        if (length(h) >= 7 && length(h) <= 40) id = h
-      }
-      print id "\t" raw; fflush()
-    }'
+  case "${FZX_MODE:-log}" in
+    status) git::_stdin_status ;;
+    branches)
+      LC_ALL=C.UTF-8 awk '
+        {
+          raw = $0; gsub(/\t/, "    ", raw)
+          s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+          id = ""
+          if (s ~ /^[*+ ] \(HEAD/) id = "HEAD"
+          else if (match(s, /^[*+ ] [^ \t]+/)) { id = substr(s, 3, RLENGTH - 2); sub(/^remotes\//, "", id) }
+          print id "\t" raw; fflush()
+        }'
+      ;;
+    *)
+      LC_ALL=C.UTF-8 awk '
+        {
+          raw = $0; gsub(/\t/, "    ", raw)
+          s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+          id = ""
+          if (match(s, /^[*|\/\\ _]*(commit )?[0-9a-f]+/)) {
+            h = substr(s, 1, RLENGTH); long = (h ~ /commit [0-9a-f]+$/); sub(/^[*|\/\\ _]*(commit )?/, "", h)
+            if (length(h) >= 7 && length(h) <= 40) { id = h; cur = long ? h : "" }
+          }
+          # the long form: the author, date and message lines belong to the commit above them
+          if (id == "" && cur != "") id = cur
+          print id "\t" raw; fflush()
+        }'
+      ;;
+  esac
+}
+
+# git::_stdin_status: `git status --short` (or --porcelain) lines into the status mode's rows
+git::_stdin_status() {
+  local top l s xy path orig
+  top="$(command git rev-parse --show-toplevel 2> /dev/null)"
+  while IFS= read -r l || [[ -n "$l" ]]; do
+    s="$l"
+    while [[ "$s" =~ $'\e'\[[0-9\;:]*m ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
+    l="${l//$'\t'/    }"
+    if [[ "$s" =~ ^([\ MADRCUT?!][\ MADRCUT?!])\ (.+)$ ]]; then
+      xy="${BASH_REMATCH[1]}" path="${BASH_REMATCH[2]}" orig=""
+      if [[ "$path" == *" -> "* ]]; then
+        orig="${path%% -> *}" path="${path##* -> }"
+      fi
+      path="${path#\"}" path="${path%\"}" orig="${orig#\"}" orig="${orig%\"}"
+      git::_stdin_abs path "$top"
+      [[ -z "$orig" ]] || git::_stdin_abs orig "$top"
+      printf '%s\t\t%s\t%s\n' "$path" "$orig" "$l"
+    else
+      printf '\t\t\t%s\n' "$l"
+    fi
+  done
+}
+
+# git::_stdin_abs <var> <top>: a status path made absolute: the current directory's when it (or its directory) is
+# there, else the top's
+git::_stdin_abs() {
+  local -n _sa="$1"
+  local d
+  if [[ -e "$PWD/$_sa" ]]; then
+    d="$PWD/$_sa"
+  elif [[ -e "$2/$_sa" ]]; then
+    d="$2/$_sa"
+  elif [[ -d "$PWD/$(dirname -- "$_sa")" ]]; then
+    d="$PWD/$_sa"
+  else
+    d="$2/$_sa"
+  fi
+  # ../ made plain, as the status mode's paths are
+  d="$(realpath -m -s -- "$d")"
+  _sa="$d"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

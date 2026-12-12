@@ -175,9 +175,29 @@ fzx::_debug_tail() {
 
 # fzx::_debug_row <key> <value>: one row of the debug preview, the value cut to $width (the caller's)
 fzx::_debug_row() {
-  local _v="${2//$'\n'/ }"
+  local _v="${2%$'\n'}" _c=""
+  _v="${_v//$'\n'/ }"
   ((${#_v} > width)) && _v="${_v:0:width-1}…"
-  printf '  %-22s %s\n' "$1" "$_v"
+  if [[ -z "${_dbg_key-}" ]]; then
+    printf '  %-22s %s\n' "$1" "$_v"
+    return
+  fi
+  # the value's color by what it looks like: a failure, a live one, a number, a path, else plain
+  shopt -s nocasematch
+  case "$_v" in
+    *"(dead)"* | error* | *": error"* | *"error:"* | *"not found"* | *"no such"*) _c="$_dbg_bad" ;;
+    *"(alive)"*) _c="$_dbg_ok" ;;
+    /* | \~/*) _c="$_dbg_path" ;;
+    *)
+      if [[ "$_v" =~ ^-?[0-9]+(\.[0-9]+)?(s|ms)?$ || "$_v" =~ ^[0-9]+\ lines, ]]; then
+        _c="$_dbg_num"
+      else
+        _c="$_dbg_val"
+      fi
+      ;;
+  esac
+  shopt -u nocasematch
+  printf '  %s%-22s%s %s%s%s\n' "$_dbg_key" "$1" "$_dbg_r" "$_c" "$_v" "$_dbg_r"
 }
 
 # fzx::_debug_params: a row per FZX_* parameter; arrays one row per element, NAME[KEY]
@@ -201,9 +221,16 @@ fzx::_debug_params() {
 # fzx::debug_preview [focused line]: the debug key's preview (f2) for the attached session. Runs as a
 # preview command, so FZF_* holds fzf's live state (query, position, counts, preview size).
 fzx::debug_preview() {
-  local line="${1:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
-  local width=$((${FZF_PREVIEW_COLUMNS:-120} - 26)) dir="$FZX_SESSION_DIR" f key val label owner status
+  local line="${1:-}" width=$((${FZF_PREVIEW_COLUMNS:-120} - 26)) dir="$FZX_SESSION_DIR" f key val label owner status
   ((width > 20)) || width=20
+  # section headings, row names, and values by kind (FZX_COLORS[debug_*]); NO_COLOR: plain text, the same layout
+  local b="" d="" r="" _dbg_key="" _dbg_val="" _dbg_num="" _dbg_path="" _dbg_ok="" _dbg_bad="" _dbg_r=""
+  if [[ -z "${NO_COLOR:+x}" ]]; then
+    b=$'\e['"${FZX_COLORS[debug_heading]:-1;38;5;75}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
+    _dbg_key=$'\e['"${FZX_COLORS[debug_key]:-38;5;110}m" _dbg_val=$'\e['"${FZX_COLORS[debug_value]:-38;5;252}m"
+    _dbg_num=$'\e['"${FZX_COLORS[debug_number]:-38;5;179}m" _dbg_path=$'\e['"${FZX_COLORS[debug_path]:-38;5;114}m"
+    _dbg_ok=$'\e['"${FZX_COLORS[debug_ok]:-38;5;114}m" _dbg_bad=$'\e['"${FZX_COLORS[debug_bad]:-38;5;203}m" _dbg_r="$r"
+  fi
 
   fzx::session_label label
   printf '%ssession%s %s\n' "$b" "$r" "$FZX_SESSION"
@@ -259,7 +286,10 @@ fzx::debug_preview() {
   # (looked for first: importing a missing function logs an error)
   if grep -qs "^$FZX_MODULE::debug()" "$FZX_MODULE_DIR/preview.sh" && fzx::_cb_import preview debug 2> /dev/null; then
     printf '\n%s%s%s %s(%s::debug)%s\n' "$b" "$FZX_MODULE" "$r" "$d" "$FZX_MODULE" "$r"
-    "$FZX_MODULE::debug" 2>&1 | sed 's/^/  /'
+    # a line that reports a failure or a warning in debug_bad
+    "$FZX_MODULE::debug" 2>&1 | awk -v bad="$_dbg_bad" -v r="$_dbg_r" '
+      bad != "" && tolower($0) ~ /(^|[^a-z])(error|warning|failed)([^a-z]|$)|not found|no such/ { print "  " bad $0 r; next }
+      { print "  " $0 }'
   fi
 
   printf '\n%sfzf%s %s(as exported to this preview)%s\n' "$b" "$r" "$d" "$r"
@@ -277,6 +307,6 @@ fzx::debug_preview() {
 
   if [[ -n "$line" ]]; then
     printf '\n%sfocused line%s %s(tabs shown as ⇥)%s\n' "$b" "$r" "$d" "$r"
-    printf '  %s\n' "${line//$'\t'/⇥}"
+    printf '  %s\n' "${line//$'\t'/$d⇥$r}"
   fi
 }

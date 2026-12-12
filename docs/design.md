@@ -1240,8 +1240,12 @@ The module runs in the mode it named and that mode alone (as a hidden mode does)
 `fzx::_cb_rows` reads the spool (followed with `tail --pid` while the reader is still going) through
 `<module>::stdin_rows` (in source.sh), a filter that puts the module's id fields before each line, tab-separated,
 the line last as it came (its tabs as spaces): ps the PID column's value (the column a `PID` header names, else
-the first word), git the hash after a graph's marks, docker the `CONTAINER ID` / `IMAGE ID` column, files the
-absolute path and a grep hit's line (`path\tline\tline as it came`). A line without an id gets an empty one.
+the first word), git by its mode (log: the hash after a graph's marks, the long form's `commit HASH` carried onto
+the lines under it; status: the absolute path, a rename's old one third; branches: the branch, remotes/ dropped),
+docker the `CONTAINER ID` / `IMAGE ID` column (or a compose list's NAME) and the name third, files the absolute
+path and a grep hit's line (`path\tline\tline as it came`), systemd `manager:unit` and the unit (the user manager's
+when it knows the unit), ssh the target and host of a `user@host` line, logs `ident` and a journal line's
+identifier (the preview follows `journalctl -t IDENT`). A line without an id gets an empty one.
 After the module's options `fzx::stdin_opts` makes fzf show the last field (`--delimiter=\t --with-nth=-1`),
 drops the module's `--nth`, `--header-lines`, `--keep-right` and `--freeze-left`, turns a first line without an
 id into the header (`ps aux`'s), and in a picker prints the lines (`--accept-nth=-1`). Its preview and actions

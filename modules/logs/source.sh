@@ -125,6 +125,21 @@ logs::_source() {
   esac
 }
 
+# logs::stdin_rows: piped journal lines into "ident<TAB>IDENT<TAB>line", the preview following that identifier's
+# journal; a line that is none (a "-- Boot" marker) has an empty id
+logs::stdin_rows() {
+  LC_ALL=C.UTF-8 awk '
+    {
+      raw = $0; gsub(/\t/, "    ", raw)
+      s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
+      id = ""
+      if (match(s, /^([A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]+(\.[0-9]+)?|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:.]+([+-][0-9:]+|Z)?) [^ ]+ [^ []+(\[[0-9]+\])?: /)) {
+        h = substr(s, 1, RLENGTH); sub(/(\[[0-9]+\])?: $/, "", h); sub(/.* /, "", h); id = h
+      }
+      print (id == "" ? "" : "ident\t" id) "\t" raw; fflush()
+    }'
+}
+
 # run directly, the log list comes from the config layers like under fzx
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"

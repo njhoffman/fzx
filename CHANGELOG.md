@@ -6,6 +6,24 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.173.0] - 2026-12-11
+
+### Added
+
+- More piped output is recognised: `git status -s` (status, paths absolute), `git branch` (branches), the long
+  `git log` (every line belongs to its commit), `systemctl list-units` (systemd, the user or system manager by
+  the unit), `docker compose ps` (containers) and `docker compose ls` (compose), `user@host` lists (ssh hosts),
+  and `journalctl` lines (logs, the preview following `journalctl -t` of the line's program).
+- The f2 debug preview is colored: section headings, row names, and values by kind (numbers, paths, a live or
+  dead owner, errors), from `FZX_COLORS[debug_*]`; NO_COLOR gives the same layout plain.
+
+### Fixed
+
+- Leaving the menu sometimes left its summary refresh running (with a large environment, under load): the check
+  that the job is the session's failed on a pipe's SIGPIPE.
+- Piped `docker ps` and `docker images` rows copy the container's name and the image's REPOSITORY:TAG, as the
+  module's own rows do.
+
 ## [0.172.1] - 2026-12-11
 
 ### Changed
@@ -18,6 +36,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - The fzftab seen preview's enter hint read "its gname".
+||||||| 59becf4
 
 ## [0.172.0] - 2026-12-11
 

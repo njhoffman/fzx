@@ -102,22 +102,55 @@ git::summary() {
   esac
 }
 
-# git::detect: piped input in a git repository: most of the first lines hold a commit (an abbreviated or whole
-# hash first, after a --graph's lines and marks), the first of them a commit here: git log's commits
+# git::detect: piped input in a git repository, by its lines:
+#   git log: most of the first lines hold a commit (an abbreviated or whole hash first, after a --graph's lines and
+#     marks), or the first is the long form's `commit HASH`; the first hash one of this repository's
+#   git status --short (or --porcelain): XY and a path, most of the paths here
+#   git branch (-a, -v): a mark column and a branch or remote branch of this repository, most of them
 git::detect() {
-  local l n=0 hit=0 first=""
+  local l n=0 hit=0 first="" long=0 st=0 br=0 brn=0 name lines=() top
   git rev-parse --git-dir > /dev/null 2>&1 || return 1
   while IFS= read -r l; do
     while [[ "$l" =~ $'\e'\[[0-9\;:]*m ]]; do l="${l/"${BASH_REMATCH[0]}"/}"; done
     [[ -n "$l" ]] || continue
     n=$((n + 1))
+    lines+=("$l")
     if [[ "$l" =~ ^[*|/\\\ _]*(commit\ )?([0-9a-f]{7,40})([[:space:]]|$) ]]; then
       hit=$((hit + 1))
       [[ -n "$first" ]] || first="${BASH_REMATCH[2]}"
+      ((n == 1)) && [[ -n "${BASH_REMATCH[1]}" ]] && long=1
     fi
   done
-  ((n && hit * 4 >= n * 3)) || return 1
-  # a hash of this repository's, not a number that looks like one (pids of 7 digits)
-  git rev-parse --verify -q "$first^{commit}" > /dev/null || return 1
-  printf 'log'
+  ((n)) || return 1
+  if ((long || hit * 4 >= n * 3)) && git rev-parse --verify -q "$first^{commit}" > /dev/null; then
+    printf 'log'
+    return 0
+  fi
+  top="$(git rev-parse --show-toplevel 2> /dev/null)"
+  for l in "${lines[@]}"; do
+    # status: two status letters, a space, a path (a rename's new one) here or under the top
+    if [[ "$l" =~ ^[\ MADRCUT?!][\ MADRCUT?!]\ (.+)$ ]]; then
+      name="${BASH_REMATCH[1]}"
+      name="${name##* -> }"
+      name="${name#\"}" name="${name%\"}"
+      [[ -e "$name" || -e "$top/$name" || -e "$(dirname -- "$name")" ]] && st=$((st + 1))
+    fi
+    # branches: "* main", "  feature  1a2b3c4 subject", "  remotes/origin/main", "+ in-a-worktree"
+    [[ "$l" == "## "* ]] && continue
+    if [[ "$l" =~ ^[*+\ ]\ ([^[:space:]]+) ]]; then
+      brn=$((brn + 1))
+      name="${BASH_REMATCH[1]}"
+      if [[ "$name" == "(HEAD" ]] || git rev-parse --verify -q "refs/heads/$name" > /dev/null ||
+        git rev-parse --verify -q "refs/${name}" > /dev/null || git rev-parse --verify -q "refs/remotes/$name" > /dev/null; then
+        br=$((br + 1))
+      fi
+    fi
+  done
+  if ((st * 4 >= n * 3)); then
+    printf 'status'
+  elif ((brn && br * 4 >= n * 3)); then
+    printf 'branches'
+  else
+    return 1
+  fi
 }

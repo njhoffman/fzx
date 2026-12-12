@@ -21,3 +21,18 @@ ssh::summary() {
 
 # the summaries are cached once for every directory: they describe the machine, not the directory
 ssh::summary_global() { :; }
+
+# ssh::detect: piped user@host lists (ssh://user@host:port too), one destination a line (a trailing comment or
+# text after a space allowed), most of the first lines one; shown as the hosts
+ssh::detect() {
+  local l n=0 hit=0
+  while IFS= read -r l; do
+    while [[ "$l" =~ $'\e'\[[0-9\;:]*m ]]; do l="${l/"${BASH_REMATCH[0]}"/}"; done
+    [[ -n "${l// /}" ]] || continue
+    n=$((n + 1))
+    [[ "$l" =~ ^[[:space:]]*(ssh://)?[A-Za-z0-9._-]+@[A-Za-z0-9.-]+(:[0-9]+)?([[:space:]]|$) ]] && hit=$((hit + 1))
+  done
+  ((n && hit * 4 >= n * 3)) || return 1
+  printf 'hosts'
+}
+
