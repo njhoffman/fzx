@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- repos and claude: a repository whose `git status` runs longer than the preview shows its first lines, instead of
+  "(status took too long)" (the cut killed git, which read as a failure).
+
 ### Changed
 
 - kdeconnect: the device list asks the daemon for the devices it knows, instead of `kdeconnect-cli -l`, which

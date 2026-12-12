@@ -162,6 +162,16 @@ repos_fn() {
   [[ "$output" == *'TODO (2 open)'*'P1 One'*'P3 Two'* ]]
 }
 
+@test "preview: a status longer than the preview is cut, not reported as too long (under pipefail, as fzx runs it)" {
+  local big="$BATS_TEST_TMPDIR/big"
+  git init -q "$big"
+  (cd "$big" && touch f{0001..4000}.txt)
+  run bash -c "bash -o pipefail '$REPOS/preview.sh' '$big' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'took too long'* ]]
+  [ "$(grep -c '^?? f' <<< "$output")" -eq 14 ]
+}
+
 @test "under fzx: the scan is bound to start, ctrl-o opens git on the repository" {
   stub_fzf
   run "$FZX" -m repos

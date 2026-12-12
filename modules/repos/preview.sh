@@ -16,9 +16,15 @@ repos::preview() {
     printf '%s\n' "$l_remote"
   fi
   printf '\n'
-  # -sb: the branch line with ahead/behind, then the changes; a huge checkout gets two seconds
-  timeout 2 git -C "$dir" -c color.status=always status -sb 2> /dev/null | head -n 15 ||
+  # -sb: the branch line with ahead/behind, then the changes; a huge checkout gets two seconds. Captured whole, then
+  # cut: piped into head, git dies of SIGPIPE on a long status and the pipeline reads as a failure
+  local status rc
+  status="$(timeout 2 git -C "$dir" -c color.status=always status -sb 2> /dev/null)" && rc=0 || rc=$?
+  if ((rc == 124)); then
     printf '%s(status took too long)%s\n' "$D" "$R"
+  elif [[ -n "$status" ]]; then
+    head -n 15 <<< "$status"
+  fi
   printf '\n'
   # cool colors for tags and the decoration parentheses (git's defaults are yellow), as the git module
   git -C "$dir" -c "color.decorate.tag=bold 117" -c color.diff.commit=252 log --color=always --graph --format='%C(white)%h%C(reset) %s %C(dim)%cr%C(reset)%C(auto)%d' -n 10 2> /dev/null

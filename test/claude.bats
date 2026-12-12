@@ -149,6 +149,15 @@ claude_fn() {
   [[ "$output" == *'Sessions (4)'*'alpha-work'*'fix the thing'*'only a prompt'* ]]
 }
 
+@test "preview: a status longer than the preview is cut, not reported as too long (under pipefail, as fzx runs it)" {
+  git init -q "$P/beta"
+  (cd "$P/beta" && touch f{0001..4000}.txt)
+  run bash -c "bash -o pipefail '$CLAUDE/preview.sh' '$P/beta' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'took too long'* ]]
+  [ "$(grep -c '^?? f' <<< "$output")" -eq 9 ]
+}
+
 @test "preview: a sessions-only project with no transcripts here, and a missing directory" {
   src > /dev/null
   run bash -c "'$CLAUDE/preview.sh' '$P/gamma' | sed 's/\x1b\[[0-9;:]*m//g'"

@@ -1129,7 +1129,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **docker: blank list when the daemon is down or nothing exists; long names misalign** (p3) [bug] (added 2026-12-11):
       only the header row on failure or emptiness; :37 pads NAME (28) and IMAGE (34) without cutting. Fix: a dim
       message row; cut with an ellipsis as volumes do.
-- [ ] **repos, claude: "(status took too long)" when git status has more lines than the preview shows** (p2) [bug] (added 2026-12-11):
+- [x] **repos, claude: "(status took too long)" when git status has more lines than the preview shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 04:31):
       repos/preview.sh:20, claude/preview.sh:55 `timeout 2 git status -sb | head -n 15 || printf '(status took too
       long)'`: under pipefail git's SIGPIPE fails the pipeline. Verified on 3000 untracked files. Fix: capture, head
       the capture, say "too long" only on rc 124.
