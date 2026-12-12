@@ -24,9 +24,10 @@ systemd::_awk_lib() {
 # manager's unit paths (UnitPath), of their .wants and .requires directories (enable, disable, mask) and of
 # their service files (an [Install] section changed), one stat for all
 systemd::_unit_files() {
-  local manager="$1" out="$2" key="" have="" p paths=() stats=() tmp
+  local manager="$1" out="$2" key="" have="" p paths=() stats=() tmp unitpath
   local cache="$FZX_CACHE_DIR/systemd/unit-files-$manager"
-  read -ra paths < <(command systemctl "--$manager" show -p UnitPath --value 2> /dev/null)
+  unitpath="$(command systemctl "--$manager" show --property=UnitPath --value 2> /dev/null)"
+  read -ra paths <<< "$unitpath"
   if ((${#paths[@]})); then
     local -a globbed
     local glob
