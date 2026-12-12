@@ -1013,7 +1013,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       play, add, insert, back are notify. Fix: `notify,reload`.
 - [x] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12):
       components.tsv:37-39 unscoped. Fix: scope as the musicman rows are.
-- [ ] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11): preview.sh:214-216 runs
+- [x] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:22): preview.sh:214-216 runs
       album_songs three times; the song preview resolves music_dir and md5sum twice (song ~550ms, album ~650ms). A
       missing cover is remembered forever (`$img.none`, :22). Fix: compute once; a TTL or mtime check for .none.
 - [x] **colors: sgr and escape copy nothing in presets but report success** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:59):

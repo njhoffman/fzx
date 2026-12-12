@@ -13,6 +13,7 @@ All notable changes to fzx are recorded here. The format follows
 - history: the preview asks sqlite3 once for the run, the median, the recent runs and the directories, instead of once each.
 - shell: the builtins preview keeps the rendered zshbuiltins page per width; a parameter's preview looks up its own name instead of building the whole table, and runs zsh once fewer.
 - capture, tmux: alt-p says in the footer that it pasted (or why it could not), since the pane it pastes into is hidden behind the list.
+- music: an album's preview asks MPD for its songs once fewer, a song's preview works out its musicman cache path once, and a cover not found is looked for again after a day instead of never.
 
 ### Fixed
 

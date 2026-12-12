@@ -15,6 +15,8 @@ music::cover() {
   dir="$(music::cache_dir covers)" || return 0
   key="$(printf '%s' "${file%/*}" | command md5sum)"
   img="$dir/${key%% *}"
+  # a cover not found is asked for again after a day (one added to the folder, or MPD down then)
+  [[ -e "$img.none" && -n "$(command find "$img.none" -mmin +1440 2> /dev/null)" ]] && rm -f -- "$img.none"
   if [[ ! -e "$img" && ! -e "$img.none" ]]; then
     if ! { command mpc albumart "$file" > "$img.tmp" 2> /dev/null && [[ -s "$img.tmp" ]]; } &&
       ! { command mpc readpicture "$file" > "$img.tmp" 2> /dev/null && [[ -s "$img.tmp" ]]; }; then
@@ -58,30 +60,32 @@ music::music_dir() {
 
 # music::musicman_ready <file>: music::musicman answers at once: cached, or nothing to ask
 music::musicman_ready() {
-  local root path dir key json
   [[ "${FZX_MUSIC_MUSICMAN:-auto}" != off ]] && command -v musicman > /dev/null && command -v jq > /dev/null || return 0
-  root="$(music::music_dir)"
-  path="$root/$1"
-  [[ -n "$root" && -f "$path" ]] || return 0
-  dir="$(music::cache_dir tags)" || return 0
-  key="$(printf '%s' "$path" | command md5sum)"
-  json="$dir/${key%% *}.json"
-  [[ -s "$json" && ! "$path" -nt "$json" ]]
+  music::_tags_json "$1" || return 0
+  [[ -s "$MUSIC_TJ_JSON" && ! "$MUSIC_TJ_PATH" -nt "$MUSIC_TJ_JSON" ]]
+}
+
+# music::_tags_json <file>: the song's path (MUSIC_TJ_PATH) and where musicman's answer is cached (MUSIC_TJ_JSON),
+# worked out once per song for the preview (the music directory and an md5sum are processes); fails when the
+# music directory is unknown or the file is not in it
+music::_tags_json() {
+  local dir key
+  [[ "${MUSIC_TJ_FILE:-}" == "$1" && -n "${MUSIC_TJ_JSON:-}" ]] && return 0
+  [[ -n "${MUSIC_ROOT+x}" ]] || MUSIC_ROOT="$(music::music_dir)"
+  [[ -n "$MUSIC_ROOT" && -f "$MUSIC_ROOT/$1" ]] || return 1
+  dir="$(music::cache_dir tags)" || return 1
+  key="$(printf '%s' "$MUSIC_ROOT/$1" | command md5sum)"
+  MUSIC_TJ_FILE="$1" MUSIC_TJ_PATH="$MUSIC_ROOT/$1" MUSIC_TJ_JSON="$dir/${key%% *}.json"
 }
 
 # music::musicman <file>: musicman's fields of a song (FZX_MUSIC_TAGS), "name<TAB>value" lines; its
 # answer is cached until the file changes. Nothing when musicman is off, missing or knows nothing
 music::musicman() {
-  local file="$1" root path dir key json tags=("${FZX_MUSIC_TAGS[@]}")
+  local file="$1" path json tags=("${FZX_MUSIC_TAGS[@]}")
   ((${#tags[@]})) || tags=(rating grouping context mood picks type)
   [[ "${FZX_MUSIC_MUSICMAN:-auto}" != off ]] && command -v musicman > /dev/null && command -v jq > /dev/null || return 0
-  root="$(music::music_dir)"
-  [[ -n "$root" ]] || return 0
-  path="$root/$file"
-  [[ -f "$path" ]] || return 0
-  dir="$(music::cache_dir tags)" || return 0
-  key="$(printf '%s' "$path" | command md5sum)"
-  json="$dir/${key%% *}.json"
+  music::_tags_json "$file" || return 0
+  path="$MUSIC_TJ_PATH" json="$MUSIC_TJ_JSON"
   if [[ ! -s "$json" || "$path" -nt "$json" ]]; then
     # in a session of its own: fzf kills a preview the cursor has left, and the answer would be asked for again
     # shellcheck disable=SC2016  # for the inner shell
@@ -209,8 +213,12 @@ music::preview() {
       ;;
     album)
       artist="${id%%"$MUSIC_US"*}" album="${id#*"$MUSIC_US"}"
-      first="$(music::album_songs "$artist" "$album" | command head -n 1 | command cut -f1)"
-      n="$(music::album_songs "$artist" "$album" | command wc -l)"
+      # the album's songs once: the cover's file and the rows its list takes
+      local songs
+      songs="$(music::album_songs "$artist" "$album")"
+      first="${songs%%$'\n'*}" first="${first%%$'\t'*}"
+      n=0
+      [[ -n "$songs" ]] && n="$(command wc -l <<< "$songs")"
       [[ -n "$first" ]] && music::cover "$first" "$(music::cover_rows $((n + 3)))"
       printf '%s%s%s\n%s%s%s\n\n' "$MP_B" "${album:-(no album)}" "$MP_R" "$MP_A" "$artist" "$MP_R"
       MUSIC_ARTIST="$artist" MUSIC_ALBUM="$album" MUSIC_HAS_ALBUM=1 MUSIC_PLAYLIST="" music::tracks | command cut -f4

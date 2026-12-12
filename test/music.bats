@@ -830,3 +830,29 @@ discography|Someone|--fzf" ]
   [[ "$(grep -P '^action\tadd\t' <<< "$output" | cut -f4)" == "songs, artists, albums, playlists, artist, tracks: "* ]]
   [[ "$(grep -P '^action\tinsert\t' <<< "$output" | cut -f4)" == "songs, artists, albums, playlists, artist, tracks: "* ]]
 }
+
+@test "preview: an album asks MPD for its songs twice, not three times" {
+  mkdir -p "$BATS_TEST_TMPDIR/wrap"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s/finds"\nexec "%s/mpc" "$@"\n' "$BATS_TEST_TMPDIR" "$STUBS" > "$BATS_TEST_TMPDIR/wrap/mpc"
+  chmod +x "$BATS_TEST_TMPDIR/wrap/mpc"
+  PATH="$BATS_TEST_TMPDIR/wrap:$PATH" FZX_MODE=albums run "$MUSIC/preview.sh" -- $'Mazzy Star\x1fAmong My Swan' album x
+  [[ "$output" == *"Among My Swan"* ]]
+  [ "$(grep -c ' find .*album Among My Swan' "$BATS_TEST_TMPDIR/finds")" -eq 2 ]
+}
+
+@test "covers: one not found is asked for again after a day" {
+  source "$MUSIC/preview.sh" || :
+  local dir key img
+  mkdir -p "$BATS_TEST_TMPDIR/chafa"
+  printf '#!/bin/sh\necho COVER\n' > "$BATS_TEST_TMPDIR/chafa/chafa" && chmod +x "$BATS_TEST_TMPDIR/chafa/chafa"
+  PATH="$BATS_TEST_TMPDIR/chafa:$PATH"
+  dir="$(music::cache_dir covers)"
+  key="$(printf '%s' "some/dir" | md5sum)" img="$dir/${key%% *}"
+  : > "$img.none"
+  music::cover some/dir/song.flac 8
+  [ -e "$img.none" ]
+  touch -d '2 days ago' "$img.none"
+  printf '#!/bin/sh\n[ "$1" = albumart ] && { printf PNG; exit 0; }\nexit 1\n' > "$BATS_TEST_TMPDIR/chafa/mpc" && chmod +x "$BATS_TEST_TMPDIR/chafa/mpc"
+  run music::cover some/dir/song.flac 8
+  [ "$output" = COVER ] && [ ! -e "$img.none" ] && [ -s "$img" ]
+}
