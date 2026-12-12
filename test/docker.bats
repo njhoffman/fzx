@@ -70,11 +70,14 @@ act() { FZX_MODE="$1" "$DOCKER/actions.sh" "${@:2}"; }
 @test "actions map to the mode's docker command" {
   act containers start c1 c2
   act compose stop site
+  act compose remove web
   act images remove i1 i2
   act volumes remove spare
   act containers prune
   grep -qx 'start c1 c2' "$CALLS"
-  grep -qx 'compose -p site down' "$CALLS"
+  # ctrl-x stops a project's services; down is alt-x's, confirmed
+  grep -qx 'compose -p site stop' "$CALLS"
+  grep -qx 'compose -p web down' "$CALLS"
   grep -qx 'rmi -f i1 i2' "$CALLS"
   grep -qx 'volume rm -f spare' "$CALLS"
   grep -qx 'container prune -f' "$CALLS"
@@ -254,6 +257,8 @@ STUB
   [ "$status" -ne 0 ]
   [[ "$output" == *"the compose file of site is gone: $BATS_TEST_TMPDIR/site/compose.yml"* ]]
   act compose stop site
+  grep -qx 'compose -p site stop' "$CALLS"
+  act compose remove site
   grep -qx 'compose -p site down' "$CALLS"
 }
 

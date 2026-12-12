@@ -115,7 +115,8 @@ docker::action() {
     start:containers) command docker start "$@" ;;
     start:compose) for id in "$@"; do docker::_compose "$id" up -d || rc=$?; done ;;
     stop:containers) command docker stop "$@" ;;
-    stop:compose) for id in "$@"; do docker::_compose "$id" down || rc=$?; done ;;
+    # stop keeps the project's containers and networks, as ctrl-x does elsewhere; down (alt-x, confirmed) removes them
+    stop:compose) for id in "$@"; do docker::_compose "$id" stop || rc=$?; done ;;
     restart:containers) command docker restart "$@" ;;
     restart:compose) for id in "$@"; do docker::_compose "$id" restart || rc=$?; done ;;
     kill:containers) command docker kill "$@" ;;
@@ -123,6 +124,7 @@ docker::action() {
     remove:images) command docker rmi -f "$@" ;;
     remove:volumes) command docker volume rm -f "$@" ;;
     remove:networks) command docker network rm "$@" ;;
+    remove:compose) for id in "$@"; do docker::_compose "$id" down || rc=$?; done ;;
     exec:containers) docker::exec "$1" ;;
     cmd:containers)
       local line

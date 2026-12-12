@@ -10,10 +10,10 @@ sort    created     -      images: newest first                          desc
 sort    name        -      containers, images: by name                   column=NAME+REPOSITORY:TAG
 sort    size        -      images: largest first                         desc
 action  start       alt-s   start containers / compose up -d             reload
-action  stop        ctrl-x  stop containers / compose down               reload
+action  stop        ctrl-x  stop containers / compose stop               reload
 action  restart     alt-R   restart containers / compose restart         reload
 action  kill        -       kill containers (SIGKILL)                    confirm,reload
-action  remove      alt-x   remove containers, images, volumes or networks (forced)  confirm,reload
+action  remove      alt-x   remove containers, images, volumes or networks (forced) / compose down  confirm,reload
 action  exec        alt-e   a shell in the container (zsh, bash, ash, sh)  foreground
 action  cmd         alt-E   containers: run a typed command in each (output stays; up and down: earlier commands)  foreground
 action  df          -       docker system df: disk use by images, containers, volumes and the build cache  foreground
