@@ -11,3 +11,4 @@ toggle  turns     alt-3  log, prompts: add turn ends with their length          
 action  view      alt-v  the entry in full in the pager (enter: the same; sessions: open the session)  foreground
 action  pane      alt-p  go to the tmux pane the session's Claude runs in                         silent,notify
 action  text      alt-c  copy the entries' full text                                              silent,notify
+action  copy      ctrl-y  copy the entries' full text (sessions: the session ids)                silent,notify

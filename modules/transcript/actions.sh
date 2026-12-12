@@ -33,6 +33,15 @@ transcript::action() {
   [[ "${1:-}" == -- ]] && shift
   cmd="$(transcript::cmd)" || { printf 'transcript: claude-log is not installed (FZX_TRANSCRIPT_CMD)\n' >&2; return 2; }
   case "$action" in
+    # ctrl-y: what an entry says, not its place in the transcript; a session's id
+    copy)
+      if [[ "${FZX_MODE:-log}" == sessions ]]; then
+        fzx::require builtin
+        printf '%s\n' "$@" | fzx::clip && printf 'copied %d session id%s\n' "$#" "$( (($# == 1)) || echo s)"
+      else
+        transcript::action text "$@"
+      fi
+      ;;
     view | text)
       if [[ "$action" == text || -n "${NO_COLOR:+x}" ]]; then colors=(--no-color); else transcript::colors c; fi
       {

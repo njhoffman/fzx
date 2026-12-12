@@ -85,6 +85,14 @@ src() { bash "$TR/source.sh" "$@"; }
   DISPLAY=:0 run bash "$TR/actions.sh" text -- 1
   [ "$output" = "copied 1 entry" ]
   [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = "show 1 --no-color" ]
+  # ctrl-y: the same text, not the entry's place; in sessions the session ids
+  : > "$BATS_TEST_TMPDIR/clipboard"
+  DISPLAY=:0 run bash "$TR/actions.sh" copy -- 2
+  [ "$output" = "copied 1 entry" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = "show 2 --no-color" ]
+  FZX_MODE=sessions DISPLAY=:0 run bash "$TR/actions.sh" copy -- s1 s2
+  [ "$output" = "copied 2 session ids" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = $'s1\ns2' ]
   printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/tmux.calls"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/tmux"
   chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
   # the pinned transcript's file name is the session id
@@ -101,12 +109,19 @@ src() { bash "$TR/source.sh" "$@"; }
 
 @test "under fzx: an entry is its id across reloads; enter, alt-p, alt-c bound; enter on an entry pages it" {
   stub_fzf
-  run "$FZX" -m transcript --session s1
+  run "$FZX" -m transcript --session s1 --keep
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --id-nth=1 "* && " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* ]]
   [[ "$(fzf_bind enter)" == "enter:transform:$FZX _cb transform enter {1} {2}"* ]]
   [[ "$(fzf_bind alt-p)" == *"pane"* && "$(fzf_bind alt-c)" == *"text"* && "$(fzf_bind alt-v)" == *"view"* ]]
+  # ctrl-y runs this module's copy (the entry's text), not the built-in (its place: "1")
+  [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy {+s1}"* ]]
+  local sid
+  sid="$(basename "$(session_dirs | head -1)")"
+  printf '%s' "$TRANS" > "$FZX_RUNTIME_DIR/sessions/$sid/state/transcript_path"
+  FZX_SESSION="$sid" DISPLAY=:0 "$FZX" _cb notify copy 1 > /dev/null 2>&1 || true
+  [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = "show 1 --no-color" ]
   source "$FZX_REPO/lib/core.sh"
   fzx::require log config
   source "$TR/actions.sh"
