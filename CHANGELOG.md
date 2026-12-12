@@ -6,6 +6,22 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.182.3] - 2026-12-11
+
+### Fixed
+
+- pass: the first entry was taken for the header row and could not be picked (a store of one entry listed nothing,
+  so fzf-tab's `pass` completion got nothing): the source prints the NAME/AGE header row.
+- packages: `fzx rows`, previews, bench and standalone runs lost each mode's first package and column titles (two
+  functions shared the name `packages::header`); snap-available and flatpak-available no longer print a printf error.
+- man: the preview styles a page as it arrives instead of after the whole page, and walks plain text in one step:
+  bash(1) 774 to 200 ms, zshall(1) 2.9 to 0.8 s of styling (the output is unchanged).
+
+### Added
+
+- Tests: every module mode listed offline is checked for its header row when the view has one, and a module's
+  scripts must not define a function twice.
+
 ## [0.182.2] - 2026-12-11
 
 ### Fixed

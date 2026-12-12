@@ -850,19 +850,19 @@ A read-only pass over every module and lib/ (0.179.1 to 0.182.1, at a load of 25
 are inflated; the ratios hold): each module's list, preview, actions, toggles, modes, sorting and `fzx rows`.
 Core and cross-module bugs first, then by module; the consistency items are in section 10.
 
-- [ ] **pass: the first entry is taken for the header** (p1) [bug] (added 2026-12-11): modules/pass/components.tsv's
+- [x] **pass: the first entry is taken for the header** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:41): modules/pass/components.tsv's
       two sort rows turn the header row on (lib/components.sh:218, `--header-lines=1` in the dry run), but pass::source
       (source.sh:85) prints none: the first entry becomes fzf's header and cannot be picked. A one-entry store lists
       nothing (`fzx rows pass` exits 1), so ~/.shell's fzf-tab `pass *` source gets nothing. Verified. Fix:
       `fzx::header_print` for NAME/AGE before the entries, as the other 24 sorted modules do; a test.
-- [ ] **packages: packages::header is defined twice, and standalone runs lose the first package** (p2) [bug] (added 2026-12-11):
+- [x] **packages: packages::header is defined twice, and standalone runs lose the first package** (p2) [bug] (added 2026-12-11) (done 2026-12-11 23:41):
       module.sh:45 `packages::header <var>` (key hints) and source.sh:357 `packages::header <mode>` (the header row):
       the last sourced wins. Sessions source only source.sh; `fzx rows`, preview-item, bench and module.sh source both,
       so every mode loses its first item (apt 0ad-data, ...) and the column titles; snap-available and
       flatpak-available print "printf: not a valid identifier". fzf-tab's three packages sources are affected.
       Verified mode by mode. Fix: rename module.sh's to `packages::key_hints`; a test failing when a module's scripts
       define one `<module>::fn` twice (only this one today).
-- [ ] **A view that says it has a header row is not checked for one** (p2) [test] (added 2026-12-11): the header row is
+- [x] **A view that says it has a header row is not checked for one** (p2) [test] (added 2026-12-11) (done 2026-12-11 23:41): the header row is
       opt-out (any sort rows give `--header-lines=1` unless FZX_SORTED_COLUMNS=0, lib/components.sh:215-219) and
       nothing checks that the source prints it; pass and packages slipped through. Fix: a test that, for every
       module:mode listable standalone, under FZX_SORT_HEADER=1 the first source line has empty or "-" ids;
@@ -1060,7 +1060,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       in a --multi list. Fix: loop, asking per option, or say apply takes one.
 - [ ] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11): alt-p (components.tsv:13, silent) pastes
       into a hidden pane. Fix: `silent,notify`.
-- [ ] **man: the preview takes seconds on long pages** (p1) [perf] (added 2026-12-11): modules/man/preview.sh:40-130
+- [x] **man: the preview takes seconds on long pages** (p1) [perf] (added 2026-12-11) (done 2026-12-11 23:41): modules/man/preview.sh:40-130
       (man::style, 0.171.0) holds every line until END (:72), then walks each line a character at a time (:80), on
       every focus change. Measured: ls(1) 1.3s, bash(1) 7.7s, zshall(1) 25s, ffmpeg-all(1) 38s. Fix: stream (hold back
       only the last line for the footer); a fast path for lines with no \b or \033; stop styling past a few thousand lines.
