@@ -15,6 +15,8 @@ All notable changes to fzx are recorded here. The format follows
 
 - kdeconnect: the device list asks the daemon for the devices it knows, instead of `kdeconnect-cli -l`, which
   waits 2s on the network every time (loads, `fzx rows kdeconnect`, fzf-tab previews). alt-c still looks again.
+- colors: colors:fzx, the first colors:theme load and the menu's summary read fzx's color table from the cache dir
+  while no config layer has changed, instead of sourcing every module's config each time (1s idle, many under load).
 
 ## [0.186.2] - 2026-12-12
 

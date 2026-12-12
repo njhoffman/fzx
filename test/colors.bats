@@ -99,6 +99,28 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [[ "$output" != *"true color"* ]]
 }
 
+@test "fzx: the table is cached, and built again when a layer is edited or added" {
+  run src fzx
+  [ "$status" -eq 0 ]
+  local cache="$FZX_CACHE_DIR/colors/fzx_table.0" n="${#lines[@]}"
+  [ -f "$cache" ]
+  # unchanged layers: served from the cache, whatever it holds
+  { head -1 "$cache"; printf 'cached_marker\t1\tfzx\n'; } > "$cache.new" && mv "$cache.new" "$cache"
+  run src fzx
+  [[ "$output" == *cached_marker* ]]
+  # the user's config edited: built again
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_COLORS[user_only_key]="1;31"\n' > "$FZX_CONFIG_DIR/config.sh"
+  run src fzx
+  [[ "$output" != *cached_marker* && "$output" == *user_only_key* ]]
+  [ "${#lines[@]}" -eq $((n + 1)) ]
+  # a module layer added
+  mkdir -p "$FZX_CONFIG_DIR/modules/git"
+  printf 'FZX_COLORS[git_user_key]="2"\n' > "$FZX_CONFIG_DIR/modules/git/config.sh"
+  run src fzx
+  [[ "$output" == *git_user_key*git* ]]
+}
+
 @test "menu: each entry's count" {
   load_libs log config
   fzx::config_load "$BATS_TEST_DIRNAME/../modules/colors" colors

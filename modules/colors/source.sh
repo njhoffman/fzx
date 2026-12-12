@@ -56,9 +56,30 @@ colors::names() {
         $4, r, g, b, r, g, b, $4, hex, n, n, hex, r, g, b }' "$FZX_COLORS_RGB_TXT"
 }
 
-# colors::fzx: FZX_COLORS of every layer: fzx's (defaults and the user's), then each module's own keys,
-# "key<TAB>value<TAB>owner"
+# colors::fzx_table: FZX_COLORS of every layer: fzx's (defaults and the user's), then each module's own keys,
+# "key<TAB>value<TAB>owner". Building it sources every module's config (seconds under load), so it is kept in the
+# cache dir, keyed by the layers it reads (path, mtime, size: a layer added, removed or edited builds it again);
+# one cache for each FZX_THEME_SKIP
 colors::fzx_table() {
+  local key line tmp cache="$FZX_CACHE_DIR/colors/fzx_table.${FZX_THEME_SKIP:-0}"
+  local files=("$FZX_ROOT/config/defaults.sh" "$FZX_ROOT"/modules/*/config.sh "$FZX_CONFIG_DIR/config.sh"
+    "$FZX_CONFIG_DIR"/modules/*/config.sh)
+  [[ "${FZX_THEME_SKIP:-0}" == 1 ]] || files+=("$FZX_CONFIG_DIR/theme.sh")
+  key="$(stat -L -c '%n %y %s' -- "${files[@]}" 2> /dev/null | cksum)"
+  if [[ -f "$cache" ]] && IFS= read -r line < "$cache" && [[ "$line" == "$key" ]]; then
+    tail -n +2 -- "$cache"
+    return 0
+  fi
+  if mkdir -p -- "${cache%/*}" 2> /dev/null && fzx::mktemp tmp; then
+    { printf '%s\n' "$key"; colors::_fzx_table_build; } > "$tmp" && mv -f -- "$tmp" "$cache"
+    rm -f -- "$tmp"
+    [[ -f "$cache" ]] && tail -n +2 -- "$cache" && return 0
+  fi
+  colors::_fzx_table_build
+}
+
+# colors::_fzx_table_build: colors::fzx_table, read from the layers
+colors::_fzx_table_build() {
   local dir mod
   (
     unset FZX_COLORS

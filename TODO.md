@@ -984,7 +984,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **git: the clean preview walks a whole directory twice on every focus** (p3) [perf] (added 2026-12-11):
       preview.sh:136-137 `find | wc -l` then find, sort, head; node_modules rows walk 100k files per move. Fix: one
       `find -type f | head -n 10001` for both (count shown as 10000+).
-- [ ] **colors: colors:fzx and the first colors:theme load take seconds** (p2) [perf] (added 2026-12-11): source.sh:63
+- [x] **colors: colors:fzx and the first colors:theme load take seconds** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:34): source.sh:63
       (`colors::fzx_table`) loads every module's config.sh in a subshell (~52 x 60ms) and the global layer twice:
       9.5s (fzx), 11.9s (theme) under load; FZX_PERSIST=none pays it every open; manifest.sh:31's summary runs past
       FZX_SUMMARY_TIMEOUT. Fix: cache the table in the cache dir keyed by the config files' mtimes; serve fzx mode,
