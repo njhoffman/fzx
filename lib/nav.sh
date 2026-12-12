@@ -487,6 +487,8 @@ fzx::_nav_placement() {
   root_dir="$FZX_SESSIONS_DIR/$root"
   fzx::_kv_get "$root_dir/state/placement" current || current=inline
   for p in "${FZX_PLACEMENTS[@]}"; do
+    # a module whose plain popup fits its rows already (FZX_POPUP_FIT=1) has no fit of its own to go to
+    [[ "$p" == fit && "${FZX_POPUP_FIT:-0}" == 1 ]] && continue
     fzx::placement_ok "$p" && avail+=("$p")
   done
   n="${#avail[@]}"
@@ -497,11 +499,11 @@ fzx::_nav_placement() {
     next) ((n)) && next="${avail[(idx + 1) % n]}" ;;
     prev) ((n)) && next="${avail[(idx - 1 + n) % n]}" ;;
     popup-toggle)
-      if [[ "$current" == popup || "$current" == popup:* ]]; then
+      if [[ "$current" == popup || "$current" == popup:* || "$current" == fit ]]; then
         next=inline
       else
         for p in "${avail[@]}"; do
-          [[ "$p" == popup || "$p" == popup:* ]] && { next="$p"; break; }
+          [[ "$p" == popup || "$p" == popup:* || "$p" == fit ]] && { next="$p"; break; }
         done
         [[ -z "$next" ]] && fzx::placement_ok popup && next=popup
       fi
@@ -525,7 +527,8 @@ fzx::_nav_placement() {
   fi
 }
 
-# fzx::_nav_relayout: the window was resized (fzx::resized sends this to the fzf on screen). A popup whose
+# fzx::_nav_relayout: the window was resized (fzx::resized sends this to the fzf on screen), or a fit popup's
+# source has been measured (fzx::fit_measured). A popup whose
 # geometry (spec and window size, fzx::popup_geometry) differs from the one it was launched with restarts
 # in place through become(), so it is opened again at the size the window now calls for; a float's pane is
 # resized and moved instead (fzx::float_follow), fzf staying as it is; anything else prints nothing.
@@ -535,7 +538,18 @@ fzx::_nav_relayout() {
   fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   fzx::placement p
   case "$p" in
-    popup) fzx::popup_opts popup spec ;;
+    popup | fit)
+      local fit=0
+      [[ "$p" == fit || "${FZX_POPUP_FIT:-0}" == 1 ]] && fit=1
+      if ((fit)); then
+        fzx::require fit
+        # the view's key (mode, toggles, sort) names the measurement
+        fzx::_cb_mode
+        fzx::fit_opts spec || fzx::popup_opts popup spec
+      else
+        fzx::popup_opts popup spec
+      fi
+      ;;
     popup:*) spec="${p#popup:}" ;;
     float | float:*)
       # a floating tmux pane can be resized and moved: no restart

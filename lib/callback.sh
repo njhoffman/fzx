@@ -234,6 +234,11 @@ fzx::_cb_header_row() {
   command cat > /dev/null
 }
 
+# fzx::_cb_fit_tee <file>: the source's rows measured into FILE (fzx::fit_measure), whole once they have all come
+fzx::_cb_fit_tee() {
+  fzx::fit_measure > "$1.tmp" && mv -f -- "$1.tmp" "$1"
+}
+
 # item count of a file for stats; skipped (and not forked) when stats are off
 fzx::_cb_lines() {
   local n=-
@@ -344,9 +349,27 @@ fzx::_cb_source() {
     # output streams straight to fzf (fd 3); tee hands a copy to wc for the stats row's line count. The source
     # runs without fd 3: a watcher it leaves running (todos, sandbox, bluetooth) would otherwise hold fzf's
     # pipe open, so the reload never ends and load (the loaded prompt) never comes
-    local count="$FZX_SESSION_DIR/count.$BASHPID"
-    { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+    local count="$FZX_SESSION_DIR/count.$BASHPID" fit=""
+    # a popup sized to its rows (lib/fit.sh) measures them on the way
+    fzx::require fit
+    if fzx::fit_on; then
+      fit="$FZX_SESSION_DIR/fit.$BASHPID"
+      { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee "$fit") | fzx::_cb_count > "$count"; } 3>&1
+    else
+      { "$FZX_MODULE::source" "${FZX_ARGS[@]}" 2> >(fzx::_cb_stderr) 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+    fi
     rc="${PIPESTATUS[0]}"
+    if [[ -n "$fit" ]]; then
+      # the measuring process may still be at its last rows
+      local _i _size=""
+      for ((_i = 0; _i < 20; _i++)); do
+        [[ -s "$fit" ]] && break
+        sleep 0.05
+      done
+      [[ -s "$fit" ]] && read -r _size < "$fit"
+      rm -f -- "$fit"
+      ((rc == 0)) && fzx::fit_measured "$_size"
+    fi
     lines=-
     [[ -s "$count" ]] && read -r lines < "$count"
     rm -f -- "$count"
@@ -376,6 +399,8 @@ fzx::_cb_source() {
   fi
   lines="$(fzx::_cb_count < "$data")"
   fzx::log info "source: mode=$FZX_MODE ${lines// /} lines"
+  fzx::require fit
+  fzx::fit_on && fzx::fit_measured "$(fzx::fit_measure < "$data")"
   _FZX_STAT=("$event" "${lines// /}" "$why")
 
   if [[ "$persist" == cache:* ]] && fzx::_cb_persistent_path file; then

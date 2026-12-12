@@ -183,9 +183,10 @@ _fzx() {
   _arguments -s -S -C \
     '(-m --mode)'{-m,--mode=}'[run a module, in a mode (with --resume\: \:MODE)]:module[\:mode]:_fzx_targets' \
     '--resume=-[restart the interface of a session]::session:_fzx_sessions' \
-    '(--float --split)--popup=-[start in a tmux or Zellij popup]::popup options (center,80%): ' \
-    '(--popup --split)--float=-[start in a floating tmux pane]::popup options (center,80%): ' \
-    '(--popup --float)--split=-[start in a tmux split pane]::direction and size:(up down left right down,40% right,50%)' \
+    '(--popup --float --split)--fit[start in a popup sized to its rows]' \
+    '(--fit --float --split)--popup=-[start in a tmux or Zellij popup]::popup options (center,80%): ' \
+    '(--popup --fit --split)--float=-[start in a floating tmux pane]::popup options (center,80%): ' \
+    '(--popup --fit --float)--split=-[start in a tmux split pane]::direction and size:(up down left right down,40% right,50%)' \
     '--query=[start with this query typed in]:query: ' \
     '--dry-run[print the fzf command instead of running it]' \
     '--print[a picker: enter prints the selection instead of running a default action]' \

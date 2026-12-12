@@ -83,8 +83,14 @@ Reviewed: 2026-12-10
       `man/fzx.1` from the usage table in bin/fzx (plus the module list from `fzx _complete targets`) with a
       `just man` recipe and a test that it is current, so help, completion and man page share one source.
       Done: `fzx _man` (lib/man.sh) from fzx::usage_table and the repository's modules; test/manpage.bats.
-- [ ] **Piping** (p3) [feature] (added 2026-10-20): when stdin is not a tty and no module is given, match each manifest's `detect`
+- [~] **Piping** (p3) [feature] (added 2026-10-20): when stdin is not a tty and no module is given, match each manifest's `detect`
       against the first lines and pick the module (design.md, "Piping").
+- [x] **A popup sized to its rows** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:28): the `fit` placement, after fzf-tab's
+      ftb-tmux-popup, with a minimum size (`FZX_POPUP_MIN`) so it never gets too small; in ctrl-^'s cycle, and
+      what a plain popup of menu and actions does (`FZX_POPUP_FIT=1`). Piping's popups use it.
+      Done (0.168.0): lib/fit.sh, `--fit`, test/fit.bats.
+- [~] **f1: how old the version is** (p3) [feature] (added 2026-12-11): next to `fzx X.Y.Z` at the top of the f1 page,
+      highlighted, how long ago that version was released (`fzx 0.167.0 (4 days ago)`).
 - [ ] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
 - [x] **fzf sandbox** (p3) [feature] (done 2026-12-02 17:21): a mode for trying fzf options live: a target fzf started with `--listen`,

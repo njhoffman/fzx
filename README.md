@@ -58,7 +58,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | alt-o | the main menu, from anywhere (`FZX_KEYS[menu]`) |
 | ctrl-y / alt-y | copy the selection's value (what the module calls it) / the whole line as it shows |
 | ctrl-w / alt-w | wrap the list's rows / the preview (ctrl-shift-w in alacritty sends alt-w) |
-| ctrl-^ | next placement: inline, split, popup, float |
+| ctrl-^ | next placement: inline, split, popup, popup sized to its rows (fit), float |
 | alt-^ | a popup or the plain terminal, nothing else |
 
 ## Modules

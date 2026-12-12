@@ -94,6 +94,7 @@ fzx completion zsh	print the zsh completion: fzx completion zsh > "${fpath[1]}/_
 -m, --mode MODULE[:MODE]	run MODULE (searched in $FZX_MODULE_PATH), optionally in MODE
     --resume[=SID]	restart a session (SID defaults to $FZX_SESSION)
     --popup[=OPTS]	start in a tmux/Zellij popup (fzf --popup syntax, default from FZX_POPUP_LAYOUTS)
+    --fit	start in a popup sized to its rows (FZX_POPUP_MIN and the window bound it)
     --float[=OPTS]	start in a floating tmux pane (tmux new-pane; --popup syntax, default from FZX_POPUP_LAYOUTS)
     --split[=DIR,SIZE]	start in a tmux split pane (DIR up|down|left|right, default down,40%)
     --query=QUERY	start with QUERY typed in
@@ -260,6 +261,7 @@ main() {
         [[ "$placement" == popup ]] || placement="popup:${1#--popup=}"
         shift
         ;;
+      --fit) placement=fit && shift ;;
       --float) placement=float && shift ;;
       --float=*)
         placement="float:${1#--float=}"

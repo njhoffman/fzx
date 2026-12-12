@@ -78,15 +78,21 @@ kept() {
   DIR="$FZX_RUNTIME_DIR/sessions/$SID"
 }
 
-@test "the cycle: inline -> split -> popup -> float; into and out of a tmux pane the owner relaunches" {
+@test "the cycle: inline -> split -> popup -> fit -> float; into and out of a tmux pane the owner relaunches" {
   kept
   local p
-  for p in split:down,40% popup float; do
+  for p in split:down,40% popup fit float; do
     FZX_SESSION="$SID" run "$FZX" _cb nav placement next
-    [ "$output" = abort ]
+    if [[ "$p" == fit ]]; then
+      # popup to fit: both popups, become() restarts in place
+      [ "$output" = "become:$FZX --resume $SID" ]
+      [ ! -f "$DIR/state/relaunch" ]
+    else
+      [ "$output" = abort ]
+      [ -f "$DIR/state/relaunch" ]
+      rm "$DIR/state/relaunch"
+    fi
     [ "$(< "$DIR/state/placement")" = "$p" ]
-    [ -f "$DIR/state/relaunch" ]
-    rm "$DIR/state/relaunch"
   done
   FZX_SESSION="$SID" run "$FZX" _cb nav placement next
   [ "$output" = abort ]

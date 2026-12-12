@@ -15,7 +15,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_POPUP_LAYOUTS` = `("0:center,100%" "140:center,90%,85%" "220:center,80%")`: size and position of a plain popup (fzf's --popup on tmux/Zellij) and float (a floating tmux pane, tmux new-pane) by the width of the whole tmux window (not the calling pane: they cover its splits), else the terminal: "MINCOLS:SPEC" entries, the one with the largest MINCOLS that fits applies. SPEC is fzf's --popup syntax, [center|top|bottom|left|right][,W[%]][,H[%]]. Set per module in its config.sh; --popup=OPTS / --float=OPTS and popup:OPTS / float:OPTS placements win.
 - `FZX_POPUP_OPTS` = `""`: one fixed spec for every popup / float instead (set in the user's config.sh, it wins over every module's FZX_POPUP_LAYOUTS); empty uses the layouts, and center,80% when they are () or no entry fits
 - `FZX_FLOAT_OPTS` = `""` (as above)
-- `FZX_PLACEMENTS` = `(inline "split:down,40%" popup float)`: what the placement key (ctrl-^, FZX_KEYS[popout]) cycles through; entries that cannot run here are skipped (popup needs tmux or Zellij, split needs tmux, float needs a tmux with new-pane). With FZF_TMUX set (fzf's shell integration setting), FZF_TMUX_OPTS (fzf-tmux syntax) picks where fzx starts: -p[W[,H]] a popup, -d/-u/-l/-r [SIZE] a split, anything else a popup; --popup/--split/--float win:   inline              in the calling terminal   popup[:OPTS]        an fzf popup (--popup syntax; plain "popup" uses FZX_POPUP_LAYOUTS)   split:DIR[,SIZE]    a tmux split pane: DIR up, down, left or right; SIZE lines, columns or a percentage   float[:OPTS]        a floating tmux pane (plain "float" uses FZX_POPUP_LAYOUTS)
+- `FZX_POPUP_FIT` = `0`: fit: a popup sized to its rows (the "fit" placement): as many rows as the list has and as wide as its widest, plus fzf's chrome (FZX_POPUP_FIT_COLS columns; FZX_PREVIEW_FIT_ROWS rows) and the preview's share when it stands beside or under the list, never smaller than FZX_POPUP_MIN (columns rows) nor larger than the window. A launch with no measurement yet opens at the plain popup's size and is resized once its source has run; the measurement is kept per module and view for the next launch. FZX_POPUP_FIT=1 (in a module's config.sh) sizes its plain popups so too, and drops fit from its placement cycle
+- `FZX_POPUP_MIN` = `(60 12)` (as above)
+- `FZX_POPUP_FIT_COLS` = `6` (as above)
+- `FZX_PLACEMENTS` = `(inline "split:down,40%" popup fit float)`: what the placement key (ctrl-^, FZX_KEYS[popout]) cycles through; entries that cannot run here are skipped (popup needs tmux or Zellij, split needs tmux, float needs a tmux with new-pane). With FZF_TMUX set (fzf's shell integration setting), FZF_TMUX_OPTS (fzf-tmux syntax) picks where fzx starts: -p[W[,H]] a popup, -d/-u/-l/-r [SIZE] a split, anything else a popup; --popup/--split/--float win:   inline              in the calling terminal   popup[:OPTS]        an fzf popup (--popup syntax; plain "popup" uses FZX_POPUP_LAYOUTS)   fit                 an fzf popup sized to its rows (FZX_POPUP_MIN and the window bound it)   split:DIR[,SIZE]    a tmux split pane: DIR up, down, left or right; SIZE lines, columns or a percentage   float[:OPTS]        a floating tmux pane (plain "float" uses FZX_POPUP_LAYOUTS)
 - `FZX_PREVIEW_LAYOUTS` = `("0:down,50%,border-top" "120:")`: the preview window by terminal width: "MINCOLS:SPEC" entries, the one with the largest MINCOLS that fits applies (on start and on every resize, through change-preview-window). SPEC is in --preview-window syntax on top of the module's own --preview-window; empty means the module's own, "hidden" hides it. A preview hidden by hand stays hidden across breakpoints. Set per module in its config.sh; () turns it off. "~" at the end of an up or down SPEC ("0:down,50%,border-top~") lets the preview take the rows a short list leaves empty, its own size being the least; the list's height comes from FZX_PREVIEW_FIT_ROWS, the rows of the window that are neither list nor preview (borders, prompt, header, footer).
 - `FZX_PREVIEW_FIT_ROWS` = `8` (as above)
 - `FZX_PERSIST` = `session`: what happens to loaded data (set per module in its config.sh; users can override per module):   none         no cache: every load runs the source   session      cache for the life of the session tree, deleted when fzx exits   cache:<ttl>  also keep it across runs for the same module, args and directory; ttl as 90, 90s, 5m, 2h, 1d
@@ -66,6 +69,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SIDE_PANE` = `split`: the pane a module opens beside fzx for a tool of its own (sandbox's target, tests' watch, colors' sample): split, or float (a floating pane over the same side, tmux next-3.9's new-pane; a split where tmux has none)
 - `FZX_GO_NVIM` = `window`: go (enter on a screen of paths) opens files in an nvim already running: window, one in a pane of the tmux window fzx was started from (the one fzx runs in, by $NVIM, before any); session, anywhere in that session; off, never: $EDITOR always starts, as it does when there is none
 - `FZX_FZF_OPTS` = `( ... --ansi "--with-shell=bash -c" )`: base fzf options for every module
+
+## actions
+
+- `FZX_POPUP_FIT` = `1`: a plain popup is sized to the rows (lib/fit.sh)
 
 ## applications
 
@@ -242,6 +249,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_MENU_GROUPS` = `(files shell development system terminal other)` (as above)
 - `FZX_MENU_HALF_LIFE_DAYS` = `7`: how use is weighed: a use counts half after FZX_MENU_HALF_LIFE_DAYS, nothing after FZX_MENU_STATS_DAYS
 - `FZX_MENU_STATS_DAYS` = `90` (as above)
+- `FZX_POPUP_FIT` = `1`: a plain popup is sized to the rows (lib/fit.sh)
 
 ## music
 

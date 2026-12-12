@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.168.0] - 2026-12-11
+
+### Added
+
+- A popup sized to its rows: the `fit` placement (`--fit`, and in ctrl-^'s cycle between popup and float) is as tall
+  as the list and as wide as its widest row, plus fzf's chrome and the preview's share, and never smaller than
+  `FZX_POPUP_MIN` (60 columns, 12 rows) nor larger than the window. The first launch of a screen opens at the
+  plain popup's size and fits once its rows have loaded; the size is remembered for the next launch.
+- The menu and the actions menu fit their plain popups to their rows (`FZX_POPUP_FIT=1`).
+
 ## [0.167.0] - 2026-12-11
 
 ### Added

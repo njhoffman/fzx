@@ -2,7 +2,7 @@
 # run: launch a module in a new session, resume an existing session, or run a module standalone.
 
 # fzx::run_new <module[:mode]> <dry_run> <keep> <placement> [module args...]; the calling process becomes the
-# owner. <placement> is "" (inline) or a FZX_PLACEMENTS entry (popup[:OPTS], split:DIR[,SIZE], float[:OPTS]).
+# owner. <placement> is "" (inline) or a FZX_PLACEMENTS entry (popup[:OPTS], fit, split:DIR[,SIZE], float[:OPTS]).
 fzx::run_new() {
   local target="$1" dry_run="$2" keep="$3" placement="$4" module mode="" dir
   shift 4
@@ -257,7 +257,7 @@ fzx::placement() {
 fzx::placement_ok() {
   case "$1" in
     inline) return 0 ;;
-    popup | popup:*) [[ -n "${TMUX:-}" || -n "${ZELLIJ:-}" ]] ;;
+    popup | popup:* | fit) [[ -n "${TMUX:-}" || -n "${ZELLIJ:-}" ]] ;;
     split:*) [[ -n "${TMUX:-}" ]] && command -v tmux > /dev/null ;;
     float | float:*) [[ -n "${TMUX:-}" ]] && fzx::tmux_has_new_pane ;;
     *) return 1 ;;
@@ -315,12 +315,26 @@ fzx::placement_from_fzf_tmux() {
 # pane, so it is asked for all of it: a --height from the user's FZF_DEFAULT_OPTS(_FILE) (-1 keeps a shell
 # line visible inline) would leave rows empty under its border. fzf's --popup sizes its own fzf already.
 fzx::_placement() {
-  local dry_run="${1:-0}" p spec geo
+  local dry_run="${1:-0}" p spec geo fit=0
   fzx::placement p
   fzx::placement_pane "$p" && FZX_OPTS+=(--height=100%)
+  # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
+  [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1
+  if fzx::in_session; then
+    fzx::require fit
+    fzx::fit_setup "$fit"
+  fi
   case "$p" in
-    popup | popup:*)
-      if [[ "$p" == popup ]]; then fzx::popup_opts popup spec; else spec="${p#popup:}"; fi
+    popup | popup:* | fit)
+      if ((fit)) && fzx::in_session && fzx::fit_opts spec; then
+        :
+      elif [[ "$p" == popup:* ]]; then
+        spec="${p#popup:}"
+      else
+        # no measurement yet: the plain popup's size until the source has run (fzx::fit_measured)
+        fzx::popup_opts popup spec
+        ((fit && !dry_run)) && fzx::in_session && fzx::meta_set fit_pending 1
+      fi
       FZX_OPTS+=("--popup=$spec")
       if ((!dry_run)) && fzx::in_session; then
         fzx::popup_geometry "$spec" geo && fzx::state_set popup_geometry "$geo"

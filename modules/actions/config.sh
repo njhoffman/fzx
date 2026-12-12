@@ -28,3 +28,6 @@ FZX_COLORS[actions_arg]='38;5;152'
 
 # the item a row is (its id), kept under the cursor across reloads
 FZX_ID_NTH=1
+
+# a plain popup is sized to the rows (lib/fit.sh)
+FZX_POPUP_FIT=1

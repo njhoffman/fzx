@@ -132,10 +132,10 @@ follow the query (`files:grep`), so a later launch must not start with the last 
 | Placement | `ctrl-^` | `transform(fzx _cb nav placement next)`: the next `FZX_PLACEMENTS` entry that can run here into the root's `state/placement`, save query/pos; inline/popup: `become(fzx --resume <sid>)`; into or out of a tmux pane (split, float): `state/relaunch` + `abort`, and the owner relaunches; `bell` when there is nowhere to go |
 | Popup or inline | `alt-^` (`FZX_KEYS[popup_toggle]`) | `transform(fzx _cb nav placement popup-toggle)`: from a popup to inline, from anywhere else (inline, a split, a float) to the first popup entry of `FZX_PLACEMENTS` (none: a plain popup), as the placement key moves; `bell` where no popup can run. Terminals send ESC ^ for alt-shift-6 |
 
-**Placement** belongs to the session tree (`state/placement` on the root): `inline`, `popup[:OPTS]`,
-`split:DIR[,SIZE]` (DIR up/down/left/right) or `float[:OPTS]`. `fzx -m ps --popup[=OPTS]`,
+**Placement** belongs to the session tree (`state/placement` on the root): `inline`, `popup[:OPTS]`, `fit`,
+`split:DIR[,SIZE]` (DIR up/down/left/right) or `float[:OPTS]`. `fzx -m ps --popup[=OPTS]`, `--fit`,
 `--split[=DIR,SIZE]` or `--float[=OPTS]` starts there; ctrl-^ cycles through `FZX_PLACEMENTS` (default
-`inline split:down,40% popup float`), skipping entries that cannot run here (popups need tmux 3.3+ or
+`inline split:down,40% popup fit float`), skipping entries that cannot run here (popups need tmux 3.3+ or
 Zellij, splits tmux, floats a tmux with `new-pane`).
 
 Floats are floating tmux panes (`tmux new-pane`), made by the owner like splits (`fzx::_fzf_pane`), not
@@ -155,6 +155,22 @@ one fixed spec that wins over the layouts (a user's global setting, which no mod
 layouts, or none that fits, `center,80%`. Explicit OPTS (`--popup=OPTS`, `popup:OPTS` placements) win over
 both. Every popup launch asks for the popup again, so a `become()` into another module opens at that
 module's size; the width is read at each launch.
+
+**Fit.** `fit` is a popup sized to its rows (lib/fit.sh), after fzf-tab's ftb-tmux-popup: as many rows as the
+list has plus `FZX_PREVIEW_FIT_ROWS` (prompt, info, header, footer, borders), as wide as the widest display plus
+`FZX_POPUP_FIT_COLS`, colors left out; for tab-separated rows only the `--with-nth` fields count, so hidden ids
+do not widen it. A preview beside the list widens the popup by its share, one above or below adds its rows: the
+module's `--preview-window` (fzf's `right,50%` without one) under the `FZX_PREVIEW_LAYOUTS` entry for the
+popup's own width, which may put a side preview under a narrow list. The result stays between `FZX_POPUP_MIN`
+(default `60 12`) and the window: unlike ftb-tmux-popup, whose minimum defaults to nothing, the popup does
+not shrink to a few rows, and a window smaller than the minimum gets the window. The rows are measured where
+they are known: the session's cached data for the view at launch, else the last measurement of the module and
+view (`FZX_CACHE_DIR/fit/<module>/<view>`). A launch with neither opens at the plain popup's size with
+`meta/fit_pending`; the source callback measures its rows on the way to fzf (a `tee` branch, only when the
+launch fits), caches the measurement, and tells the fzf on screen to `relayout` once, which restarts it at the
+fitted size. A launch that had a measurement is not resized as its list changes (ps's refresh would make it
+jump). A module with few, known rows (menu, actions) sets `FZX_POPUP_FIT=1`: its plain popups fit, and `fit`
+leaves its cycle, where it would be the same placement twice.
 
 **Popups follow the window.** tmux does not resize a running popup when its window grows, and only clamps it
 when the window shrinks, so the first popup launch of a tree in tmux sets a `window-resized` hook on the
