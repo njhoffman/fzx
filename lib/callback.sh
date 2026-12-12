@@ -22,11 +22,13 @@ fzx::callback() {
     source) fzx::_cb_source reload ;;
     search) fzx::_cb_source search ;;
     preview)
+      # (no return here: the stats row is recorded after the case)
       if fzx::no_color; then
         fzx::_cb_call preview preview "$@" | fzx::sgr_strip
-        return "${PIPESTATUS[0]}"
+        (exit "${PIPESTATUS[0]}")
+      else
+        fzx::_cb_call preview preview "$@"
       fi
-      fzx::_cb_call preview preview "$@"
       ;;
     action)
       # with the terminal (foreground, become), errors belong there: the log hid why an action failed, and
