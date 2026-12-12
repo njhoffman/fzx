@@ -341,6 +341,28 @@ under() { local t="$1" o="" i; for ((i = 0; i < ${#t}; i++)); do o+=$'_\b'"${t:i
   [ "${lines[2]}" = "       ls --all FILE see grep(1)" ]
 }
 
+@test "style: streamed: the footer is the last line that is not blank, its blank lines after it; overstrikes and SGR" {
+  unset NO_COLOR
+  load_libs log
+  source "$MAN/preview.sh" || :
+  declare -gA FZX_COLORS
+  FZX_COLORS=([man_body]=B [man_bold]=K [man_option]=O [man_arg]=A [man_heading]=H [man_rule]="" [man_sub]=S
+    [man_header]=T [man_ref]=F [man_match]=M)
+  run man::style --page <<< $'HEAD\n  text\n\nFOOT\n\n  '
+  [ "$output" = $'\e[TmHEAD\e[0m\n\e[Bm  text\e[0m\n\n\e[TmFOOT\e[0m\n\n\e[Bm  \e[0m' ]
+  # a last line that is indented is text, not the footer
+  run man::style --page <<< $'HEAD\n  last\n'
+  [ "${lines[1]}" = $'\e[Bm  last\e[0m' ]
+  # bold from groff's SGR ends with its line
+  run man::style <<< $'  \e[1mone\n  two\e[0m x'
+  [ "${lines[0]}" = $'\e[Bm  \e[0m\e[Kmone\e[0m' ]
+  [ "${lines[1]}" = $'\e[Bm  two x\e[0m' ]
+  # a backspace overstrikes the character before it; at the start of a line it is text
+  run man::style <<< $'  \ba\n\bb'
+  [ "${lines[0]}" = $'\e[Bm \e[0m\e[Kma\e[0m' ]
+  [ "${lines[1]}" = $'\e[Hm\bb\e[0m' ]
+}
+
 @test "style: the preview asks man for its markup; a zsh entry is found in a page that has it" {
   FZF_PREVIEW_COLUMNS=50 run "$MAN/preview.sh" 'ls(1)'
   grep -q 'man 1 -- ls' "$CALLS"

@@ -69,55 +69,71 @@ man::style() {
       }
       return out sgr(c_body, t)
     }
-    { lines[NR] = $0 }
-    END {
-      last = NR
-      while (last > 1 && lines[last] ~ /^[ \t]*$/) last--
-      for (r = 1; r <= NR; r++) {
-        s = lines[r]; n = 0; cur = ""
-        # characters and their attribute (b bold, u underline, "" plain)
-        L = length(s)
-        for (i = 1; i <= L; i++) {
-          ch = substr(s, i, 1)
-          if (ch == "\033" && match(substr(s, i), /^\033\[[0-9;]*m/)) {
-            code = substr(s, i + 2, RLENGTH - 3); i += RLENGTH - 1
+    # add(a, t): the text t, of attribute a (b bold, u underline, "" plain), to the runs of the line
+    function add(a, t) {
+      if (t == "") return
+      if (nr && RUNA[nr] == a) RUNT[nr] = RUNT[nr] t
+      else { nr++; RUNA[nr] = a; RUNT[nr] = t }
+      plain = plain t
+    }
+    # style(s, footer): the line, styled (footer 1: as the header and footer, 2: so if it is at the left edge); the
+    # attribute groff SGR sets holds to the end of its line
+    function style(s, footer,  i, j, k, p, q, ch, a, b, code, out, rule) {
+      nr = 0; plain = ""; cur = ""
+      while (s != "") {
+        p = index(s, "\b"); q = index(s, "\033")
+        if (q && (!p || q < p - 1)) {
+          add(cur, substr(s, 1, q - 1)); s = substr(s, q)
+          if (match(s, /^\033\[[0-9;]*m/)) {
+            code = substr(s, 3, RLENGTH - 3); s = substr(s, RLENGTH + 1)
             if (code == "" || code ~ /^(0|22|23|24)$/) cur = ""
             else if (code ~ /(^|;)1(;|$)/) cur = "b"
             else if (code ~ /(^|;)[34](;|$)/) cur = "u"
-            continue
-          }
-          if (i + 2 <= L && substr(s, i + 1, 1) == "\b") {
-            a = ch; b = substr(s, i + 2, 1); i += 2
-            while (i + 2 <= L && substr(s, i + 1, 1) == "\b") i += 2
-            n++; C[n] = b; A[n] = (a == "_" && b != "_") ? "u" : "b"
-            continue
-          }
-          n++; C[n] = ch; A[n] = cur
+          } else { add(cur, "\033"); s = substr(s, 2) }
+          continue
         }
-        plain = ""; attrs = ""
-        for (i = 1; i <= n; i++) { plain = plain C[i]; attrs = attrs (A[i] == "" ? "." : A[i]) }
-        if (page && (r == 1 || (r == last && r > 1 && plain ~ /^[^ ]/))) { out = sgr(c_hdr, plain) }
-        else if (headings && plain ~ /^[^ \t]/) {
-          out = sgr(c_head, plain)
-          if (c_rule != "") { rule = ""; for (k = 0; k < width && k < 400; k++) rule = rule "─"; out = out "\n" sgr(c_rule, rule) }
-        }
-        else if (headings && plain ~ /^   [^ ]/ && attrs ~ /^\.\.\.(b|b[b.]*b)$/ && plain !~ /^   [^ ].*  [^ ]/) { out = sgr(c_sub, plain) }
-        else {
-          out = ""; i = 1
-          while (i <= n) {
-            a = A[i]; j = i; t = ""
-            while (j <= n && A[j] == a) { t = t C[j]; j++ }
-            if (a == "b") out = out sgr(t ~ /^[ \t]*-/ ? c_opt : c_bold, t)
-            else if (a == "u") out = out sgr(c_arg, t)
-            else out = out body(t)
-            i = j
-          }
-        }
-        if (r == mark && c_mark != "") { gsub(/\033\[0m/, "\033[0;" c_mark "m", out); out = "\033[" c_mark "m" out "\033[K\033[0m" }
-        print out
-        delete C; delete A
+        if (p == 1) { add(cur, "\b"); s = substr(s, 2); continue }
+        if (!p || p == length(s)) { add(cur, s); break }
+        # an overstrike X^HY (repeats X^HY^HY... are one character): bold, or underline when X is _
+        add(cur, substr(s, 1, p - 2))
+        a = substr(s, p - 1, 1); b = substr(s, p + 1, 1); s = substr(s, p + 2)
+        while (substr(s, 1, 1) == "\b" && length(s) >= 2) s = substr(s, 3)
+        add((a == "_" && b != "_") ? "u" : "b", b)
       }
-    }'
+      if (footer == 1 || (footer == 2 && plain ~ /^[^ ]/)) return sgr(c_hdr, plain)
+      if (headings && plain ~ /^[^ \t]/) {
+        out = sgr(c_head, plain)
+        if (c_rule != "") { rule = ""; for (k = 0; k < width && k < 400; k++) rule = rule "─"; out = out "\n" sgr(c_rule, rule) }
+        return out
+      }
+      # a subsection: three plain columns, then bold to the end with no underline, and no two-space gap
+      if (headings && plain ~ /^   [^ ]/ && nr >= 2 && RUNA[1] == "" && length(RUNT[1]) == 3 && RUNA[nr] == "b" && plain !~ /^   [^ ].*  [^ ]/) {
+        for (j = 2; j <= nr && RUNA[j] != "u"; j++);
+        if (j > nr) return sgr(c_sub, plain)
+      }
+      out = ""
+      for (j = 1; j <= nr; j++) {
+        if (RUNA[j] == "b") out = out sgr(RUNT[j] ~ /^[ \t]*-/ ? c_opt : c_bold, RUNT[j])
+        else if (RUNA[j] == "u") out = out sgr(c_arg, RUNT[j])
+        else out = out body(RUNT[j])
+      }
+      return out
+    }
+    function emit(out, r) {
+      if (r == mark && c_mark != "") { gsub(/\033\[0m/, "\033[0;" c_mark "m", out); out = "\033[" c_mark "m" out "\033[K\033[0m" }
+      print out
+    }
+    # streamed: the last line that is not blank may be the footer, so it waits, with the blank lines after it
+    function flush(footer,  k) {
+      if (!held) return
+      emit(style(H, footer), hr)
+      for (k = 1; k <= nb; k++) emit(style(B[k], 0), hr + k)
+      held = 0; nb = 0
+    }
+    NR == 1 && page { emit(style($0, 1), 1); next }
+    /^[ \t]*$/ { if (held) B[++nb] = $0; else emit(style($0, 0), NR); next }
+    { flush(0); held = 1; H = $0; hr = NR }
+    END { flush(page && hr > 1 ? 2 : 0) }'
 }
 
 # man::zsh_entry <page:name>: the entry's text out of the zsh manual page, MANWIDTH wide, with man's markup: from
