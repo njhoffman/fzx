@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.185.1] - 2026-12-12
+
+### Fixed
+
+- bluetooth: the menu kept its entry and summary only while busctl could write the objects as JSON; a device with
+  ManufacturerData (found by a scan) dropped the module from the menu.
+- displays: the preview reads xrandr once, without probing the monitors (`--current`), as does the menu's summary;
+  the list still probes on each load.
+
 ## [0.185.0] - 2026-12-12
 
 ### Changed

@@ -1083,7 +1083,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **docker: ctrl-x on a compose project runs `compose down` without asking** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       actions.sh:125 (`stop:compose`): down removes containers and networks, unconfirmed, where ctrl-x elsewhere is a
       harmless stop. Fix: stop:compose runs `compose stop`; a separate confirmed `down` action.
-- [~] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11):
+- [x] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:06):
       source.sh:27,54 `xrandr --query` re-probes every output (EDID); the preview calls outputs once and modes twice
       plus `displayd monitors`. `--query` 50-260ms against `--current` ~0ms; one preview 1.0s. Fix: `--current` for
       source, preview and summaries; `--query` on ctrl-r and after actions.
@@ -1133,7 +1133,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       repos/preview.sh:20, claude/preview.sh:55 `timeout 2 git status -sb | head -n 15 || printf '(status took too
       long)'`: under pipefail git's SIGPIPE fails the pipeline. Verified on 3000 untracked files. Fix: capture, head
       the capture, say "too long" only on rc 124.
-- [~] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11):
+- [x] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       the source falls back to bluetooth::text_json when `busctl --json` fails on a{qv}; manifest.sh:11 (applicable)
       and :16 (summary) call busctl --json directly. From the code. Fix: bluetooth::objects in both; check jq in applicable.
 - [ ] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11): source.sh:32
