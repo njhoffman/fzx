@@ -199,6 +199,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_GIT_TEMPLATES_TTL` = `7d`: how long the .gitignore templates (gh api /gitignore/templates) are kept
 - `FZX_GIT_DOTBARE_DIR` = `${DOTBARE_DIR:-$HOME/.cfg}`: the dotbare repository `--dotfiles` opens (a bare git directory and its work tree; dotbare's own variables first, as the todos module reads them); the menu lists it wherever the directory exists
 - `FZX_GIT_DOTBARE_TREE` = `${DOTBARE_TREE:-$HOME}` (as above)
+- `FZX_GIT_EMOJI` = `1`: gitmoji's :name: notation in subjects (log, reflog, stash, branches, tags) drawn as emoji when emojify is installed; 0 leaves the text
 - `FZX_GIT_LOG_LIMIT` = `1000`: commits listed in log mode
 - `FZX_GIT_DIFF_FILTER` = `auto`: diffs in the preview are piped through this command: "auto" is delta when it is installed (at the preview's width), "" none, anything else a command line, e.g. "diff-so-fancy"
 - `FZX_GIT_DESTRUCTIVE` = `0`: the destructive verbs (drop, fixup, squash, reword, rebase; components.tsv) are bound only when 1, and ask first even then; amend of a pushed commit is allowed too. Exported: the components table is a script

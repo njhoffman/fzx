@@ -83,6 +83,58 @@ src() {
   [ "${#lines[@]}" -eq 1 ]
 }
 
+@test "log: the tree toggle draws git's graph before the rows; a line that is only graph has an empty id" {
+  git commit -qm "staged work"
+  git merge -q --no-ff -m "merge feature" feature
+  FZX_TOGGLES=tree run src log
+  [ "$status" -eq 0 ]
+  local merge hash
+  merge="$(git rev-parse HEAD)"
+  [[ "${lines[0]}" == "$merge"$'\t'"*   "*"merge feature" ]]
+  # the feature commit on its own line of the graph, the graph's lines between them with no id
+  hash="$(git rev-parse feature)"
+  printf '%s\n' "${lines[@]}" | grep -q "^$hash"$'\t''| \* .*feature work$'
+  printf '%s\n' "${lines[@]}" | grep -q $'^\t|'
+  # every commit of the flat list is in the tree, by the same id (the graph orders them by topology)
+  FZX_TOGGLES=tree FZX_MODE=log "$GIT_DIR_MOD/source.sh" | cut -f1 | grep . | sort > "$BATS_TEST_TMPDIR/tree.ids"
+  FZX_TOGGLES= FZX_MODE=log "$GIT_DIR_MOD/source.sh" | cut -f1 | sort > "$BATS_TEST_TMPDIR/flat.ids"
+  diff "$BATS_TEST_TMPDIR/tree.ids" "$BATS_TEST_TMPDIR/flat.ids"
+  # off: no graph
+  FZX_TOGGLES= run src log
+  [[ "${lines[0]}" =~ ^[0-9a-f]{40}$'\t'[0-9a-f]+\ .*merge\ feature$ ]]
+}
+
+@test "log: a graph line previews nothing, and the actions and ctrl-o pass it by" {
+  run prev log ""
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  local before
+  before="$(git rev-parse HEAD)"
+  git stash -q
+  FZX_MODE=log run "$GIT_DIR_MOD/actions.sh" pick -- "" "" < /dev/null
+  [ "$status" -eq 0 ]
+  [ "$(git rev-parse HEAD)" = "$before" ]
+}
+
+@test "emoji: :name: in log, stash, branches and tags subjects as emoji through emojify; FZX_GIT_EMOJI=0 leaves them" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/usr/bin/env bash\nsed "s/:bug:/BUG/g"\n' > "$BATS_TEST_TMPDIR/bin/emojify"
+  chmod +x "$BATS_TEST_TMPDIR/bin/emojify"
+  git commit -qm "fix :bug: here"
+  git tag -a v1 -m ":bug: tag"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src log
+  [[ "${lines[0]}" == *"fix BUG here" ]]
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src branches
+  [[ "$output" == *"fix BUG here"* ]]
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src tags
+  [[ "$output" == *"BUG tag"* ]]
+  FZX_GIT_EMOJI=0 PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src log
+  [[ "${lines[0]}" == *"fix :bug: here" ]]
+  # without emojify the text stays
+  PATH="/usr/bin:/bin" run src log
+  [[ "${lines[0]}" == *"fix :bug: here" ]]
+}
+
 @test "branches: local and remote, current marked, upstream tracking, no remote HEAD" {
   git -C "$REMOTE" symbolic-ref HEAD refs/heads/main
   git fetch -q origin

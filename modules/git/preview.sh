@@ -147,7 +147,11 @@ git::preview() {
     clean) git::preview_clean "$id" ;;
     templates) git::preview_template "$id" ;;
     commit) git::preview_commit "$id" "${GIT_IDS[1]:-}" "$view" ;;
-    log | reflog) git::g show --color=always --stat --patch "$id" -- | git::diff_filter ;;
+    log | reflog)
+      # a line of the tree that is only graph
+      [[ -n "$id" ]] || return 0
+      git::g show --color=always --stat --patch "$id" -- | git::diff_filter
+      ;;
     branches) git::g log --color=always --graph --oneline --decorate --max-count=40 "$id" -- ;;
     tags) git::g show --color=always --stat "$id" -- ;;
     stash) git::g stash show --color=always --stat --patch "$id" | git::diff_filter ;;

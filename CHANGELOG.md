@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.175.0] - 2026-12-11
+
+### Added
+
+- git: the log draws `git log --graph`'s branch tree, as forgit's log does; alt-T switches between it and the
+  flat list (the `tree` toggle, on by default). Lines that are only graph have no commit: their preview is empty
+  and the actions pass them by.
+- git: gitmoji's `:name:` notation in log, reflog, stash, branch and tag subjects is drawn as emoji when
+  `emojify` is installed; `FZX_GIT_EMOJI=0` keeps the text.
+
 ## [0.174.0] - 2026-12-11
 
 ### Added

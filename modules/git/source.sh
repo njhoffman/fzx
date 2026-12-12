@@ -85,6 +85,12 @@ git::split() {
   [[ "${1:-}" == -- ]] && shift
   # shellcheck disable=SC2034  # read by the caller (preview, actions)
   GIT_IDS=("$@")
+  # the log's tree has lines that are only graph: their empty ids name no commit
+  if [[ "${FZX_MODE:-}" == log ]]; then
+    local _id
+    GIT_IDS=()
+    for _id in "$@"; do [[ -n "$_id" ]] && GIT_IDS+=("$_id"); done
+  fi
   git::args "${args[@]}"
 }
 
@@ -132,11 +138,35 @@ git::source_status() {
 }
 
 git::source_log() {
-  local scope=()
+  local scope=() fmt=$'%C(white)%h%C(reset) %C(green)%ad%C(reset) %C(blue)%<(14,trunc)%an%C(reset)\xc2\xa0%C(auto)%d%C(reset) %s'
   ((GIT_ALL)) && scope=(--all)
   [[ -n "$GIT_REV" ]] && scope+=("$GIT_REV")
-  git::g log "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
-    --format=$'%H\t%C(white)%h%C(reset) %C(green)%ad%C(reset) %C(blue)%<(14,trunc)%an%C(reset)\xc2\xa0%C(auto)%d%C(reset) %s' --
+  if [[ " ${FZX_TOGGLES:-} " != *" tree "* ]]; then
+    git::g log "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
+      --format=$'%H\t'"$fmt" -- | git::emoji
+    return "${PIPESTATUS[0]}"
+  fi
+  # tree: git's graph in front of each row; a commit's row starts its own text with \x1f HASH \t, a line that is
+  # only graph has none (an empty id: the actions and the preview pass it by)
+  git::g log --graph "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
+    --format=$'\x1f%H\t'"$fmt" -- |
+    LC_ALL=C.UTF-8 awk '{
+      i = index($0, "\037")
+      if (!i) { print "\t" $0; fflush(); next }
+      rest = substr($0, i + 1); t = index(rest, "\t")
+      print substr(rest, 1, t - 1) "\t" substr($0, 1, i - 1) substr(rest, t + 1); fflush()
+    }' | git::emoji
+  return "${PIPESTATUS[0]}"
+}
+
+# git::emoji: rows with gitmoji's :name: notation drawn as emoji (emojify, when it is installed and
+# FZX_GIT_EMOJI is not 0); unchanged otherwise
+git::emoji() {
+  if [[ "${FZX_GIT_EMOJI:-1}" != 0 ]] && command -v emojify > /dev/null; then
+    command emojify
+  else
+    command cat
+  fi
 }
 
 # FZX_SORT: recent (last commit first, default) or name; the sorted column is drawn in FZX_COLORS[sorted] too,
@@ -156,12 +186,14 @@ git::source_branches() {
       { cur = $3 == "*" ? "\033[32m*\033[0m" : " "
         clr = $1 ~ /^refs\/remotes\// ? "31" : "32"
         printf "%s\t%s %s \033[36m%-16s\033[0m %s %s\n", $2, cur, cell(clr, $2, 40, sort == "name"), $4,
-          cell("38;5;244", $5, 16, sort == "recent"), $6 }'
+          cell("38;5;244", $5, 16, sort == "recent"), $6 }' | git::emoji
+  return "${PIPESTATUS[0]}"
 }
 
 # stashes: the third field is the commit, which the actions find again wherever the stash has moved to
 git::source_stash() {
-  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e[38;5;244m%cr\e[0m %s\t%H'
+  git::g stash list --format=$'%gd\t\e[38;5;255m%gd\e[0m \e[38;5;244m%cr\e[0m %s\t%H' | git::emoji
+  return "${PIPESTATUS[0]}"
 }
 
 git::source_tags() {
@@ -169,7 +201,8 @@ git::source_tags() {
   git::g for-each-ref --sort=-creatordate refs/tags \
     --format=$'%(refname:lstrip=2)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
     awk -F'\t' '{ kind = $3 == "tag" ? "" : "\033[38;5;244mlightweight\033[0m "
-      printf "%s\t\033[1;38;5;117m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }'
+      printf "%s\t\033[1;38;5;117m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }' | git::emoji
+  return "${PIPESTATUS[0]}"
 }
 
 # reflog of HEAD, or of --rev REF
@@ -179,7 +212,8 @@ git::source_reflog() {
     "${GIT_REV:-HEAD}" -- |
     # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
     awk -F '\t' '{ row[NR] = $0; id[NR] = $1 } END { for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
-      for (i = 1; i <= NR; i++) print row[i] "\t\t" nth[i] }'
+      for (i = 1; i <= NR; i++) print row[i] "\t\t" nth[i] }' | git::emoji
+  return "${PIPESTATUS[0]}"
 }
 
 # worktree list --porcelain: records of "key value" lines, a blank line after each

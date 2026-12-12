@@ -213,6 +213,21 @@ Reviewed: 2026-12-10
 
 ## 5. Module improvements
 
+- [x] **git: forgit's log tree and emoji** (p2) [feature] (added 2026-12-11) (done 2026-12-11 21:17): replacing forgit (wfxr/forgit, ~/.shell's
+      zinit) step 1: a `tree` toggle in git:log, on by default, for `git log --graph`'s branched layout (the
+      flat list when off); `:name:` emoji notation in subjects drawn as emoji when `emojify` is installed.
+      Done (0.175.0): the tree toggle on alt-T; FZX_GIT_EMOJI.
+- [ ] **git: a diff mode** (p2) [feature] (added 2026-12-11): forgit step 2, `git:diff [REV [REV2]] [-- PATHS]`: the files
+      changed between two revisions, or a revision and the work tree, their status letters; the preview the
+      file's diff (delta), enter full screen, ctrl-e edits it.
+- [ ] **git: blame of any tracked file** (p3) [feature] (added 2026-12-11): forgit step 3, forgit's blame picks from every
+      tracked file; alt-v already shows blame for status and commit files.
+- [ ] **git: forgit's smaller verbs** (p3) [feature] (added 2026-12-11): forgit step 4: branches: enter on a query that
+      names no branch creates it; a key for the commits a branch has that HEAD lacks (HEAD..BRANCH, to pick);
+      status: restore a file from HEAD outside FZX_GIT_DESTRUCTIVE (it asks).
+- [ ] **Retire forgit** (p3) [chore] (added 2026-12-11): forgit step 5, in ~/.shell: the fglo, fgd, fga, fgrh, fgi,
+      fgcf, fgcb, fgco, fgclean, fgss, fgcp, fgrb, fgfu aliases on fzx's git modes, then drop wfxr/forgit from
+      zsh/plugins/widgets.zsh and zsh/plugin-configs/forgit.zsh; after steps 1-4 have been in use a while.
 - [x] **todos: the project's name in the title** (p3) [feature] (added 2026-12-11) (done 2026-12-11 07:40): `todos:fzx` instead of `todos:here`,
       through a `<module>::mode_titles` hook (lib/opts.sh).
 - [x] **workspaces: open several, and start new ones** (p2) [feature] (added 2026-12-11) (done 2026-12-11 02:52): enter and alt-enter open
