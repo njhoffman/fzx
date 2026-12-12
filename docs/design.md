@@ -1100,6 +1100,18 @@ the same modules by use, its preview read from the rows of the module itself.
 appended to the filtered rows before they are put back with `ln` (it never replaces a file, so a newer one is
 taken and the install retried).
 
+### Benchmarks
+
+`fzx bench [--runs N] [MODULE[:MODE]...]` (`just bench`) times modules apart from real use, into
+`$FZX_STATE_DIR/bench.tsv` (`ts_ms run_id version load1 target kind ms rc count`, kind `rows` or `preview`): each
+target's rows listed cold, `fzx rows TARGET` as a new process (config, source, parsing), N times (3), then the
+preview of one of its first three rows that draws (`fzx preview-item`), N times; each run under
+`FZX_BENCH_TIMEOUT` seconds (20). With no target it times every module's menu entries that apply in the
+directory, less `FZX_BENCH_NAMED_ONLY` (modules on the network, behind a password or a privileged command, with
+side effects, and fzx's own screens), which are timed only when named. Modules that cannot list rows this way
+(`--disabled`, `--read0`) fail with their rc. `fzx bench --report` and fzx:times's preview show each target's
+latest run (medians); `fzx gc` keeps the latest `FZX_BENCH_KEEP` (5) runs of each once the file passes 512 KiB.
+
 ## Menu
 
 `fzx` with no arguments runs `modules/menu` as the root session.

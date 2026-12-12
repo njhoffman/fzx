@@ -54,6 +54,8 @@ fzx::gc() {
 
   fzx::require stats
   fzx::stats_prune
+  fzx::require bench
+  fzx::bench_prune
   fzx::_gc_log_rotate
 
   ((trees + orphans + files)) && fzx::log info "gc: removed $trees trees, $orphans orphans, $files cache files"

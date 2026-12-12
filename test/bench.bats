@@ -1,0 +1,76 @@
+#!/usr/bin/env bats
+# fzx bench: cold timed runs of a module's rows and first preview into bench.tsv, the targets a bare run picks, the
+# report, the prune, and fzx:times showing a module's latest run
+
+load test_helper
+
+FZM="$(readlink -f "$BATS_TEST_DIRNAME/../modules/fzx")"
+
+setup() {
+  setup_fzx
+  export NO_COLOR=1 FZX_ICONS=none
+  BENCH="$FZX_STATE_DIR/bench.tsv"
+}
+
+@test "bench: rows and previews timed per target into bench.tsv; a target that fails is counted" {
+  run "$FZX" bench --runs 2 ps nosuchmodule
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "ps "*"rows "*" ms ("*" rows)  preview "*" ms" ]]
+  [[ "${lines[1]}" == "nosuchmodule "*"rows failed (rc 2)" ]]
+  [[ "${lines[2]}" == "2 targets timed, 1 failed, load "* ]]
+  [ "$(awk -F'\t' '$5 == "ps" && $6 == "rows" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
+  [ "$(awk -F'\t' '$5 == "ps" && $6 == "preview" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
+  [ "$(awk -F'\t' '$5 == "ps" { print $3; exit }' "$BENCH")" = "$(< "$FZX_REPO/VERSION")" ]
+  run "$FZX" bench --runs 0 ps
+  [ "$status" -eq 2 ]
+  run "$FZX" bench --bogus
+  [ "$status" -eq 2 ]
+}
+
+@test "bench targets: the menu entries that apply here, less FZX_BENCH_NAMED_ONLY" {
+  load_libs log config session stats bench
+  fzx::config_load
+  local t
+  fzx::bench_targets t
+  [[ " ${t[*]} " == *" ps "* && " ${t[*]} " == *" counter "* ]]
+  [[ " ${t[*]} " != *" aws"* && " ${t[*]} " != *" github"* && " ${t[*]} " != *" fzx:"* ]]
+  FZX_BENCH_NAMED_ONLY=(counter)
+  fzx::bench_targets t
+  [[ " ${t[*]} " != *" counter "* && " ${t[*]} " == *" aws"* ]]
+}
+
+@test "report: each target's latest run, its medians, failures shown; prune keeps the latest runs past 512 KiB" {
+  mkdir -p "$FZX_STATE_DIR"
+  printf '1\t1\t0.1.0\t1.0\tps\trows\t500\t0\t10\n' > "$BENCH"
+  printf '2\t2\t0.2.0\t1.0\tps\trows\t%s\t0\t12\n' 100 300 200 >> "$BENCH"
+  printf '2\t2\t0.2.0\t1.0\tps\tpreview\t%s\t0\t-\n' 40 60 >> "$BENCH"
+  printf '3\t3\t0.2.0\t1.0\tgit\trows\t9\t0\t3\n3\t3\t0.2.0\t1.0\tgit\tpreview\t20\t1\t-\n' >> "$BENCH"
+  printf '4\t4\t0.2.0\t1.0\tnope\trows\t5\t2\t-\n' >> "$BENCH"
+  load_libs log config stats bench
+  run fzx::bench_table
+  [ "${lines[1]}" = $'nope\t4\t-\t-\t-\t2\t0.2.0\t1.0' ]
+  [ "${lines[2]}" = $'ps\t2\t200\t40\t12\t0\t0.2.0\t1.0' ]
+  [ "${lines[0]}" = $'git\t3\t9\trc 1\t3\t0\t0.2.0\t1.0' ]
+  run "$FZX" bench --report
+  [[ "${lines[0]}" == "TARGET "*"ROWS"*"PREVIEW"* ]]
+  [[ "${lines[1]}" == "ps "*"200ms"*"40ms"*"12 0.2.0"* ]]
+  [[ "$output" == *"git "*"9ms"*"rc 1"* && "$output" == *"nope "*"rc 2"* ]]
+  run "$FZX" bench --report git
+  [ "${#lines[@]}" -eq 2 ]
+  # prune: nothing below the size; past it, each target's latest FZX_BENCH_KEEP runs
+  fzx::bench_prune
+  [ "$(wc -l < "$BENCH")" -eq 9 ]
+  awk 'BEGIN { for (i = 10; i < 30000; i++) printf "%d\t%d\t0.2.0\t1.0\tps\trows\t1\t0\t1\n", i, i }' >> "$BENCH"
+  FZX_BENCH_KEEP=2 fzx::bench_prune
+  [ "$(awk -F'\t' '$5 == "ps"' "$BENCH" | wc -l)" -eq 2 ]
+  [ "$(awk -F'\t' '$5 == "git"' "$BENCH" | wc -l)" -eq 2 ]
+}
+
+@test "times preview: the module's latest benchmark under its figures" {
+  mkdir -p "$FZX_STATE_DIR"
+  export FZX_STATS_FILE="$FZX_STATE_DIR/stats.tsv"
+  printf '1\tr\tsid\tps\tuser\tstart\t0\t-\tps\n1\tr\tsid\tps\tuser\tsource\t50\t9\tmiss\n' > "$FZX_STATS_FILE"
+  printf '2\t2\t0.2.0\t1.0\tps:all\trows\t1500\t0\t300\n2\t2\t0.2.0\t1.0\tps:all\tpreview\t80\t0\t-\n' > "$BENCH"
+  FZX_MODE=times run "$FZM/preview.sh" ps
+  [[ "$output" == *"benchmark (fzx bench: cold, a new process each)"$'\n'"ps:all                     1.5s  300 rows, preview 80ms, "* ]]
+}

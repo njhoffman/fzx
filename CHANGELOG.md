@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.182.0] - 2026-12-11
+
+### Added
+
+- `fzx bench [--runs N] [--report] [MODULE[:MODE]...]` (`just bench`): times modules apart from real use, into
+  `bench.tsv`: each target's rows listed cold (`fzx rows`, a new process each run) and the preview of one of its
+  first rows (`fzx preview-item`). With no target, every menu entry that applies in the directory, less
+  `FZX_BENCH_NAMED_ONLY` (the network, passwords, side effects, fzx's own screens). `--report` shows each target's
+  latest run, and fzx:times's preview shows the module's. `fzx gc` keeps the latest `FZX_BENCH_KEEP` runs.
+
 ## [0.181.0] - 2026-12-11
 
 ### Added

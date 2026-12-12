@@ -78,6 +78,7 @@ fzx --resume[=SID] [-m :MODE] [--dry-run]	restart a session, reusing its cached 
 @	Commands
 fzx gc [--all]	remove dead sessions, their orphaned children and stale cache entries; --all: kept sessions too
 fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]	usage statistics
+fzx bench [--runs N] [--report] [MODULE[:MODE]...]	time modules' rows and previews cold (bench.tsv, apart from stats); fzx:times shows them
 fzx config [-m MODULE]	the resolved config layers, keys, colors and settings
 fzx jump [--pick] [--] [WORDS...]	the directory g / gg cd into (shell/fzx.zsh)
 fzx keys --conflicts	the keys of fzx and its modules that tmux, i3 or the terminal take first
@@ -208,6 +209,13 @@ main() {
       shift
       fzx::require log preview
       fzx::preview_path "$@"
+      return
+      ;;
+    bench)
+      shift
+      fzx::require log session config stats bench
+      fzx::config_load
+      fzx::bench "$@"
       return
       ;;
     stats)

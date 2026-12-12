@@ -144,6 +144,25 @@ fzx::_fm_preview_times() {
   printf '%-20s %10s\n' "actions, nav" "${f[actions]}, ${f[nav]}"
   ((f[src_fail] > 0)) && printf '%s%-20s %10s%s\n' "$w" "failed sources" "${f[src_fail]}" "$r"
 
+  # the latest benchmark of its targets (fzx bench), apart from real use
+  local bench
+  fzx::require bench
+  bench="$(fzx::bench_table | awk -F'\t' -v m="$m" '{ t = $1; sub(/:.*/, "", t) } t == m')"
+  if [[ -n "$bench" ]]; then
+    local when bt bts brows bprev bcnt brc
+    printf '\n%sbenchmark%s %s(fzx bench: cold, a new process each)%s\n' "$b" "$r" "$d" "$r"
+    while IFS=$'\t' read -r bt bts brows bprev bcnt brc _ _; do
+      fzx::_fm_ago "$bts" "$now" when
+      if [[ "$brc" != 0 ]]; then
+        printf '%-20s %10s  %s\n' "$bt" "rc $brc" "$d$when ago$r"
+      else
+        fzx::_fm_dur "$brows" brows
+        [[ "$bprev" =~ ^[0-9]+$ ]] && fzx::_fm_dur "$bprev" bprev
+        printf '%-20s %10s  %s%s rows, preview %s, %s ago%s\n' "$bt" "$brows" "$d" "$bcnt" "$bprev" "$when" "$r"
+      fi
+    done <<< "$bench"
+  fi
+
   # what stands out
   local adv=() slowpct=0 slowms="${FZX_STATS_SLOW_MS:-1000}"
   ((f[src_n] > 0)) && slowpct=$((100 * f[slow] / f[src_n]))

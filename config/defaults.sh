@@ -164,6 +164,11 @@ FZX_STATS_SLOW_MS=1000
 FZX_STATS_PREVIEW_SLOW_MS="${FZX_STATS_PREVIEW_SLOW_MS:-300}"
 FZX_STATS_PREVIEW_SAMPLE="${FZX_STATS_PREVIEW_SAMPLE:-5}"
 
+# fzx bench: what a bare run leaves out (they are timed only when named): the network, a password prompt or a
+# privileged command, side effects, fzx's own screens; and the seconds one run may take
+FZX_BENCH_NAMED_ONLY=(aws github youtube torrents kdeconnect bluetooth pass gpg firewall sandbox tests menu actions fzx sessions stdin fzftab)
+FZX_BENCH_TIMEOUT="${FZX_BENCH_TIMEOUT:-20}"
+
 # SGR parameters (the part between ESC[ and m) for what fzx draws itself
 declare -gA FZX_COLORS=(
   [mode_active]="38;5;45;1"

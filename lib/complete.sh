@@ -145,6 +145,7 @@ _fzx() {
   local -a commands=(
     'gc:remove dead sessions and stale caches'
     'stats:runs, callbacks and their timings'
+    'bench:time modules cold, apart from the stats'
     'config:the resolved configuration of a module'
     'jump:the directory g and gg cd into'
     'keys:keys in use and free keys'
@@ -167,6 +168,12 @@ _fzx() {
           '--since[only what ran since]:age:(90s 5m 2h 7d)' \
           '--module[one module]:module:_fzx_modules' \
           '--raw[the rows as they are kept]' && ret=0
+        ;;
+      bench)
+        _arguments \
+          '--runs[runs of each target]:count:(1 3 5 10)' \
+          '--report[the latest run of each target]' \
+          '*:target:_fzx_modules' && ret=0
         ;;
       config) _arguments '(-m --mode)'{-m,--mode}'[a module]:module:_fzx_modules' '1::module:_fzx_modules' && ret=0 ;;
       jump) _arguments '--pick[pick even when one directory matches]' '*:word: ' && ret=0 ;;

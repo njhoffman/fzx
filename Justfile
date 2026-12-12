@@ -21,6 +21,10 @@ test *ARGS:
 test-live *ARGS:
     FZX_TEST_LIVE=1 bats {{ ARGS }} test/live.bats
 
+# time every module's rows and first preview, cold (bench.tsv; fzx -m fzx:times shows them): just bench git ps
+bench *ARGS:
+    bin/fzx bench {{ ARGS }}
+
 # shellcheck every bash file, executable components.tsv tables included (.bats files excluded: their
 # idioms trip most checks)
 lint:

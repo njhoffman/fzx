@@ -412,7 +412,7 @@ Reviewed: 2026-12-10
       time to first rows, preview and action durations and the placement too.
 - [x] **fzx:stats** (p3) [feature] (added 2026-12-11) (done 2026-12-11 22:31): usage per module: accepts and aborts, the modes, toggles, sorts and
       actions used, where it is reached from, the hours it is used.
-- [~] **fzx bench** (p3) [feature] (added 2026-12-11): timed source and preview runs of every module (remote and changing
+- [x] **fzx bench** (p3) [feature] (added 2026-12-11) (done 2026-12-11 22:38): timed source and preview runs of every module (remote and changing
       ones only when named), into bench.tsv apart from stats.tsv; shown in fzx:times; `just bench`.
 - [x] **fzftab: previews from real lists** (p2) [module] (added 2026-12-11) (done 2026-12-11 20:47): the sample header from the group
       log's lists (real neighbours, in the group order and the colors fzf-tab gives them), with the lists a
