@@ -48,7 +48,9 @@ actions::preview() {
   actions::argv "$n" "${FZX_ARGS[@]}" || :
   actions::how_icon "$flags" icon
   actions::sgr actions_name '1' "$n" out
-  printf '%s%s  %s\n\n' "$icon" "$out" "${desc#-}"
+  # the parent's mode's part of a scoped description, as the list shows it
+  actions::scoped_desc "${desc#-}" desc || desc="${desc#-}"
+  printf '%s%s  %s\n\n' "$icon" "$out" "$desc"
   actions::sgr actions_label '38;5;244' 'key  ' label
   if [[ "$key" == - ]]; then
     actions::sgr dim '38;5;244' none cap

@@ -375,6 +375,10 @@ menu_open() {
   FZX_SESSION="$CHILD" run "$FZX" _cb source
   [ "$(printf '%s\n' "$output" | cut -f1 | tr '\n' ' ')" = "mark pick open copy-line " ]
   [[ "${lines[0]}" == *"mark them twice"* && "${lines[0]}" != *"one:"* ]]
+  # the preview reads it the same way
+  NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb preview mark
+  [[ "${lines[0]}" == *"mark  mark them twice" ]]
+  [[ "$output" != *"one: mark"* ]]
 }
 
 @test "actions menu: its own key goes back to the screen it was opened from" {

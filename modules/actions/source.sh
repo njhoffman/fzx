@@ -21,6 +21,21 @@ actions::row() {
   return 1
 }
 
+# actions::scoped_desc <desc> <var>: a description scoped by mode (fzx::mode_desc) as the parent's mode reads
+# it, the list's text; fails when no part names that mode
+actions::scoped_desc() {
+  local _sd_dir _sd_k _sd_n _sd_mode="" _sd_modes=()
+  printf -v "$2" '%s' "$1"
+  actions::parent _sd_dir || return 0
+  [[ -f "$_sd_dir/state/mode" ]] && _sd_mode="$(< "$_sd_dir/state/mode")"
+  while IFS=$'\t' read -r _sd_k _sd_n _; do
+    [[ "$_sd_k" == mode ]] && _sd_modes+=("$_sd_n")
+  done < "$_sd_dir/meta/components"
+  ((${#_sd_modes[@]})) || return 0
+  fzx::require components
+  fzx::mode_desc "$1" "$_sd_mode" "$2" "${_sd_modes[@]}"
+}
+
 # actions::argv <name> [menu args...]: the arguments the action runs with, into ACTIONS_ARGV
 actions::argv() {
   local name="$1" names="" a in_group=0 found=0

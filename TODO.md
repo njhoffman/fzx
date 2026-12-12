@@ -1195,13 +1195,13 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **transcript: ctrl-y copies entry numbers** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): no copy row or FZX_ACTION_ARGS_FOR, so the
       built-in copy gets `{+s1}`, the entry's place (dry run: `_cb notify copy {+s1}`); the text is on alt-c only.
       Fix: a `copy ctrl-y` row running `transcript::action text` (sessions mode: the session id).
-- [ ] **actions: the preview shows a mode-scoped description raw** (p3) [bug] (added 2026-12-11): preview.sh:51 prints
+- [x] **actions: the preview shows a mode-scoped description raw** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:27): preview.sh:51 prints
       `${desc#-}` as stored ("one: mark the items; two: mark them twice") where the row reads "mark them twice".
       Reproduced from test/actions.bats:370's setup. Fix: fzx::mode_desc with the parent's mode, as source.sh does.
-- [ ] **menu: the preview lists scoped toggles raw, and in modes they do not apply to** (p3) [bug] (added 2026-12-11):
+- [~] **menu: the preview lists scoped toggles raw, and in modes they do not apply to** (p3) [bug] (added 2026-12-11):
       preview.sh:68 runs fzx::mode_desc for action, sort and scope rows only; `preview-item menu transcript#1` lists
       notices, tools, turns as "log, prompts: add ..." in sessions mode. Fix: toggles through mode_desc, left out when it fails.
-- [ ] **menu: the sort and scope headings in the preview hard-code their keys** (p3) [bug] (added 2026-12-11): preview.sh:72
+- [~] **menu: the sort and scope headings in the preview hard-code their keys** (p3) [bug] (added 2026-12-11): preview.sh:72
       prints "sort (f11/f12)" and "search scope (alt-q)" whatever FZX_KEYS says (and leaves out ctrl-_). Fix: from
       FZX_KEYS through fzx::key_label.
 - [x] **audio: `--move` with no value loops forever** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:40): source.sh:12 `shift 2` fails with one
