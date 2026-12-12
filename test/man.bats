@@ -26,8 +26,16 @@ fi
 # the zsh mode's pages: fixtures in $ZSHMAN (zsh_pages)
 [[ "$1" == -- ]] && shift
 if [[ "$1" == -w ]]; then
-  [[ -n "${ZSHMAN:-}" && -f "$ZSHMAN/$2" ]] && { printf '%s\n' "$ZSHMAN/$2"; exit 0; }
-  exit 16
+  shift
+  [[ "$1" == -- ]] && shift
+  [[ -n "${ZSHMAN:-}" && -f "$ZSHMAN/$1" ]] && { printf '%s\n' "$ZSHMAN/$1"; exit 0; }
+  # a page another package provides under its own name (uutils' ls), and one in section 1 of two
+  case "$1" in
+    ls) printf '/usr/share/man/man1/rust-ls.1.gz\n' ;;
+    printf) printf '/usr/share/man/man1/printf.1.gz\n' ;;
+    *) exit 16 ;;
+  esac
+  exit 0
 fi
 [[ -n "${ZSHMAN:-}" && -f "$ZSHMAN/${1:-}" ]] && { cat "$ZSHMAN/$1"; exit 0; }
 printf 'PAGE %s\n' "$*"
@@ -37,7 +45,12 @@ STUB
 printf 'tldr %s\n' "$*" >> "$CALLS"
 case "$1" in
   --show-paths) printf 'Cache dir:        /x\nPages dir:        %s/\n' "$PAGES" ;;
-  --list) printf 'tar\nzip\n' ;;
+  --list)
+    if [[ -n "${TLDR_NO_CACHE:-}" ]]; then
+      printf 'Page cache not found. Please run `tldr --update` to download the cache.\n\n  [updates]\n  auto_update = true\n'
+      exit 1
+    fi
+    printf 'tar\nzip\n' ;;
   *) printf 'TLDR %s\n' "${@: -1}" ;;
 esac
 STUB
@@ -76,9 +89,11 @@ src() { FZX_MODE="$1" "$MAN/source.sh"; }
   [[ "$output" != *"linux tar"* ]]
 }
 
-@test "tldr: without a pages directory, tealdeer's list" {
+@test "tldr: without a pages directory, tealdeer's list; with no page cache either, a note row, not its advice" {
   FZX_MAN_TLDR_PAGES="$BATS_TEST_TMPDIR/none" run src tldr
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "tar zip " ]
+  TLDR_NO_CACHE=1 FZX_MAN_TLDR_PAGES="$BATS_TEST_TMPDIR/none" run src tldr
+  [ "$output" = $'\tno tldr pages: tealdeer has no page cache yet (run tldr --update)' ]
 }
 
 @test "preview: the page by section at the preview's width, a tldr page, nothing for no id" {
@@ -225,6 +240,27 @@ PARAMETERS USED BY THE SHELL
        path <S> <Z> (PATH <S>)
               An array (colon-separated list) of directories to search for commands.  When set.
 PAGE
+  cat > "$ZSHMAN/zshmisc" << 'PAGE'
+PRECOMMAND MODIFIERS
+       A simple command may be preceded by a precommand modifier, which will alter how the command is
+       interpreted.
+
+       -      The command is executed with a `-' prepended to its argv[0] string.
+
+       noglob Filename generation (globbing) is not performed on any of the words.
+
+COMPLEX COMMANDS
+       A complex command in zsh is one of the following:
+
+       if list then list [ elif list then list ] ... [ else list ] fi
+              The if list is executed, and if it returns a zero exit status, the then list is executed.
+
+       [[ exp ]]
+              Evaluates the conditional expression exp and return a zero exit status if it is true.
+
+       word ... () [ term ] command
+              where term is one or more newline or ;.  Another form of function definition.
+PAGE
   cat > "$ZSHMAN/zshzle" << 'PAGE'
 ZLE BUILTINS
        The ZLE module contains three related builtin commands.  The
@@ -249,7 +285,7 @@ PAGE
   [ "$status" -eq 0 ]
   local ids
   ids="$(printf '%s\n' "$output" | cut -f1 | sort | paste -sd' ')"
-  [ "$ids" = "zshbuiltins:. zshbuiltins:sched zshbuiltins:set zshoptions:AUTO_CD zshoptions:CD_SILENT zshoptions:EMACS zshparam:path zshparam:status zshzle:accept-line zshzle:bindkey zshzle:vi-change-whole-line" ]
+  [ "$ids" = "zshbuiltins:. zshbuiltins:sched zshbuiltins:set zshmisc:- zshmisc:[[ zshmisc:if zshmisc:noglob zshoptions:AUTO_CD zshoptions:CD_SILENT zshoptions:EMACS zshparam:path zshparam:status zshzle:accept-line zshzle:bindkey zshzle:vi-change-whole-line" ]
   [[ "$output" == *$'zshoptions:AUTO_CD\tAUTO_CD '*" option      If a command is issued that can't be executed, perform the cd command."* ]]
   [[ "$output" == *$'zshoptions:EMACS\t'*"If ZLE is loaded, turning on this option has the effect of \`bindkey -e'."* ]]
   [[ "$output" == *$'zshbuiltins:set\t'*"builtin     Set the options for the shell and/or set the positional parameters."* ]]
@@ -302,7 +338,7 @@ PAGE
   [ "$status" -ne 0 ]
   zsh_pages
   man::applicable man:zsh
-  [ "$(man::summary man:zsh)" = "11 entries" ]
+  [ "$(man::summary man:zsh)" = "15 entries" ]
 }
 
 # overstruck TEXT: man's bold for TEXT (each character struck twice)
@@ -375,4 +411,55 @@ STUB
   FZX_MODE=zsh run "$MAN/preview.sh" zshoptions:AUTO_CD
   [ "${lines[0]}" = "AUTO_CD (-J)" ]
   [[ "$output" == *"If a command is issued"* && "$output" != *Beep* ]]
+}
+
+@test "preview-item: a bare name in the first section man finds it in, without listing the pages; a miss as fast" {
+  run "$FZX" preview-item man:commands ls
+  [ "$status" -eq 0 ]
+  # uutils' page for ls: the section is the file's, the name the word's
+  [[ "$output" == "PAGE 1 -- ls"* ]]
+  run "$FZX" preview-item man:commands 'printf(3)'
+  [[ "$output" == "PAGE 3 -- printf"* ]]
+  run "$FZX" preview-item man:commands nosuch
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no item nosuch"* ]]
+  ! grep -q 'man -k' "$CALLS" || false
+  # where a page is, is remembered: man -w once per name
+  : > "$CALLS"
+  "$FZX" preview-item man:commands ls > /dev/null
+  ! grep -q 'man -w' "$CALLS" || false
+}
+
+@test "preview-item: a bare zsh name in the first page with it; options as zsh reads them, parameters in any case" {
+  zsh_pages
+  local w want
+  declare -A cases=([set]="Set the options" [AUTO_CD]="perform the cd" [autocd]="perform the cd" [Auto_Cd]="perform the cd"
+    [NOAUTOCD]="perform the cd" [accept-line]="Finish editing" [PATH]="directories to search" [noglob]="globbing"
+    ['[[']="conditional expression" [if]="the then list")
+  for w in "${!cases[@]}"; do
+    run "$FZX" preview-item man:zsh "$w"
+    [[ "$output" == *"${cases[$w]}"* ]] || { echo "$w: $output"; return 1; }
+  done
+  run "$FZX" preview-item man:zsh nosuch
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no item nosuch"* ]]
+}
+
+@test "zsh: zshmisc's reserved words and precommand modifiers are entries; a function definition's word is not" {
+  zsh_pages
+  run src zsh
+  [[ "$output" == *$'zshmisc:if\t'*"reserved word"* && "$output" == *$'zshmisc:[[\t'* && "$output" == *$'zshmisc:noglob\t'* ]]
+  [[ "$output" == *$'zshmisc:-\t'* ]]
+  [[ "$output" != *$'zshmisc:word\t'* && "$output" != *$'zshmisc:A\t'* ]]
+}
+
+@test "zsh: a page is rendered once per width for the previews; the next entry is read out of it" {
+  zsh_pages
+  FZX_MODE=zsh FZF_PREVIEW_COLUMNS=80 "$MAN/preview.sh" zshbuiltins:set > /dev/null
+  : > "$CALLS"
+  FZX_MODE=zsh FZF_PREVIEW_COLUMNS=80 run "$MAN/preview.sh" zshbuiltins:.
+  [[ "$output" == *"Read commands from file"* ]]
+  ! grep -q '^man zshbuiltins' "$CALLS" || false
+  FZX_MODE=zsh FZF_PREVIEW_COLUMNS=60 "$MAN/preview.sh" zshbuiltins:. > /dev/null
+  grep -q '^man zshbuiltins' "$CALLS"
 }

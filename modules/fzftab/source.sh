@@ -527,7 +527,8 @@ fzftab::rows_seen() {
   done < <(fzftab::classify "${#pats[@]}" "${pats[@]}" "${#names[@]}" "${names[@]}" "${specials[@]}")
 }
 
-# fzftab::rows_sources: the sources file's rows: command, group, module
+# fzftab::rows_sources: the sources file's rows: command, group, module, what it is for (the 5th column KIND:
+# preview, a preview only, is marked)
 fzftab::rows_sources() {
   [[ -r "${FZX_FZFTAB_SOURCES_FILE:-}" ]] || {
     fzx::note_row 1 "no sources file at ${FZX_FZFTAB_SOURCES_FILE:-(FZX_FZFTAB_SOURCES_FILE is not set)}"
@@ -535,7 +536,8 @@ fzftab::rows_sources() {
   }
   awk -F'\t' -v A=$'\e[38;2;0;215;175m' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
     /^#/ || NF < 3 { next }
-    { printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, R }' "$FZX_FZFTAB_SOURCES_FILE"
+    { k = ($5 == "preview") ? " (preview only)" : ""
+      printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, k, R }' "$FZX_FZFTAB_SOURCES_FILE"
 }
 
 fzftab::source() {

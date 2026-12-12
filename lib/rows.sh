@@ -261,13 +261,25 @@ fzx::preview_item() {
     printf 'fzx: %s has no preview\n' "$target" >&2
     return 1
   }
-  # read to the end: an early exit would end the source with SIGPIPE, a failure under pipefail
-  local src=(fzx::_rows_source)
-  [[ -n "${_FZX_BENCH_RAW:-}" && -s "$_FZX_BENCH_RAW" ]] && src=(cat -- "$_FZX_BENCH_RAW")
-  row="$("${src[@]}" | _FZX_ROWS_WANT="$want" fzx::_rows_awk '
-    NR <= header || found { next }
-    word($0) == ENVIRON["_FZX_ROWS_WANT"] { printf "%d\t%s", NR - header - 1, $0; found = 1 }
-    END { exit !found }')" || {
+  # a module that can find one item without listing them all (MODULE::item_row in its source.sh, as man's
+  # pages and zsh entries): 0 the row, 1 no such item, 2 not this mode's (the rows are listed)
+  local fn="${FZX_MODULE}::item_row" rc=2
+  if [[ -z "${_FZX_BENCH_RAW:-}" && -f "$FZX_MODULE_DIR/source.sh" ]] && grep -q "^$fn()" "$FZX_MODULE_DIR/source.sh"; then
+    # shellcheck source=/dev/null
+    declare -F "$fn" > /dev/null || source "$FZX_MODULE_DIR/source.sh"
+    "$fn" "$FZX_MODE" "$want" row && rc=0 || rc=$?
+    [[ "$rc" == 0 ]] && row="0"$'\t'"$row"
+  fi
+  if ((rc == 2)); then
+    # read to the end: an early exit would end the source with SIGPIPE, a failure under pipefail
+    local src=(fzx::_rows_source)
+    [[ -n "${_FZX_BENCH_RAW:-}" && -s "$_FZX_BENCH_RAW" ]] && src=(cat -- "$_FZX_BENCH_RAW")
+    row="$("${src[@]}" | _FZX_ROWS_WANT="$want" fzx::_rows_awk '
+      NR <= header || found { next }
+      word($0) == ENVIRON["_FZX_ROWS_WANT"] { printf "%d\t%s", NR - header - 1, $0; found = 1 }
+      END { exit !found }')" && rc=0 || rc=1
+  fi
+  ((rc == 0)) || {
     printf 'fzx: %s: no item %s\n' "$target" "$want" >&2
     return 1
   }

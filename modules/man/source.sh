@@ -33,7 +33,10 @@ man::tldr() {
   local dir p files=()
   man::tldr_dir dir
   if [[ -z "$dir" || ! -d "$dir/pages.en" ]]; then
-    command tldr --list 2> /dev/null | awk '{ print $0 "\tcommon\t" }'
+    # a failed list is tealdeer's advice (no page cache yet: run tldr --update), never page names
+    local list
+    list="$(command tldr --list 2> /dev/null)" && [[ -n "$list" ]] || return 3
+    awk '{ print $0 "\tcommon\t" }' <<< "$list"
     return
   fi
   for p in common "${FZX_MAN_TLDR_PLATFORMS[@]}"; do
@@ -48,7 +51,7 @@ man::tldr() {
 }
 
 # The zsh manual's pages the zsh mode lists, as page:kind (man::zsh_index names the sections it reads)
-MAN_ZSH_PAGES=(zshoptions:option zshbuiltins:builtin zshparam:parameter zshzle:widget)
+MAN_ZSH_PAGES=(zshoptions:option zshbuiltins:builtin zshparam:parameter zshzle:widget "zshmisc:reserved word")
 
 # man::zsh_index: "name<TAB>kind<TAB>summary<TAB>page" for every entry of the zsh manual's lists: options,
 # builtins, the parameters the shell sets and uses, the standard widgets and the zle builtins. An entry is a
@@ -66,6 +69,7 @@ man::zsh_index() {
         if (page == "zshbuiltins") return s == "SHELL BUILTIN COMMANDS"
         if (page == "zshparam") return s ~ /^PARAMETERS (SET|USED) BY THE SHELL$/
         if (page == "zshzle") return s == "STANDARD WIDGETS" || s == "ZLE BUILTINS"
+        if (page == "zshmisc") return s == "COMPLEX COMMANDS" || s == "PRECOMMAND MODIFIERS"
       }
       function flush() {
         if (tag == "") return
@@ -75,6 +79,9 @@ man::zsh_index() {
         if (kind == "parameter" && name !~ /^([A-Za-z_][A-Za-z0-9_]*|[*@#?$!_0-]|ARGC)$/) ok = 0
         if (kind == "widget" && name !~ /^[a-z][a-z0-9.-]*$/) ok = 0
         if (kind == "builtin" && name !~ /^([a-z][a-z0-9_.-]*|[.:\[-]+)$/) ok = 0
+        # if, for, while, case, select, repeat, function, time, [[ and the precommand modifiers (- too); the
+        # "word ... () { list }" forms of a function definition are no word of their own
+        if (kind == "reserved word" && (name !~ /^([a-z]+|\[\[|-)$/ || name == "word")) ok = 0
         k = kind; if (page == "zshzle" && sect == "ZLE BUILTINS") k = "zle builtin"
         s = body; gsub(/  +/, " ", s); sub(/^ /, "", s); sub(/^(<[A-Z]> ?)+/, "", s)
         if (match(s, /[.:]( |$)/)) s = substr(s, 1, RSTART)
@@ -103,12 +110,27 @@ man::zsh_index() {
     END { for (i = 1; i <= NR; i++) if (!see[i] || !real[name[i]]) print row[i] }'
 }
 
+# man::where <page> <var>: the page's file, as man -w finds it, remembered under $FZX_CACHE_DIR/man (a man -w
+# takes tens of milliseconds, and fzf-tab's previews look pages up on every cursor move); asked again when the
+# remembered file is gone (an upgrade moved it)
+man::where() {
+  local _wdir="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man" _wfile=""
+  [[ -f "$_wdir/where-$1" ]] && read -r _wfile < "$_wdir/where-$1"
+  if [[ -z "$_wfile" || ! -f "$_wfile" ]]; then
+    _wfile="$(command man -w -- "$1" 2> /dev/null | head -n 1)"
+    [[ -n "$_wfile" ]] || return 1
+    mkdir -p -- "$_wdir" 2> /dev/null && printf '%s\n' "$_wfile" > "$_wdir/where-$1.$$" &&
+      mv -f -- "$_wdir/where-$1.$$" "$_wdir/where-$1"
+  fi
+  printf -v "$2" '%s' "$_wfile"
+}
+
 # man::zsh_cached: man::zsh_index, kept under $FZX_CACHE_DIR/man keyed by the pages' files and times (the
 # index renders four long pages: seconds); an index for other pages (another zsh) is removed
 man::zsh_cached() {
   local key f p files=()
   for p in "${MAN_ZSH_PAGES[@]}"; do
-    f="$(command man -w "${p%%:*}" 2> /dev/null)" && [[ -n "$f" ]] && files+=("$f")
+    man::where "${p%%:*}" f && files+=("$f")
   done
   ((${#files[@]})) || return 0
   key="$(stat -c '%n %Y' -- "${files[@]}" 2> /dev/null | cksum | cut -d' ' -f1)"
@@ -161,6 +183,46 @@ man::content() {
   return 0
 }
 
+# man::item_row <mode> <word> <var>: one item's row without listing them all (fzx preview-item, fzf-tab's
+# previews): 0 found, 1 no such item, 2 a mode this does not look up. commands, all: NAME(SECTION) as it is, a
+# bare NAME in the first section man finds it in (man -w). zsh: PAGE:NAME as it is, a bare NAME in the first
+# page with the entry; an option's name as zsh reads it (case and underscores ignored, a NO prefix dropped), a
+# parameter in any case (PATH: path, its tied array)
+man::item_row() {
+  local _mode="$1" _w="$2" _row="" _f _s
+  case "$_mode" in
+    commands | all)
+      if [[ "$_w" =~ ^[^\(]+\([^\)]+\)$ ]]; then
+        _row="$_w"
+      else
+        man::where "$_w" _f || return 1
+        _s="${_f##*/}"
+        # the section is the file's extension: the page may be another's (ls is uutils' rust-ls.1 here)
+        _s="${_s%.gz}" _s="${_s%.bz2}" _s="${_s%.xz}" _s="${_s%.zst}"
+        [[ "$_s" == *.* ]] || return 1
+        _row="$_w(${_s##*.})"
+      fi
+      ;;
+    zsh)
+      if [[ "$_w" == zsh*:* ]]; then
+        _row="$_w"
+      else
+        _row="$(man::zsh_cached | awk -F'\t' -v w="$_w" '
+          function opt(s) { s = tolower(s); gsub(/_/, "", s); return s }
+          BEGIN { o = opt(w); bare = (o ~ /^no/) ? substr(o, 3) : "" }
+          $1 == w { print $4 ":" $1; found = 1; exit }
+          $2 == "option" && !first && opt($1) == o { first = $4 ":" $1 }
+          $2 == "option" && !neg && bare != "" && opt($1) == bare { neg = $4 ":" $1 }
+          $2 == "parameter" && !param && tolower($1) == tolower(w) { param = $4 ":" $1 }
+          END { if (!found) { if (first != "") print first; else if (neg != "") print neg; else if (param != "") print param } }')"
+        [[ -n "$_row" ]] || return 1
+      fi
+      ;;
+    *) return 2 ;;
+  esac
+  printf -v "$3" '%s\t%s' "$_row" "$_row"
+}
+
 # man::source
 man::source() {
   case "${FZX_MODE:-commands}" in
@@ -170,7 +232,15 @@ man::source() {
       ;;
     all) man::pages | man::format man ;;
     content) man::content ;;
-    tldr) man::tldr | man::format tldr ;;
+    tldr)
+      local pages rc=0
+      pages="$(man::tldr)" || rc=$?
+      if ((rc == 3)); then
+        fzx::note_row 1 'no tldr pages: tealdeer has no page cache yet (run tldr --update)'
+      else
+        [[ -z "$pages" ]] || man::format tldr <<< "$pages"
+      fi
+      ;;
     zsh) man::zsh_cached | man::format zsh ;;
     *)
       printf 'man: unknown mode: %s\n' "$FZX_MODE" >&2

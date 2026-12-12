@@ -140,12 +140,39 @@ man::style() {
 # the line at man's 7-column indent whose first word is the name (in the sections the index reads, as
 # man::zsh_index finds it) to the next such line once the entry's own text has started
 man::zsh_entry() {
-  local page="${1%%:*}" name="${1#*:}" text range
-  text="$(MAN_KEEP_FORMATTING=1 command man "$page" 2> /dev/null)"
+  local page="${1%%:*}" name="${1#*:}" file range
+  man::zsh_page "$page" file || return 0
   # the entry's first and last line, found in the plain text (the same lines)
-  range="$(man::plain <<< "$text" | man::_zsh_range "$name")"
+  range="$(man::_zsh_range "$name" < "$file.plain")"
   [[ "$range" =~ ^[0-9]+\ [0-9]+$ ]] || return 0
-  sed -n "${range% *},${range#* }p" <<< "$text"
+  sed -n "${range% *},${range#* }p" -- "$file"
+}
+
+# man::zsh_page <page> <var>: the zsh page MANWIDTH wide with man's markup, rendered once and kept under
+# $FZX_CACHE_DIR/man (FILE, and FILE.plain its text alone), keyed by the page's file, its time and the width: a
+# preview (fzf-tab's, on every cursor move) reads an entry out of it instead of rendering the page again. A
+# page that cannot be kept is rendered into a temporary file
+man::zsh_page() {
+  local _page="$1" _src _key _dir _f _tmp
+  man::where "$_page" _src || return 1
+  _key="$(stat -c '%n %Y' -- "$_src" 2> /dev/null | cksum | cut -d' ' -f1)"
+  _dir="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/man"
+  _f="$_dir/page-$_page-${MANWIDTH:-80}-$_key"
+  if [[ ! -s "$_f" || ! -f "$_f.plain" ]]; then
+    if mkdir -p -- "$_dir" 2> /dev/null; then
+      _tmp="$_f.$$"
+    else
+      _tmp="$(mktemp)" _f="$_tmp"
+    fi
+    MAN_KEEP_FORMATTING=1 command man "$_page" > "$_tmp" 2> /dev/null
+    man::plain < "$_tmp" > "$_tmp.plain"
+    if [[ "$_tmp" != "$_f" ]]; then
+      mv -f -- "$_tmp.plain" "$_f.plain" && mv -f -- "$_tmp" "$_f"
+      # the page at other widths, or of an older zsh, goes
+      find "$_dir" -maxdepth 1 -name "page-$_page-*" ! -name "page-$_page-${MANWIDTH:-80}-*" -mmin +1440 -delete 2> /dev/null
+    fi
+  fi
+  printf -v "$2" '%s' "$_f"
 }
 
 # man::_zsh_range <name>: the plain zsh page on stdin: "FIRST LAST", the line numbers of the entry man::zsh_entry
@@ -157,7 +184,7 @@ man::_zsh_range() {
     END { if (first) print first, lastn }
     function inline(l) { return length(l) > 14 && substr(l, 15, 1) != " " && substr(l, 8, 7) ~ /^[^ ]+ +$/ }
     /^[A-Z][A-Z0-9 ()-]+$/ { if (on) exit; sect = $0; cand = ""; next }
-    sect !~ /^(DESCRIPTION OF OPTIONS|SHELL BUILTIN COMMANDS|PARAMETERS (SET|USED) BY THE SHELL|STANDARD WIDGETS|ZLE BUILTINS)$/ { next }
+    sect !~ /^(DESCRIPTION OF OPTIONS|SHELL BUILTIN COMMANDS|PARAMETERS (SET|USED) BY THE SHELL|STANDARD WIDGETS|ZLE BUILTINS|COMPLEX COMMANDS|PRECOMMAND MODIFIERS)$/ { next }
     on {
       if ($0 ~ /^       [^ ]/ && body) exit
       emit(NR)

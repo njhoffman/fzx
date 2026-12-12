@@ -181,16 +181,24 @@ fzftab::_seen() {
 }
 
 fzftab::_source_preview() {
-  # <src:N>: the sources file's Nth row and the module's mode
-  local n="${1#src:}" cmd group target note desc
-  IFS=$'\t' read -r cmd group target note < <(awk -F'\t' -v n="$n" '/^#/ || NF < 3 { next } ++i == n' "${FZX_FZFTAB_SOURCES_FILE:-/dev/null}")
+  # <src:N>: the sources file's Nth row and the module's mode; a 5th column KIND says what fzf-tab takes from
+  # it: preview (fzx previews the group's items and draws no list), else the list and its previews
+  local n="${1#src:}" cmd group target note kind desc
+  IFS=$'\t' read -r cmd group target note kind < <(awk -F'\t' -v n="$n" '/^#/ || NF < 3 { next } ++i == n' "${FZX_FZFTAB_SOURCES_FILE:-/dev/null}")
   [[ -n "${target:-}" ]] || return 0
   # the resolved tables of every module (executable ones, the user's own), as the completion lists them
   desc="$("$FZX_ROOT/bin/fzx" _complete targets 2> /dev/null | awk -F'\t' -v t="$target" '$1 == t { print $2; exit }')"
   printf '%scommand%s %s\n%sgroup%s   %s\n%smodule%s  fzx -m %s\n' "$FZFTAB_D" "$FZFTAB_R" "$cmd" "$FZFTAB_D" "$FZFTAB_R" "$group" \
     "$FZFTAB_D" "$FZFTAB_R" "$target"
   [[ -n "$desc" ]] && printf '         %s\n' "$desc"
+  if [[ "${kind:-}" == preview ]]; then
+    printf '%skind%s    preview: fzx previews the items (fzx preview-item %s WORD); the list stays as zsh makes it\n' \
+      "$FZFTAB_D" "$FZFTAB_R" "$target"
+  else
+    printf '%skind%s    %s: fzx draws the list and previews its items\n' "$FZFTAB_D" "$FZFTAB_R" "${kind:-list}"
+  fi
   printf '\n%s\n' "$note"
+  [[ "${kind:-}" == preview ]] && return 0
   # what fzf-tab shows for the group: the first rows fzx rows prints (its header line, then DISPLAY),
   # cut off after 2 seconds as ~/.shell's fzf-tab-rows cuts it off (FZF_TAB_ROWS_TIMEOUT)
   local rows rc=0

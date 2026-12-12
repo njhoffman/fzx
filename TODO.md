@@ -18,7 +18,7 @@ Reviewed: 2026-12-11
 
 ## 1. Next up
 
-- [ ] **man: preview-item for bare names, fast, for fzf-tab's man previews** (p2) [feature] (added 2026-12-12):
+- [x] **man: preview-item for bare names, fast, for fzf-tab's man previews** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:42):
       asked by the fzf-tab session (fzf-tab-...-manpage-preview-map), to be told the version that adds 1, 2 and 4.
       (1) `fzx preview-item man:commands NAME` with a bare name (`ls`, not `ls(1)`): the first section that has
       the page (today "no item ls", which breaks fzf-tab's `man <tab>` previews). (2) `man:zsh NAME` bare: the

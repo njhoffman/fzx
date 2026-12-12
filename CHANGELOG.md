@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Added
+
+- fzx preview-item man:commands takes a bare page name (ls: the first section man finds it in), and man:zsh a bare zsh name (setopt, accept-line, autocd or AUTO_CD or noautocd as zsh reads option names, PATH for path), both looked up directly: under 300 ms where they took up to 850 ms, a miss about 130 ms.
+- man's zsh mode lists zshmisc's reserved words and precommand modifiers (if, for, while, case, select, repeat, function, time, [[, noglob, exec, ...).
+- fzftab's sources read an optional 5th column KIND of fzf-tab-sources.tsv: preview marks a source fzf-tab uses for previews only, and its preview draws no list.
+
+### Fixed
+
+- man's tldr mode no longer lists tealdeer's advice (its config lines and docs URL) as pages when tealdeer has no page cache; it says to run tldr --update.
+
 ## [0.197.0] - 2026-12-12
 
 ### Changed

@@ -1328,7 +1328,13 @@ failed listings). A mode whose rows follow the query (`--disabled`), NUL-separat
 word fails with nothing printed: the completion keeps its own rows; so does a mode whose word is `none`, a list
 of things no shell takes as a word (todos, cron, sandbox, fzftab, capture, tmux's keys, commands and options). `preview-item` finds the
 row whose word is WORD and runs the module's `--preview` command as fzf would: its placeholders (`{}`, `{N}`,
-`{-N}`, `{N..M}`, `{+N}`, `{q}` empty, `{n}`) filled from that row, quoted for the shell.
+`{-N}`, `{N..M}`, `{+N}`, `{q}` empty, `{n}`) filled from that row, quoted for the shell. fzf-tab runs it on every
+cursor move, so it has the help's budget (300 ms): a module whose list is slow to build defines
+`MODULE::item_row MODE WORD VAR` in its source.sh, which sets VAR to the one row without listing the others and
+returns 0, 1 for no such item (no listing either), or 2 for a mode it does not look up (the rows are listed then).
+man's looks up a bare page name (`ls`: the first section man finds it in) and a bare zsh name (`autocd`:
+zshoptions:AUTO_CD, as zsh reads option names), with the pages' files remembered and each zsh page rendered once
+per width under `$FZX_CACHE_DIR/man`.
 
 ## Piping
 

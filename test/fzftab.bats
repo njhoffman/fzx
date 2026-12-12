@@ -238,6 +238,14 @@ lib() {
   [[ "$output" == *"fzx -m dirs:bookmarks"*"named directories"* ]]
   FZF_TAB_ROWS_TIMEOUT=0.1 run fzftab::preview "src:2" "" ""
   [[ "$output" == *"fzx -m mine:here"*"the rows of my own"* ]]
+  [[ "$output" == *"kind"*"list: fzx draws the list"* ]]
+  # a 5th column KIND: preview is a preview only, and no rows are drawn for it
+  printf '%s\n' $'man *\t*manual page*\tman:commands\tpages\tpreview' > "$FZX_FZFTAB_SOURCES_FILE"
+  FZF_TAB_ROWS_TIMEOUT=0.1 run fzftab::preview "src:1" "" ""
+  [[ "$output" == *"kind"*"preview: fzx previews the items (fzx preview-item man:commands WORD)"* ]]
+  [[ "$output" != *"the rows fzf-tab shows"* && "$output" != *"prints nothing here"* ]]
+  run src sources
+  [[ "${lines[0]}" == *"pages (preview only)"* ]]
 }
 
 @test "a seen name becomes a pattern matching only itself; the preview writes nothing; tmp names are this process's" {
