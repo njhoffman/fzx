@@ -82,12 +82,16 @@ glyphs::action() {
   printf '%s\n' "${out[@]}" | fzx::clip
 }
 
-# glyphs::transform <enter|into> <name> <group>: enter accepts (prints the glyphs), except in blocks, where it
-# opens the block as into does; into opens a block (blocks: the row's, unicode: the character's) as a child
-# session listing its characters
+# glyphs::transform <enter|into> <name> <group>: enter accepts (prints the glyphs), or with --to or --loop sends
+# them (the screen's output_enter, lib/output.sh), except in blocks, where it opens the block as into does; into
+# opens a block (blocks: the row's, unicode: the character's) as a child session listing its characters
 glyphs::transform() {
-  local name="${1:-}" block="${2:-}" group="${3:-}"
-  [[ "$name" == enter && "${FZX_MODE:-}" != blocks ]] && { printf 'accept'; return 0; }
+  local name="${1:-}" block="${2:-}" group="${3:-}" send=""
+  if [[ "$name" == enter && "${FZX_MODE:-}" != blocks ]]; then
+    fzx::meta_get output_enter send 2> /dev/null && [[ -n "$send" ]] && { printf '%s' "$send"; return 0; }
+    printf 'accept'
+    return 0
+  fi
   case "${FZX_MODE:-}" in
     blocks) ;;
     unicode) block="$group" ;;

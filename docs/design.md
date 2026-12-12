@@ -480,7 +480,9 @@ hands the selection to the popup script, which pastes it into the pane.
 
 **Output: --to and --loop** (lib/output.sh). Both make fzx a picker (`FZX_PRINT=1`) and bind enter and
 `FZX_KEYS[print]` to `fzx _cb output`, on every screen of the tree but the menus, and not where the module's
-opts hook bound enter itself (it keeps it); standalone they do nothing.
+opts hook bound enter itself (it keeps it); standalone they do nothing. A hook that sets `FZX_OUTPUT_ENTER_ASKS=1`
+keeps its enter and gets the sending action in the screen's `meta/output_enter`, for its own enter callback to
+answer with where enter means "pick" (glyphs: on a glyph; in blocks enter still opens the block).
 
 - `--to TARGET`: the selection goes into a tmux pane as a bracketed paste (nothing runs), `--submit`
   (`FZX_OUTPUT_SUBMIT=1`) presses Enter after it, the text then without its last newline. TARGET is a pane

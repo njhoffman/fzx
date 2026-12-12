@@ -544,3 +544,32 @@ STUB
   printf '%s\n' "${FZF_ARGS[@]}" | grep -qx -- '--border-label= counter:one '
   ! printf '%s\n' "${FZF_ARGS[@]}" | grep -q -- '--info-command' || false
 }
+
+@test "binds: a module whose own enter asks (FZX_OUTPUT_ENTER_ASKS) keeps it, and gets the sending action in meta" {
+  "$FZX" gc --all > /dev/null
+  COUNTER_BIND_ENTER=1 COUNTER_ENTER_ASKS=1 "$FZX" --keep -m counter --to right --loop > /dev/null
+  [ "$(fzf_binds enter | tail -1)" = "enter:accept" ]
+  ! fzf_binds start | grep -q 'binds enter' || false
+  local d
+  d="$(session_dirs | head -1)"
+  [ "$(< "$d/meta/output_enter")" = "transform($FZX _cb output loop items {+n} -- {+})" ]
+  # without --to or --loop there is nothing to send: the meta is empty, the module's enter accepts
+  "$FZX" gc --all > /dev/null
+  COUNTER_BIND_ENTER=1 COUNTER_ENTER_ASKS=1 "$FZX" --keep -m counter > /dev/null
+  d="$(session_dirs | head -1)"
+  [ ! -s "$d/meta/output_enter" ]
+}
+
+@test "glyphs: enter on a glyph answers with the sending action when the screen has one; in blocks it opens the block" {
+  load_libs log session
+  fzx::session_create glyphs "$FZX_REPO/modules/glyphs"
+  fzx::state_set mode nerd
+  run "$FZX" _cb transform enter name group
+  [ "$output" = accept ]
+  fzx::meta_set output_enter 'transform(send)'
+  run "$FZX" _cb transform enter name group
+  [ "$output" = 'transform(send)' ]
+  fzx::state_set mode blocks
+  run "$FZX" _cb transform enter 'Arrows' group
+  [ "$output" != 'transform(send)' ]
+}

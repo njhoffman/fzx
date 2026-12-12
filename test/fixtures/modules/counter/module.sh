@@ -15,6 +15,9 @@ counter::opts() {
   )
   # the module's own enter, over the default action's
   [[ -n "${COUNTER_BIND_ENTER:-}" ]] && fzx::bind enter accept "the module's own enter"
+  # its enter answers with the sending action itself (as glyphs' does)
+  # shellcheck disable=SC2034
+  [[ -n "${COUNTER_ENTER_ASKS:-}" ]] && FZX_OUTPUT_ENTER_ASKS=1
   [[ -n "${COUNTER_OPTS_FAIL:-}" ]] && return 1
   return 0
 }

@@ -27,6 +27,9 @@ glyphs::opts() {
   FZX_ACTION_ARGS_FOR['escape']='{+2}'
   FZX_ACTION_ARGS_FOR['emoji']='{+2}'
   if fzx::in_session; then
+    # with --to or --loop the transform answers with the action that sends (lib/output.sh)
+    # shellcheck disable=SC2034  # read by fzx::output_binds
+    FZX_OUTPUT_ENTER_ASKS=1
     fzx::bind enter "transform:$(fzx::cb transform enter '{3}' '{4}')" "print the glyphs; blocks: open the block"
     fzx::bind "${FZX_KEYS[glyphs.into]}" "transform:$(fzx::cb transform into '{3}' '{4}')" \
       "blocks: open the block; unicode: the character's block"

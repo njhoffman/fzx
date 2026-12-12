@@ -1164,7 +1164,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       ("494 entries", list 226). Fix: count the source (cached), or "N desktop files".
 - [ ] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11):
       54-column grid, preview right at 45% from 100 columns. Fix: breakpoint ~125, or 8 per row under 56.
-- [~] **glyphs: --to and --loop do nothing** (p3) [feature] (added 2026-12-11): module.sh:30's own enter transform. Fix:
+- [x] **glyphs: --to and --loop do nothing** (p3) [feature] (added 2026-12-11) (done 2026-12-12 07:27): module.sh:30's own enter transform. Fix:
       answer the output callback when FZX_OUTPUT_PANE or FZX_LOOP is set.
 - [x] **dirs: bookmark and named names longer than 7 push the path column far right** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:23):
       source.sh:131/141 `printf "%*s", 7 - length($1)`: a negative width pads to its absolute value. Fix: size to the

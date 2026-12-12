@@ -595,6 +595,8 @@ fzx::opts_build() {
   # shellcheck disable=SC2034
   declare -gA FZX_ACTION_ARGS_FOR=()
   local own_enter=0
+  # shellcheck disable=SC2034  # a module's opts hook sets it; read by fzx::output_binds
+  FZX_OUTPUT_ENTER_ASKS=0
   if declare -F "$module::opts" > /dev/null; then
     _FZX_BIND_SCOPE="$module"
     "$module::opts" || return 1

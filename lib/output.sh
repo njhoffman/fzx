@@ -403,11 +403,14 @@ fzx::_output_items() {
 
 # fzx::output_binds <module> <own enter>: with --to or --loop, enter (and FZX_KEYS[print]) send the selection
 # through `fzx _cb output`. Not in the menus, whose ids mean nothing outside fzx, nor where the module's opts
-# hook bound enter itself; standalone there is no callback.
+# hook bound enter itself, unless it set FZX_OUTPUT_ENTER_ASKS=1: then enter stays the module's, and the action
+# that sends is kept in the screen's meta output_enter for its enter callback to answer with (glyphs: on a
+# glyph; in blocks enter opens the block). Standalone there is no callback.
 fzx::output_binds() {
   local module="$1" own_enter="$2" pane="${FZX_OUTPUT_PANE:-}" loop=0 args="" tpl ph desc enter_act close_act
   local _k _n _key _desc _flags __ob_a
   fzx::in_session || return 0
+  fzx::meta_set output_enter ""
   # the tree's target and loop as they are now (changed by the keys below, or a target found gone)
   fzx::output_state
   fzx::output_auto
@@ -421,7 +424,7 @@ fzx::output_binds() {
   fzx::_output_root_dir _rd
   ((loop)) || [[ -n "$pane" || -f "$_rd/state/output_pane" || -f "$_rd/state/output_loop" ]] || return 0
   [[ "$module" == menu || "$module" == actions ]] && return 0
-  if ((own_enter)); then
+  if ((own_enter)) && [[ "${FZX_OUTPUT_ENTER_ASKS:-0}" != 1 ]]; then
     # say so on the screen, not only in the log: the flags were asked for and do nothing here
     local flags note
     flags="${pane:+--to}" && ((loop)) && flags+="${flags:+/}--loop"
@@ -463,9 +466,13 @@ fzx::output_binds() {
   fzx::cb_to _FZX_CB output loop "$args"
   enter_act="transform($_FZX_CB)"
   ((loop)) && desc+=", then reload and stay"
-  fzx::_help_drop "$module" enter
-  fzx::_help_drop fzx enter
-  _FZX_BIND_SCOPE="$module" fzx::bind enter "$enter_act" "$desc"
+  if ((own_enter)); then
+    fzx::meta_set output_enter "$enter_act"
+  else
+    fzx::_help_drop "$module" enter
+    fzx::_help_drop fzx enter
+    _FZX_BIND_SCOPE="$module" fzx::bind enter "$enter_act" "$desc"
+  fi
   if ((loop)) && [[ -n "${FZX_KEYS[print]:-}" ]]; then
     fzx::_help_drop fzx "${FZX_KEYS[print]}"
     fzx::bind "${FZX_KEYS[print]}" "$close_act" "${desc%, then*} and close"

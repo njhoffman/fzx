@@ -15,6 +15,7 @@ All notable changes to fzx are recorded here. The format follows
 - tasks: the all and projects modes say "no repository has tasks (alt-s scans again)" when the scan finds none, instead of all pointing at ctrl-t and projects showing nothing.
 - history: the menu's directory count matches the list (subdirectories, a symlinked path and this host only), and the host count uses the list's condition too.
 - dirs: a bookmark name longer than 7 characters widens the name column for every row (up to 24, then cut with an ellipsis) instead of pushing its own path far right.
+- glyphs: --to and --loop work: enter on a glyph sends it to the pane (and stays open with --loop); in the blocks mode enter still opens the block.
 
 ### Changed
 
