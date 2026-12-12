@@ -7,7 +7,7 @@
 # values list (fzftab:values, a child too) writes "set:NAME<TAB>VALUE" there. Lines are
 # "id<TAB>display<TAB>style<TAB>sgr<TAB>style2<TAB>sgr2".
 # Modes from $FZX_MODE: groups (map rows, id map:PATTERN), cycle (cycle:N), colors (the global color roles,
-# color:ROLE), settings (set:NAME, the catalog in settings.tsv), seen (the names of fzf-tab's group-log,
+# color:ROLE), settings (set:NAME, the catalog: fzf-tab's zstyle spec, fzftab::spec), seen (the names of fzf-tab's group-log,
 # seen:NAME, with the color each gets and a * on names something else uses), sources (the command lines an fzx
 # module draws, src:N; read only) and values (a setting's allowed values, value:VALUE; the child of settings).
 
@@ -42,8 +42,32 @@ fzftab::roles() {
     $'quoted_string\thelp previews: \'...\' and "..."' $'example_description\thelp previews: the line under an example'
 }
 
-# fzftab::catalog: the settings fzx edits, settings.tsv's "NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>DESCRIPTION"
-fzftab::catalog() { awk '!/^#/ && NF' "$FZFTAB_DIR/settings.tsv"; }
+# fzftab::spec <var>: fzf-tab's zstyle spec (lib/zstyles.tsv: NAME KIND VALUES DEFAULT SUMMARY ORIGIN, "-" for none):
+# FZX_FZFTAB_SPEC, else the first found in $FZF_TAB_HOME/lib, zinit's plugin and the ghq checkout; fails with none
+fzftab::spec() {
+  local _s
+  for _s in "${FZX_FZFTAB_SPEC:-}" "${FZF_TAB_HOME:+$FZF_TAB_HOME/lib/zstyles.tsv}" \
+    "${ZINIT[PLUGINS_DIR]:-${ZINIT_HOME:-$HOME/.zinit}/plugins}/njhoffman---fzf-tab/lib/zstyles.tsv" \
+    "$HOME/ghq/github.com/njhoffman/fzf-tab/lib/zstyles.tsv"; do
+    [[ -n "$_s" && -r "$_s" ]] && { printf -v "$1" '%s' "$_s"; return 0; }
+  done
+  return 1
+}
+
+# fzftab::catalog: the settings fzx edits, from the spec: "NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>DESCRIPTION<TAB>
+# ORIGIN", the kinds the editor knows (one, any, text, number, numbers; a bool is one of "yes no"), keys, styles,
+# lists, maps, commands and paths left out; "-" for an empty field (tab is whitespace to read)
+fzftab::catalog() {
+  local spec
+  fzftab::spec spec || return 0
+  awk -F'\t' -v OFS='\t' '/^#/ || NF < 5 { next }
+    $2 == "bool" { $2 = "one"; $3 = "yes no" }
+    $2 !~ /^(one|any|text|number|numbers)$/ { next }
+    { for (i = 1; i <= 6; i++) if ($i == "") $i = "-"; print $1, $2, $3, $4, $5, $6 }' "$spec"
+}
+
+# fzftab::setting <name>: the catalog's row for the setting
+fzftab::setting() { fzftab::catalog | awk -F'\t' -v n="$1" '$1 == n { print; exit }'; }
 
 # fzftab::unquote <value> <var>: a set row's value as fzf-tab gets it ('like this ' quoted for its edge spaces)
 fzftab::unquote() {
@@ -456,7 +480,15 @@ fzftab::rows_settings() {
   local -A value=() marks=()
   fzftab::_marks marks
   while IFS=$'\t' read -r k a b _; do [[ "$k" == set ]] && value[$a]="$b"; done < <(fzftab::work)
-  while IFS=$'\t' read -r name kind values def desc; do
+  local origin fork spec
+  fzftab::spec spec || {
+    fzx::note_row 1 "no fzf-tab zstyle spec (lib/zstyles.tsv): set FZX_FZFTAB_SPEC, or FZF_TAB_HOME"
+    return 0
+  }
+  while IFS=$'\t' read -r name kind values def desc origin; do
+    # a fork's own setting: tagged (upstream fzf-tab does not read it)
+    fork=""
+    [[ "$origin" == fork ]] && fork=" ${D}fork$R"
     # padded before it is dimmed: printf would count the escapes
     if [[ -n "${value[$name]+x}" ]]; then
       printf -v shown '%-26s' "${value[$name]}"
@@ -467,7 +499,7 @@ fzftab::rows_settings() {
     fi
     mark=" "
     [[ -n "${marks["set"$'\t'"$name"]:-}" ]] && mark="$M"
-    printf 'set:%s\t%s %-24s %s %s%s%s\t%s\t%s\t\t\n' "$name" "$mark" "$name" "$shown" "$D" "$desc" "$R" "${value[$name]:-}" "$kind"
+    printf 'set:%s\t%s %-24s %s %s%s%s%s\t%s\t%s\t\t\n' "$name" "$mark" "$name" "$shown" "$D" "$desc" "$R" "$fork" "${value[$name]:-}" "$kind"
   done < <(fzftab::catalog)
 }
 
@@ -482,8 +514,9 @@ fzftab::rows_values() {
     esac
     shift
   done
-  IFS=$'\t' read -r name kind values def desc < <(awk -F'\t' -v n="${key#set:}" '!/^#/ && $1 == n' "$FZFTAB_DIR/settings.tsv")
+  IFS=$'\t' read -r name kind values def desc _ < <(fzftab::setting "${key#set:}")
   [[ -n "${name:-}" ]] || { printf 'fzftab: no such setting: %s\n' "${key#set:}" >&2; return 1; }
+  [[ "$values" == - ]] && values=""
   fzftab::unquote "$value" value
   case "$kind" in
     one | any)

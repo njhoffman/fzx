@@ -16,6 +16,9 @@ FZX_PERSIST=none
 # fzf-tab's group colors (map and cycle rows), which ~/.shell's fzf-tab.zsh reads
 FZX_FZFTAB_COLORS_FILE="${FZX_FZFTAB_COLORS_FILE:-${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-colors.tsv}"
 # command lines whose lists and previews an fzx module draws (the sources mode, read only)
+# fzf-tab's zstyle spec (lib/zstyles.tsv), the settings mode's catalog; empty: looked for in $FZF_TAB_HOME/lib, zinit's
+# plugin directory (njhoffman---fzf-tab) and ~/ghq/github.com/njhoffman/fzf-tab, the first found
+FZX_FZFTAB_SPEC="${FZX_FZFTAB_SPEC:-}"
 FZX_FZFTAB_SOURCES_FILE="${FZX_FZFTAB_SOURCES_FILE:-${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-sources.tsv}"
 # the group names fzf-tab has met, NAME<TAB>COMMAND<TAB>DATE (fzf-tab's group-log zstyle)
 FZX_FZFTAB_GROUP_LOG="${FZX_FZFTAB_GROUP_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/fzf-tab/groups.tsv}"

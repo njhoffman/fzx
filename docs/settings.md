@@ -200,7 +200,8 @@ policy) are in [design.md](design.md#configuration).
 ## fzftab
 
 - `FZX_FZFTAB_COLORS_FILE` = `${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-colors.tsv`: fzf-tab's group colors (map and cycle rows), which ~/.shell's fzf-tab.zsh reads
-- `FZX_FZFTAB_SOURCES_FILE` = `${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-sources.tsv`: command lines whose lists and previews an fzx module draws (the sources mode, read only)
+- `FZX_FZFTAB_SPEC` = `""`: command lines whose lists and previews an fzx module draws (the sources mode, read only) fzf-tab's zstyle spec (lib/zstyles.tsv), the settings mode's catalog; empty: looked for in $FZF_TAB_HOME/lib, zinit's plugin directory (njhoffman---fzf-tab) and ~/ghq/github.com/njhoffman/fzf-tab, the first found
+- `FZX_FZFTAB_SOURCES_FILE` = `${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-sources.tsv` (as above)
 - `FZX_FZFTAB_GROUP_LOG` = `${XDG_STATE_HOME:-$HOME/.local/state}/fzf-tab/groups.tsv`: the group names fzf-tab has met, NAME<TAB>COMMAND<TAB>DATE (fzf-tab's group-log zstyle)
 - `FZX_FZFTAB_PREVIEW_CMD` = `fzf-tab-preview`: a command printing PATTERN<TAB>WHAT for the group names it treats in a way of its own (--groups is passed); "" for none
 - `FZX_FZFTAB_ORDER` = `*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)`: fzf-tab's group-order (zsh globs): the first pattern's groups come first, the second's next, the last's last; "*" stands for the rest

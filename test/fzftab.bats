@@ -16,6 +16,7 @@ setup() {
   export FZX_FZFTAB_GROUP_LOG="$BATS_TEST_TMPDIR/groups.tsv"
   printf '%s\n' $'command\t-command-\td' $'option\tls\td' $'process id\tkill\td' $'option\tgit\td' \
     $'option\tls\td' $'alias\t-command-\td' > "$FZX_FZFTAB_GROUP_LOG"
+  export FZX_FZFTAB_SPEC="$BATS_TEST_DIRNAME/fixtures/fzftab/zstyles.tsv"
   export FZX_FZFTAB_SOURCES_FILE="$BATS_TEST_TMPDIR/sources.tsv"
   printf '%s\n' '# comment' $'*\t*process*\tps:user\tyour processes' $'systemctl *\t*unit*\tsystemd:system\tunits' \
     > "$FZX_FZFTAB_SOURCES_FILE"
@@ -310,7 +311,9 @@ more_rows() {
   FZX_FZFTAB_PREVIEW_CMD="" run bash -c "FZX_MODE=colors '$FZFTAB/source.sh'"
   [ "${#lines[@]}" -eq 6 ]
   run bash -c "FZX_MODE=settings FZX_SESSION_DIR='$FZX_SESSION_DIR' '$FZFTAB/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
-  [ "${#lines[@]}" -eq "$(grep -cv '^#' "$FZFTAB/settings.tsv")" ]
+  # the spec's editable settings: its key row is not one
+  [ "${#lines[@]}" -eq "$(awk -F'\t' '!/^#/ && $2 != "key"' "$FZX_FZFTAB_SPEC" | wc -l)" ]
+  [[ "$output" != *"accept-line"* ]]
   [[ "$(grep '^set:show-group' <<< "$output")" == *"● show-group"*"none"* ]]
   [[ "$(grep '^set:description-prefix' <<< "$output")" == *"'-- '"* && "$(grep '^set:description-prefix' <<< "$output")" != *●* ]]
   [[ "$(grep '^set:group-header-align' <<< "$output")" == *"group-header-align"*"left"*$'\t\tone\t\t' ]]
@@ -416,4 +419,24 @@ more_rows() {
   more_rows
   [ "$(fzftab::summary fzftab:colors)" = "1 role set" ]
   [ "$(fzftab::summary fzftab:settings)" = "2 settings set" ]
+}
+
+@test "settings: the catalog is fzf-tab's zstyle spec: a bool is one of yes and no, a fork's own setting tagged; no spec, a note" {
+  lib
+  run bash -c "FZX_MODE=settings FZX_SESSION_DIR='$FZX_SESSION_DIR' '$FZFTAB/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$(grep '^set:description-prefix' <<< "$output")" == *"the separator before a row's description fork"$'\t'* ]]
+  [[ "$(grep '^set:show-group' <<< "$output")" != *" fork"$'\t'* ]]
+  [[ "$(grep '^set:use-fzf-default-opts' <<< "$output")" == *$'\tone\t\t' ]]
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:use-fzf-default-opts --value yes | cut -f1,2"
+  [ "$output" = $'value:yes\t● yes\nvalue:no\t  no' ]
+  source "$FZFTAB/preview.sh" || :
+  run fzftab::_setting description-prefix ""
+  [[ "$output" == *"origin"*"the fork (njhoffman/fzf-tab)"* ]]
+  # found where fzf-tab is installed when FZX_FZFTAB_SPEC is unset; none anywhere: a note row
+  mkdir -p "$BATS_TEST_TMPDIR/ftab/lib"
+  cp "$FZX_FZFTAB_SPEC" "$BATS_TEST_TMPDIR/ftab/lib/zstyles.tsv"
+  run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME='$BATS_TEST_TMPDIR/ftab' FZX_MODE=settings '$FZFTAB/source.sh' | grep -c '^set:'"
+  [ "$output" -gt 10 ]
+  run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME= NO_COLOR=1 FZX_MODE=settings '$FZFTAB/source.sh'"
+  [[ "$output" == $'\tno fzf-tab zstyle spec'* ]]
 }

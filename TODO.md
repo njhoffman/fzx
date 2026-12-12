@@ -46,7 +46,7 @@ Reviewed: 2026-12-11
       picker, or a values list / the query; alt-x removes; pending until alt-k), a second-color picker in groups and
       cycle, rows of unknown kinds kept on save, never an empty middle column. Own version; tell the fzf-tab
       session when committed.
-- [ ] **fzftab: settings from fzf-tab's zstyle spec** (p2) [feature] (added 2026-12-12): asked for by the user
+- [x] **fzftab: settings from fzf-tab's zstyle spec** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:46): asked for by the user
       through the fzf-tab session (fzf-tab 1.3.0+nj.74). Read fzf-tab's lib/zstyles.tsv (NAME KIND VALUES DEFAULT
       SUMMARY ORIGIN, # comments, "-" for none; all 55 zstyles) instead of modules/fzftab/settings.tsv: found at
       $FZX_FZFTAB_SPEC, $FZF_TAB_HOME/lib/zstyles.tsv, ~/.zinit/plugins/njhoffman---fzf-tab/lib/zstyles.tsv,

@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Changed
+
+- fzftab's settings come from fzf-tab's own zstyle spec (lib/zstyles.tsv, FZX_FZFTAB_SPEC or where fzf-tab is installed) instead of a copy in fzx: every editable zstyle (29 with the fork), a bool picked as yes or no, the fork's own tagged "fork"; with no spec, a note row says how to point at it.
+
 ## [0.198.0] - 2026-12-12
 
 ### Added

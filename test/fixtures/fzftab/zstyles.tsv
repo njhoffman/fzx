@@ -1,0 +1,20 @@
+# fzf-tab lib/zstyles.tsv as the fzftab tests read it (FZX_FZFTAB_SPEC): fzx's former settings catalog, plus a key
+# (not editable: skipped), a bool and a fork-only setting
+# NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>SUMMARY<TAB>ORIGIN
+description-prefix	text	-- 	-- 	the separator before a row's description	fork
+prefix	text	· 	· 	the text before every row (upstream: a middle dot)	upstream
+show-group	one	full brief none quiet	full	the group headers: full (every group), brief (only with several), none, quiet	upstream
+single-group	any	color header prefix	color header	with a single group: keep its color, its header, its prefix	upstream
+group-header-style	any	bold dim italic underline reverse	-	attributes for every name in the header line	fork
+group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated	fork
+group-header-layout	one	columns compact	columns	each name in a column as wide as the longest, or one space on each side	fork
+group-header-align	one	left center	left	with columns: each name left or centered	fork
+popup-pad	numbers	2	0 0	added to the popup's width and height	fork
+popup-min-size	numbers	2	0 0	the popup's smallest width and height	fork
+fzf-pad	number	-	2	lines added to the list's height for fzf's own	fork
+fzf-tmux-width-factor	number	-	5	added to the widest candidate to size the popup	fork
+prompt-group-color	one	yes no	no	the prompt in the color of the highlighted row's group	fork
+split-switches	one	yes no	no	switches with several names in rows of their own	fork
+use-fzf-default-opts	one	yes no	no	FZF_DEFAULT_OPTS in fzf-tab's fzf (and its popup)	fork
+accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
+use-fzf-default-opts	bool	-	no	pass FZF_DEFAULT_OPTS to fzf	upstream

@@ -246,9 +246,10 @@ fzftab::_role() {
 # fzftab::_setting <name> <value>: a setting's catalog entry: what it does, the values it takes, fzf-tab's default,
 # its value and the saved one
 fzftab::_setting() {
-  local name kind values def desc took
-  IFS=$'\t' read -r name kind values def desc < <(awk -F'\t' -v n="$1" '!/^#/ && $1 == n' "$FZFTAB_DIR/settings.tsv")
+  local name kind values def desc origin took
+  IFS=$'\t' read -r name kind values def desc origin < <(fzftab::setting "$1")
   [[ -n "${name:-}" ]] || return 0
+  [[ "$values" == - ]] && values=""
   case "$kind" in
     one) took="one of: $values" ;;
     any) took="any of: $values" ;;
@@ -260,6 +261,7 @@ fzftab::_setting() {
   printf '%ssetting%s %s  %s(zstyle %s:fzf-tab:*%s %s)%s\n%s\n\n' "$FZFTAB_D" "$FZFTAB_R" "$name" "$FZFTAB_D" "'" "'" "$name" \
     "$FZFTAB_R" "$desc"
   printf '%stakes%s   %s\n%sdefault%s %s\n' "$FZFTAB_D" "$FZFTAB_R" "$took" "$FZFTAB_D" "$FZFTAB_R" "$def"
+  [[ "$origin" == fork ]] && printf '%sorigin%s  the fork (njhoffman/fzf-tab): upstream fzf-tab does not read it\n' "$FZFTAB_D" "$FZFTAB_R"
   fzftab::_value "set:$name" "$2" "(fzf-tab's default)"
 }
 

@@ -50,7 +50,7 @@ fzftab::_values_header() {
       --value) value="${FZX_ARGS[i + 1]:-}" ;;
     esac
   done
-  kind="$(awk -F'\t' -v n="${key#set:}" '!/^#/ && $1 == n { print $2 }' "$FZX_MODULE_DIR/settings.tsv")"
+  kind="$(fzftab::setting "${key#set:}" | cut -f2)"
   case "$kind" in
     any) kind="tab marks several" ;;
     one) kind="one of them" ;;
