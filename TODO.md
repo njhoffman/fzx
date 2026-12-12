@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status (0.144.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
+docker, files, firewall, fonts, fzftab, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
 todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -374,6 +374,10 @@ Reviewed: 2026-12-10
       panes. Syntax and findings: docs/tmux.md "Floating panes", ~/.shell/docs/reference/tmux/floating-panes.md.
 
 ## 6. New modules
+
+- [x] **fzftab: fzf-tab's group colors** (p2) [module] (added 2026-12-11) (done 2026-12-11 20:26): edit the patterns' colors and the cycle
+      in ~/.shell's fzf-tab-colors.tsv, list every group name fzf-tab has met (its group-log) with the color
+      each gets, `*` on names something else depends on, and the command patterns fzx modules will format.
 
 Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, vendored widgets and
 completers, the fzf attempt's modules, fzf-scripts) and checked against what is installed here

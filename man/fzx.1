@@ -370,6 +370,23 @@ fontconfig's font families with a sample drawn in each
 font families by name
 .RE
 .TP
+\fBfzftab\fR
+fzf\-tab's group colors
+.RS
+.TP
+\fB:groups\fR
+name patterns and their colors: the first pattern matching a group colors it
+.TP
+\fB:cycle\fR
+the colors the other groups take in turn, by their place in the list
+.TP
+\fB:seen\fR
+every group name fzf\-tab has met (its group\-log), the color it gets; * when something else uses the name
+.TP
+\fB:sources\fR
+command lines whose list and preview an fzx module draws (fzf\-tab\-sources.tsv; read only)
+.RE
+.TP
 \fBgit\fR
 status, log, branches, tags, stash, reflog and work trees of a reposit
 .RS

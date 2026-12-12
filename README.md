@@ -88,6 +88,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | files | files and directories, or a grep of their contents: move, copy, rename, make, trash |
 | firewall | ufw rules and application profiles |
 | fonts | font families with a sample drawn in each |
+| fzftab | fzf-tab's group colors: patterns, the cycle, every group name met, and the commands fzx formats |
 | git | status, log, branches, tags, stash, reflog and work trees |
 | github | repository and code search, your repositories and stars, issues, pull requests, runs, notifications |
 | glyphs | Nerd Font glyphs, Unicode characters and blocks, emoji, gitmoji |

@@ -1,0 +1,10 @@
+# fzftab components: kind  name  key  description  flags (see lib/components.sh)
+mode    groups   -  name patterns and their colors: the first pattern matching a group colors it  default
+mode    cycle    -  the colors the other groups take in turn, by their place in the list   -
+mode    seen     -  every group name fzf-tab has met (its group-log), the color it gets; * when something else uses the name  -
+mode    sources  -  command lines whose list and preview an fzx module draws (fzf-tab-sources.tsv; read only)  -
+action  remove  alt-x     groups, cycle: remove the rows (pending until saved)       reload
+action  up      alt-up    groups, cycle: move the row up (the first pattern that matches wins)  silent,reload
+action  down    alt-down  groups, cycle: move the row down                            silent,reload
+action  revert  alt-z     groups, cycle, seen: drop every unsaved change                confirm,reload
+action  save    alt-k     groups, cycle, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload

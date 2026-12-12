@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.172.0] - 2026-12-11
+
+### Added
+
+- fzftab module: edit fzf-tab's group colors (the patterns and the cycle in ~/.shell's
+  fzf-tab-colors.tsv) in a working copy, with a sample of each group's header and rows in the
+  preview, then save; list every group name fzf-tab has met (its group-log) with the commands it
+  came from and the color it gets, `*` on names something else depends on (previews, group order,
+  sources), and the command patterns fzx modules will format.
+
+### Changed
+
+- colors:pick names fzf's color syntax in its header only for fzf colors; other callers get SGR.
+
 ## [0.171.0] - 2026-12-11
 
 ### Changed

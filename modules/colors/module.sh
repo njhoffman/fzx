@@ -54,7 +54,7 @@ colors::_pick_header() {
       --value) value="${FZX_ARGS[i + 1]:-}" ;;
     esac
   done
-  FZX_OPTS+=("--header=${id#*:}: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzx:* ]] && echo SGR || echo "fzf's syntax") for your own")
+  FZX_OPTS+=("--header=${id#*:}: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzf:* ]] && echo "fzf's syntax" || echo SGR) for your own")
 }
 
 fzx::module_main "$@"
