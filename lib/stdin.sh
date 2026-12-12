@@ -90,7 +90,8 @@ fzx::stdin_cat() {
 }
 
 # fzx::stdin_source: the source of a piped session: the spool's lines through the module's
-# <module>::stdin_rows ("ID<TAB>line"), the stdin module's when it has none
+# <module>::stdin_rows ("IDS<TAB>LINE<TAB>SHOWN": the ids its actions read, the line as it came, then as fzf shows
+# it, tabs made spaces), the stdin module's when it has none
 fzx::stdin_source() {
   if declare -F "$FZX_MODULE::stdin_rows" > /dev/null; then
     fzx::stdin_cat | "$FZX_MODULE::stdin_rows"
@@ -99,17 +100,17 @@ fzx::stdin_source() {
   fi
 }
 
-# fzx::stdin_rows_plain: lines into rows without an id ("<TAB>line"); a tab in a line stays in it, as fzf shows
-# only the last field (--with-nth=-1) and a tab would cut it: tabs become spaces
+# fzx::stdin_rows_plain: lines into rows without an id ("<TAB>LINE<TAB>SHOWN"): fzf shows only the last field
+# (--with-nth=-1), where a tab would cut the line, so tabs become spaces there; a picker prints LINE, tabs and all
 fzx::stdin_rows_plain() {
-  LC_ALL=C sed -u 's/\t/    /g; s/^/\t/'
+  LC_ALL=C sed -u 'h; s/\t/    /g; H; x; s/\n/\t/; s/^/\t/'
 }
 
 # fzx::stdin_opts: after the module's options, for a piped session: fzf shows each row's last field (the line as
 # it came), a first line without an id is the header (the module's own header lines dropped), a picker prints the
 # lines, and the module's mode is its only one
 fzx::stdin_opts() {
-  local _o _out=() _first="" _file=""
+  local _o _out=() _first="" _file="" _rows _k
   for _o in "${FZX_OPTS[@]}"; do
     case "$_o" in
       --with-nth=* | --header-lines=* | --delimiter=* | --nth=* | --freeze-left=* | --keep-right) ;;
@@ -118,8 +119,16 @@ fzx::stdin_opts() {
   done
   FZX_OPTS=("${_out[@]}" --delimiter=$'\t' --with-nth=-1 --freeze-left=0)
   fzx::meta_get stdin _file
-  _first="$(head -n 1 -- "$_file" | "$(declare -F "$FZX_MODULE::stdin_rows" > /dev/null && echo "$FZX_MODULE::stdin_rows" || echo fzx::stdin_rows_plain)")"
+  _rows=fzx::stdin_rows_plain
+  declare -F "$FZX_MODULE::stdin_rows" > /dev/null && _rows="$FZX_MODULE::stdin_rows"
+  _first="$(head -n 1 -- "$_file" | "$_rows")"
   [[ -n "$_first" && "${_first%%$'\t'*}" == "" && "$FZX_MODULE" != stdin ]] && FZX_OPTS+=(--header-lines=1)
-  [[ "${FZX_PRINT:-0}" == 1 ]] && FZX_OPTS+=(--accept-nth=-1)
+  # a picker prints the line as it came: the fields from LINE's to the last but one (LINE's tabs make more of
+  # them); where LINE starts, a line without a tab tells
+  if [[ "${FZX_PRINT:-0}" == 1 ]]; then
+    _k="$(printf 'x\n' | "$_rows" | LC_ALL=C awk -F'\t' '{ print NF - 1; exit }')"
+    [[ "$_k" =~ ^[0-9]+$ ]] && ((_k >= 1)) || _k=1
+    FZX_OPTS+=("--accept-nth=$_k..-2")
+  fi
   return 0
 }

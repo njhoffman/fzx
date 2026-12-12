@@ -132,13 +132,13 @@ logs::_source() {
 logs::stdin_rows() {
   LC_ALL=C.UTF-8 awk '
     {
-      raw = $0; gsub(/\t/, "    ", raw)
+      whole = $0; raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       id = ""
       if (match(s, /^([A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]+(\.[0-9]+)?|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:.]+([+-][0-9:]+|Z)?) [^ ]+ [^ []+(\[[0-9]+\])?: /)) {
         h = substr(s, 1, RLENGTH); sub(/(\[[0-9]+\])?: $/, "", h); sub(/.* /, "", h); id = h
       }
-      print (id == "" ? "" : "ident\t" id) "\t" raw; fflush()
+      print (id == "" ? "\t" : "ident\t" id) "\t" whole "\t" raw; fflush()
     }'
 }
 

@@ -116,19 +116,19 @@ fzf_has() {
 @test "rows: each module puts its id before the line as it came; a line without one has an empty id" {
   local d="$FZX_REPO/modules"
   run bash -c "source '$d/ps/source.sh'; ps::stdin_rows" <<< $'USER  PID  COMMAND\nroot  1  init\nme  42  vi\ttab'
-  [ "$output" = $'\tUSER  PID  COMMAND\n1\troot  1  init\n42\tme  42  vi    tab' ]
+  [ "$output" = $'\tUSER  PID  COMMAND\tUSER  PID  COMMAND\n1\troot  1  init\troot  1  init\n42\tme  42  vi\ttab\tme  42  vi    tab' ]
   run bash -c "source '$d/ps/source.sh'; ps::stdin_rows" <<< $'7 bash\nnot a pid'
-  [ "$output" = $'7\t7 bash\n\tnot a pid' ]
+  [ "$output" = $'7\t7 bash\t7 bash\n\tnot a pid\tnot a pid' ]
   run bash -c "source '$d/git/source.sh'; git::stdin_rows" <<< $'* \e[33mab12cd3\e[m one\n|\n* commit 0123456789abcdef0123456789abcdef01234567'
-  [ "${lines[0]}" = $'ab12cd3\t* \e[33mab12cd3\e[m one' ]
-  [ "${lines[1]}" = $'\t|' ]
+  [ "${lines[0]}" = $'ab12cd3\t* \e[33mab12cd3\e[m one\t* \e[33mab12cd3\e[m one' ]
+  [ "${lines[1]}" = $'\t|\t|' ]
   [ "${lines[2]%%$'\t'*}" = 0123456789abcdef0123456789abcdef01234567 ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'CONTAINER ID   IMAGE\nabc123def456   alpine'
-  [ "$output" = $'\t\t\tCONTAINER ID   IMAGE\nabc123def456\t\tabc123def456\tabc123def456   alpine' ]
+  [ "$output" = $'\t\t\tCONTAINER ID   IMAGE\tCONTAINER ID   IMAGE\nabc123def456\t\tabc123def456\tabc123def456   alpine\tabc123def456   alpine' ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'CONTAINER ID   IMAGE    NAMES\nabc123def456   alpine   web-1'
-  [ "${lines[1]}" = $'abc123def456\t\tweb-1\tabc123def456   alpine   web-1' ]
+  [ "${lines[1]}" = $'abc123def456\t\tweb-1\tabc123def456   alpine   web-1\tabc123def456   alpine   web-1' ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'NAME         IMAGE   SERVICE\nproj-web-1   nginx   web'
-  [ "${lines[1]}" = $'proj-web-1\t\tproj-web-1\tproj-web-1   nginx   web' ]
+  [ "${lines[1]}" = $'proj-web-1\t\tproj-web-1\tproj-web-1   nginx   web\tproj-web-1   nginx   web' ]
   run bash -c "source '$d/docker/source.sh'; docker::stdin_rows" <<< $'REPOSITORY  TAG  IMAGE ID      SIZE\nalpine      3    e365c00d8d70  8M'
   [ "${lines[1]%%$'\t'*}" = e365c00d8d70 ]
   [ "$(cut -f3 <<< "${lines[1]}")" = alpine:3 ]
@@ -136,57 +136,57 @@ fzf_has() {
   run bash -c "source '$d/git/source.sh'; git::stdin_rows" <<< $'commit 0123456789abcdef0123456789abcdef01234567\nAuthor: a\n\n    msg'
   [ "$(cut -f1 <<< "$output" | sort -u)" = 0123456789abcdef0123456789abcdef01234567 ]
   run bash -c "cd '$FZX_REPO/lib' && FZX_MODE=status; source '$d/git/source.sh'; git::stdin_rows" <<< $' M core.sh\nR  old.sh -> lib/run.sh\n## main'
-  [ "${lines[0]}" = "$FZX_REPO/lib/core.sh"$'\t\t\t M core.sh' ]
-  [ "${lines[1]}" = "$FZX_REPO/lib/run.sh"$'\t\t'"$FZX_REPO/lib/old.sh"$'\tR  old.sh -> lib/run.sh' ]
-  [ "${lines[2]}" = $'\t\t\t## main' ]
+  [ "${lines[0]}" = "$FZX_REPO/lib/core.sh"$'\t\t\t M core.sh\t M core.sh' ]
+  [ "${lines[1]}" = "$FZX_REPO/lib/run.sh"$'\t\t'"$FZX_REPO/lib/old.sh"$'\tR  old.sh -> lib/run.sh\tR  old.sh -> lib/run.sh' ]
+  [ "${lines[2]}" = $'\t\t\t## main\t## main' ]
   run bash -c "FZX_MODE=branches; source '$d/git/source.sh'; git::stdin_rows" <<< $'* main\n  remotes/origin/dev  1a2b3c4 x\n* (HEAD detached at v1)'
-  [ "$output" = $'main\t* main\norigin/dev\t  remotes/origin/dev  1a2b3c4 x\nHEAD\t* (HEAD detached at v1)' ]
+  [ "$output" = $'main\t* main\t* main\norigin/dev\t  remotes/origin/dev  1a2b3c4 x\t  remotes/origin/dev  1a2b3c4 x\nHEAD\t* (HEAD detached at v1)\t* (HEAD detached at v1)' ]
   # systemd: the manager that knows the unit
   run bash -c "source '$d/systemd/source.sh'; systemd::_user_units() { echo mine.service; }; systemd::stdin_rows" <<< $'  UNIT  LOAD\n● mine.service loaded\n  cron.service loaded\n\n2 loaded units listed.'
-  [ "${lines[0]}" = $'\t\t  UNIT  LOAD' ]
-  [ "${lines[1]}" = $'user:mine.service\tmine.service\t● mine.service loaded' ]
-  [ "${lines[2]}" = $'system:cron.service\tcron.service\t  cron.service loaded' ]
+  [ "${lines[0]}" = $'\t\t  UNIT  LOAD\t  UNIT  LOAD' ]
+  [ "${lines[1]}" = $'user:mine.service\tmine.service\t● mine.service loaded\t● mine.service loaded' ]
+  [ "${lines[2]}" = $'system:cron.service\tcron.service\t  cron.service loaded\t  cron.service loaded' ]
   # ssh: a port makes an ssh:// target
   run bash -c "source '$d/ssh/source.sh'; ssh::stdin_rows" <<< $'me@charon\nroot@10.0.0.5:2222 backup\nnot a host'
-  [ "$output" = $'me@charon\tcharon\tme@charon\nssh://root@10.0.0.5:2222\t10.0.0.5\troot@10.0.0.5:2222 backup\n\t\tnot a host' ]
+  [ "$output" = $'me@charon\tcharon\tme@charon\tme@charon\nssh://root@10.0.0.5:2222\t10.0.0.5\troot@10.0.0.5:2222 backup\troot@10.0.0.5:2222 backup\n\t\tnot a host\tnot a host' ]
   # logs: the journal line's identifier
   run bash -c "source '$d/logs/source.sh'; logs::stdin_rows" <<< $'Dec 11 20:10:06 host systemd[1]: Started x.\n2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\n-- Boot 1 --'
-  [ "$output" = $'ident\tsystemd\tDec 11 20:10:06 host systemd[1]: Started x.\nident\tsshd-session\t2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\n\t-- Boot 1 --' ]
+  [ "$output" = $'ident\tsystemd\tDec 11 20:10:06 host systemd[1]: Started x.\tDec 11 20:10:06 host systemd[1]: Started x.\nident\tsshd-session\t2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\t2026-12-11T20:11:39-06:00 host sshd-session[89]: bye\n\t\t-- Boot 1 --\t-- Boot 1 --' ]
   run bash -c "cd /tmp && HOME=/home/u; source '$d/files/source.sh'; files::stdin_rows" <<< $'a/b.txt\n/abs/c:12:hit: x\n~/d\n\e[35ma.sh\e[0m:3:y'
-  [ "${lines[0]}" = $'/tmp/a/b.txt\t\ta/b.txt' ]
-  [ "${lines[1]}" = $'/abs/c\t12\t/abs/c:12:hit: x' ]
-  [ "${lines[2]}" = $'/home/u/d\t\t~/d' ]
-  [ "${lines[3]}" = $'/tmp/a.sh\t3\t\e[35ma.sh\e[0m:3:y' ]
+  [ "${lines[0]}" = $'/tmp/a/b.txt\t\ta/b.txt\ta/b.txt' ]
+  [ "${lines[1]}" = $'/abs/c\t12\t/abs/c:12:hit: x\t/abs/c:12:hit: x' ]
+  [ "${lines[2]}" = $'/home/u/d\t\t~/d\t~/d' ]
+  [ "${lines[3]}" = $'/tmp/a.sh\t3\t\e[35ma.sh\e[0m:3:y\t\e[35ma.sh\e[0m:3:y' ]
 }
 
 @test "fzx: the recognised module runs on the lines in that mode alone, shown as they came" {
   cd "$FZX_REPO"
   fed $'USER  PID  COMMAND\nroot  1  init\n'
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = all ]
-  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\tUSER  PID  COMMAND\n1\troot  1  init' ]
+  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\tUSER  PID  COMMAND\tUSER  PID  COMMAND\n1\troot  1  init\troot  1  init' ]
   fzf_has --with-nth=-1
   fzf_has --delimiter=$'\t'
   # the first line had no pid: the header
   fzf_has --header-lines=1
-  # the output is no terminal: a picker that prints the lines
-  fzf_has --accept-nth=-1
+  # the output is no terminal: a picker that prints the lines as they came (ps: the second field to the last but one)
+  fzf_has --accept-nth=2..-2
   # the mode is the session's only one
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *"--with-nth=2"* && " ${FZF_ARGS[*]} " != *"--keep-right"* ]]
   fed $'lib/core.sh\nlib/run.sh\n'
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" = files ]
-  [ "$(< "$BATS_TEST_TMPDIR/rows")" = "$FZX_REPO/lib/core.sh"$'\t\tlib/core.sh\n'"$FZX_REPO/lib/run.sh"$'\t\tlib/run.sh' ]
+  [ "$(< "$BATS_TEST_TMPDIR/rows")" = "$FZX_REPO/lib/core.sh"$'\t\tlib/core.sh\tlib/core.sh\n'"$FZX_REPO/lib/run.sh"$'\t\tlib/run.sh\tlib/run.sh' ]
   ! fzf_has --header-lines=1
   # nothing recognised: the stdin module
   fed $'alpha\nbeta\n'
-  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\talpha\n\tbeta' ]
+  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\talpha\talpha\n\tbeta\tbeta' ]
   fzf_has "--preview-window=down,30%,wrap,hidden"
 }
 
 @test "fzx: a module given takes the lines; the spool and the reader are gone when it ends" {
   cd "$FZX_REPO"
   fed $'lib/core.sh\n' -m stdin
-  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\tlib/core.sh' ]
+  [ "$(< "$BATS_TEST_TMPDIR/rows")" = $'\tlib/core.sh\tlib/core.sh' ]
   [ -z "$(find "$FZX_RUNTIME_DIR" -name 'stdin*')" ]
   # a stream that has not ended: its reader is stopped with fzx
   local fifo="$BATS_TEST_TMPDIR/fifo"
@@ -241,7 +241,18 @@ STUB
 
 @test "stdin: the module on its own reads stdin; its preview is the line" {
   run "$FZX_REPO/modules/stdin/source.sh" <<< $'a\tb\nc'
-  [ "$output" = $'\ta    b\n\tc' ]
+  [ "$output" = $'\ta\tb\ta    b\n\tc\tc' ]
   run "$FZX_REPO/modules/stdin/preview.sh" 'the line'
   [ "$output" = 'the line' ]
+}
+
+@test "a picker prints a piped line as it came, tabs and all (real fzf: the accepted fields LINE spans)" {
+  local fzf="" f
+  # the real one, not a test's stub
+  for f in $(type -ap fzf); do [[ "$f" == "$BATS_TEST_TMPDIR"/* ]] || { fzf="$f"; break; }; done
+  [[ -n "$fzf" ]] || skip "fzf not installed"
+  run bash -c 'source "$1/lib/core.sh"; source "$1/lib/stdin.sh"
+    printf "a\tb\tc\nplain\n" | fzx::stdin_rows_plain |
+      "$2" --filter "" --delimiter="$(printf "\t")" --with-nth=-1 --accept-nth=2..-2' _ "$FZX_REPO" "$fzf"
+  [ "$output" = $'a\tb\tc\nplain' ]
 }

@@ -108,14 +108,14 @@ for p in projects:
 docker::stdin_rows() {
   LC_ALL=C.UTF-8 awk '
     {
-      raw = $0; gsub(/\t/, "    ", raw)
+      whole = $0; raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       if (NR == 1) {
         kind = "first"; at = 1
         if ((at = index(s, "CONTAINER ID"))) kind = (s ~ /NAMES[ \t]*$/) ? "ps" : "id"
         else if ((at = index(s, "IMAGE ID"))) kind = "images"
         else if (s ~ /^IMAGE / && match(s, / ID /)) { kind = "images25"; at = RSTART + 1 }
-        print "\t\t\t" raw; fflush(); next
+        print "\t\t\t" whole "\t" raw; fflush(); next
       }
       id = substr(s, at); sub(/[[:space:]].*/, "", id)
       n = split(s, f, /[[:space:]]+/)
@@ -125,7 +125,7 @@ docker::stdin_rows() {
       else if (kind == "images25") name = f[1]
       else name = id
       if (id == "") name = ""
-      print id "\t\t" name "\t" raw; fflush()
+      print id "\t\t" name "\t" whole "\t" raw; fflush()
     }'
 }
 

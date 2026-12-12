@@ -178,14 +178,14 @@ systemd::stdin_rows() {
   LC_ALL=C.UTF-8 awk -v user="$user" '
     BEGIN { n = split(user, u, "\n"); for (i = 1; i <= n; i++) mine[u[i]] = 1 }
     {
-      raw = $0; gsub(/\t/, "    ", raw)
+      whole = $0; raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       sub(/^[ \t]*(●|\*|×|○|↻)?[ \t]*/, "", s)
       id = ""
       if (match(s, /^[^ \t]+\.(service|socket|timer|target|mount|automount|path|scope|slice|device|swap)([ \t]|$)/)) {
         unit = s; sub(/[ \t].*/, "", unit); id = ((unit in mine) ? "user" : "system") ":" unit "\t" unit
       }
-      print (id == "" ? "\t" : id) "\t" raw; fflush()
+      print (id == "" ? "\t" : id) "\t" whole "\t" raw; fflush()
     }'
 }
 

@@ -210,7 +210,7 @@ ssh::source() {
 ssh::stdin_rows() {
   LC_ALL=C.UTF-8 awk '
     {
-      raw = $0; gsub(/\t/, "    ", raw)
+      whole = $0; raw = $0; gsub(/\t/, "    ", raw)
       s = $0; gsub(/\033\[[0-9;:]*m/, "", s)
       id = ""; host = ""
       if (match(s, /^[ \t]*(ssh:\/\/)?[A-Za-z0-9._-]+@[A-Za-z0-9.-]+(:[0-9]+)?([ \t]|$)/)) {
@@ -220,7 +220,7 @@ ssh::stdin_rows() {
         host = t; sub(/^[^@]*@/, "", host)
         id = (port == "" || port == ":22") ? t : "ssh://" t port
       }
-      print id "\t" host "\t" raw; fflush()
+      print id "\t" host "\t" whole "\t" raw; fflush()
     }'
 }
 
