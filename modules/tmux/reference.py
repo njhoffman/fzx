@@ -815,6 +815,10 @@ def mark(on):
 def stream(args):
     header = os.environ.get("FZX_TMUX_HEADER") == "1" and args.mode in HEADER_LABELS
     rows = []
+    # a byte that is not UTF-8 (a buffer's sample cut mid-character, a name) must not end the list; it goes out
+    # as it came, so a row's id still names its buffer
+    sys.stdin.reconfigure(errors="surrogateescape")
+    sys.stdout.reconfigure(errors="surrogateescape")
     for line in sys.stdin:
         fields = line.rstrip("\n").split("\t", 1)
         if len(fields) != 2:

@@ -438,6 +438,31 @@ wait_log() {
   [ "$(tmux display-message -p -t "$PANE" '#{pane_marked}')" = 1 ]
 }
 
+@test "tmux: move, swap and link take targets as the screen shows them (names), ids too; a name that is no target is refused" {
+  source "$TMUX_MOD/actions.sh" || :
+  tmux::ask() { printf -v "$2" '%s' "$ANSWER"; }
+  local w p
+  w="$(tmux new-window -d -P -F '#{window_id}' -t "$SECOND" 'sleep 600')"
+  # a window moved into the second session by its name, at an index no window has yet
+  FZX_MODE=windows ANSWER='second:7' tmux::action move -- "$w"
+  [ "$(tmux display-message -p -t "$w" '#{session_name}:#{window_index}')" = second:7 ]
+  # a prefix of a name is no target: nothing moves
+  w="$(tmux new-window -d -P -F '#{window_id}' -t "$SECOND" 'sleep 600')"
+  FZX_MODE=windows ANSWER='seco' run tmux::action move -- "$w"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *'no such session: seco'* ]]
+  [ "$(tmux display-message -p -t "$w" '#{session_name}')" = second ]
+  # link by name; swap two windows by SESSION:INDEX
+  FZX_MODE=windows ANSWER="$(tmux display-message -p -t "$PANE" '#{session_name}')" tmux::action link -- "$w"
+  [[ "$(tmux list-windows -t "$PANE" -F '#{window_id}')" == *"$w"* ]]
+  FZX_MODE=windows ANSWER='second:7' tmux::action swap -- "$w"
+  [ "$(tmux display-message -p -t second:7 '#{window_id}')" = "$w" ]
+  # a pane moved by SESSION:WINDOW.PANE
+  p="$(tmux split-window -d -P -F '#{pane_id}' -t second:7 'sleep 600')"
+  FZX_MODE=panes ANSWER="$(tmux display-message -p -t "$PANE" '#{session_name}:#{window_index}.#{pane_index}')" tmux::action move -- "$p"
+  [ "$(tmux display-message -p -t "$p" '#{window_id}')" = "$(tmux display-message -p -t "$PANE" '#{window_id}')" ]
+}
+
 @test "tmux: live fzf opens the capture module on a pane and uses Escape to return and quit" {
   command -v fzf > /dev/null || skip "fzf not installed"
   local picker state sid root n
@@ -628,4 +653,14 @@ NVIM
   run act sessions nvim --
   [ "$status" -eq 2 ]
   [[ "$output" == *'reference lists'* ]]
+}
+
+@test "tmux: a row with bytes that are not UTF-8 (a cut sample, a buffer's name) keeps the list whole" {
+  run bash -c 'printf "first\tfirst  5 bytes  plain\ncut\tcut  50 bytes  x\xc3\nname\xff\tname\xff  3 bytes  abc\nlast\tlast  4 bytes  done\n" |
+    python3 "$1/reference.py" stream buffers' _ "$TMUX_MOD"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c $'\t' <<< "$output")" -eq 4 ]
+  [[ "$output" == *last$'\t'* ]]
+  # the id goes out byte for byte: actions name the buffer
+  [[ "$output" == *$'\n'name$'\xff\t'* ]]
 }

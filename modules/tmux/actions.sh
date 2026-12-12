@@ -2,6 +2,22 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
+# tmux::_dest <session|window|pane> <target> <var>: the id of what a typed target names: an id as the list's rows
+# carry ($N, @N, %N) or a name as the screen shows it (SESSION, SESSION:W, SESSION:W.P). A bare session name must
+# match whole (tmux's =), not as a prefix. False, saying so, when it names nothing
+tmux::_dest() {
+  local _t="$2" _id
+  [[ "$_t" == [\$@%:=]* ]] || _t="=$_t"
+  # display-message takes a pane: a session alone is SESSION:, its current window
+  [[ "$1" != session || "$_t" == *:* ]] || _t+=:
+  _id="$(command tmux display-message -p -t "$_t" "#{${1}_id}" 2> /dev/null)"
+  if [[ -z "$_id" ]]; then
+    printf 'tmux: no such %s: %s\n' "$1" "$2" >&2
+    return 2
+  fi
+  printf -v "$3" '%s' "$_id"
+}
+
 tmux::object_id() {
   case "${FZX_MODE:-sessions}" in
     sessions) [[ "$1" =~ ^\$[0-9]+$ ]] ;;
@@ -209,37 +225,47 @@ tmux::action() {
     move)
       case "$mode" in
         windows)
-          tmux::ask "Destination session ID (\$N), optionally :INDEX (blank cancels): " value || return 0
+          tmux::ask 'Destination session, optionally :INDEX (blank cancels): ' value || return 0
           [[ -n "$value" ]] || return 0
-          [[ "$value" =~ ^\$[0-9]+(:[0-9]+)?$ ]] || { printf 'tmux: invalid destination\n' >&2; return 2; }
-          [[ "$value" == *:* ]] || value+=:
-          command tmux move-window -s "$id" -t "$value"
+          # the index may be one no window has yet: only the session is looked up
+          local index="" dest
+          if [[ "$value" =~ ^(.+):([0-9]*)$ ]]; then
+            value="${BASH_REMATCH[1]}" index="${BASH_REMATCH[2]}"
+          fi
+          tmux::_dest session "$value" dest || return
+          command tmux move-window -s "$id" -t "$dest:$index"
           ;;
         panes)
-          tmux::ask 'Destination pane ID (%N; blank cancels): ' value || return 0
+          tmux::ask 'Destination pane, SESSION:WINDOW.PANE (blank cancels): ' value || return 0
           [[ -n "$value" ]] || return 0
-          [[ "$value" =~ ^%[0-9]+$ ]] || { printf 'tmux: invalid destination\n' >&2; return 2; }
-          command tmux move-pane -s "$id" -t "$value"
+          local dest
+          tmux::_dest pane "$value" dest || return
+          command tmux move-pane -s "$id" -t "$dest"
           ;;
       esac
       ;;
     swap)
       case "$mode" in windows | panes) ;; *) return 0 ;; esac
-      tmux::ask 'Destination ID (@N for a window, %N for a pane; blank cancels): ' value || return 0
-      [[ -n "$value" ]] || return 0
-      tmux::object_id "$value" || { printf 'tmux: invalid destination\n' >&2; return 2; }
+      local dest
       if [[ "$mode" == windows ]]; then
-        command tmux swap-window -s "$id" -t "$value"
+        tmux::ask 'Swap with window, SESSION:WINDOW (blank cancels): ' value || return 0
+        [[ -n "$value" ]] || return 0
+        tmux::_dest window "$value" dest || return
+        command tmux swap-window -s "$id" -t "$dest"
       else
-        command tmux swap-pane -s "$id" -t "$value"
+        tmux::ask 'Swap with pane, SESSION:WINDOW.PANE (blank cancels): ' value || return 0
+        [[ -n "$value" ]] || return 0
+        tmux::_dest pane "$value" dest || return
+        command tmux swap-pane -s "$id" -t "$dest"
       fi
       ;;
     link)
       [[ "$mode" == windows ]] || return 0
-      tmux::ask "Destination session ID (\$N; blank cancels): " value || return 0
+      tmux::ask 'Link into session (blank cancels): ' value || return 0
       [[ -n "$value" ]] || return 0
-      [[ "$value" =~ ^\$[0-9]+$ ]] || { printf 'tmux: invalid destination\n' >&2; return 2; }
-      command tmux link-window -a -s "$id" -t "$value:"
+      local dest
+      tmux::_dest session "$value" dest || return
+      command tmux link-window -a -s "$id" -t "$dest:"
       ;;
     mark)
       [[ "$mode" == panes ]] || return 0
