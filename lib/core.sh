@@ -53,6 +53,16 @@ fzx::tty_read() {
 # modifier's dash, or alone, is the comma key itself (alt-, and alt-.,ctrl-x are two keys each)
 fzx::split_keys() {
   local _s="$1" _tok="" _c _i _out=()
+  # fast paths: one key; a list with no comma key in it (none leads, ends a modifier or doubles)
+  if [[ "$_s" != *,* ]]; then
+    eval "$2=(\"\$_s\")"
+    return
+  fi
+  if [[ "$_s" != ,* && "$_s" != *,, && "$_s" != *,,* && "$_s" != *-,* ]]; then
+    IFS=, read -r -a _out <<< "$_s"
+    eval "$2=(\"\${_out[@]}\")"
+    return
+  fi
   for ((_i = 0; _i < ${#_s}; _i++)); do
     _c="${_s:_i:1}"
     if [[ "$_c" == , && -n "$_tok" && "$_tok" != *- ]]; then

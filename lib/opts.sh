@@ -274,18 +274,24 @@ fzx::_component_pills() {
 # its own. Bindings made while the module's opts hook runs are listed as the module's, the rest as fzx's.
 # A module's binding on a key in FZX_RESERVED_KEYS is skipped (the other keys of the list are bound).
 fzx::bind() {
-  local _e _k _keys=() _ok=()
+  local _e _k _keys=() _ok=() _all
   fzx::split_keys "$1" _keys
+  # one match over every entry; the loop below only on a hit
+  local IFS=$'\n'
+  _all=$'\n'"${FZX_HELP[*]}"$'\n'
+  unset IFS
   for _k in "${_keys[@]}"; do
     [[ -n "$_k" ]] || continue
     if [[ "${_FZX_BIND_SCOPE:-fzx}" != fzx && " ${FZX_RESERVED_KEYS[*]} " == *" $_k "* ]]; then
       fzx::log warn "key $_k is reserved (FZX_RESERVED_KEYS); not bound for ${_FZX_BIND_SCOPE}: $3"
       continue
     fi
-    for _e in "${FZX_HELP[@]}"; do
-      [[ "$_e" == *$'\t'"$_k"$'\t'* ]] &&
-        fzx::log warn "key $_k is bound twice (${_e##*$'\t'} / $3); the later binding wins"
-    done
+    if [[ "$_all" == *$'\t'"$_k"$'\t'* ]]; then
+      for _e in "${FZX_HELP[@]}"; do
+        [[ "$_e" == *$'\t'"$_k"$'\t'* ]] &&
+          fzx::log warn "key $_k is bound twice (${_e##*$'\t'} / $3); the later binding wins"
+      done
+    fi
     _ok+=("$_k")
   done
   # a --bind per key: fzf's own key lists cannot hold the comma key (alt-,)

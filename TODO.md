@@ -930,12 +930,14 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **Snapshot keys: a comma-list escape, print, actions or menu key is not split** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:19):
       lib/snapshot.sh:41 uses FZX_KEYS[escape|print|actions|menu] whole; `FZX_KEYS[escape]="esc,ctrl-g"` matches
       neither key. From the code. Fix: fzx::split_keys.
-- [ ] **Launch: split_keys walks every key a character at a time, and bind's duplicate check is quadratic** (p3) [perf] (added 2026-12-11):
+- [x] **Launch: split_keys walks every key a character at a time, and bind's duplicate check is quadratic** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:23):
       xtrace of `fzx -m git --dry-run`: fzx::split_keys (lib/core.sh:54) 5238 of 19669 trace lines (~190 calls);
       fzx::bind (lib/opts.sh:276) scans FZX_HELP per key; _action_preview_args rescans FZX_OPTS per action;
       header_print forks per cell and a `printf | wc -m` per sorted cell (lib/header.sh:81, :18). 1000 split_keys: 75ms,
       19ms with a comma-free fast path. Fix: the fast path; an associative array for bound keys; --preview found once;
-      arithmetic for the flags (~10% of a launch).
+      arithmetic for the flags (~10% of a launch). Done: the fast paths, one glob match over FZX_HELP (its loop only on a hit), no forks per header cell;
+      `fzx -m git --dry-run` 516ms to 499ms, trace 19669 to 14500 lines. _action_preview_args runs once (the view
+      action, ~2ms): left as it is.
 - [x] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:42): lib/menu.sh:392
       (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global (aws
       32, tests 30, capture 17, logs 16, packages 15, colors 15). Fix: gc removes `summary/*/*.[0-9]*` older than a

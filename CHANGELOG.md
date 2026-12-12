@@ -22,6 +22,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Changed
 
 - github: the searches left in the search and error previews are asked once in FZX_GITHUB_LIMITS_TTL (20s), not on every move; packages: an installed snap's preview is kept FZX_PACKAGES_SNAP_TTL (60s) in the session.
+- Launch: key lists split without a character walk, the bound-twice check is one match, and header cells need no forks (about 3% off a launch).
 
 ## [0.190.0] - 2026-12-12
 

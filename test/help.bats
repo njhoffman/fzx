@@ -91,6 +91,21 @@ section() {
   local ks=()
   fzx::split_keys "alt-.,alt-," ks
   [ "${#ks[@]}" -eq 2 ] && [ "${ks[1]}" = "alt-," ]
+  # the fast paths split as the character walk does
+  local s want got
+  declare -A cases=([esc]="[esc]" [esc,ctrl-g]="[esc][ctrl-g]" [alt-,,esc]="[alt-,][esc]" [,]="[,]" [a,,]="[a][,]"
+    [,,a]="[,][a]" [ctrl-,,b]="[ctrl-,][b]" [a,]="[a]" [f1,f2,f3]="[f1][f2][f3]")
+  for s in "${!cases[@]}"; do
+    fzx::split_keys "$s" ks
+    got="$(printf '[%s]' "${ks[@]}")"
+    [ "$got" = "${cases[$s]}" ] || { echo "$s: $got, not ${cases[$s]}"; return 1; }
+  done
+  # a header cell's width counts characters in any locale, without a fork
+  load_libs header
+  local w
+  LC_ALL=C fzx::header_width "ab↑" w
+  [ "$w" = 3 ]
+  [ "$(fzx::header_width "↓")" = 1 ]
   # each key of a list is taken, not free
   echo 'FZX_KEYS[back]="alt-left,alt-q"' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m ps

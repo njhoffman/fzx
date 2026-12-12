@@ -13,9 +13,11 @@ fzx::header_arrow() {
   printf -v "$1" '%s' "$_x"
 }
 
-# fzx::header_width <text>: the text's width in columns (characters, whatever the locale)
+# fzx::header_width <text> [var]: the text's width in columns (characters, whatever the locale), printed or
+# put in var (no fork; a local LC_ALL is put back on return)
 fzx::header_width() {
-  printf '%s' "$1" | LC_ALL=C.UTF-8 wc -m
+  local LC_ALL=C.UTF-8
+  if [[ -n "${2:-}" ]]; then printf -v "$2" '%s' "${#1}"; else printf '%s\n' "${#1}"; fi
 }
 
 # fzx::header_vars: FZX_HEADER_VARS (awk -v arguments) and FZX_HEADER_AWK (awk functions) for a source that
@@ -28,7 +30,7 @@ fzx::header_width() {
 fzx::header_vars() {
   local arrow col="${FZX_COLORS[header_column]:-}" srt="${FZX_COLORS[header_sorted]:-1}" aw=0
   fzx::header_arrow arrow
-  [[ -n "$arrow" ]] && aw="$(fzx::header_width "$arrow")"
+  [[ -n "$arrow" ]] && fzx::header_width "$arrow" aw
   [[ -n "${NO_COLOR:+x}" ]] && col="" srt=""
   # shellcheck disable=SC2034  # read by the sources
   FZX_HEADER_VARS=(-v "hon=${FZX_SORT_HEADER:-0}" -v "hcol=$col" -v "hsort=$srt" -v "harrow=$arrow" -v "harroww=$aw")
@@ -47,11 +49,11 @@ fzx::header_vars() {
 # fzx::header_cell <var> <name> <width> <right 0|1> <on 0|1>: hcell for sources that build rows in bash
 fzx::header_cell() {
   local -n _hc_out="$1"
-  local _name="$2" _w="$3" _right="$4" _on="$5" _t _n _code _p="" _arrow=""
+  local _name="$2" _w="$3" _right="$4" _on="$5" _t _n _code _p="" _arrow="" _aw
   ((_on)) && fzx::header_arrow _arrow
   _t="$_name$_arrow"
   _n="${#_name}"
-  [[ -n "$_arrow" ]] && _n=$((_n + $(fzx::header_width "$_arrow")))
+  [[ -n "$_arrow" ]] && fzx::header_width "$_arrow" _aw && _n=$((_n + _aw))
   if ((_on)); then _code="${FZX_COLORS[header_sorted]:-1}"; else _code="${FZX_COLORS[header_column]:-}"; fi
   [[ -n "${NO_COLOR:+x}" ]] && _code=""
   [[ -n "$_code" && -n "$_t" ]] && _t=$'\e['"${_code}m$_t"$'\e[0m'
@@ -68,7 +70,7 @@ fzx::header_print() {
   [[ "${FZX_SORT_HEADER:-0}" == 1 ]] || return 0
   local nul=0
   [[ "$1" == -z ]] && nul=1 && shift
-  local fields="$1" sorted="$2" line="" cell i
+  local fields="$1" sorted="$2" line="" cell i on
   shift 2
   for ((i = 0; i < fields; i++)); do line+=$'\t'; done
   while (($# >= 3)); do
@@ -78,7 +80,9 @@ fzx::header_print() {
       shift 3
       continue
     fi
-    fzx::header_cell cell "$1" "$2" "$3" "$([[ -n "$1" && "$1" == "$sorted" ]] && echo 1 || echo 0)"
+    on=0
+    [[ -n "$1" && "$1" == "$sorted" ]] && on=1
+    fzx::header_cell cell "$1" "$2" "$3" "$on"
     line+="$cell"
     shift 3
     (($#)) && line+=" "
