@@ -154,18 +154,20 @@ shell::functions() {
 # exported ones' values (and any the dump lacks) from the environment fzx started with; values of secret
 # names masked ("1") unless reveal is on and the value is exported
 shell::param_rows() {
-  local dump="" reveal=0 n v masked
+  local dump="" reveal=0 n v masked only="${1:-}"
   shell::dump dump 2> /dev/null || dump=""
   [[ " ${FZX_TOGGLES:-} " == *" reveal "* ]] && reveal=1
   {
     while IFS=$'\t' read -r n v; do
+      # one name (any case, so a tied pair's other half comes too): the preview's lookup
+      [[ -z "$only" || "${n,,}" == "${only,,}" ]] || continue
       masked=0
       shell::secret "$n" && masked=1
       ((masked && !reveal)) && v=""
       ((masked && reveal)) && masked=0
       printf 'E\t%s\t%s\t%s\n' "$n" "$v" "$masked"
     done < <(shell::env)
-    [[ -n "$dump" ]] && awk -F'\t' '$1 == "param" { print "D\t" $2 "\t" $3 "\t" $4 "\t" $5 }' "$dump"
+    [[ -n "$dump" ]] && awk -F'\t' -v only="${only,,}" '$1 == "param" && (only == "" || tolower($2) == only) { print "D\t" $2 "\t" $3 "\t" $4 "\t" $5 }' "$dump"
   } | awk -F'\t' 'BEGIN { OFS = "\t" }
       $1 == "E" { env[$2] = 1; ev[$2] = $3; em[$2] = $4; order[++n] = $2; next }
       { if ($2 in env) { if ($3 !~ /export/) $3 = $3 "-export"; seen[$2] = 1; type[$2] = $3; next }

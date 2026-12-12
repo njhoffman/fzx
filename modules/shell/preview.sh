@@ -22,11 +22,19 @@ shell::help() {
 }
 
 # shell::builtin_doc <name>: the builtin's entry in zshbuiltins(1): from its heading to the next one
+# The rendered page is kept per width in $FZX_CACHE_DIR/shell (rendering it all takes ~0.4s), until zsh changes
 shell::builtin_doc() {
-  MANWIDTH="${FZF_PREVIEW_COLUMNS:-80}" command man zshbuiltins 2> /dev/null | command col -bx |
-    awk -v n="$1" '
-      /^       [^ ]/ { if (on && $1 != n) exit; if ($1 == n) on = 1 }
-      on { print }' | sed 's/^       //'
+  local w="${FZF_PREVIEW_COLUMNS:-80}" page zsh tmp
+  page="$FZX_CACHE_DIR/shell/zshbuiltins.$w"
+  zsh="$(type -P zsh 2> /dev/null)" || zsh=""
+  if [[ ! -s "$page" || (-n "$zsh" && "$zsh" -nt "$page") ]]; then
+    mkdir -p -- "${page%/*}" && fzx::mktemp tmp || return 0
+    MANWIDTH="$w" command man zshbuiltins 2> /dev/null | command col -bx > "$tmp"
+    if [[ -s "$tmp" ]]; then mv -f -- "$tmp" "$page"; else rm -f -- "$tmp"; return 0; fi
+  fi
+  awk -v n="$1" '
+    /^       [^ ]/ { if (on && $1 != n) exit; if ($1 == n) on = 1 }
+    on { sub(/^       /, ""); print }' "$page"
 }
 
 # shell::dump_line <kind> <name>: the dump's line for it
@@ -151,11 +159,15 @@ shell::param_flags() {
   printf '%s' "${w//,/, }"
 }
 
-# shell::param_code <name> <base type> <value quoted as zsh reads it>: the assignment that gives the value,
-# one element to a line, a *PATH one directory to a line: what the preview highlights as zsh
+# shell::param_code <name> <base type> <value quoted as zsh reads it>: its size first ("12 elements"), then the
+# assignment that gives the value, one element to a line, a *PATH one directory to a line: what the preview
+# highlights as zsh. One zsh for both
 shell::param_code() {
   command zsh -f -c '
     n=$1; t=$2
+    if [[ $t == association ]]; then typeset -A s; eval "s=$3"; print -r -- "$#s keys"
+    elif [[ $t == array ]]; then eval "s=$3"; print -r -- "$#s elements"
+    else eval "s=$3"; print -r -- "$#s characters"; fi
     if [[ $t == association ]]; then
       typeset -A v; eval "v=$3"; print -r -- "$n=("
       for k in ${(ko)v}; do print -r -- "  [${(q+)k}]=${(q+)v[$k]}"; done
@@ -180,7 +192,7 @@ shell::preview_param() {
   local name="$1" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' type value hidden base _n flags
   local rows row size="" other from=dump
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
-  rows="$(shell::param_rows)"
+  rows="$(shell::param_rows "$name")"
   row="$(awk -F'\t' -v n="$name" '$1 == n { print; exit }' <<< "$rows")"
   shell::split "$row" _n type value hidden
   [[ -n "$type" ]] || return 0
@@ -204,14 +216,12 @@ shell::preview_param() {
     printf -v value '%b' "${value#$'\001'}"
     value="$(printf '%s' "$value" | command zsh -f -c 'print -r -- ${(q+)"$(</dev/stdin)"}' 2> /dev/null || printf '%s' "$value")"
   fi
-  case "$base" in
-    array) size="$(command zsh -f -c 'eval "v=$1"; print $#v' _ "$value" 2> /dev/null) elements" ;;
-    association) size="$(command zsh -f -c 'typeset -A v; eval "v=$1"; print $#v' _ "$value" 2> /dev/null) keys" ;;
-    *) size="$(command zsh -f -c 'eval "v=$1"; print $#v' _ "$value" 2> /dev/null) characters" ;;
-  esac
+  local code
+  code="$(shell::param_code "$name" "$base" "$value" 2> /dev/null)"
+  size="${code%%$'\n'*}"
   printf '%ssize%s      %s\n' "$d" "$r" "$size"
   printf '%sfrom%s      %s\n\n' "$d" "$r" "$from"
-  shell::param_code "$name" "$base" "$value" | shell::zsh_code
+  [[ "$code" == *$'\n'* ]] && printf '%s\n' "${code#*$'\n'}" | shell::zsh_code
 }
 
 # shell::preview <name> <kind>

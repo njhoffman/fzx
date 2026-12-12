@@ -1069,7 +1069,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **cron: date forks per run in the preview and per expression in the source** (p3) [perf] (added 2026-12-11) (done 2026-12-12 05:58):
       cron::runs (preview.sh:12-20) ~11 forks (223ms of 0.5s); cron::_next one `date -d` per expression. Fix: one
       `date -f -` each way.
-- [ ] **shell: builtin and parameter previews redo whole tables per focus** (p3) [perf] (added 2026-12-11):
+- [x] **shell: builtin and parameter previews redo whole tables per focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:18):
       shell::builtin_doc renders all of zshbuiltins (385ms); a parameter's preview builds the whole table for one row
       (363ms; 660ms for PATH) and forks up to four `zsh -f`. Fix: cache zshbuiltins per MANWIDTH; look one name up.
 - [x] **todos: the category stays in titles without a bold lead** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:48): title() (source.sh

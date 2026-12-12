@@ -146,9 +146,10 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   [ "$(shell::param_flags array-tied-export-special)" = "tied, exported, special (zsh's own)" ]
   [ "$(shell::param_flags association-readonly-hide-hideval)" = "readonly, hidden" ]
   [ "$(shell::param_flags integer-left-unique-lower)" = "padded (left), unique, lowercased" ]
-  [ "$(shell::param_code path array "( /a '/b c' )")" = $'path=(\n  /a\n  \'/b c\'\n)' ]
-  [ "$(shell::param_code N scalar "$'a\\tb'")" = "N=\$'a\\tb'" ]
-  [ "$(shell::param_code MY_PATH scalar /a:/b:/c)" = $'MY_PATH=/a:\\\n/b:\\\n/c' ]
+  # the size first, then the assignment
+  [ "$(shell::param_code path array "( /a '/b c' )")" = $'2 elements\npath=(\n  /a\n  \'/b c\'\n)' ]
+  [ "$(shell::param_code N scalar "$'a\\tb'")" = $'3 characters\n'"N=\$'a\\tb'" ]
+  [ "$(shell::param_code MY_PATH scalar /a:/b:/c)" = $'8 characters\nMY_PATH=/a:\\\n/b:\\\n/c' ]
   shell::param_rows() { printf 'PATH\tscalar-tied-export\t/a:/b\t0\npath\tarray-tied\t( /a /b )\t0\n'; }
   run shell::preview_param path
   [[ "$output" == *"tied to   PATH"* && "$output" == *"flags     tied"* ]]
@@ -355,4 +356,24 @@ STUB
   [ ! -e "$FZX_STATE_DIR/shell/dump.tsv" ]
   run zsh -f -i -c "source '$ZSH_INT'; whence -w fzx-shell-widget; zle -l | grep -c '^fzx-shell-widget'" 2> /dev/null
   [ "${lines[0]}" = "fzx-shell-widget: function" ] && [ "${lines[1]}" = 1 ]
+}
+
+@test "builtins: the zshbuiltins page is rendered once per width and kept; one entry cut from it" {
+  printf '#!/usr/bin/env bash\necho "man $*" >> "%s/man.calls"\nprintf "ZSHBUILTINS\\n       cd [ -qsLP ] [ arg ]\\n              Change the directory.\\n\\n       chdir  Same as cd.\\n"\n' "$BATS_TEST_TMPDIR" > "$STUBS/man"
+  FZF_PREVIEW_COLUMNS=70 run "$SH/preview.sh" cd builtin
+  [[ "$output" == *"cd [ -qsLP ] [ arg ]"*"Change the directory."* && "$output" != *chdir* ]]
+  FZF_PREVIEW_COLUMNS=70 run "$SH/preview.sh" chdir builtin
+  [[ "$output" == *"chdir  Same as cd."* ]]
+  [ "$(grep -c zshbuiltins "$BATS_TEST_TMPDIR/man.calls")" -eq 1 ]
+  # another width renders again
+  FZF_PREVIEW_COLUMNS=50 run "$SH/preview.sh" cd builtin
+  [ "$(grep -c zshbuiltins "$BATS_TEST_TMPDIR/man.calls")" -eq 2 ]
+}
+
+@test "parameters: the preview looks up its own name (and its tied pair), with the size from the one zsh run" {
+  dump_shell
+  run "$SH/preview.sh" arr param
+  [[ "$output" == *"size      3 elements"* && "$output" == *"arr=("* ]]
+  run "$SH/preview.sh" PATH param
+  [[ "$output" == *"tied to   path"* ]]
 }
