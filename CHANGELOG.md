@@ -6,6 +6,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.194.0] - 2026-12-12
 
 ### Fixed
 

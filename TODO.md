@@ -1110,9 +1110,12 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:16): six sqlite3
       processes on a 33MB database; the median query (:74) ~100ms. Fix: one sqlite3 call with several selects, or
       window functions.
-- [~] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then
+- [ ] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then
       history::format (mawk coloring every word) ~5.9s under load. Fix: cache the formatted columns next to the
       .rows cache; redraw only the age column on open.
+      2026-12-12: now raw_cached 0.2s, format 0.5-0.9s, first rows at ~0.14s (streamed); an age-only redraw pass
+      over the formatted rows measures ~0.1s, so the cache would take the whole list from ~1.1s to ~0.3s. Its key:
+      colors, icons, the failed/succeeded toggles, multiline, the host width. Waiting on whether that is worth it.
 - [x] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:20): source.sh:294-296's
       else branch tells all mode to pick with ctrl-t (the cause is an empty scan); projects prints nothing. Fix: one
       message per mode ("no repository has tasks: alt-s scans again").
