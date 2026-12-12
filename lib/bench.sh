@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # bench: timed runs of modules, apart from the stats of real use. Each target's rows are listed cold, the way a
 # shell completion lists them (`fzx rows`, a new process each time: config, the module's source, the parsing), then
-# the first row's preview drawn (`fzx preview-item`). Results go to $FZX_STATE_DIR/bench.tsv:
+# the first row's preview drawn (`fzx preview-item`, from those rows: its time leaves the listing out). Results go
+# to $FZX_STATE_DIR/bench.tsv:
 #   ts_ms  run_id  version  load1  target  kind(rows|preview)  ms  rc  count(rows listed, - for previews)
 # fzx:times shows a module's latest run of them.
 
@@ -82,16 +83,22 @@ fzx::bench() {
   version="$(< "$FZX_ROOT/VERSION")"
   read -r load _ < /proc/loadavg 2> /dev/null || load=-
   mkdir -p -- "${FZX_BENCH_FILE%/*}"
+  local raw
   fzx::mktemp tmp
-  trap 'rm -f -- "$tmp"' RETURN
+  fzx::mktemp raw
+  trap 'rm -f -- "$tmp" "$raw"' RETURN
+  # the rows' raw lines kept for the previews, which then time the preview alone, not a second listing
+  local -x _FZX_BENCH_RAW="$raw"
   local rrc words=() w prc
   for t in "${targets[@]}"; do
     rows_ms=() prev_ms=() words=() count=- rrc=0 prc=-
+    : > "$raw"
     for ((i = 0; i < runs; i++)); do
       fzx::_bench_time ms rc "$tmp" "$FZX_ROOT/bin/fzx" rows "$t"
       if ((rc == 0)); then
         count="$(awk -F'\t' '$1 != "" { n++ } END { print n + 0 }' "$tmp")"
-        ((${#words[@]})) || mapfile -t words < <(awk -F'\t' '$1 != "" { print $1; if (++n == 3) exit }' "$tmp")
+        # the words of the listing whose rows the previews read: the last one
+        mapfile -t words < <(awk -F'\t' '$1 != "" { print $1; if (++n == 3) exit }' "$tmp")
       fi
       printf '%s\t%s\t%s\t%s\t%s\trows\t%s\t%s\t%s\n' "$((id + i))" "$id" "$version" "$load" "$t" "$ms" "$rc" "$count" >> "$FZX_BENCH_FILE"
       rows_ms+=("$ms")

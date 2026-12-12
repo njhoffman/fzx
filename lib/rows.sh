@@ -211,7 +211,7 @@ fzx::rows() {
   # rows whose display matches an earlier one once the colors are out are left out: the completion maps a pick
   # back by that text
   # a source stopped at FZX_ROWS_TIMEOUT gives no rows: a list cut short is not the list
-  out="$(set -o pipefail; fzx::_rows_source | fzx::_rows_awk '
+  out="$(set -o pipefail; fzx::_rows_bench_source | fzx::_rows_awk '
     NR <= header { if (NR == 1) print "\t" shown($0); next }
     {
       w = word($0); d = shown($0); k = plain(d)
@@ -228,6 +228,16 @@ fzx::rows() {
   printf '%s\n' "$out"
 }
 
+# fzx::_rows_bench_source: the source's rows; fzx bench (_FZX_BENCH_RAW, a file) keeps a copy for its previews, so
+# their times leave the listing out (fzx rows writes it, fzx preview-item reads it)
+fzx::_rows_bench_source() {
+  if [[ -n "${_FZX_BENCH_RAW:-}" ]]; then
+    fzx::_rows_source | tee -- "$_FZX_BENCH_RAW"
+    return "${PIPESTATUS[0]}"
+  fi
+  fzx::_rows_source
+}
+
 # fzx preview-item <MODULE[:MODE]> <WORD>: the module's preview of the first row whose word is WORD, with the
 # module's own preview command and its placeholders ({}, {N}, {-N}, {N..M}, {+N}, {q}, {n}) filled from that row
 fzx::preview_item() {
@@ -242,7 +252,9 @@ fzx::preview_item() {
     return 1
   }
   # read to the end: an early exit would end the source with SIGPIPE, a failure under pipefail
-  row="$(fzx::_rows_source | _FZX_ROWS_WANT="$want" fzx::_rows_awk '
+  local src=(fzx::_rows_source)
+  [[ -n "${_FZX_BENCH_RAW:-}" && -s "$_FZX_BENCH_RAW" ]] && src=(cat -- "$_FZX_BENCH_RAW")
+  row="$("${src[@]}" | _FZX_ROWS_WANT="$want" fzx::_rows_awk '
     NR <= header || found { next }
     word($0) == ENVIRON["_FZX_ROWS_WANT"] { printf "%d\t%s", NR - header - 1, $0; found = 1 }
     END { exit !found }')" || {

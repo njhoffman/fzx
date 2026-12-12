@@ -77,3 +77,14 @@ setup() {
   FZX_MODE=times run "$FZM/preview.sh" ps
   [[ "$output" == *"benchmark (fzx bench: cold, a new process each)"$'\n'"ps:all                     1.5s  300 rows, preview 80ms, "* ]]
 }
+
+@test "bench: a preview is timed from the listing's rows: the source runs once per listing, not again per preview" {
+  export COUNTER_FILE="$BATS_TEST_TMPDIR/count" COUNTER_QUIET=1 FZX_BENCH_TIMEOUT=60
+  # the counter's rows as completion words
+  mkdir -p "$FZX_CONFIG_DIR/modules/counter"
+  echo 'FZX_WORD_NTH=1' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
+  run "$FZX" bench --runs 2 counter
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "counter "*"rows "*"preview "*" ms" ]]
+  [ "$(< "$COUNTER_FILE")" -eq 2 ]
+}
