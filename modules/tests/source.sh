@@ -164,6 +164,8 @@ tests::source() {
       if (S[i] > 0) c = c " " d "⊘" S[i] r
       return c }
     function plain(s) { gsub(/\033\[[0-9;]*m/, "", s); return s }
+    # columns on screen: no colors, and ✗ ⊘ one column each (bytes are counted: LC_ALL=C)
+    function vlen(s) { s = plain(s); gsub("✗|⊘", "x", s); return length(s) }
     BEGIN {
       split(whens, whenl, "\n")
       n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] }
@@ -191,6 +193,12 @@ tests::source() {
         }
         exit
       }
+      # the counts padded to the widest, the durations right-aligned, so the columns after them line up
+      wc = 0; wd = 0
+      for (i = 1; i <= rows; i++) {
+        if ((v = vlen(counts(i))) > wc) wc = v
+        if ((v = length(dur(E[i]))) > wd) wd = v
+      }
       # runs: the active ones first, each part newest first as listed
       for (pass = 1; pass <= 2; pass++) for (i = 1; i <= rows; i++) {
         if (mode == "runs" && (pass == 1) != (St[i] == "running")) continue
@@ -202,7 +210,8 @@ tests::source() {
           when = ""
         } else when = "  " d ago(T[i]) r
         printf "%s\t%s%s %s%-*s%s  %s%-*s%s  %s  %s%s%s%s\t%s/%s\t%s\n", D[i], (day == "" ? "" : d day r), mark(St[i]),
-          cj, wj, J[i], r, d, wk, K[i], r, counts(i), d, dur(E[i]), r, when, J[i], I[i], St[i]
+          cj, wj, J[i], r, d, wk, K[i], r, counts(i) sprintf("%*s", wc - vlen(counts(i)), ""), d, sprintf("%*s", wd, dur(E[i])), r,
+          when, J[i], I[i], St[i]
       }
     }' <<< "$list"
   # the watcher waits for this before its next interval (tests::watch)

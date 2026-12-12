@@ -169,8 +169,9 @@ github::hub_source() {
   command jq -r --arg u "$u" --arg repo "$repo" --arg b "$b" --arg d "$d" --arg r "$r" \
     --arg i_tree "${i_tree:+$i_tree }" --arg i_issue "${i_issue:+$i_issue }" --arg i_pr "${i_pr:+$i_pr }" \
     --arg i_checks "${i_checks:+$i_checks }" --arg state "$state" --arg last "$last" '
-    [[$u, "tree", "\($i_tree)\($b)files\($r)        \($d)\(.defaultBranchRef.name // "")\($r)"],
-     [$u + "/issues", "issues", "\($i_issue)\($b)issues\($r)       \(.issues.totalCount) open"],
+    # each label padded to 14: "pull requests" and "workflow runs" are 13, then a space
+    [[$u, "tree", "\($i_tree)\($b)files\($r)         \($d)\(.defaultBranchRef.name // "")\($r)"],
+     [$u + "/issues", "issues", "\($i_issue)\($b)issues\($r)        \(.issues.totalCount) open"],
      [$u + "/pulls", "prs", "\($i_pr)\($b)pull requests\($r) \(.pullRequests.totalCount) open"],
      [$u + "/actions", "runs", "\($i_checks)\($b)workflow runs\($r) \(if $state == "" then "\($d)none\($r)" else "last: \($state) \($d)\($last)\($r)" end)"]][] |
     [.[0], "hub", $repo, .[1], "-", .[2]] | join("\t")' -- "$info"

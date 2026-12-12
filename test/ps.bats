@@ -27,6 +27,15 @@ setup() {
   done
 }
 
+@test "source: an exported COLUMNS does not cut the command line" {
+  local long="/tmp/fzx-ps-test-$(printf 'x%.0s' {1..150})"
+  bash -c 'exec -a "$1" sleep 30' _ "$long" &
+  local pid=$!
+  COLUMNS=100 run "$PS_DIR/source.sh"
+  kill "$pid"
+  [[ "$output" == *"$long"* ]]
+}
+
 @test "source: fzf reads the right-aligned pid as {1} and --accept-nth=1" {
   command -v fzf > /dev/null || skip "fzf not installed"
   local table

@@ -130,7 +130,7 @@ ps::source() {
 
   # ps exits 1 both on errors and when nothing matches; only a match-less run still prints the header
   local out rc
-  out="$(command ps "${scope[@]}" -o pid,ppid,user,%cpu,%mem,rss,etime,stat,tty,args "${sort[@]}")"
+  out="$(command ps -ww "${scope[@]}" -o pid,ppid,user,%cpu,%mem,rss,etime,stat,tty,args "${sort[@]}")"
   rc=$?
   if ((rc != 0)) && [[ "$out" != *PID* ]]; then
     return "$rc"

@@ -8,6 +8,10 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- tests: the counts column is padded to the widest and durations are right-aligned, so durations and ages line up.
+- github: the hub's counts start in one column (files and issues were one short).
+- applications: the menu's summary counts the entries the list shows, not every desktop file.
+- ps: an exported COLUMNS no longer cuts the command column (`ps -ww`).
 - history: the session mode on a host with no history shows an empty list instead of an SQL error.
 - music: without musicman, add and insert are offered only in the library modes, not in the queue, where they
   failed.

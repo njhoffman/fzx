@@ -164,8 +164,9 @@ gtk-launch kde-tool.desktop" ]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
 }
 
-@test "menu: the desktop file count" {
+@test "menu: the entries the list shows, not the desktop files" {
   source "$APPS/manifest.sh"
   run applications::summary applications
   [[ "$output" =~ ^(1\ entry|[0-9]+\ entries)$ ]]
+  [ "${output%% *}" -eq "$(FZX_MODE=apps FZX_TOGGLES="" "$APPS/source.sh" | wc -l)" ]
 }

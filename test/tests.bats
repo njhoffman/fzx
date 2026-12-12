@@ -86,11 +86,12 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   [ "${#lines[@]}" -eq 4 ]
   [ "$(cut -f3 <<< "$output" | paste -sd' ')" = "alpha/20261202T115500Z-2 beta/20261202T110000Z-3 alpha/20261201T100000Z-1 gamma/20261130T090000Z-4" ]
   [ "$(cut -f4 <<< "$output" | paste -sd' ')" = "running passed failed aborted" ] || [ "$(cut -f4 <<< "$output" | paste -sd' ')" = "running failed passed aborted" ]
-  [ "$(sed -n 1p <<< "$output" | cut -f2)" = "● alpha  bats  1/10  5:00  5m" ]
-  [ "$(sed -n 2p <<< "$output" | cut -f2)" = "✗ beta   bats  1/2 ✗1  1:05  1h" ]
+  # the counts padded to the widest (10/12 ⊘2), the durations right-aligned to the widest (1:02:05)
+  [ "$(sed -n 1p <<< "$output" | cut -f2)" = "● alpha  bats  1/10         5:00  5m" ]
+  [ "$(sed -n 2p <<< "$output" | cut -f2)" = "✗ beta   bats  1/2 ✗1       1:05  1h" ]
   # passed of the larger of planned and run: 10 passed, 2 skipped of 12
   [ "$(sed -n 3p <<< "$output" | cut -f2)" = "✓ alpha  bats  10/12 ⊘2  1:02:05  1d" ]
-  [ "$(sed -n 4p <<< "$output" | cut -f2)" = "⊘ gamma  go    3/9  0:12  2d" ]
+  [ "$(sed -n 4p <<< "$output" | cut -f2)" = "⊘ gamma  go    3/9          0:12  2d" ]
   [ "$(sed -n 1p <<< "$output" | cut -f1)" = "$A2" ]
 }
 

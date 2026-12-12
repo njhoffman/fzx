@@ -964,9 +964,9 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       modules/fzx/source.sh:82 `%.60s`, :79 `%-28s` count bytes; a CJK cursor line ends in broken UTF-8. A subshell
       and sed per entry (:46-51, :75): 200 entries ~1.9s CPU per load. Fix: strip SGR in one awk; cut and pad by
       characters (`${item:0:60}`).
-- [ ] **tests: the counts column is not padded, so duration and age drift** (p3) [bug] (added 2026-12-11):
+- [x] **tests: the counts column is not padded, so duration and age drift** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16):
       source.sh:122-127, :166. Fix: pad to the widest plain counts string; right-align dur().
-- [ ] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11): runs.sh:172-175 hand-padded labels
+- [x] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): runs.sh:172-175 hand-padded labels
       (13 vs 14 columns). Fix: pad every label to 14 in jq.
 - [ ] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11):
       components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
@@ -1146,7 +1146,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11):
       _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
       array; icon lookup only when drawn.
-- [ ] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11): manifest.sh:15
+- [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
       ("494 entries", list 226). Fix: count the source (cached), or "N desktop files".
 - [ ] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11):
       54-column grid, preview right at 45% from 100 columns. Fix: breakpoint ~125, or 8 per row under 56.
@@ -1155,7 +1155,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **dirs: bookmark and named names longer than 7 push the path column far right** (p3) [bug] (added 2026-12-11):
       source.sh:131/141 `printf "%*s", 7 - length($1)`: a negative width pads to its absolute value. Fix: size to the
       widest name, or clamp at 0.
-- [ ] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11): source.sh:133 `ps -o ...,args`
+- [x] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): source.sh:133 `ps -o ...,args`
       without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
 - [ ] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11): rows show the date only. Fix: a
       VISITS column, `column=VISITS` on the sort row.

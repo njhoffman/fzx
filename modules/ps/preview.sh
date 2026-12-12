@@ -24,7 +24,7 @@ ps::preview() {
   [[ -n "${NO_COLOR:+x}" ]] && P="" W="" C="" B="" G="" R=""
   local _pid ppid user etime cpu mem rss vsz nlwp stat lstart pcomm state word i
   # one ps call; lstart has spaces, so it comes last
-  read -r _pid ppid user etime cpu mem rss vsz nlwp stat lstart < <(command ps -o pid=,ppid=,user=,etime=,%cpu=,%mem=,rss=,vsz=,nlwp=,stat=,lstart= -p "$pid")
+  read -r _pid ppid user etime cpu mem rss vsz nlwp stat lstart < <(command ps -ww -o pid=,ppid=,user=,etime=,%cpu=,%mem=,rss=,vsz=,nlwp=,stat=,lstart= -p "$pid")
   pcomm=""
   [[ -r "/proc/$ppid/comm" ]] && pcomm="$(< "/proc/$ppid/comm")"
   case "${stat:0:1}" in

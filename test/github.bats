@@ -999,10 +999,13 @@ clone_here() {
   run src repo "" --repo o/r
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 4 ]
-  [ "${lines[0]}" = "https://github.com/o/r"$'\t'"hub"$'\t'"o/r"$'\t'"tree"$'\t'"-"$'\t'"files        main" ]
-  [ "${lines[1]}" = "https://github.com/o/r/issues"$'\t'"hub"$'\t'"o/r"$'\t'"issues"$'\t'"-"$'\t'"issues       5 open" ]
+  [ "${lines[0]}" = "https://github.com/o/r"$'\t'"hub"$'\t'"o/r"$'\t'"tree"$'\t'"-"$'\t'"files         main" ]
+  [ "${lines[1]}" = "https://github.com/o/r/issues"$'\t'"hub"$'\t'"o/r"$'\t'"issues"$'\t'"-"$'\t'"issues        5 open" ]
   [ "${lines[2]}" = "https://github.com/o/r/pulls"$'\t'"hub"$'\t'"o/r"$'\t'"prs"$'\t'"-"$'\t'"pull requests 2 open" ]
   [ "${lines[3]}" = "https://github.com/o/r/actions"$'\t'"hub"$'\t'"o/r"$'\t'"runs"$'\t'"-"$'\t'"workflow runs last: failure CI" ]
+  # each count starts in one column, after the widest label
+  [ "$(cut -f6 <<< "$output" | cut -c15 | sort -u | tr -d '\n')" != " " ]
+  [ "$(cut -f6 <<< "$output" | cut -c14 | sort -u)" = " " ]
   grep -qx 'repo view o/r --json nameWithOwner,description,url,pushedAt,defaultBranchRef,issues,pullRequests,isArchived' "$BATS_TEST_TMPDIR/gh.calls"
   # cached for FZX_GITHUB_ISSUES_TTL
   src repo "" --repo o/r > /dev/null
