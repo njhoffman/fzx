@@ -6,6 +6,25 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.183.0] - 2026-12-12
+
+### Added
+
+- `fzx::pause [rc]` (lib/core.sh): one way for an action to wait for a key on the terminal ("(press a key)", or
+  "failed (exit N), press a key" for a failure; nothing off a terminal). It replaces the modules' own copies (aws,
+  bluetooth, claude, cron, docker, files, firewall, git, github, glyphs, kdeconnect, music, network, nvim,
+  packages, repos, shell, ssh, tasks, youtube).
+
+### Fixed
+
+- A foreground action that failed (systemctl start, docker start, a workspaces reset, music's rate) flashed past:
+  fzx now waits for a key before fzf draws over its output, unless the action paused itself.
+- A list whose source failed was empty with "[Command failed: .../bin/fzx _cb load]" and no reason: the footer
+  says "✗ MODE: " and the first line the source wrote to stderr (else its exit status). claude without
+  claude-projects and logs:docker without docker or its daemon now fail, with the reason, instead of listing nothing.
+- actions.sh and preview.sh run on their own load lib/core.sh (claude's actions failed at once, others on the
+  first core function).
+
 ## [0.182.3] - 2026-12-11
 
 ### Fixed

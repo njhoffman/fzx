@@ -20,6 +20,14 @@ Reviewed: 2026-12-11
 
 - [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
       its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
+- [ ] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12): ~/.claude/CLAUDE.md's "--help format":
+      line 1 `fzx - summary`, Usage, Commands, Switches, Examples; `fzx SUB --help` (and -h, `fzx help SUB`) for
+      every subcommand (rows, preview-item, bench, config, debug, ...), colored, width-aware, under 300 ms (timed in
+      the tests); help, man page, README usage and the zsh and bash completions from one spec. fzf-tab's previews
+      run `fzx SUB --help` and cut single switch entries out of it (~/.shell/scripts/fzf-tab-preview). Asked for by
+      the fzf-tab session; musicman is the model. A word after a subcommand (an action word, a literal value)
+      is previewed by its entry in Commands:, else Arguments:, so list those with the exact word in the first column.
+      When it lands, tell the fzf-tab session: it adds fzx to ftb_help_preview_commands.
 
 ## 3. Keys and help
 
@@ -867,7 +875,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       nothing checks that the source prints it; pass and packages slipped through. Fix: a test that, for every
       module:mode listable standalone, under FZX_SORT_HEADER=1 the first source line has empty or "-" ids;
       optionally `_cb_source` logs a warning.
-- [ ] **A failing source shows "[Command failed: .../bin/fzx _cb load]" and never why** (p2) [bug] (added 2026-12-11):
+- [x] **A failing source shows "[Command failed: .../bin/fzx _cb load]" and never why** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10):
       `_cb_source` (lib/callback.sh:425, :446) logs it and `_cb_stderr` sends the message to the log: fzf shows an
       empty list and bin/fzx's path. Verified live with a scratch module. Reported module by module too: torrents
       (Transmission down), transcript, keybindings, audio (no pactl), i3, pass (no store), glyphs (no unicode-data),
@@ -875,7 +883,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       bluetooth fails in jq without jq. Fix: `_cb_stderr` keeps the first line in `state/source_error`, cleared on
       success; `load:+transform(fzx _cb loaded)` answers `change-footer` with "✗ <line>" (fzx::footer_note); claude
       and logs exit non-zero when their tool fails.
-- [ ] **A foreground action's error vanishes at once; one pause helper** (p2) [bug] (added 2026-12-11): lib/callback.sh:28
+- [x] **A foreground action's error vanishes at once; one pause helper** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10): lib/callback.sh:28
       runs a foreground action on the terminal and fzf redraws as soon as it returns, so a failed `systemctl start`, a
       workspaces reset, docker start/stop/kill/remove or music's rate/tags/save (an invalid rating, music/edit.sh:62)
       flash past unread. About 23 modules carry their own pause in three or four wordings (docker::wait,
@@ -1207,7 +1215,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11): source.sh:55
       `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
       the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
-- [ ] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11):
+- [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):
       actions.sh:52, preview.sh:100 standalone print "fzx::in_session: command not found". Fix: source.sh's guard.
 
 - [ ] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11):
