@@ -22,15 +22,19 @@ TORRENTS_JQ='
 '
 
 # torrents::rpc <method> [arguments, JSON on stdin with "-"]: the answer's arguments as JSON; what went wrong on stderr.
-# Transmission refuses the first request with the session id to send back (409)
+# Transmission refuses a request without its session id, answering 409 with the id to send back: the id is kept
+# in $FZX_CACHE_DIR/torrents/session (with the URL it is for), so a call is one request until the id changes
 torrents::rpc() {
   local body args='{}' out code id="" auth="${FZX_TORRENTS_AUTH:-}" url="${FZX_TORRENTS_URL:-http://127.0.0.1:9091/transmission/rpc}" try
+  local kept="$FZX_CACHE_DIR/torrents/session" kurl="" kid="" sent
   [[ "${2:-}" != - ]] || args="$(cat)"
   body="$(command jq -c --arg m "$1" '{method: $m, arguments: .}' <<< "$args")" || return 1
   # the password through a config on a descriptor, since a command line is everyone's to read
   auth="${auth//\\/\\\\}"
   auth="${auth//\"/\\\"}"
+  [[ -r "$kept" ]] && IFS=$'\t' read -r kurl kid < "$kept" && [[ "$kurl" == "$url" ]] && id="$kid"
   for try in 1 2; do
+    sent="$id"
     out="$(command curl -s --max-time "${FZX_TORRENTS_TIMEOUT:-5}" -K /dev/fd/9 -H 'Content-Type: application/json' \
       -H "X-Transmission-Session-Id: $id" -w '\n%{http_code} %header{x-transmission-session-id}' --data-binary @- -- "$url" <<< "$body" 9<<< "${auth:+user = \"$auth\"}")" || {
       printf 'torrents: Transmission does not answer at %s\n' "$url" >&2
@@ -40,6 +44,9 @@ torrents::rpc() {
     read -r code id <<< "${out##*$'\n'}"
     [[ "$code" == 409 && -n "$id" ]] || break
   done
+  # the id the answered request carried, when it is not the kept one: kept for the next call
+  [[ "$code" == 200 && -n "$sent" && "$sent" != "$kid" ]] && mkdir -p -- "${kept%/*}" &&
+    printf '%s\t%s\n' "$url" "$sent" > "$kept" 2> /dev/null
   out="${out%$'\n'*}"
   case "$code" in
     200) ;;

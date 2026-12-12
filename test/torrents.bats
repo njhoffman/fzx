@@ -20,11 +20,12 @@ body="$(cat)"
 for a in "$@"; do [[ "$a" != /dev/fd/* ]] || cat "$a" >> "$CALLS.conf"; done
 printf '%s\n' "$*" >> "$CALLS.argv"
 [[ -z "${CURL_CODE:-}" ]] || { printf 'no\n%s ' "$CURL_CODE"; exit 0; }
-[[ "$*" == *'X-Transmission-Session-Id: SID'* ]] || { printf 'conflict\n409 SID'; exit 0; }
+sid="${CURL_SID:-SID}"
+[[ "$*" == *"X-Transmission-Session-Id: $sid"* ]] || { printf 'conflict\n409 %s' "$sid"; exit 0; }
 printf '%s\n' "$body" >> "$CALLS"
 m="$(jq -r .method <<< "$body")"
 if [[ -f "$T/$m.json" ]]; then cat "$T/$m.json"; else printf '{"result":"success","arguments":{}}'; fi
-printf '\n200 SID'
+printf '\n200 %s' "$sid"
 STUB
   chmod +x "$T/bin/curl"
   cat > "$T/torrent-get.json" << 'J'
@@ -209,4 +210,20 @@ J
   [[ "$(fzf_bind enter)" == *"_cb notify toggle"* ]]
   [[ "$(fzf_bind ctrl-o)" == *"_cb nav goto files {4}"* ]]
   [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy {+3}"* ]]
+}
+
+@test "rpc: the session id is kept, so a call is one request; a new id costs one 409 again" {
+  requests() { wc -l < "$CALLS.argv"; }
+  src > /dev/null
+  [ "$(requests)" -eq 2 ]
+  src > /dev/null
+  [ "$(requests)" -eq 3 ]
+  # Transmission restarted: a new id, asked for once and kept
+  CURL_SID=NEW src > /dev/null
+  [ "$(requests)" -eq 5 ]
+  CURL_SID=NEW src > /dev/null
+  [ "$(requests)" -eq 6 ]
+  # kept per URL: another daemon starts over
+  FZX_TORRENTS_URL=http://other:9091/transmission/rpc CURL_SID=NEW src > /dev/null
+  [ "$(requests)" -eq 8 ]
 }

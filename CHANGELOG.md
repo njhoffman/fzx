@@ -28,6 +28,7 @@ All notable changes to fzx are recorded here. The format follows
 - git: piped `git status` output is read without two processes per line (realpath and dirname); a thousand-line status opens at once.
 - git: the clean preview of a directory walks it once and stops past 10000 files (shown as "10000+"), so moving over node_modules no longer stalls.
 - workspaces: the preview takes the type, root and state from the row instead of running `workspace type` on every move (about 0.25s each); piped rows still ask.
+- torrents: Transmission's session id is kept between calls, so each list load and preview is one request instead of two.
 
 ### Added
 

@@ -1157,7 +1157,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       path+mtime, or read from the end.
 - [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
       preview.sh:63 forks it (0.25s); the row passes key, state, type, root. Fix: use the fields; fork only for piped rows.
-- [ ] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11):
+- [~] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11):
       _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
       array; icon lookup only when drawn.
 - [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
@@ -1212,7 +1212,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:33): media.name
       (source.sh:68, the streams preview) and playerctl's artist/title (source.sh:92) are other people's text; a
       newline in a title starts a stray row. Fix: rows and preview through fzx::glyphs_plain; tabs/newlines replaced.
-- [ ] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11): source.sh:27 starts each call
+- [x] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:03): source.sh:27 starts each call
       with an empty session id, refused with 409 and resent (2 curl, 4-5 jq forks per focus). Fix: keep
       X-Transmission-Session-Id in the cache dir; the 409 path when stale.
 - [x] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08):
