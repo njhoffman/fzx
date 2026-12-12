@@ -31,6 +31,11 @@ adds `g`/`gg` (cd to a frecent directory) and `v` (open a frecent file), and mak
 that enter on a directory changes the shell's directory. The top of the file lists the
 settings that change or turn off each part (`FZX_ZSH_KEYS`, `FZX_ZSH_NO_BIND`, ...).
 
+Shell completion lists can look like fzx's: `fzx rows MODULE[:MODE]` prints a module's rows as
+`WORD<TAB>ROW` (WORD is what the completion inserts: a pid, a unit, a container or session name), and
+`fzx preview-item MODULE[:MODE] WORD` that item's preview. Neither needs fzf or a terminal; fzf-tab (the
+njhoffman fork) uses them for `kill`, `systemctl` and the like.
+
 ## Use
 
 ```sh

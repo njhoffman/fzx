@@ -83,7 +83,7 @@ EOF
   local flags panes
   flags="${output#*== flags}" flags="${flags%%== panes*}" panes="${output#*== panes}" panes="${panes%%== resume*}"
   local resume="${output#*== resume}"
-  [[ "$commands" == *"completion  -- print a shell completion script"* && "$commands" == *"stats "*"-- runs, callbacks"* ]]
+  [[ "$commands" == *"completion "*"-- print a shell completion script"* && "$commands" == *"preview-item "*"-- the preview of a completion"* && "$commands" == *"stats "*"-- runs, callbacks"* ]]
   [[ "$targets" == *"files:grep"*"-- search file contents as you type"* && "$targets" == *"files:dirs"* ]]
   [[ "$options" == *"--since"*"-- only what ran since"* && "$options" == *"--module"* ]]
   # fzx's own flags; --to offers the directions (and, inside tmux, the window's panes)

@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.174.0] - 2026-12-11
+
+### Added
+
+- `fzx rows MODULE[:MODE]` prints a module's rows for a shell completion list (fzf-tab): `WORD<TAB>ROW`, the
+  column titles first as `<TAB>TITLES`. WORD is what the completion inserts (a pid, a unit, a container, image
+  or tmux session name, a branch, a host, a package); ROW is the row as fzx draws it, colors kept. No fzf or
+  terminal is needed, and FZX_SORT, FZX_TOGGLES and NO_COLOR apply.
+- `fzx preview-item MODULE[:MODE] WORD` prints the module's preview of that item.
+- `FZX_WORD_NTH` / `FZX_WORD_NTHS[mode]`: the field a completion inserts, where it is not the one enter prints
+  (docker containers, images and networks: the name; tmux sessions, windows and panes: the name).
+
 ## [0.173.0] - 2026-12-11
 
 ### Added

@@ -248,6 +248,11 @@ declare -gA FZX_FREEZE_COLS=()
 FZX_ID_NTH=""
 declare -gA FZX_ID_NTHS=()
 
+# the field a shell completion inserts for a row (`fzx rows`, `fzx preview-item`: fzf-tab), per module or per mode,
+# where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them
+FZX_WORD_NTH=""
+declare -gA FZX_WORD_NTHS=()
+
 # the border title, the path of screens ("menu:list > glyphs:nerd"): the color of where you came from and of
 # the screen you are on (#rrggbb, a 256-color number, or "" for fzf's label color). The current one is also
 # bold. FZX_COLORS[title] and [title_current] (raw SGR parameters) override them

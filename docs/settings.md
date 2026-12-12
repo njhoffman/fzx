@@ -54,6 +54,8 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_FREEZE_COLS` = `()` (as above)
 - `FZX_ID_NTH` = `""`: the fields that name a row's item (--id-nth: 1, "1,2"), per module or per mode: a toggle, sort, reload or action that loads the list again keeps the cursor on its item, unless it is on the first row. Empty: the cursor stays on its row. The modules that have an id set it; only a mode flagged restart can have its own
 - `FZX_ID_NTHS` = `()` (as above)
+- `FZX_WORD_NTH` = `""`: the field a shell completion inserts for a row (`fzx rows`, `fzx preview-item`: fzf-tab), per module or per mode, where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them
+- `FZX_WORD_NTHS` = `()` (as above)
 - `FZX_TITLE_COLOR` = `7`: the border title, the path of screens ("menu:list > glyphs:nerd"): the color of where you came from and of the screen you are on (#rrggbb, a 256-color number, or "" for fzf's label color). The current one is also bold. FZX_COLORS[title] and [title_current] (raw SGR parameters) override them
 - `FZX_TITLE_CURRENT_COLOR` = `15` (as above)
 - `FZX_ICON` = `""`: the prompt: {icon} is FZX_ICON (set per module in its config.sh) in FZX_COLORS[prompt_loaded], or in [prompt_loading] while the list loads. A prompt that is empty or blank leaves fzf's own prompt alone, so with no icon nothing changes. Prompts cannot contain ")".
@@ -156,6 +158,9 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_DOCKER_LOG_LINES` = `40`: log lines shown in the container preview and before following
 - `FZX_DOCKER_SHELLS` = `(zsh bash ash sh)`: shells tried by exec, in order
+- `FZX_WORD_NTHS[containers]` = `3`: a shell completion inserts names (fzx rows): a container's, an image's REPOSITORY:TAG, a network's; a volume and a compose project are named by their id already
+- `FZX_WORD_NTHS[images]` = `3` (as above)
+- `FZX_WORD_NTHS[networks]` = `3` (as above)
 
 ## files
 
@@ -371,6 +376,9 @@ policy) are in [design.md](design.md#configuration).
 ## tmux
 
 - `FZX_TMUX_HELPERS` = `"${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts"`: Optional installed helpers used by the tmux.* aliases. Override for another layout.
+- `FZX_WORD_NTHS[sessions]` = `4`: a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
+- `FZX_WORD_NTHS[windows]` = `4` (as above)
+- `FZX_WORD_NTHS[panes]` = `4` (as above)
 
 ## todos
 

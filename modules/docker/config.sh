@@ -33,3 +33,9 @@ FZX_MENU_GROUP=system
 
 # the item a row is, kept under the cursor across reloads: an image id has a row for each of its tags
 FZX_ID_NTH=1,3
+# a shell completion inserts names (fzx rows): a container's, an image's REPOSITORY:TAG, a network's; a volume and a
+# compose project are named by their id already
+declare -gA FZX_WORD_NTHS
+FZX_WORD_NTHS[containers]=3
+FZX_WORD_NTHS[images]=3
+FZX_WORD_NTHS[networks]=3

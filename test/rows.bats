@@ -1,0 +1,225 @@
+#!/usr/bin/env bats
+# fzx rows / fzx preview-item: a module's rows and previews for a shell completion list (fzf-tab), without fzf
+# or a terminal
+
+load test_helper
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+  setup_fzx
+  make_rowsfix
+}
+
+plain() { sed 's/\x1b\[[0-9;:]*m//g'; }
+
+# make_rowsfix: a module in this test's own module dir with a mode for each case:
+#   plain   whitespace fields, a colored header, the word padded inside its color (as ps draws its pids)
+#   tab     tab fields, --with-nth=2, enter prints field 1, the word is field 3 (FZX_WORD_NTHS); two rows look alike
+#   live    rows that follow the query (--disabled)
+#   noword  no --accept-nth
+make_rowsfix() {
+  local d="$BATS_TEST_TMPDIR/modules/rowsfix"
+  mkdir -p "$d"
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/modules:$FZX_MODULE_PATH"
+  printf 'mode\t%s\t-\trowsfix %s\t-\n' plain plain tab tab live live noword noword > "$d/components.tsv"
+  printf 'sort\t%s\t-\tsort %s\t%s\n' y y default x x - >> "$d/components.tsv"
+  printf 'toggle\tt\t-\ttoggle t\t-\n' >> "$d/components.tsv"
+  cat > "$d/config.sh" << 'EOF'
+declare -gA FZX_WORD_NTHS
+FZX_WORD_NTHS[tab]=3
+EOF
+  cat > "$d/module.sh" << 'EOF'
+#!/usr/bin/env bash
+FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${FZX_ROOT:-$FZX_MODULE_DIR/../../..}/lib/core.sh"
+source "$FZX_MODULE_DIR/source.sh"
+rowsfix::opts() {
+  case "$FZX_MODE" in
+    plain) FZX_OPTS+=(--header-lines=1 --accept-nth=1 --preview "$(fzx::cb preview '{1}' '{q}' '{-1}')") ;;
+    tab) FZX_OPTS+=(--delimiter=$'\t' --with-nth=2 --accept-nth=1 --header-lines=1 --preview "$(fzx::cb preview '{3}' '{1}' '{n}')") ;;
+    live) FZX_OPTS+=(--disabled --accept-nth=1) ;;
+    noword) FZX_OPTS+=(--preview "$(fzx::cb preview '{1}')") ;;
+  esac
+}
+fzx::module_main "$@"
+EOF
+  cat > "$d/source.sh" << 'EOF'
+#!/usr/bin/env bash
+rowsfix::source() {
+  [[ -t 0 ]] && printf 'stdin is a terminal\n' >&2
+  case "$FZX_MODE" in
+    plain)
+      printf '\e[1m  ID\e[0m NAME\n'
+      printf '\e[35m   7\e[0m seven\n'
+      printf '\e[35m  42\e[0m forty   two\n'
+      printf 'sort=%s toggles=%s\n' "${FZX_SORT:-}" "${FZX_TOGGLES:-}"
+      ;;
+    tab)
+      printf 'id\t\e[2mNAME\e[0m\tword\n'
+      printf 'i1\t\e[32mone\e[0m\tw-one\n'
+      printf 'i2\ttwo\tw-two\n'
+      printf 'i3\t\e[31mtwo\e[0m\tw-dup\n'
+      printf 'i4\tfour\t\n'
+      ;;
+    *) printf 'a b\n' ;;
+  esac
+}
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && rowsfix::source "$@"
+EOF
+  cat > "$d/preview.sh" << 'EOF'
+#!/usr/bin/env bash
+FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+rowsfix::preview() {
+  local a
+  for a in "$@"; do printf '[%s]' "$a"; done
+  printf ' cols=%s stdin=%s\n' "${FZF_PREVIEW_COLUMNS:-}" "$([[ -t 0 ]] && echo tty || echo none)"
+}
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && rowsfix::preview "$@"
+EOF
+  chmod +x "$d"/*.sh
+}
+
+@test "rows: whitespace fields: the word is the first field without its color or padding, the row as drawn" {
+  run --separate-stderr fzx rows rowsfix:plain < /dev/null
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = $'\t\e[1m  ID\e[0m NAME' ]
+  [ "${lines[1]}" = $'7\t\e[35m   7\e[0m seven' ]
+  [ "${lines[2]}" = $'42\t\e[35m  42\e[0m forty   two' ]
+}
+
+@test "rows: the mode defaults to the module's first" {
+  run --separate-stderr fzx rows rowsfix < /dev/null
+  [ "$status" -eq 0 ]
+  [ "${lines[1]}" = $'7\t\e[35m   7\e[0m seven' ]
+}
+
+@test "rows: tab fields: DISPLAY is the --with-nth field, the word FZX_WORD_NTHS' field, a look-alike row left out" {
+  run --separate-stderr fzx rows rowsfix:tab < /dev/null
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = $'\t\e[2mNAME\e[0m' ]
+  [ "${lines[1]}" = $'w-one\t\e[32mone\e[0m' ]
+  [ "${lines[2]}" = $'w-two\ttwo' ]
+  # w-dup's row reads "two" without its color, as w-two's does; i4 has no word
+  [ "${#lines[@]}" -eq 3 ]
+}
+
+@test "rows: no DISPLAY has a tab, every line has exactly one" {
+  run --separate-stderr fzx rows rowsfix:tab < /dev/null
+  local l
+  for l in "${lines[@]}"; do
+    [ "$(printf '%s' "$l" | tr -cd '\t' | wc -c)" -eq 1 ]
+  done
+}
+
+@test "rows: NO_COLOR leaves the colors out" {
+  NO_COLOR=1 run --separate-stderr fzx rows rowsfix:plain < /dev/null
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = $'\t  ID NAME' ]
+  [ "${lines[1]}" = $'7\t   7 seven' ]
+}
+
+@test "rows: FZX_SORT and FZX_TOGGLES reach the source" {
+  FZX_SORT=x FZX_TOGGLES=t run --separate-stderr fzx rows rowsfix:plain < /dev/null
+  [ "${lines[3]}" = $'sort=x\tsort=x toggles=t' ]
+}
+
+@test "rows: the source gets no terminal on stdin" {
+  run --separate-stderr fzx rows rowsfix:plain
+  [ "$status" -eq 0 ]
+  [[ "$stderr" != *"stdin is a terminal"* ]]
+}
+
+@test "rows: a mode whose rows follow the query, or with no word, prints nothing and fails" {
+  run --separate-stderr fzx rows rowsfix:live < /dev/null
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"--disabled"* ]]
+  run --separate-stderr fzx rows rowsfix:noword < /dev/null
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"no word"* ]]
+}
+
+@test "rows: an unknown module or mode, or none, fails with nothing on stdout" {
+  run --separate-stderr fzx rows nosuchmodule < /dev/null
+  [ "$status" -eq 2 ]
+  [ -z "$output" ]
+  run --separate-stderr fzx rows rowsfix:nosuchmode < /dev/null
+  [ "$status" -eq 2 ]
+  [ -z "$output" ]
+  run --separate-stderr fzx rows < /dev/null
+  [ "$status" -eq 2 ]
+}
+
+@test "rows: run from inside an fzx screen, the session is left alone" {
+  FZX_SESSION=nosuch FZX_SESSION_DIR="$BATS_TEST_TMPDIR/nosuch" run --separate-stderr fzx rows rowsfix:plain < /dev/null
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/nosuch" ]
+}
+
+@test "preview-item: the module's preview command with the item's fields, quoted; {q} is empty" {
+  FZF_PREVIEW_COLUMNS=33 run --separate-stderr fzx preview-item rowsfix:plain 42 < /dev/null
+  [ "$status" -eq 0 ]
+  [ "$output" = "[42][][two] cols=33 stdin=none" ]
+}
+
+@test "preview-item: tab fields, the item found by its word; {n} is its index" {
+  run --separate-stderr fzx preview-item rowsfix:tab w-two < /dev/null
+  [ "$status" -eq 0 ]
+  [ "$output" = "[w-two][i2][1] cols= stdin=none" ]
+}
+
+@test "preview-item: a field with shell syntax reaches the preview as text" {
+  printf '%s\n' "printf '\$(touch $BATS_TEST_TMPDIR/pwned)\tx\t\$(touch $BATS_TEST_TMPDIR/pwned)\n'" > "$BATS_TEST_TMPDIR/extra"
+  sed -i "s|^      printf 'i4|      source \"$BATS_TEST_TMPDIR/extra\"\n&|" "$BATS_TEST_TMPDIR/modules/rowsfix/source.sh"
+  run --separate-stderr fzx preview-item rowsfix:tab "\$(touch $BATS_TEST_TMPDIR/pwned)" < /dev/null
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/pwned" ]
+  [[ "$output" == "[\$(touch $BATS_TEST_TMPDIR/pwned)]"* ]]
+}
+
+@test "preview-item: an item not in the list, or a mode without a preview, fails" {
+  run --separate-stderr fzx preview-item rowsfix:plain 999 < /dev/null
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *"no item 999"* ]]
+  run --separate-stderr fzx preview-item rowsfix:live a < /dev/null
+  [ "$status" -ne 0 ]
+  run --separate-stderr fzx preview-item rowsfix:plain < /dev/null
+  [ "$status" -eq 2 ]
+}
+
+@test "rows and preview-item: ps lists this shell by its pid and previews it" {
+  run --separate-stderr fzx rows ps:user < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$(printf '%s\n' "${lines[0]}" | plain)" == $'\t'*PID*PPID*COMMAND* ]]
+  printf '%s\n' "${lines[@]}" | grep -q "^$$"$'\t'
+  run --separate-stderr fzx preview-item ps:user "$$" < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$(printf '%s\n' "$output" | plain)" == *"pid $$ "* ]]
+}
+
+@test "rows and preview-item: systemd lists units by name and previews them (systemctl stubbed)" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat > "$BATS_TEST_TMPDIR/bin/systemctl" << 'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  *--user*list-units*failed*) ;;
+  *--user*list-units*) printf "u1.service loaded active running One\nu2.service loaded inactive dead Two\n" ;;
+  *list-unit-files*) ;;
+  *status*) printf "status of %s\n" "${@: -1}" ;;
+esac
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/bin/systemctl"
+  # its header row is the sort's (FZX_SORTED_SHOW; setup_fzx leaves it out)
+  export FZX_SORTED_SHOW=header
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run --separate-stderr fzx rows systemd:user < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$(printf '%s\n' "${lines[0]}" | plain)" == $'\t'*UNIT*STATE*DESCRIPTION* ]]
+  printf '%s\n' "${lines[@]}" | plain | grep -q $'^u1.service\t.*u1.service.*One'
+  printf '%s\n' "${lines[@]}" | plain | grep -q $'^u2.service\t.*u2.service.*Two'
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run --separate-stderr fzx preview-item systemd:user u2.service < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"u2.service"* ]]
+}

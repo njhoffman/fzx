@@ -33,3 +33,8 @@ FZX_ID_NTH=1
 # a pane of a linked window is listed once per session: its name (SESSION:W.P) too
 declare -gA FZX_ID_NTHS
 FZX_ID_NTHS[panes]=1,4
+# a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
+declare -gA FZX_WORD_NTHS
+FZX_WORD_NTHS[sessions]=4
+FZX_WORD_NTHS[windows]=4
+FZX_WORD_NTHS[panes]=4

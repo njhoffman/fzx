@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# rows: a module's rows and previews for a shell completion list (fzf-tab), without fzf or a terminal.
+#   fzx rows MODULE[:MODE]                one "WORD<TAB>DISPLAY" line per item, a "<TAB>HEADER" line first
+#   fzx preview-item MODULE[:MODE] WORD   the module's preview of the item whose word is WORD
+# WORD is what the completion inserts: the field fzf's enter prints (the module's --accept-nth), or
+# FZX_WORD_NTHS[mode] / FZX_WORD_NTH where that is not the word (docker and tmux print ids). DISPLAY is the row as
+# the list shows it (its --with-nth fields, colors kept, tabs made spaces); HEADER the first --header-lines row,
+# the same way. The module runs as it does standalone: no session, cache or navigation; FZX_SORT and
+# FZX_TOGGLES choose its sort and toggles, NO_COLOR leaves the colors out.
+
+# fzx::_rows_load <MODULE[:MODE]>: the module loaded standalone, its fzf options built (FZX_OPTS) and read into
+# _FZX_ROWS (delim, with, word, header, preview); fails, saying why on stderr, for a module or mode whose rows
+# cannot be listed this way: no word, rows that follow the query (--disabled) or NUL-separated rows
+fzx::_rows_load() {
+  local target="$1" module mode="" dir o prev="" accept=""
+  module="${target%%:*}"
+  [[ "$target" == *:* ]] && mode="${target#*:}"
+  dir="$(fzx::module_find "$module")" || {
+    printf 'fzx: module not found: %s\n' "$module" >&2
+    return 2
+  }
+  # a completion run from inside an fzx screen must not reach that session
+  unset FZX_SESSION FZX_SESSION_DIR
+  # shellcheck disable=SC2034  # read by lib/opts.sh, lib/run.sh and the module's scripts
+  FZX_STANDALONE=1 FZX_MODULE_DIR="$dir" FZX_MODULE="$module"
+  FZX_ARGS=()
+  fzx::require log config opts run components
+  fzx::config_load "$dir" "$module"
+  fzx::comp_load "$dir" "$module"
+  # shellcheck source=/dev/null
+  source "$dir/module.sh" || return 1
+  [[ -n "$mode" ]] || mode="$FZX_MODE_DEFAULT"
+  fzx::_mode_valid "$mode" || {
+    printf 'fzx: unknown mode for %s: %s (modes: %s)\n' "$module" "$mode" "${FZX_MODES[*]}" >&2
+    return 2
+  }
+  export FZX_MODE="$mode"
+  fzx::comp_current
+  fzx::opts_build "$module" > /dev/null || return 1
+
+  declare -gA _FZX_ROWS=([delim]="" [with]="" [word]="" [header]=0 [preview]="")
+  for o in "${FZX_OPTS[@]}"; do
+    case "$prev" in
+      --preview) _FZX_ROWS[preview]="$o" ;;
+      --delimiter) _FZX_ROWS[delim]="$o" ;;
+      --with-nth) _FZX_ROWS[with]="$o" ;;
+      --accept-nth) accept="$o" ;;
+    esac
+    case "$o" in
+      --preview=*) _FZX_ROWS[preview]="${o#--preview=}" ;;
+      --delimiter=*) _FZX_ROWS[delim]="${o#--delimiter=}" ;;
+      --with-nth=*) _FZX_ROWS[with]="${o#--with-nth=}" ;;
+      --accept-nth=*) accept="${o#--accept-nth=}" ;;
+      --header-lines=*) _FZX_ROWS[header]="${o#--header-lines=}" ;;
+      --no-preview) _FZX_ROWS[preview]="" ;;
+      --disabled | --read0)
+        printf 'fzx: %s:%s cannot list its rows for a completion (%s)\n' "$module" "$mode" "$o" >&2
+        return 1
+        ;;
+    esac
+    prev="$o"
+  done
+  _FZX_ROWS[word]="${FZX_WORD_NTH:-$accept}"
+  [[ -n "${FZX_WORD_NTHS[$mode]+set}" ]] && _FZX_ROWS[word]="${FZX_WORD_NTHS[$mode]}"
+  [[ "${_FZX_ROWS[delim]}" == '\t' ]] && _FZX_ROWS[delim]=$'\t'
+  if [[ -z "${_FZX_ROWS[word]}" ]]; then
+    printf 'fzx: %s:%s has no word for a completion (no --accept-nth or FZX_WORD_NTH)\n' "$module" "$mode" >&2
+    return 1
+  fi
+  # a delimiter other than a tab or fzf's default (whitespace) is a regex: not read here
+  if [[ -n "${_FZX_ROWS[delim]}" && "${_FZX_ROWS[delim]}" != $'\t' ]]; then
+    printf 'fzx: %s:%s: delimiter %q is not supported for a completion\n' "$module" "$mode" "${_FZX_ROWS[delim]}" >&2
+    return 1
+  fi
+  [[ "${_FZX_ROWS[header]}" =~ ^[0-9]+$ ]] || _FZX_ROWS[header]=0
+}
+
+# fzx::_rows_source: the module's source, as its reload runs it (no terminal, no stdin)
+fzx::_rows_source() {
+  "$FZX_MODULE::source" "${FZX_ARGS[@]}" < /dev/null
+}
+
+# fzx::_rows_awk <program>: awk with the field functions the rows and the preview share. Variables: delim (a tab,
+# or empty for fzf's whitespace fields), and in the program word(), shown() and field(spec); spec lists fzf's
+# nth syntax: N, -N, N..M, ..M, N.., comma separated
+fzx::_rows_awk() {
+  LC_ALL=C.UTF-8 awk -v delim="${_FZX_ROWS[delim]}" -v with="${_FZX_ROWS[with]}" -v wordnth="${_FZX_ROWS[word]}" \
+    -v header="${_FZX_ROWS[header]}" -v nocolor="${NO_COLOR:+1}" '
+    function plain(s) { gsub(/\033\[[0-9;:?]*[A-Za-z]/, "", s); return s }
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    # need(spec): how many fields from the left a spec reads; 0 for all (a field counted from the right, or an
+    # open range)
+    function need(spec,   s, ns, i, r, m, v) {
+      ns = split(spec, s, ","); m = 0
+      for (i = 1; i <= ns; i++) {
+        if (s[i] ~ /\.\./) { split(s[i], r, /\.\./); if (r[2] == "" || r[2] + 0 < 0) return 0; v = r[2] + 0 }
+        else { v = s[i] + 0; if (v < 0) return 0 }
+        if (v > m) m = v
+      }
+      return m
+    }
+    # split a row into fzf fields, the first lim of them (0: all): tab separated, or runs of non-blanks with
+    # the blanks after them (fzf keeps the blanks after a field, and those before the first)
+    function split_fields(line, f, lim,   n, rest) {
+      if (delim != "") return split(line, f, "\t")
+      n = 0; rest = line
+      while (rest != "" && (lim == 0 || n < lim)) {
+        if (match(rest, n == 0 ? "^[ \t]*[^ \t]+[ \t]*" : "^[^ \t]+[ \t]*")) {
+          f[++n] = substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1)
+        } else { f[++n] = rest; rest = "" }
+      }
+      return n
+    }
+    # the fields a spec names, joined as fzf shows them: a space between tab fields, as they are otherwise.
+    # fzf reads the fields of a row with its colors left out (--ansi): so do whitespace fields here
+    function pick(line, spec,   f, n, s, ns, i, j, a, b, r, out, sep) {
+      if (delim == "") line = plain(line)
+      n = split_fields(line, f, need(spec)); ns = split(spec, s, ","); out = ""
+      sep = delim != "" ? " " : ""
+      for (i = 1; i <= ns; i++) {
+        if (s[i] ~ /\.\./) {
+          split(s[i], r, /\.\./); a = r[1] == "" ? 1 : r[1] + 0; b = r[2] == "" ? n : r[2] + 0
+        } else { a = s[i] + 0; b = a }
+        if (a < 0) a = n + a + 1
+        if (b < 0) b = n + b + 1
+        for (j = (a < 1 ? 1 : a); j <= b && j <= n; j++) out = out (out == "" ? "" : sep) f[j]
+      }
+      return out
+    }
+    function word(line) { return trim(plain(pick(line, wordnth))) }
+    function shown(line,   s) {
+      s = with == "" ? line : pick(line, with)
+      gsub(/\t/, " ", s)
+      sub(/[ ]+$/, "", s)
+      return nocolor ? plain(s) : s
+    }
+    function field(line, spec) { return trim(plain(spec == "" ? line : pick(line, spec))) }
+  '"$1"
+}
+
+# fzx rows <MODULE[:MODE]>: the module's rows for a completion list; fails with nothing printed when it has
+# none to give, so the completion keeps its own
+fzx::rows() {
+  local target="${1:-}" out
+  [[ -n "$target" ]] || {
+    printf 'usage: fzx rows MODULE[:MODE]\n' >&2
+    return 2
+  }
+  fzx::_rows_load "$target" || return
+  # rows whose display matches an earlier one once the colors are out are left out: the completion maps a pick
+  # back by that text
+  out="$(fzx::_rows_source | fzx::_rows_awk '
+    NR <= header { if (NR == 1) print "\t" shown($0); next }
+    {
+      w = word($0); d = shown($0); k = plain(d)
+      if (w == "" || w ~ /\t/ || (k in seen)) next
+      seen[k] = 1
+      print w "\t" d
+    }')" || :
+  # rows: at least one item, not only the header
+  [[ "$out" == *$'\n'[!$'\t']* || "$out" == [!$'\t']* ]] || return 1
+  printf '%s\n' "$out"
+}
+
+# fzx preview-item <MODULE[:MODE]> <WORD>: the module's preview of the first row whose word is WORD, with the
+# module's own preview command and its placeholders ({}, {N}, {-N}, {N..M}, {+N}, {q}, {n}) filled from that row
+fzx::preview_item() {
+  local target="${1:-}" want="${2-}" row cmd
+  [[ -n "$target" && $# -ge 2 ]] || {
+    printf 'usage: fzx preview-item MODULE[:MODE] WORD\n' >&2
+    return 2
+  }
+  fzx::_rows_load "$target" || return
+  [[ -n "${_FZX_ROWS[preview]}" ]] || {
+    printf 'fzx: %s has no preview\n' "$target" >&2
+    return 1
+  }
+  # read to the end: an early exit would end the source with SIGPIPE, a failure under pipefail
+  row="$(fzx::_rows_source | _FZX_ROWS_WANT="$want" fzx::_rows_awk '
+    NR <= header || found { next }
+    word($0) == ENVIRON["_FZX_ROWS_WANT"] { printf "%d\t%s", NR - header - 1, $0; found = 1 }
+    END { exit !found }')" || {
+    printf 'fzx: %s: no item %s\n' "$target" "$want" >&2
+    return 1
+  }
+  fzx::_preview_fill "${_FZX_ROWS[preview]}" "${row%%$'\t'*}" "${row#*$'\t'}" cmd
+  # the module's preview command, as fzf runs it: through a shell, its placeholders already quoted
+  eval "$cmd" < /dev/null
+}
+
+# fzx::_preview_fill <template> <index> <row> <var>: the preview command with fzf's placeholders replaced by
+# the row's fields, each quoted for the shell (the r flag: unquoted); {q} is the empty query
+fzx::_preview_fill() {
+  local _t="$1" _idx="$2" _row="$3" _out="" _ph _flags _spec _val
+  while [[ "$_t" =~ \{([+sfrnq]*)(-?[0-9]*(\.\.-?[0-9]*)?(,-?[0-9]*(\.\.-?[0-9]*)?)*)\} ]]; do
+    _ph="${BASH_REMATCH[0]}" _flags="${BASH_REMATCH[1]}" _spec="${BASH_REMATCH[2]}"
+    _out+="${_t%%"$_ph"*}"
+    _t="${_t#*"$_ph"}"
+    if [[ "$_flags" == *q* && -z "$_spec" ]]; then
+      _val=""
+    elif [[ "$_flags" == *n* && -z "$_spec" ]]; then
+      _val="$_idx"
+    else
+      _val="$(printf '%s\n' "$_row" | _FZX_ROWS_SPEC="$_spec" fzx::_rows_awk '{ printf "%s", field($0, ENVIRON["_FZX_ROWS_SPEC"]) }')"
+    fi
+    if [[ "$_flags" == *r* ]]; then _out+="$_val"; else _out+="${_val@Q}"; fi
+  done
+  printf -v "$4" '%s' "$_out$_t"
+}

@@ -84,6 +84,8 @@ fzx keys --conflicts	the keys of fzx and its modules that tmux, i3 or the termin
 fzx keys [KEY...]	keys in use (KEYs as fzx's, your fzf binds, fzf's defaults) and free keys
 fzx builtin copy|copy-line|view|confirm [ARGS...]	run a built-in action
 fzx preview PATH[:LINE] [LINE]	a file rendered by its type (plain fzf: ~/.shell/scripts/fzf-preview)
+fzx rows MODULE[:MODE]	a module's rows for a shell completion list: WORD<TAB>ROW, the column titles first (fzf-tab)
+fzx preview-item MODULE[:MODE] WORD	the module's preview of the item a completion inserts as WORD (fzf-tab)
 fzx debug ls	sessions, their module:mode, parent and owner
 fzx debug tail [SID]	follow the log: callbacks, their durations and the fzf actions they return
 fzx debug attach [SID]	inspect and drive the fzf on screen
@@ -188,6 +190,18 @@ main() {
       shift
       fzx::require log builtin
       fzx::builtin "$@"
+      return
+      ;;
+    rows)
+      shift
+      fzx::require log rows
+      fzx::rows "$@"
+      return
+      ;;
+    preview-item)
+      shift
+      fzx::require log rows
+      fzx::preview_item "$@"
       return
       ;;
     preview)

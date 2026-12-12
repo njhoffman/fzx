@@ -48,6 +48,12 @@ Reviewed: 2026-12-10
 
 ## 4. Core features
 
+- [x] **Rows for shell completion: `fzx rows`, `fzx preview-item`** (p2) [feature] (added 2026-12-11) (done 2026-12-11 21:04): fzf-tab (fork
+      1.3.0+nj.31) swaps its plain completion rows for a module's, matched by the word the completion inserts:
+      `fzx rows MODULE[:MODE]` prints `WORD<TAB>DISPLAY` (and `<TAB>HEADER` first), `fzx preview-item MODULE[:MODE]
+      WORD` the module's preview of that item; no fzf, no tty. First users: ps and systemd.
+      Done (0.174.0): lib/rows.sh, from each module's own fzf options; docker and tmux name their word
+      (FZX_WORD_NTHS).
 - [x] **Grepper and finder arguments in the prompt** (p2) [feature] (done 2026-11-10 21:09): in files (grep and the finder modes), a
       key that puts the rg/fd arguments into the query, enter applies them; show the current arguments in
       the preview's top line or a label. Prior art: resources/ (older setups). Grep mode's switch between
