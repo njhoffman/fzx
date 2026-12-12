@@ -962,7 +962,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       module's stdin_rows replace tabs; enter/--print accept the display field (`--accept-nth=-1`), so
       `cut -f1,3 x.tsv | fzx` prints lines without their tabs. Fix: keep the raw line in an accepted, undisplayed
       field (or \x1f between id and line).
-- [ ] **git: a staged rename's status preview shows the whole file as new** (p3) [bug] (added 2026-12-11):
+- [x] **git: a staged rename's status preview shows the whole file as new** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:14):
       modules/git/preview.sh:47 `diff --cached -- NEW` without -M or the original path ({3} holds it). Fix:
       `diff -M --cached -- ORIG NEW` as the commit and diff modes do.
 - [x] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03): module.sh:25, :32 say
@@ -982,7 +982,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **github: alt-k on an issue creates a branch on GitHub without asking** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03):
       actions.sh:242 `gh issue develop N --checkout` writes to the remote, unconfirmed. Fix: confirm for issue rows,
       naming the remote branch.
-- [ ] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11): manifest.sh:4-16,
+- [x] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:14): manifest.sh:4-16,
       git::summary. Fix: entries with summaries (`git diff --name-only | wc -l`, the ls-files count).
 - [ ] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11):
       preview.sh:397, :399 github::limits `gh api rate_limit` (~0.6s) per focus. Fix: cache 10-30s in the cache dir.

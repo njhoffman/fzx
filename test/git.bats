@@ -363,6 +363,12 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   [ "$(git::summary git:log)" = "2 commits, 1 ahead / 0 behind origin/main" ]
   [ "$(git::summary git:log --all)" = "3 commits on all refs" ]
   [ "$(git::summary git:branches)" = "2 local, 2 remote, on main" ]
+  # diff counts what differs from the index (the modified file); blame the tracked files
+  [ "$(git::summary git:diff)" = "1 file changed" ]
+  [ "$(git::summary git:blame)" = "$(fzx::plural "$(git ls-files | wc -l)" 'tracked file')" ]
+  # both are menu entries
+  fzx::entry() { printf '%s\n' "$1"; }
+  [[ "$(git::manifest | tr '\n' ' ')" == *"git:diff git:blame"* ]]
   git stash -q
   [ "$(git::summary git:stash)" = "1 stash" ]
 }
@@ -1161,6 +1167,21 @@ STUB
   [[ "$output" == *"$REAL/nested/"* ]]
   FZX_MODE=status run "$GIT_DIR_MOD/preview.sh" -- "$REAL/nested/"
   [[ "$output" == *"a repository of its own"* && "$output" == *inner.txt* && "$output" != *deleted* ]]
+}
+
+@test "status preview: a staged rename diffs against its original path, not as a whole new file" {
+  seq 40 > long.txt && git add long.txt && git commit -qm long
+  git mv long.txt renamed.txt && echo 41 >> renamed.txt && git add renamed.txt
+  run src status
+  local row
+  row="$(grep "^$REAL/renamed.txt" <<< "$output")"
+  [ "$(cut -f3 <<< "$row")" = "$REAL/long.txt" ]
+  # the row's third field is what the preview gets as {3}
+  FZX_MODE=status run "$GIT_DIR_MOD/preview.sh" -- "$REAL/renamed.txt" "$REAL/long.txt"
+  [[ "$output" == *long.txt*renamed.txt* ]]
+  [ "$(grep -c '^+[0-9]' <<< "$(sed 's/\x1b\[[0-9;:]*m//g' <<< "$output")")" -le 1 ]
+  FZX_GIT_DIFF_FILTER=cat FZX_MODE=status run "$GIT_DIR_MOD/preview.sh" -- "$REAL/renamed.txt" "$REAL/long.txt"
+  [[ "$(sed 's/\x1b\[[0-9;:]*m//g' <<< "$output")" == *"rename from long.txt"* ]]
 }
 
 @test "unstage before the first commit; ignore takes a name with pattern characters as it is; a branch named as a tag" {

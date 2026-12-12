@@ -38,13 +38,16 @@ git::blame() {
     blame --date=short --color-by-age "$@"
 }
 
+# git::preview_status <path> <view> [orig]: a staged rename or copy (orig: the path it came from) diffs against
+# that path, as a rename, not as a whole new file
 git::preview_status() {
-  local id="$1" view="$2"
+  local id="$1" view="$2" orig="${3:-}"
   if git::paths ls-files --error-unmatch -- "$id" > /dev/null 2>&1; then
     if [[ "$view" == blame ]]; then
       git::blame -- "$id"
     else
-      { git::paths diff --color=always --cached -- "$id"; git::paths diff --color=always -- "$id"; } | git::diff_filter
+      { git::paths diff --color=always -M --cached -- ${orig:+"$orig"} "$id"; git::paths diff --color=always -- "$id"; } |
+        git::diff_filter
     fi
   elif [[ -f "$id" ]]; then
     printf '\e[31muntracked\e[0m\n\n'
@@ -161,7 +164,7 @@ git::preview() {
   local id="${GIT_IDS[0]:-}" view
   git::view view
   case "${FZX_MODE:-status}" in
-    status) git::preview_status "$id" "$view" ;;
+    status) git::preview_status "$id" "$view" "${GIT_IDS[1]:-}" ;;
     grep) git::preview_grep "$id" "${GIT_IDS[1]:-}" ;;
     clean) git::preview_clean "$id" ;;
     templates) git::preview_template "$id" ;;
