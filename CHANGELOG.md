@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Changed
 
 - claude: the preview keeps each session transcript's title and last prompt until the file changes, instead of reading the five newest transcripts (tens of MB) on every move.
+- history: the preview asks sqlite3 once for the run, the median, the recent runs and the directories, instead of once each.
 
 ### Fixed
 

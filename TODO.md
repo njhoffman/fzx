@@ -1107,7 +1107,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:22): manifest.sh:19 counts
       `places.dir = '$dir'` only; the mode also takes subdirectories and the resolved path (summary 145, list 198).
       Fix: reuse history::where directory.
-- [ ] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11): six sqlite3
+- [x] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:16): six sqlite3
       processes on a 33MB database; the median query (:74) ~100ms. Fix: one sqlite3 call with several selects, or
       window functions.
 - [ ] **history: global formats 105k rows on every open** (p3) [perf] (added 2026-12-11): raw_cached ~1.1s, then

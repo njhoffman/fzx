@@ -224,6 +224,12 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   run "$HIST/preview.sh" 2
   [[ "$output" == *$'\e[38;5;99m'*$'\e[0m \e[38;5;99mduration \e[0m  \e[31m400s'* ]]
   [[ "$output" == *$'\e[38;5;99mrecent runs\e[0m'* ]]
+  # two sqlite3 processes per move: the command text, then the run, median, recent runs and directories at once
+  mkdir -p "$BATS_TEST_TMPDIR/count"
+  printf '#!/bin/sh\necho x >> "%s/sqlite.calls"\nexec %s "$@"\n' "$BATS_TEST_TMPDIR" "$(command -v sqlite3)" > "$BATS_TEST_TMPDIR/count/sqlite3"
+  chmod +x "$BATS_TEST_TMPDIR/count/sqlite3"
+  PATH="$BATS_TEST_TMPDIR/count:$PATH" "$HIST/preview.sh" 2 > /dev/null
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/sqlite.calls")" -le 2 ]
 }
 
 @test "cd prints the command after a cd into the directory it ran in, ~ for home" {
