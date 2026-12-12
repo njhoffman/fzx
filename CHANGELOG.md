@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.177.1] - 2026-12-11
+
+### Fixed
+
+- The menu tests no longer drop entries on a loaded machine: their listings allow every module's applicable check
+  10 seconds instead of 2.
+
 ## [0.177.0] - 2026-12-11
 
 ### Added

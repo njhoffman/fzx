@@ -574,9 +574,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 7. Known issues
 
-- [ ] **menu "applicable hides an entry" fails under heavy load** (p3) [test] (added 2026-12-11): test/menu.bats:98
+- [x] **menu "applicable hides an entry" fails under heavy load** (p3) [test] (added 2026-12-11) (done 2026-12-11 21:41): test/menu.bats:98
       failed once at load 40 on 12 CPUs (two suites at once): the counter entry's applicable check ran past
       FZX_APPLICABLE_TIMEOUT and was left out. Alone it passes. Raise the timeout in that test.
+      Done (0.177.1): FZX_APPLICABLE_TIMEOUT=10 in test/menu.bats setup.
 - [ ] **`producer | grep -q` under pipefail** (p3) [cleanup] (added 2026-12-11): grep's early exit can kill the
       producer with SIGPIPE and pipefail turn a match into a failure (fzx::bg_alive's did, 0.173.0). 13 left in
       modules (network, kdeconnect, tasks, displays, packages, cron, todos, shell): short outputs written at once,

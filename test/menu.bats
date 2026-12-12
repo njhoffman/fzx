@@ -10,6 +10,9 @@ MENU_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/menu")"
 setup() {
   setup_fzx
   load_libs log session menu
+  # every real module's applicable check runs in these listings: a loaded machine (the parallel suite beside
+  # another) takes them past the 2s default and entries drop out; a test of the timeout sets its own
+  export FZX_APPLICABLE_TIMEOUT=10
 }
 
 # a root menu session attached in the test shell
