@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# man preview: the page rendered at the preview's width (lib/render.sh: bat when installed), or the tldr page
+# man preview: the page at the preview's width in man's own markup, colored (man::style), or the tldr page
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -18,39 +18,147 @@ man::split() {
   fi
 }
 
-# man::page <id>: the page as plain text, MANWIDTH wide
+# man::page <id>: the page MANWIDTH wide, with man's own markup (overstruck bold and underline, which man::style
+# colors)
 man::page() {
   local name sec
   man::split "$1" name sec
-  command man ${sec:+"$sec"} -- "$name" 2> /dev/null | command col -bx
+  MAN_KEEP_FORMATTING=1 command man ${sec:+"$sec"} -- "$name" 2> /dev/null
 }
 
-# man::zsh_entry <page:name>: the entry's text out of the zsh manual page, MANWIDTH wide: from the line at
-# man's 7-column indent whose first word is the name (in the sections the index reads, as man::zsh_index
-# finds it) to the next such line once the entry's own text has started
+# man::plain: man's markup on stdin left out (its overstrikes and any SGR), the text alone
+man::plain() {
+  LC_ALL=C.UTF-8 sed -e 's/.\x08//g' -e 's/\x1b\[[0-9;]*m//g' | command col -bx
+}
+
+# man::style [--page] [--no-headings] [--mark N]: man's output on stdin (overstrikes, X^HX bold and _^HX underline,
+# or groff's SGR), colored by FZX_COLORS[man_*]: the text, bold words (bold options apart), underlined arguments,
+# references name(N); with --page the first and last lines are the header and footer; a line at the left edge is
+# a section heading (ruled under, FZX_PREVIEW_COLUMNS wide) and a bold one three columns in a subsection, unless
+# --no-headings (an excerpt whose indent was taken off); --mark N gives line N the match's background. NO_COLOR:
+# the text alone.
+man::style() {
+  local page=0 headings=1 mark=0
+  while (($#)); do
+    case "$1" in
+      --page) page=1 ;;
+      --no-headings) headings=0 ;;
+      --mark) mark="${2:-0}" && shift ;;
+    esac
+    shift
+  done
+  if [[ -n "${NO_COLOR:+x}" ]]; then
+    man::plain
+    return
+  fi
+  LC_ALL=C.UTF-8 awk -v page="$page" -v headings="$headings" -v mark="$mark" -v width="${FZF_PREVIEW_COLUMNS:-80}" \
+    -v c_body="${FZX_COLORS[man_body]-38;2;111;134;159}" -v c_bold="${FZX_COLORS[man_bold]-38;2;170;204;255}" \
+    -v c_opt="${FZX_COLORS[man_option]-38;2;81;227;237}" -v c_arg="${FZX_COLORS[man_arg]-3;38;2;143;166;191}" \
+    -v c_head="${FZX_COLORS[man_heading]-1;38;2;11;155;255}" -v c_rule="${FZX_COLORS[man_rule]-38;2;13;59;84}" \
+    -v c_sub="${FZX_COLORS[man_sub]-38;2;23;169;179}" -v c_hdr="${FZX_COLORS[man_header]-38;2;64;95;136}" \
+    -v c_ref="${FZX_COLORS[man_ref]-38;2;23;169;179}" -v c_mark="${FZX_COLORS[man_match]-48;2;24;31;50}" '
+    function sgr(c, t) { return (c == "" || t == "") ? t : "\033[" c "m" t "\033[0m" }
+    # the plain text of a run, references apart
+    function body(t,  out, pre) {
+      out = ""
+      while (match(t, /[A-Za-z0-9_.+-]+\([0-9][a-z]*\)/)) {
+        pre = substr(t, 1, RSTART - 1)
+        if (pre != "" && substr(pre, length(pre)) ~ /[A-Za-z0-9_-]/) { out = out sgr(c_body, substr(t, 1, RSTART + RLENGTH - 1)) }
+        else out = out sgr(c_body, pre) sgr(c_ref != "" ? c_ref : c_body, substr(t, RSTART, RLENGTH))
+        t = substr(t, RSTART + RLENGTH)
+      }
+      return out sgr(c_body, t)
+    }
+    { lines[NR] = $0 }
+    END {
+      last = NR
+      while (last > 1 && lines[last] ~ /^[ \t]*$/) last--
+      for (r = 1; r <= NR; r++) {
+        s = lines[r]; n = 0; cur = ""
+        # characters and their attribute (b bold, u underline, "" plain)
+        L = length(s)
+        for (i = 1; i <= L; i++) {
+          ch = substr(s, i, 1)
+          if (ch == "\033" && match(substr(s, i), /^\033\[[0-9;]*m/)) {
+            code = substr(s, i + 2, RLENGTH - 3); i += RLENGTH - 1
+            if (code == "" || code ~ /^(0|22|23|24)$/) cur = ""
+            else if (code ~ /(^|;)1(;|$)/) cur = "b"
+            else if (code ~ /(^|;)[34](;|$)/) cur = "u"
+            continue
+          }
+          if (i + 2 <= L && substr(s, i + 1, 1) == "\b") {
+            a = ch; b = substr(s, i + 2, 1); i += 2
+            while (i + 2 <= L && substr(s, i + 1, 1) == "\b") i += 2
+            n++; C[n] = b; A[n] = (a == "_" && b != "_") ? "u" : "b"
+            continue
+          }
+          n++; C[n] = ch; A[n] = cur
+        }
+        plain = ""; attrs = ""
+        for (i = 1; i <= n; i++) { plain = plain C[i]; attrs = attrs (A[i] == "" ? "." : A[i]) }
+        if (page && (r == 1 || (r == last && r > 1 && plain ~ /^[^ ]/))) { out = sgr(c_hdr, plain) }
+        else if (headings && plain ~ /^[^ \t]/) {
+          out = sgr(c_head, plain)
+          if (c_rule != "") { rule = ""; for (k = 0; k < width && k < 400; k++) rule = rule "─"; out = out "\n" sgr(c_rule, rule) }
+        }
+        else if (headings && plain ~ /^   [^ ]/ && attrs ~ /^\.\.\.(b|b[b.]*b)$/ && plain !~ /^   [^ ].*  [^ ]/) { out = sgr(c_sub, plain) }
+        else {
+          out = ""; i = 1
+          while (i <= n) {
+            a = A[i]; j = i; t = ""
+            while (j <= n && A[j] == a) { t = t C[j]; j++ }
+            if (a == "b") out = out sgr(t ~ /^[ \t]*-/ ? c_opt : c_bold, t)
+            else if (a == "u") out = out sgr(c_arg, t)
+            else out = out body(t)
+            i = j
+          }
+        }
+        if (r == mark && c_mark != "") { gsub(/\033\[0m/, "\033[0;" c_mark "m", out); out = "\033[" c_mark "m" out "\033[K\033[0m" }
+        print out
+        delete C; delete A
+      }
+    }'
+}
+
+# man::zsh_entry <page:name>: the entry's text out of the zsh manual page, MANWIDTH wide, with man's markup: from
+# the line at man's 7-column indent whose first word is the name (in the sections the index reads, as
+# man::zsh_index finds it) to the next such line once the entry's own text has started
 man::zsh_entry() {
-  local page="${1%%:*}" name="${1#*:}"
-  command man "$page" 2> /dev/null | command col -bx | awk -v name="$name" '
+  local page="${1%%:*}" name="${1#*:}" text range
+  text="$(MAN_KEEP_FORMATTING=1 command man "$page" 2> /dev/null)"
+  # the entry's first and last line, found in the plain text (the same lines)
+  range="$(man::plain <<< "$text" | man::_zsh_range "$name")"
+  [[ "$range" =~ ^[0-9]+\ [0-9]+$ ]] || return 0
+  sed -n "${range% *},${range#* }p" <<< "$text"
+}
+
+# man::_zsh_range <name>: the plain zsh page on stdin: "FIRST LAST", the line numbers of the entry man::zsh_entry
+# prints
+man::_zsh_range() {
+  local name="$1"
+  awk -v name="$name" '
+    function emit(k) { if (!first) first = k; lastn = k }
+    END { if (first) print first, lastn }
     function inline(l) { return length(l) > 14 && substr(l, 15, 1) != " " && substr(l, 8, 7) ~ /^[^ ]+ +$/ }
     /^[A-Z][A-Z0-9 ()-]+$/ { if (on) exit; sect = $0; cand = ""; next }
     sect !~ /^(DESCRIPTION OF OPTIONS|SHELL BUILTIN COMMANDS|PARAMETERS (SET|USED) BY THE SHELL|STANDARD WIDGETS|ZLE BUILTINS)$/ { next }
     on {
       if ($0 ~ /^       [^ ]/ && body) exit
-      print
+      emit(NR)
       if ($0 ~ /^              [^ ]/) body = 1
       next
     }
     # a line naming the entry is taken once its text follows (a wrapped sentence that starts with the
     # name is not); a short tag with its text on the same line at once
     /^       [^ ]/ {
-      if ($1 == name && inline($0)) { print; on = 1; body = 1; next }
-      if ($1 == name && cand == "") { cand = $0; next }
+      if ($1 == name && inline($0)) { emit(NR); on = 1; body = 1; next }
+      if ($1 == name && cand == "") { cand = $0; cand_at = NR; next }
       if (cand != "") cand = cand "\n" $0
       next
     }
     { ind = match($0, /[^ ]/) - 1 }
     ind > 7 && ind < 14 && cand != "" { cand = cand "\n" $0; next }
-    /^              [^ ]/ && cand != "" { print cand; print; on = 1; body = 1; next }
+    /^              [^ ]/ && cand != "" { emit(cand_at); emit(NR); on = 1; body = 1; next }
     { cand = "" }'
 }
 
@@ -87,21 +195,21 @@ man::cheat() {
   command cat -- "$file" | fzx::glyphs_plain | fzx::render_text --language bash --style plain --wrap
 }
 
-# man::at_match <query>: the page on stdin from just above the first line the query matches, that line marked; the
-# whole page when none does (man -K reads the source, where a line breaks elsewhere)
+# man::at_match <query>: the page on stdin (man's markup kept) from just above the first line the query matches,
+# that line marked; the whole page when none does (man -K reads the source, where a line breaks elsewhere)
 man::at_match() {
   local text n=""
   text="$(command cat)"
-  [[ -n "$1" ]] && n="$(grep -n -i -m1 -E -e "$1" <<< "$text" 2> /dev/null | cut -d: -f1)"
+  [[ -n "$1" ]] && n="$(man::plain <<< "$text" | grep -n -i -m1 -E -e "$1" 2> /dev/null | cut -d: -f1)"
   if [[ -z "$n" ]]; then
-    fzx::render_text --language man --style plain <<< "$text"
+    man::style --page <<< "$text"
     return
   fi
   local from=$((n > 4 ? n - 4 : 1))
   local dim=$'\e[38;5;244m' rst=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
   printf '%sline %s, the first match%s\n' "$dim" "$n" "$rst"
-  tail -n "+$from" <<< "$text" | fzx::render_text --language man --style plain --mark "$((n - from + 1))"
+  tail -n "+$from" <<< "$text" | man::style --mark "$((n - from + 1))"
 }
 
 # man::preview <id>
@@ -125,14 +233,14 @@ man::preview() {
   fi
   if [[ "${FZX_MODE:-commands}" == zsh ]]; then
     # the entry's 7 columns of indent go: the text keeps the preview's width
-    MANWIDTH="$((cols + 7))" man::zsh_entry "$id" | sed -e 's/^       //' | fzx::render_text --language man --style plain
+    MANWIDTH="$((cols + 7))" man::zsh_entry "$id" | sed -e 's/^       //' | man::style --no-headings
     return 0
   fi
   if [[ "${FZX_MODE:-commands}" == content ]]; then
     MANWIDTH="$cols" man::page "$id" | man::at_match "${FZF_QUERY:-}"
     return 0
   fi
-  MANWIDTH="$cols" man::page "$id" | fzx::render_text --language man --style plain
+  MANWIDTH="$cols" man::page "$id" | man::style --page
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

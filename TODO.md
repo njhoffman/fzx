@@ -92,9 +92,10 @@ Reviewed: 2026-12-10
       come and resize then.
       Done (0.170.1): FZX_POPUP_FIT_SAMPLE rows, or what came before a FZX_POPUP_FIT_WAIT_MS pause; piped rows
       stream (the stdin_rows filters flush each line); bare numbers (seq) are no longer taken for pids.
-- [~] **man: the page's own formatting and colors** (p3) [feature] (added 2026-12-11): the preview drops man's bold and
+- [x] **man: the page's own formatting and colors** (p3) [feature] (added 2026-12-11) (done 2026-12-11 20:01): the preview drops man's bold and
       underline (`col -bx`) and lets bat's man syntax guess; render the page's markup instead, in a style picked
       from samples, one of them matching Neovim's `:Man` colors (or nvcat).
+      Done (0.171.0): the "calm" style picked from seven samples; colors in FZX_COLORS[man_*].
 - [ ] **Piping: more modules recognise their lines** (p3) [feature] (added 2026-12-11): a detect and stdin_rows for
       systemd (`systemctl list-units`), docker compose (`docker compose ps`), logs (`journalctl` lines), ssh
       (`user@host` lists), git branches and status (`git branch`, `git status --short`), and `git log` in its

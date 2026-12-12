@@ -762,7 +762,9 @@ scripts without core.sh. `fzx::render_text [--language L] [--name NAME] [--style
 [--wrap] [FILE]` and `fzx::render_markdown [--width N] [FILE]` read stdin without a FILE (spooled to a
 temporary file for the tools that open their input by name), honor `NO_COLOR` and `FZF_PREVIEW_COLUMNS`, and
 apply `FZX_PREVIEW_VIEWERS`: a markdown viewer always, a text viewer when `--name` names the file. Snippets
-given only a `--language` (zsh commands, man pages, logs) go to bat.
+given only a `--language` (zsh commands, logs) go to bat. Man pages do not: the man module asks man for its own
+markup (`MAN_KEEP_FORMATTING=1`, overstruck bold and underline) and colors it itself (`man::style`: commands,
+options, arguments, references, ruled section headings, subsections, in `FZX_COLORS[man_*]`).
 
 ## Modules
 

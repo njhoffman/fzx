@@ -34,6 +34,20 @@ FZX_MAN_CONTENT_MIN="${FZX_MAN_CONTENT_MIN:-3}"
 FZX_COLORS[man_name]='1;38;5;117'
 FZX_COLORS[man_section]='38;5;244'
 
+# the page in the preview, from man's own markup (its bold and underline): the text, a bold word (a command, a
+# literal), a bold option (-x, --long), an underlined argument, a section heading and the rule under it ("" none),
+# a subsection, the header and footer lines, a reference (name(N)), the first match in content mode
+FZX_COLORS[man_body]='38;2;111;134;159'
+FZX_COLORS[man_bold]='38;2;170;204;255'
+FZX_COLORS[man_option]='38;2;81;227;237'
+FZX_COLORS[man_arg]='3;38;2;143;166;191'
+FZX_COLORS[man_heading]='1;38;2;11;155;255'
+FZX_COLORS[man_rule]='38;2;13;59;84'
+FZX_COLORS[man_sub]='38;2;23;169;179'
+FZX_COLORS[man_header]='38;2;64;95;136'
+FZX_COLORS[man_ref]='38;2;23;169;179'
+FZX_COLORS[man_match]='48;2;24;31;50'
+
 # a page renders at the preview's width and reads best near 80 columns: right from 160 (88 columns)
 FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "160:right,55%")
 # wide content: a larger popup than the default

@@ -304,3 +304,53 @@ PAGE
   man::applicable man:zsh
   [ "$(man::summary man:zsh)" = "11 entries" ]
 }
+
+# overstruck TEXT: man's bold for TEXT (each character struck twice)
+bold() { local t="$1" o="" i; for ((i = 0; i < ${#t}; i++)); do o+="${t:i:1}"$'\b'"${t:i:1}"; done; printf '%s' "$o"; }
+# under TEXT: man's underline
+under() { local t="$1" o="" i; for ((i = 0; i < ${#t}; i++)); do o+=$'_\b'"${t:i:1}"; done; printf '%s' "$o"; }
+
+@test "style: man's bold, options, underlined arguments, headings ruled, subsections, header, references" {
+  unset NO_COLOR
+  load_libs log
+  source "$MAN/preview.sh" || :
+  declare -gA FZX_COLORS
+  FZX_COLORS=([man_body]=B [man_bold]=K [man_option]=O [man_arg]=A [man_heading]=H [man_rule]=R [man_sub]=S
+    [man_header]=T [man_ref]=F [man_match]=M)
+  local page
+  page="LS(1)   User Commands   LS(1)"$'\n\n'"$(bold NAME)"$'\n'"       $(bold ls) $(bold --all) $(under FILE) see grep(1)"$'\n'
+  page+="   $(bold Generic) $(bold Options)"$'\n'"GNU 9.4   2024   LS(1)"
+  FZF_PREVIEW_COLUMNS=5 run man::style --page <<< "$page"
+  [ "${lines[0]}" = $'\e[TmLS(1)   User Commands   LS(1)\e[0m' ]
+  [ "${lines[1]}" = $'\e[HmNAME\e[0m' ]
+  [ "${lines[2]}" = $'\e[Rm─────\e[0m' ]
+  [ "${lines[3]}" = $'\e[Bm       \e[0m\e[Kmls\e[0m\e[Bm \e[0m\e[Om--all\e[0m\e[Bm \e[0m\e[AmFILE\e[0m\e[Bm see \e[0m\e[Fmgrep(1)\e[0m' ]
+  [ "${lines[4]}" = $'\e[Sm   Generic Options\e[0m' ]
+  [ "${lines[5]}" = $'\e[TmGNU 9.4   2024   LS(1)\e[0m' ]
+  # an excerpt: no header, no headings (its indent was taken off); the match line marked
+  run man::style --no-headings --mark 2 <<< $'NAME\nplain'
+  [ "${lines[0]}" = $'\e[BmNAME\e[0m' ]
+  [[ "${lines[1]}" == $'\e[Mm\e[Bmplain\e[0;Mm\e[K\e[0m' ]]
+  # groff's SGR instead of overstrikes; no rule
+  FZX_COLORS[man_rule]=""
+  run man::style <<< $'TITLE\n   \e[1mls\e[0m \e[4mFILE\e[24m'
+  [ "${lines[0]}" = $'\e[HmTITLE\e[0m' ]
+  [ "${lines[1]}" = $'\e[Bm   \e[0m\e[Kmls\e[0m\e[Bm \e[0m\e[AmFILE\e[0m' ]
+  # NO_COLOR: the text alone
+  NO_COLOR=1 run man::style --page <<< "$page"
+  [ "${lines[2]}" = "       ls --all FILE see grep(1)" ]
+}
+
+@test "style: the preview asks man for its markup; a zsh entry is found in a page that has it" {
+  FZF_PREVIEW_COLUMNS=50 run "$MAN/preview.sh" 'ls(1)'
+  grep -q 'man 1 -- ls' "$CALLS"
+  # the stub prints its markup when asked to keep it
+  cat > "$BATS_TEST_TMPDIR/bin/man" << STUB
+#!/usr/bin/env bash
+[[ "\${MAN_KEEP_FORMATTING:-}" == 1 ]] || { echo "no markup asked"; exit 0; }
+printf '%s\n' 'DESCRIPTION OF OPTIONS' '       $(bold AUTO_CD) ($(bold -J))' '              If a command is issued' '       $(bold BEEP)' '              Beep.'
+STUB
+  FZX_MODE=zsh run "$MAN/preview.sh" zshoptions:AUTO_CD
+  [ "${lines[0]}" = "AUTO_CD (-J)" ]
+  [[ "$output" == *"If a command is issued"* && "$output" != *Beep* ]]
+}

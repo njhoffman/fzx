@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.171.0] - 2026-12-11
+
+### Changed
+
+- The man preview draws the page from man's own markup instead of bat's guess: commands, options and arguments
+  are told apart (options cyan, arguments italic), section headings are ruled, subsections and `name(N)`
+  references colored, the header and footer dimmed. The zsh entries and content mode's match view are drawn the
+  same way. Colors: `FZX_COLORS[man_body]`, `man_bold`, `man_option`, `man_arg`, `man_heading`, `man_rule` (""
+  for no rule), `man_sub`, `man_header`, `man_ref`, `man_match`.
+
 ## [0.170.1] - 2026-12-11
 
 ### Fixed
