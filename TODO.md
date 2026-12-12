@@ -1031,7 +1031,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       load, `fzx rows kdeconnect` 2.6s, preview-item 2.4s per focus in fzf-tab (now at fzf-tab-rows' 2s cap). `busctl
       --user call org.kde.kdeconnect /modules/kdeconnect org.kde.kdeconnect.daemon deviceNames bb false false` gives
       the pairs in 0.00s. Fix: list through that call; leave the refresh to alt-c.
-- [ ] **kdeconnect: typed SMS, shared text and keystrokes go on a command line** (p2) [bug] (added 2026-12-11):
+- [x] **kdeconnect: typed SMS, shared text and keystrokes go on a command line** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       actions.sh:106 `--send-sms=$message`, :219 `--share-text=$line`, :221 `--send-keys=$line` put the text on argv,
       readable in /proc (no hidepid), against the file's own header; reply already uses stdin. Fix: D-Bus as
       kdeconnect::reply does (sms sendSms, share shareText, remotekeyboard sendKeyPress).
@@ -1039,7 +1039,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       runs `zsh-complete list --tsv` (120s for 5088 rows) before any row once the cache is past its TTL; rescan
       (alt-R, foreground,reload) holds the terminal as long. Fix: serve the stale cache, refresh in the background
       with a lock and reload when done; rescan background,reload.
-- [ ] **capture: pane text reaches rows and preview without fzx::glyphs_plain** (p2) [bug] (added 2026-12-11): source.sh
+- [x] **capture: pane text reaches rows and preview without fzx::glyphs_plain** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): source.sh
       ~357-366, preview.sh:43-55. Fix: `| fzx::glyphs_plain 2` on the display field only, and on the preview.
 - [ ] **fzftab: the sources preview reads descriptions from the bare components.tsv** (p3) [bug] (added 2026-12-11):
       preview.sh:186-187 reads `$FZX_ROOT/modules/$mod/components.tsv` as text: nothing for executable tables (dirs,
@@ -1072,18 +1072,18 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       (man::style, 0.171.0) holds every line until END (:72), then walks each line a character at a time (:80), on
       every focus change. Measured: ls(1) 1.3s, bash(1) 7.7s, zshall(1) 25s, ffmpeg-all(1) 38s. Fix: stream (hold back
       only the last line for the footer); a fast path for lines with no \b or \033; stop styling past a few thousand lines.
-- [ ] **tmux: one buffer with a cut UTF-8 sample empties the buffers list** (p2) [bug] (added 2026-12-11):
+- [x] **tmux: one buffer with a cut UTF-8 sample empties the buffers list** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       modules/tmux/reference.py:818 reads stdin strictly as UTF-8; `#{buffer_sample}` can end mid-character, so a
       UnicodeDecodeError ends the stream. Reproduced live (`fzx rows tmux:buffers`). Fix:
       `sys.stdin.reconfigure(errors="replace")` in stream(), and a test with a truncated sample.
-- [ ] **tmux: move, swap and link ask for ids the screen never shows** (p2) [bug] (added 2026-12-11):
+- [x] **tmux: move, swap and link ask for ids the screen never shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       actions.sh:212-243 want `$N`/`@N`/`%N` and refuse names; rows and preview show only names. Fix: accept tmux
       targets (SESSION, SESSION:W, SESSION:W.P) checked with `tmux display -p -t`, or pick the destination in a
       child list.
-- [ ] **docker: ctrl-x on a compose project runs `compose down` without asking** (p2) [bug] (added 2026-12-11):
+- [x] **docker: ctrl-x on a compose project runs `compose down` without asking** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
       actions.sh:125 (`stop:compose`): down removes containers and networks, unconfirmed, where ctrl-x elsewhere is a
       harmless stop. Fix: stop:compose runs `compose stop`; a separate confirmed `down` action.
-- [ ] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11):
+- [~] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11):
       source.sh:27,54 `xrandr --query` re-probes every output (EDID); the preview calls outputs once and modes twice
       plus `displayd monitors`. `--query` 50-260ms against `--current` ~0ms; one preview 1.0s. Fix: `--current` for
       source, preview and summaries; `--query` on ctrl-r and after actions.
@@ -1133,7 +1133,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       repos/preview.sh:20, claude/preview.sh:55 `timeout 2 git status -sb | head -n 15 || printf '(status took too
       long)'`: under pipefail git's SIGPIPE fails the pipeline. Verified on 3000 untracked files. Fix: capture, head
       the capture, say "too long" only on rc 124.
-- [ ] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11):
+- [~] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11):
       the source falls back to bluetooth::text_json when `busctl --json` fails on a{qv}; manifest.sh:11 (applicable)
       and :16 (summary) call busctl --json directly. From the code. Fix: bluetooth::objects in both; check jq in applicable.
 - [ ] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11): source.sh:32
@@ -1181,7 +1181,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       reruns keybindings::zsh_rows (0.55s: comment() rereads the fsh plugin file per widget) and :21 runs zle_docs,
       which forks `man -w zshzle` each call (source.sh:47). 0.97s per preview, measured. Fix: cache zsh_rows keyed on
       the dump's mtime, read each file once in comment(), check the man page's age only when the cache is a day old.
-- [ ] **transcript: ctrl-y copies entry numbers** (p2) [bug] (added 2026-12-11): no copy row or FZX_ACTION_ARGS_FOR, so the
+- [x] **transcript: ctrl-y copies entry numbers** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): no copy row or FZX_ACTION_ARGS_FOR, so the
       built-in copy gets `{+s1}`, the entry's place (dry run: `_cb notify copy {+s1}`); the text is on alt-c only.
       Fix: a `copy ctrl-y` row running `transcript::action text` (sessions mode: the session id).
 - [ ] **actions: the preview shows a mode-scoped description raw** (p3) [bug] (added 2026-12-11): preview.sh:51 prints

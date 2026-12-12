@@ -6,6 +6,24 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.185.0] - 2026-12-12
+
+### Changed
+
+- docker: ctrl-x on a compose project runs `compose stop`, as ctrl-x stops a container elsewhere; `compose down`
+  moved to alt-x (remove), which asks first.
+- tmux: move, swap and link take targets as the screen shows them (`main`, `main:2`, `main:2.1`), ids still;
+  a session's name must match whole.
+- transcript: ctrl-y copies the entries' text (sessions: the session ids), not their places in the transcript.
+
+### Fixed
+
+- kdeconnect: an SMS, shared text and typed keys go to kdeconnectd over D-Bus, their text on python's stdin; they
+  were on kdeconnect-cli's command line, readable by any user in /proc.
+- capture: emoji selectors and joiners no longer shift the list and the preview (fzx::glyphs_plain); the value
+  copied or pasted is still the pane's.
+- tmux: a list row with bytes that are not UTF-8 (a buffer's name or sample) no longer ends the list.
+
 ## [0.184.1] - 2026-12-12
 
 ### Fixed
