@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.178.0] - 2026-12-11
+
+### Added
+
+- git, from forgit: in branches, alt-N makes a branch named by the query at HEAD and switches to it (also when
+  nothing matches), and alt-H opens the commits the branch has that HEAD lacks (`HEAD..BRANCH`), to cherry-pick
+  from; in status, alt-D restores the selected files as HEAD has them, staged and unstaged changes undone, after
+  a question naming them (no `FZX_GIT_DESTRUCTIVE` needed; untracked files are left alone).
+
 ## [0.177.1] - 2026-12-11
 
 ### Fixed

@@ -225,9 +225,10 @@ Reviewed: 2026-12-10
 - [x] **git: blame of any tracked file** (p3) [feature] (added 2026-12-11) (done 2026-12-11 21:29): forgit step 3, forgit's blame picks from every
       tracked file; alt-v already shows blame for status and commit files.
       Done (0.177.0): the blame mode, every tracked file (at --rev too), blamed in the preview.
-- [ ] **git: forgit's smaller verbs** (p3) [feature] (added 2026-12-11): forgit step 4: branches: enter on a query that
+- [x] **git: forgit's smaller verbs** (p3) [feature] (added 2026-12-11) (done 2026-12-11 21:50): forgit step 4: branches: enter on a query that
       names no branch creates it; a key for the commits a branch has that HEAD lacks (HEAD..BRANCH, to pick);
       status: restore a file from HEAD outside FZX_GIT_DESTRUCTIVE (it asks).
+      Done (0.178.0): alt-N (a key of its own: enter stays fzx's), alt-H, alt-D restore.
 - [ ] **Retire forgit** (p3) [chore] (added 2026-12-11): forgit step 5, in ~/.shell: the fglo, fgd, fga, fgrh, fgi,
       fgcf, fgcb, fgco, fgclean, fgss, fgcp, fgrb, fgfu aliases on fzx's git modes, then drop wfxr/forgit from
       zsh/plugins/widgets.zsh and zsh/plugin-configs/forgit.zsh; after steps 1-4 have been in use a while.

@@ -12,6 +12,8 @@ FZX_COLORS[git_icon]="38;5;166"
 
 FZX_KEYS[git.into]=ctrl-o   # branches, tags: the log; log, reflog, stash: the commit's files; worktrees: status
 FZX_KEYS[git.view]=alt-v    # status, commit, diff: the preview shows the diff or the blame
+FZX_KEYS[git.new_branch]=alt-N  # branches: a new branch named by the query, at HEAD, switched to (works with no match)
+FZX_KEYS[git.missing]=alt-H     # branches: the commits the branch has that HEAD lacks (HEAD..BRANCH), to pick from
 FZX_KEYS[git.templates]=alt-t   # status, clean: GitHub's .gitignore templates, to add to the repository's
 
 # how long the .gitignore templates (gh api /gitignore/templates) are kept

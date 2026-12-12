@@ -759,6 +759,57 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
 # answers() <keys>: the terminal fzx::confirm reads, answering its questions in turn
 answers() { printf '%s' "$1" > "$BATS_TEST_TMPDIR/tty"; export FZX_TTY="$BATS_TEST_TMPDIR/tty"; }
 
+@test "restore: status files back as HEAD has them, staged and unstaged changes both; asked first; untracked untouched" {
+  echo more >> s.txt
+  answers n
+  run act status restore -- "$REAL/a.txt" "$REAL/u space.txt"
+  [ "$status" -eq 0 ]
+  [ -n "$(git diff --name-only -- a.txt)" ]
+  git add a.txt
+  echo again >> a.txt
+  answers y
+  run act status restore -- "$REAL/a.txt" "$REAL/u space.txt"
+  [ "$status" -eq 0 ]
+  [ -z "$(git status --porcelain -- a.txt)" ]
+  [ "$(cat a.txt)" = $'one\ntwo' ]
+  [ -e "u space.txt" ]
+  # s.txt is new (staged, not in HEAD): nothing to restore
+  run act status restore -- "$REAL/s.txt"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nothing to restore"* ]]
+}
+
+@test "under fzx: branches: alt-N makes a branch named by the query at HEAD; alt-H opens the commits HEAD lacks" {
+  load_libs log session
+  fzx::session_create git "$GIT_DIR_MOD" "$REPO"
+  fzx::state_set mode branches
+  FZF_QUERY="  topic/new " run "$FZX" _cb transform new-branch "$REPO" --
+  [ "$status" -eq 0 ]
+  [[ "$output" == clear-query+*reload*"switched to a new branch: topic/new"* ]]
+  [ "$(git symbolic-ref --short HEAD)" = topic/new ]
+  # an existing name, a bad one, or none: a note, nothing made
+  FZF_QUERY="main" run "$FZX" _cb transform new-branch "$REPO" --
+  [[ "$output" == change-footer*"already exists"* ]]
+  FZF_QUERY="bad..name" run "$FZX" _cb transform new-branch "$REPO" --
+  [[ "$output" == change-footer*"not a branch name"* ]]
+  FZF_QUERY="" run "$FZX" _cb transform new-branch "$REPO" --
+  [[ "$output" == change-footer*"name first"* ]]
+  [ "$(git branch --format='%(refname:short)' | sort | tr '\n' ' ')" = "feature main topic/new " ]
+  run "$FZX" _cb transform missing "$REPO" -- feature
+  [ "$status" -eq 0 ]
+  [[ "$output" == "become:$FZX --resume "*" -m :log" ]]
+  local child args
+  child="${output% -m*}" child="${child##* }"
+  mapfile -d '' -t args < "$FZX_RUNTIME_DIR/sessions/$child/meta/args"
+  [ "${args[*]}" = "--rev HEAD..feature $REAL" ]
+  # elsewhere both do nothing
+  fzx::state_set mode status
+  FZF_QUERY="x" run "$FZX" _cb transform new-branch "$REPO" --
+  [ -z "$output" ]
+  run "$FZX" _cb transform missing "$REPO" -- feature
+  [ -z "$output" ]
+}
+
 @test "drop: status discards unstaged changes (staged kept) and deletes untracked files; asked first" {
   echo more >> s.txt
   answers n

@@ -166,6 +166,22 @@ git::discard() {
   return "$rc"
 }
 
+# restore in status (forgit's checkout_file): the selected tracked files as HEAD has them, their staged and
+# unstaged changes undone, after a question naming them; untracked ones are left alone. Asking is the guard, as for
+# clean: it needs no FZX_GIT_DESTRUCTIVE
+git::restore_head() {
+  local f tracked=() rels=()
+  for f; do
+    git::g cat-file -e "HEAD:${f#"$GIT_TOP"/}" 2> /dev/null && { tracked+=("$f"); rels+=("${f#"$GIT_TOP"/}"); }
+  done
+  if ((!${#tracked[@]})); then
+    printf 'git: none of them is in HEAD: nothing to restore\n' >&2
+    return 1
+  fi
+  git::confirm "restore as HEAD has them (their changes are lost):" "${rels[@]}" || return 0
+  git::paths restore --source=HEAD --staged --worktree -- "${tracked[@]}"
+}
+
 # git::confirm <question> <items...>: drop is flagged "asks" (components.tsv), so its questions are its own
 git::confirm() {
   # shellcheck source=../../lib/core.sh
@@ -365,7 +381,7 @@ git::action() {
     commit) git::g commit; git::_report $?; return ;;
     amend) git::amend; git::_report $?; return ;;
     fetch) git::g fetch --all --prune; git::_report $?; return ;;
-    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template) ;;
+    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template | restore) ;;
     drop)
       # clean has its own question and needs no flag: it removes only what the list shows, chosen
       [[ "${FZX_MODE:-status}" == clean ]] || git::destructive "$action" || { git::_report 1; return; }
@@ -425,6 +441,7 @@ git::action() {
       git::add_templates "$@" && { [[ -z "${FZX_SESSION_DIR:-}" ]] || fzx::state_set git_templates_done 1; }
       ;;
     # a no is not a failure
+    restore:status) git::restore_head "$@" ;;
     drop:status) ! git::confirm "discard the unstaged changes, delete the untracked files:" "$@" || git::discard "$@" ;;
     drop:branches) git::delete_branches "$@" ;;
     drop:stash) git::drop_stashes "$@" ;;
@@ -434,10 +451,12 @@ git::action() {
   git::_report $?
 }
 
-# git::transform <into|view|templates|template-done> [module args...] -- <id>
+# git::transform <into|view|templates|template-done|new-branch|missing> [module args...] -- <id>
 #   into: ctrl-o. Branches and tags open their log, log, reflog and stash entries the files the commit
 #         changed, a work tree its status; each as a child session
 #   view: alt-v. Status and commit previews switch between the diff and the blame
+#   new-branch: alt-N in branches. A branch named by the query (FZF_QUERY), at HEAD, switched to
+#   missing: alt-H in branches. The log of HEAD..BRANCH, the commits to pick from it
 git::transform() {
   local name="${1:-}" view=""
   shift
@@ -473,6 +492,40 @@ git::transform() {
         fzx::_kv_set "$FZX_SESSIONS_DIR/$parent/state/fresh" 1
       fzx::require nav
       fzx::nav escape
+      ;;
+    new-branch)
+      # FZF_QUERY: fzf exports the query to the commands it runs
+      [[ "${FZX_MODE:-}" == branches ]] || return 0
+      git::split "$@" || return
+      local q="${FZF_QUERY:-}" act note reload
+      q="${q#"${q%%[![:space:]]*}"}" q="${q%"${q##*[![:space:]]}"}"
+      fzx::require opts callback
+      if [[ -z "$q" ]]; then
+        fzx::footer_note "type the new branch's name first" "${FZX_COLORS[notify_fail]:-}" note
+        printf '%s' "$note"
+        return 0
+      fi
+      if ! git::g check-ref-format --branch "$q" > /dev/null 2>&1; then
+        fzx::footer_note "not a branch name: $q" "${FZX_COLORS[notify_fail]:-}" note
+        printf '%s' "$note"
+        return 0
+      fi
+      if act="$(git::g switch -c "$q" 2>&1)"; then
+        fzx::footer_note "switched to a new branch: $q" "${FZX_COLORS[notify_ok]:-}" note
+        fzx::reload_action "$(fzx::cb source)" reload moved
+        printf 'clear-query+%s+%s' "$reload" "$note"
+      else
+        fzx::footer_note "${act##*$'\n'}" "${FZX_COLORS[notify_fail]:-}" note
+        printf '%s' "$note"
+      fi
+      ;;
+    missing)
+      [[ "${FZX_MODE:-}" == branches ]] || return 0
+      git::split "$@" || return
+      local id="${GIT_IDS[0]:-}"
+      [[ -n "$id" ]] || return 0
+      fzx::require nav
+      fzx::nav goto git:log --rev "HEAD..$id" "$GIT_TOP"
       ;;
     view)
       [[ "${FZX_MODE:-}" == status || "${FZX_MODE:-}" == commit || "${FZX_MODE:-}" == diff ]] || return 0

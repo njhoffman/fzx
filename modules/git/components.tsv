@@ -26,6 +26,7 @@ sort  name       -  branches: by name                        column=BRANCH
 action  reset    alt-X   log, reflog: reset the branch to the selected commit (asks soft or mixed; hard with FZX_GIT_DESTRUCTIVE=1)  foreground,restart
 action  stage    alt-s   status: stage the selected files                                         foreground,reload
 action  unstage  alt-u   status: unstage the selected files                                       foreground,reload
+action  restore  alt-D   status: restore the selected files as HEAD has them, staged and unstaged changes undone (asks)  foreground,reload,asks
 action  patch    alt-p   status: stage parts of the selected files (add -p)                       foreground,reload
 action  edit     ctrl-e  status, commit, diff, blame, grep: open the selected files in $EDITOR                       foreground,reload
 action  switch   alt-c   branches: switch (remote: create a tracking branch); log, reflog, tags: check out, detached; commit: restore the selected files as of this commit  foreground,restart

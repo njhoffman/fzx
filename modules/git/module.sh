@@ -69,6 +69,13 @@ git::opts() {
     fzx::bind "${FZX_KEYS[git.into]}" "transform:$(fzx::cb transform into "$a" '{1}')" \
       "branches, tags: the log; log, reflog, stash: the commit's files; worktrees: status"
     fzx::bind "${FZX_KEYS[git.view]}" "transform:$(fzx::cb transform view)" "status, commit, diff: preview the diff or the blame"
+    if [[ "$FZX_MODE" == branches ]]; then
+      # no item placeholder: fzf runs it when nothing matches, the case it is for
+      fzx::bind "${FZX_KEYS[git.new_branch]}" "transform:$(fzx::cb transform new-branch "$a")" \
+        "branches: a new branch named by the query, at HEAD, switched to"
+      fzx::bind "${FZX_KEYS[git.missing]}" "transform:$(fzx::cb transform missing "$a" '{1}')" \
+        "branches: the commits the branch has that HEAD lacks, to pick from"
+    fi
     if [[ "$FZX_MODE" == templates ]]; then
       fzx::bind enter "execute($(fzx::cb action template "$a" '{+s1}'))+transform($(fzx::cb transform template-done "$a"))" \
         "add the selected templates to .gitignore"
