@@ -202,13 +202,15 @@ github::workdir() {
   printf -v "$2" '%s' "$_dir"
 }
 
-# github::item_action <checkout|comment|close|reopen> <url...>: issues and pull requests; other rows skipped.
-# checkout and comment take the first; close and reopen every one. The lists are dropped afterwards
+# github::item_action <checkout|comment|close|reopen> <url...>: issues and pull requests; other rows (a
+# notification about a release, a discussion or a run) skipped, and said so when none is one. checkout and
+# comment take the first; close and reopen every one. The lists are dropped afterwards
 github::item_action() {
-  local action="$1" u dir repo rc=0
+  local action="$1" u dir repo rc=0 any=""
   shift
   for u in "$@"; do
     github::item "$u" || continue
+    any=1
     case "$action" in
       checkout)
         # (workdir parses the remote here, which sets GH_REPO)
@@ -242,6 +244,11 @@ github::item_action() {
         ;;
     esac
   done
+  if [[ -z "$any" ]]; then
+    printf 'github: %s: not an issue or pull request\n' "$action"
+    fzx::pause 1
+    return 1
+  fi
   github::issues_drop
   fzx::pause "$rc"
 }

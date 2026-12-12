@@ -982,7 +982,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       source.sh:122-127, :166. Fix: pad to the widest plain counts string; right-align dur().
 - [x] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): runs.sh:172-175 hand-padded labels
       (13 vs 14 columns). Fix: pad every label to 14 in jq.
-- [~] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11):
+- [x] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11) (done 2026-12-12 09:15):
       components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
       them in notifications, though design.md says notification rows take their subject's actions. Fix: add
       `notifications` to those scopes.

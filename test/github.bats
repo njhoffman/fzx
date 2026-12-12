@@ -1013,6 +1013,13 @@ clone_here() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=your unread notifications, latest first (alt-8: read ones too) "* ]]
   [[ "$(fzf_bind alt-u)" == *"_cb notify read -- {+s1}"* ]]
+  # a notification about an issue or a pull request takes its actions; one about anything else says so
+  run "$FZX" _cb action comment -- https://github.com/o/r/issues/12 < /dev/null
+  [ "$status" -eq 0 ]
+  [ "$(tail -1 "$BATS_TEST_TMPDIR/item.calls")" = "issue comment https://github.com/o/r/issues/12 --editor" ]
+  run "$FZX" _cb action comment -- https://github.com/o/r/releases < /dev/null
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"comment: not an issue or pull request"* ]]
   load_libs config menu
   fzx::menu_entries github "$GH_DIR"
   run github::summary github:notifications
@@ -1119,8 +1126,9 @@ clone_here() {
   [ -z "$(find "$FZX_CACHE_DIR/github/issues" -name "*.json" -newermt 1971-01-01)" ]
   FZX_MODE=runs github::action close -- https://github.com/o/r/actions/runs/2
   [ "$(tail -1 "$BATS_TEST_TMPDIR/run.calls")" = "run cancel 2 -R o/r" ]
-  # close elsewhere is the issues' and pull requests' (a run's URL skipped)
-  FZX_MODE=issues github::action close -- https://github.com/o/r/actions/runs/3
+  # close elsewhere is the issues' and pull requests' (a run's URL skipped, and said so)
+  FZX_MODE=issues run github::action close -- https://github.com/o/r/actions/runs/3 < /dev/null
+  [[ "$output" == *"not an issue or pull request"* ]]
   [ "$(grep -c 'run cancel' "$BATS_TEST_TMPDIR/run.calls")" -eq 1 ]
 }
 

@@ -33,10 +33,10 @@ action  fork      alt-F   fork the repository to your account (no clone)        
 action  settings  alt-e   open the repository's settings page in the browser                     silent
 action  web       alt-W   repos, code: open the search on github.com                             silent
 action  copy      ctrl-y  copy the urls                                                          silent,builtin
-action  checkout  alt-k   issues, prs: check the pull request out (an issue: a branch for it) in the repository here or its ghq clone  foreground
-action  comment   alt-m   issues, prs: comment (in $EDITOR)                                      foreground,reload
-action  close     alt-x   issues, prs: close the selected ones; runs: cancel the selected runs    foreground,confirm,reload
-action  reopen    alt-X   issues, prs: reopen the selected ones                                   foreground,confirm,reload
+action  checkout  alt-k   issues, prs, notifications: check the pull request out (an issue: a branch for it) in the repository here or its ghq clone  foreground
+action  comment   alt-m   issues, prs, notifications: comment (in $EDITOR)                                      foreground,reload
+action  close     alt-x   issues, prs, notifications: close the selected ones; runs: cancel the selected runs    foreground,confirm,reload
+action  reopen    alt-X   issues, prs, notifications: reopen the selected ones                                   foreground,confirm,reload
 action  log       alt-l   runs: the run's log in $PAGER (failed jobs only when it failed; a running one: watch it)  foreground
 action  rerun     alt-R   runs: run the failed jobs again (a run that did not fail: every job)    foreground,reload
 action  read      alt-u   notifications: mark the selected ones read                              notify,reload

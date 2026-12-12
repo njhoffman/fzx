@@ -13,6 +13,10 @@ All notable changes to fzx are recorded here. The format follows
 - logs: the preview follows the log only under fzf; `fzx preview-item` from a script, and `fzx bench`, get a snapshot instead of a preview that never ends.
 - `fzx bench`: a preview's time is the preview's alone; it no longer includes listing the module's rows a second time to find the item (logs' preview read 1.7 s, of which 1.1 s was the list).
 
+### Added
+
+- github: notifications about an issue or a pull request take its actions: alt-k checkout, alt-m comment, alt-x close and alt-X reopen. Those actions on anything else (a release, a run) now say so instead of doing nothing.
+
 ## [0.193.1] - 2026-12-12
 
 ### Changed
