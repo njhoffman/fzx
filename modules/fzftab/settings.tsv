@@ -1,0 +1,20 @@
+# fzf-tab's settings fzx edits (fzftab:settings): zstyles under ':fzf-tab:*', written as `set<TAB>NAME<TAB>VALUE` rows
+# of fzf-tab-colors.tsv, which ~/.shell's loader turns into zstyles at the next prompt. fzf-tab's README ("Fork
+# additions") documents each one.
+# NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>DESCRIPTION. KIND: one (one of VALUES), any (any of VALUES, space-separated),
+# text (free text; VALUES: suggestions), numbers (VALUES numbers, space-separated), number. DEFAULT: fzf-tab's own.
+description-prefix	text	-- 	-- 	the separator before a row's description
+prefix	text	· 	· 	the text before every row (upstream: a middle dot)
+show-group	one	full brief none quiet	full	the group headers: full (every group), brief (only with several), none, quiet
+single-group	any	color header prefix	color header	with a single group: keep its color, its header, its prefix
+group-header-style	any	bold dim italic underline reverse	-	attributes for every name in the header line
+group-header-preset	text	brackets brackets-bold focus-brackets focus-brackets-bold underline-brackets-bold no-brackets	-	the header's decorations: brackets, focus-brackets or no-brackets, then the active name's styles, dash-separated
+group-header-layout	one	columns compact	columns	each name in a column as wide as the longest, or one space on each side
+group-header-align	one	left center	left	with columns: each name left or centered
+popup-pad	numbers	2	0 0	added to the popup's width and height
+popup-min-size	numbers	2	0 0	the popup's smallest width and height
+fzf-pad	number	-	2	lines added to the list's height for fzf's own
+fzf-tmux-width-factor	number	-	5	added to the widest candidate to size the popup
+prompt-group-color	one	yes no	no	the prompt in the color of the highlighted row's group
+split-switches	one	yes no	no	switches with several names in rows of their own
+use-fzf-default-opts	one	yes no	no	FZF_DEFAULT_OPTS in fzf-tab's fzf (and its popup)

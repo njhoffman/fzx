@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# fzftab actions on the working copy (remove, up, down, revert) and save, which writes it to the colors file;
-# the transforms behind enter (edit: the value picker, colors:pick, for the row) and alt-n (new: a pattern
-# from the query, or a cycle color)
+# fzftab actions on the working copy (remove, up, down, clear2, revert) and save, which writes it to the colors
+# file; the transforms behind enter (edit: the value picker, colors:pick, for a color; the values list,
+# fzftab:values, for a setting), alt-e (edit2: the picker for the second color), alt-n (new: a pattern from the
+# query, or a cycle color) and the values list's enter (value: the setting's new value, back to the list)
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -21,6 +22,7 @@ fzftab::_index() {
     case "$1" in
       map:*) [[ "${FZFTAB_K[_i]}" == map && "${FZFTAB_A[_i]}" == "${1#map:}" ]] && { printf -v "$2" '%s' "$_i"; return 0; } ;;
       cycle:*) [[ "${FZFTAB_K[_i]}" == cycle ]] && ((++_n == ${1#cycle:})) && { printf -v "$2" '%s' "$_i"; return 0; } ;;
+      color:* | set:*) [[ "${FZFTAB_K[_i]}" == "${1%%:*}" && "${FZFTAB_A[_i]}" == "${1#*:}" ]] && { printf -v "$2" '%s' "$_i"; return 0; } ;;
     esac
   done
   return 1
@@ -29,14 +31,27 @@ fzftab::_index() {
 # fzftab::remove <id...>: the rows out of the working copy
 fzftab::remove() {
   local id i
-  local -a drop=() k=() a=() b=()
+  local -a drop=() k=() a=() b=() c=()
   fzftab::_load || return 1
   for id; do fzftab::_index "$id" i && drop+=("$i"); done
   for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
     [[ " ${drop[*]} " == *" $i "* ]] && continue
-    k+=("${FZFTAB_K[i]}") a+=("${FZFTAB_A[i]}") b+=("${FZFTAB_B[i]}")
+    k+=("${FZFTAB_K[i]}") a+=("${FZFTAB_A[i]}") b+=("${FZFTAB_B[i]}") c+=("${FZFTAB_C[i]}")
   done
-  FZFTAB_K=("${k[@]}") FZFTAB_A=("${a[@]}") FZFTAB_B=("${b[@]}")
+  FZFTAB_K=("${k[@]}") FZFTAB_A=("${a[@]}") FZFTAB_B=("${b[@]}") FZFTAB_C=("${c[@]}")
+  fzftab::_write "$FZFTAB_WORK"
+}
+
+# fzftab::clear2 <id...>: the second color off these map and cycle rows
+fzftab::clear2() {
+  local id
+  fzftab::_load || return 1
+  for id; do
+    case "$id" in
+      map:*) fzftab::_set "map2:${id#map:}" "" ;;
+      cycle:*) fzftab::_set "cycle2:${id#cycle:}" "" ;;
+    esac
+  done
   fzftab::_write "$FZFTAB_WORK"
 }
 
@@ -51,6 +66,7 @@ fzftab::move() {
   ((j >= 0 && j < ${#FZFTAB_K[@]})) || return 0
   t="${FZFTAB_A[i]}" FZFTAB_A[i]="${FZFTAB_A[j]}" FZFTAB_A[j]="$t"
   t="${FZFTAB_B[i]}" FZFTAB_B[i]="${FZFTAB_B[j]}" FZFTAB_B[j]="$t"
+  t="${FZFTAB_C[i]}" FZFTAB_C[i]="${FZFTAB_C[j]}" FZFTAB_C[j]="$t"
   fzftab::_write "$FZFTAB_WORK"
 }
 
@@ -78,7 +94,7 @@ fzftab::save() {
   printf 'fzftab: saved %s\n' "$file"
 }
 
-# fzftab::action <remove|up|down|revert|save> <ids...>
+# fzftab::action <remove|up|down|clear2|revert|save> <ids...>
 fzftab::action() {
   local action="${1:-}"
   shift
@@ -86,6 +102,7 @@ fzftab::action() {
     remove) fzftab::remove "$@" ;;
     up) fzftab::move -1 "${1:-}" ;;
     down) fzftab::move 1 "${1:-}" ;;
+    clear2) fzftab::clear2 "$@" ;;
     revert) fzftab::revert ;;
     save) fzftab::save ;;
     *)
@@ -114,15 +131,62 @@ fzftab::_pick() {
   printf '%s' "$act"
 }
 
-# fzftab::transform <edit ID STYLE SGR | new>
-#   edit  enter: the picker for a map, cycle or seen row (a seen name gets a pattern of its own)
-#   new   alt-n: in groups, a pattern from the query (an existing one is edited); in cycle, one more color
+# fzftab::_values <set:NAME> <value>: open the values list for the setting, a child session whose enter sends
+# the value here (state/theme_pending)
+fzftab::_values() {
+  fzx::require nav
+  FZF_QUERY="" fzx::nav goto fzftab:values --key "$1" --value "$2"
+}
+
+# fzftab::_value_pick <ids...>: the values list's enter: the query when typed, else the marked values (or the
+# focused one) joined with spaces; written to the parent's pending edits, then back to the settings
+fzftab::_value_pick() {
+  local key="" value="" parent="" i id
+  local -a vals=()
+  fzx::session_args
+  for ((i = 0; i < ${#FZX_ARGS[@]}; i++)); do [[ "${FZX_ARGS[i]}" == --key ]] && key="${FZX_ARGS[i + 1]:-}"; done
+  fzx::_kv_get "$FZX_SESSION_DIR/meta/parent" parent 2> /dev/null || :
+  [[ "$key" == set:* && -n "$parent" && -d "$FZX_SESSIONS_DIR/$parent" ]] || { printf 'bell'; return 0; }
+  if [[ -n "${FZF_QUERY:-}" ]]; then
+    value="$FZF_QUERY"
+  else
+    for id; do [[ "$id" == value:* ]] && vals+=("${id#value:}"); done
+    value="${vals[*]}"
+  fi
+  [[ -n "$value" ]] || { printf 'bell'; return 0; }
+  printf '%s\t%s\n' "$key" "$value" >> "$FZX_SESSIONS_DIR/$parent/state/theme_pending"
+  # the list reads its rows again when it comes back
+  fzx::_kv_set "$FZX_SESSIONS_DIR/$parent/state/fresh" 1
+  fzx::require nav
+  fzx::nav back
+}
+
+# fzftab::transform <edit ID STYLE SGR | edit2 ID STYLE2 SGR2 | new | value IDS...>
+#   edit   enter: the picker for a map, cycle, color or seen row (a seen name gets a pattern of its own); the
+#          values list for a setting
+#   edit2  alt-e: the picker for a map or cycle row's second color
+#   new    alt-n: in groups, a pattern from the query (an existing one is edited); in cycle, one more color
+#   value  the values list's enter: the setting's new value
 fzftab::transform() {
   local act
   case "${1:-}" in
     edit)
-      [[ "${2:-}" == map:* || "${2:-}" == cycle:* || "${2:-}" == seen:* ]] || { printf 'bell'; return 0; }
-      fzftab::_pick "${2:-}" "${3:-}" "${4:-}"
+      case "${2:-}" in
+        map:* | cycle:* | seen:* | color:*) fzftab::_pick "${2:-}" "${3:-}" "${4:-}" ;;
+        set:*) fzftab::_values "${2:-}" "${3:-}" ;;
+        *) printf 'bell' ;;
+      esac
+      ;;
+    edit2)
+      case "${2:-}" in
+        map:*) fzftab::_pick "map2:${2#map:}" "${3:-}" "${4:-}" ;;
+        cycle:*) fzftab::_pick "cycle2:${2#cycle:}" "${3:-}" "${4:-}" ;;
+        *) printf 'bell' ;;
+      esac
+      ;;
+    value)
+      shift
+      fzftab::_value_pick "$@"
       ;;
     new)
       case "${FZX_MODE:-groups}" in

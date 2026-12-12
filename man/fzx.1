@@ -380,14 +380,20 @@ font families by name
 .RE
 .TP
 \fBfzftab\fR
-fzf\-tab's group colors
+fzf\-tab's group colors and settings
 .RS
 .TP
 \fB:groups\fR
-name patterns and their colors: the first pattern matching a group colors it
+name patterns and their colors (a second for the words after the first): the first pattern matching a group colors it
 .TP
 \fB:cycle\fR
 the colors the other groups take in turn, by their place in the list
+.TP
+\fB:colors\fR
+fzf\-tab's global color roles: descriptions, their separator, help previews' parts
+.TP
+\fB:settings\fR
+fzf\-tab's settings (zstyles under ':fzf\-tab:*'), with fzf\-tab's default where unset
 .TP
 \fB:seen\fR
 every group name fzf\-tab has met (its group\-log), the color it gets; * when something else uses the name

@@ -20,7 +20,7 @@ Reviewed: 2026-12-11
 
 - [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
       its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
-- [ ] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12): ~/.claude/CLAUDE.md's "--help format":
+- [~] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12): ~/.claude/CLAUDE.md's "--help format":
       line 1 `fzx - summary`, Usage, Commands, Switches, Examples; `fzx SUB --help` (and -h, `fzx help SUB`) for
       every subcommand (rows, preview-item, bench, config, debug, ...), colored, width-aware, under 300 ms (timed in
       the tests); help, man page, README usage and the zsh and bash completions from one spec. fzf-tab's previews
@@ -28,6 +28,13 @@ Reviewed: 2026-12-11
       the fzf-tab session; musicman is the model. A word after a subcommand (an action word, a literal value)
       is previewed by its entry in Commands:, else Arguments:, so list those with the exact word in the first column.
       When it lands, tell the fzf-tab session: it adds fzx to ftb_help_preview_commands.
+- [x] **fzftab: settings, global colors and a second color per group** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:36): asked for
+      by the user through the fzf-tab session. fzf-tab-colors.tsv gains `map PATTERN STYLE [STYLE2]`, `cycle STYLE
+      [STYLE2]`, `color ROLE STYLE` (roles from `fzf-tab-preview --roles`) and `set NAME VALUE` (fzf-tab zstyles; fzx
+      owns the catalog: modules/fzftab/settings.tsv). fzftab:colors and fzftab:settings modes (enter: the value
+      picker, or a values list / the query; alt-x removes; pending until alt-k), a second-color picker in groups and
+      cycle, rows of unknown kinds kept on save, never an empty middle column. Own version; tell the fzf-tab
+      session when committed.
 
 ## 3. Keys and help
 

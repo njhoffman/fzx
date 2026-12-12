@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.188.0] - 2026-12-12
+
+### Added
+
+- fzftab: `fzftab:colors` edits fzf-tab's global color roles (descriptions, their separator, help previews' parts) and `fzftab:settings` its settings, each with its allowed values and fzf-tab's default; enter picks a color or opens a setting's values list, alt-x returns a row to fzf-tab's default, and alt-k saves as before.
+- fzftab: patterns and cycle colors take a second color for the words after the first of a multi-word group name (alt-e sets it, alt-E clears it); the list and the preview show both.
+
+### Changed
+
+- fzftab: the colors file's rows of every kind are kept in their order on save, unknown kinds as written; values with edge spaces are written quoted.
+
 ## [0.187.1] - 2026-12-12
 
 ### Fixed

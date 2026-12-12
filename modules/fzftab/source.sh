@@ -1,19 +1,55 @@
 #!/usr/bin/env bash
-# fzftab source: fzf-tab's group colors (~/.shell's fzf-tab-colors.tsv: map rows PATTERN STYLE, cycle rows
-# STYLE), edited in a working copy in the session (state/fzftab_work) until alt-k saves it. The value picker
-# is colors:pick, a child session: it writes "id<TAB>SGR" into this session's state/theme_pending, which
-# the next load folds into the working copy. Lines are "id<TAB>display<TAB>style<TAB>sgr".
-# Modes from $FZX_MODE: groups (map rows, id map:PATTERN), cycle (cycle:N), seen (the names of fzf-tab's
-# group-log, seen:NAME, with the color each gets and a * on names something else uses) and sources (the
-# command lines an fzx module draws, src:N; read only).
+# fzftab source: fzf-tab's group colors and settings (~/.shell's fzf-tab-colors.tsv: map rows PATTERN STYLE
+# [STYLE2], cycle rows STYLE [STYLE2], color rows ROLE STYLE, set rows NAME VALUE; STYLE2 colors the words after
+# the first of a multi-word name), edited in a working copy in the session (state/fzftab_work) until alt-k saves
+# it. Rows of other kinds are kept as they are. The value picker is colors:pick, a child session: it writes
+# "id<TAB>SGR" into this session's state/theme_pending, which the next load folds into the working copy; the
+# values list (fzftab:values, a child too) writes "set:NAME<TAB>VALUE" there. Lines are
+# "id<TAB>display<TAB>style<TAB>sgr<TAB>style2<TAB>sgr2".
+# Modes from $FZX_MODE: groups (map rows, id map:PATTERN), cycle (cycle:N), colors (the global color roles,
+# color:ROLE), settings (set:NAME, the catalog in settings.tsv), seen (the names of fzf-tab's group-log,
+# seen:NAME, with the color each gets and a * on names something else uses), sources (the command lines an fzx
+# module draws, src:N; read only) and values (a setting's allowed values, value:VALUE; the child of settings).
 
 FZFTAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# fzftab::saved: the file's map and cycle rows, "map<TAB>PATTERN<TAB>STYLE" and "cycle<TAB>STYLE"
+# fzftab::saved: the file's rows in its order, comments and blank lines left out, trailing tabs dropped:
+# "map<TAB>PATTERN<TAB>STYLE[<TAB>STYLE2]", "cycle<TAB>STYLE[<TAB>STYLE2]", "color<TAB>ROLE<TAB>STYLE",
+# "set<TAB>NAME<TAB>VALUE"; a map, cycle, color or set row missing a field is left out, other kinds kept as written
 fzftab::saved() {
   [[ -r "${FZX_FZFTAB_COLORS_FILE:-}" ]] || return 0
-  awk -F'\t' '$1 == "map" && $2 != "" && $3 != "" { print "map\t" $2 "\t" $3 } $1 == "cycle" && $2 != "" { print "cycle\t" $2 }' \
-    "$FZX_FZFTAB_COLORS_FILE"
+  awk -F'\t' '/^#/ || /^[ \t]*$/ { next }
+    { sub(/\t+$/, "") }
+    ($1 == "map" || $1 == "color" || $1 == "set") && ($2 == "" || $3 == "") { next }
+    $1 == "cycle" && $2 == "" { next }
+    { print }' "$FZX_FZFTAB_COLORS_FILE"
+}
+
+# fzftab::roles: "ROLE<TAB>WHAT" for the global color roles: the preview command's --roles, else the roles it
+# started with
+fzftab::roles() {
+  local cmd=() out=""
+  if [[ -n "${FZX_FZFTAB_PREVIEW_CMD:-}" ]]; then
+    read -r -a cmd <<< "$FZX_FZFTAB_PREVIEW_CMD"
+    command -v "${cmd[0]}" > /dev/null 2>&1 && out="$(timeout 2 "${cmd[@]}" --roles 2> /dev/null | awk -F'\t' 'NF >= 2 && $1 != ""')"
+  fi
+  if [[ -n "$out" ]]; then
+    printf '%s\n' "$out"
+    return 0
+  fi
+  printf '%s\n' $'description\tthe text after a row\'s separator' $'description_prefix\tthe separator before it' \
+    $'program_name\thelp previews: the tool\'s name' $'arguments\thelp previews: UPPERCASE placeholders' \
+    $'quoted_string\thelp previews: \'...\' and "..."' $'example_description\thelp previews: the line under an example'
+}
+
+# fzftab::catalog: the settings fzx edits, settings.tsv's "NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>DESCRIPTION"
+fzftab::catalog() { awk '!/^#/ && NF' "$FZFTAB_DIR/settings.tsv"; }
+
+# fzftab::unquote <value> <var>: a set row's value as fzf-tab gets it ('like this ' quoted for its edge spaces)
+fzftab::unquote() {
+  local _v="$1"
+  [[ "$_v" == \'*\' && ${#_v} -ge 2 ]] && _v="${_v:1:${#_v}-2}"
+  printf -v "$2" '%s' "$_v"
 }
 
 # fzftab::work_file <var>: the session's working copy; fails standalone (no session: the file is read as is)
@@ -81,36 +117,77 @@ fzftab::sgr_of() {
   printf -v "$2" '%s' "${_out[*]}"
 }
 
-# fzftab::_read <file>: map and cycle rows into FZFTAB_K (kind), FZFTAB_A, FZFTAB_B
+# fzftab::_read <file>: the rows into FZFTAB_K (kind), FZFTAB_A, FZFTAB_B, FZFTAB_C (the fields after it; C holds
+# the rest of a longer row)
 fzftab::_read() {
-  local k a b
-  FZFTAB_K=() FZFTAB_A=() FZFTAB_B=()
+  local k a b c
+  FZFTAB_K=() FZFTAB_A=() FZFTAB_B=() FZFTAB_C=()
   [[ -r "$1" ]] || return 0
-  while IFS=$'\t' read -r k a b; do
-    [[ "$k" == map || "$k" == cycle ]] || continue
-    FZFTAB_K+=("$k") FZFTAB_A+=("$a") FZFTAB_B+=("$b")
+  # IFS of tab alone: no field is empty in the middle (fzftab::saved), so none collapses
+  while IFS=$'\t' read -r k a b c; do
+    [[ -n "$k" ]] || continue
+    FZFTAB_K+=("$k") FZFTAB_A+=("$a") FZFTAB_B+=("$b") FZFTAB_C+=("$c")
   done < "$1"
 }
 
-# fzftab::_write <file>: FZFTAB_K/A/B back, as fzftab::saved prints them
+# fzftab::_write <file>: FZFTAB_K/A/B/C back, as fzftab::saved prints them: the fields up to the first empty one
+# (the loader reads tabs as whitespace: an empty column between two filled ones would shift the next into it)
 fzftab::_write() {
-  local i out=""
+  local i f line out=""
   for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
-    if [[ "${FZFTAB_K[i]}" == map ]]; then
-      out+="map"$'\t'"${FZFTAB_A[i]}"$'\t'"${FZFTAB_B[i]}"$'\n'
-    else
-      out+="cycle"$'\t'"${FZFTAB_A[i]}"$'\n'
-    fi
+    line="${FZFTAB_K[i]}"
+    for f in "${FZFTAB_A[i]}" "${FZFTAB_B[i]}" "${FZFTAB_C[i]}"; do
+      [[ -n "$f" ]] || break
+      line+=$'\t'"$f"
+    done
+    out+="$line"$'\n'
   done
   printf '%s' "$out" > "$1.tmp" && mv -f -- "$1.tmp" "$1"
 }
 
-# fzftab::_set <id> <style>: one edit on FZFTAB_K/A/B. map:PATTERN and seen:NAME set that pattern's style,
+# fzftab::_upsert <kind> <name> <value>: a color or set row's value, a new one after the last of its kind (else at
+# the end)
+fzftab::_upsert() {
+  local i last=-1
+  for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
+    [[ "${FZFTAB_K[i]}" == "$1" ]] || continue
+    last=$i
+    [[ "${FZFTAB_A[i]}" == "$2" ]] && { FZFTAB_B[i]="$3"; return 0; }
+  done
+  ((last < 0)) && last=$((${#FZFTAB_K[@]} - 1))
+  ((last++))
+  FZFTAB_K=("${FZFTAB_K[@]:0:last}" "$1" "${FZFTAB_K[@]:last}")
+  FZFTAB_A=("${FZFTAB_A[@]:0:last}" "$2" "${FZFTAB_A[@]:last}")
+  FZFTAB_B=("${FZFTAB_B[@]:0:last}" "$3" "${FZFTAB_B[@]:last}")
+  FZFTAB_C=("${FZFTAB_C[@]:0:last}" "" "${FZFTAB_C[@]:last}")
+}
+
+# fzftab::_set <id> <style>: one edit on FZFTAB_K/A/B/C. map:PATTERN and seen:NAME set that pattern's style,
 # a new one going before the other patterns (an exact name before the globs that would match it);
-# cycle:N sets the Nth cycle color, cycle:new adds one at the end
+# cycle:N sets the Nth cycle color, cycle:new adds one at the end; map2:PATTERN and cycle2:N their second color
+# ("" clears it); color:ROLE a role's style; set:NAME a setting's value (quoted when it has spaces at its edges)
 fzftab::_set() {
   local id="$1" style="$2" i n=0 first=-1 pat
   case "$id" in
+    map2:*)
+      for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
+        [[ "${FZFTAB_K[i]}" == map && "${FZFTAB_A[i]}" == "${id#map2:}" ]] && { FZFTAB_C[i]="$style"; return 0; }
+      done
+      return 1
+      ;;
+    cycle2:*)
+      for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
+        [[ "${FZFTAB_K[i]}" == cycle ]] || continue
+        ((++n == ${id#cycle2:})) && { FZFTAB_B[i]="$style"; return 0; }
+      done
+      return 1
+      ;;
+    color:*) [[ -n "$style" ]] && fzftab::_upsert color "${id#color:}" "$style" ;;
+    set:*)
+      [[ -n "$style" ]] || return 1
+      [[ "$style" == [[:space:]]* || "$style" == *[[:space:]] ]] && style="'$style'"
+      fzftab::_upsert set "${id#set:}" "$style"
+      ;;
     map:* | seen:*)
       pat="${id#*:}"
       for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
@@ -125,9 +202,10 @@ fzftab::_set() {
       FZFTAB_K=("${FZFTAB_K[@]:0:first}" map "${FZFTAB_K[@]:first}")
       FZFTAB_A=("${FZFTAB_A[@]:0:first}" "$pat" "${FZFTAB_A[@]:first}")
       FZFTAB_B=("${FZFTAB_B[@]:0:first}" "$style" "${FZFTAB_B[@]:first}")
+      FZFTAB_C=("${FZFTAB_C[@]:0:first}" "" "${FZFTAB_C[@]:first}")
       ;;
     cycle:new)
-      FZFTAB_K+=(cycle) FZFTAB_A+=("$style") FZFTAB_B+=("")
+      FZFTAB_K+=(cycle) FZFTAB_A+=("$style") FZFTAB_B+=("") FZFTAB_C+=("")
       ;;
     cycle:*)
       for ((i = 0; i < ${#FZFTAB_K[@]}; i++)); do
@@ -155,7 +233,12 @@ fzftab::work() {
     while IFS=$'\t' read -r id sgr; do
       # "-": the picker's reset row, the value as it was
       [[ -n "$id" && -n "$sgr" && "$sgr" != - ]] || continue
-      fzftab::style_of "$sgr" style
+      # a setting's value comes from the values list as it is, the rest from the picker as SGR
+      if [[ "$id" == set:* ]]; then
+        style="$sgr"
+      else
+        fzftab::style_of "$sgr" style
+      fi
       [[ -n "$style" ]] && fzftab::_set "$id" "$style"
     done < "$pending"
     fzftab::_write "$f"
@@ -211,33 +294,38 @@ fzftab::seen_names() {
 fzftab::classify() { zsh -f "$FZFTAB_DIR/classify.zsh" "$@"; }
 
 # fzftab::_marks <var>: an assoc of the working copy's rows that differ from the file: "map<TAB>PATTERN" for a
-# pattern that is new, has another style or another rank among the file's patterns (a move marks the rows it
-# swapped; an insert marks only itself), "cycle<TAB>N" for a cycle place whose color changed
+# pattern that is new, has other colors or another rank among the file's patterns (a move marks the rows it
+# swapped; an insert marks only itself), "cycle<TAB>N" for a cycle place whose colors changed, "color<TAB>ROLE"
+# and "set<TAB>NAME" for a role or setting that is new or changed
 fzftab::_marks() {
   local -n _m="$1"
-  local _k _a _b _cn=0 _r=0
-  local -A _style=() _rank=() _cycle=()
+  local _k _a _rest _cn=0 _r=0
+  local -A _row=() _rank=()
   _m=()
-  while IFS=$'\t' read -r _k _a _b; do
-    if [[ "$_k" == map ]]; then
-      _style[$_a]="$_b" _rank[$_a]=$((++_r))
-    else
-      _cycle[$((++_cn))]="$_a"
-    fi
+  while IFS=$'\t' read -r _k _a _rest; do
+    case "$_k" in
+      map) _row["map"$'\t'"$_a"]="$_rest" _rank[$_a]=$((++_r)) ;;
+      cycle) _row["cycle"$'\t'"$((++_cn))"]="$_a"$'\t'"$_rest" ;;
+      color | set) _row["$_k"$'\t'"$_a"]="$_rest" ;;
+    esac
   done < <(fzftab::saved)
   _cn=0 _r=0
-  while IFS=$'\t' read -r _k _a _b; do
-    if [[ "$_k" == map ]]; then
-      if [[ -z "${_style[$_a]+x}" ]]; then
-        _m["map"$'\t'"$_a"]=1
-        continue
-      fi
-      ((++_r))
-      [[ "${_style[$_a]}" == "$_b" && "${_rank[$_a]}" == "$_r" ]] || _m["map"$'\t'"$_a"]=1
-    else
-      ((++_cn))
-      [[ "${_cycle[$_cn]:-}" == "$_a" ]] || _m["cycle"$'\t'"$_cn"]=1
-    fi
+  while IFS=$'\t' read -r _k _a _rest; do
+    case "$_k" in
+      map)
+        if [[ -z "${_row["map"$'\t'"$_a"]+x}" ]]; then
+          _m["map"$'\t'"$_a"]=1
+          continue
+        fi
+        ((++_r))
+        [[ "${_row["map"$'\t'"$_a"]}" == "$_rest" && "${_rank[$_a]}" == "$_r" ]] || _m["map"$'\t'"$_a"]=1
+        ;;
+      cycle)
+        ((++_cn))
+        [[ "${_row["cycle"$'\t'"$_cn"]-}" == "$_a"$'\t'"$_rest" ]] || _m["cycle"$'\t'"$_cn"]=1
+        ;;
+      color | set) [[ "${_row["$_k"$'\t'"$_a"]-x}" == "$_rest" ]] || _m["$_k"$'\t'"$_a"]=1 ;;
+    esac
   done < <(fzftab::work)
   return 0
 }
@@ -247,9 +335,13 @@ fzftab::_swatch() {
   if [[ -n "$1" ]]; then printf -v "$2" '\e[%sm Abc \e[0m' "$1"; else printf -v "$2" '     '; fi
 }
 
-# fzftab::rows_groups: the map rows: mark, swatch, pattern, style, the seen names it colors
+# fzftab::_shown2 <style> <style2> <var>: a style as the list shows it, with " / STYLE2" when there is a second
+fzftab::_shown2() { printf -v "$3" '%s' "$1${2:+ / $2}"; }
+
+# fzftab::rows_groups: the map rows: mark, swatches (the second color's when set), pattern, style, the seen names
+# it colors
 fzftab::rows_groups() {
-  local k a b sgr sw mark i=0 D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local k a b c sgr sgr2 sw sw2 mark shown i=0 D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
   local -a pats=() names=()
   local -A marks=() colors=()
   fzftab::_marks marks
@@ -258,31 +350,114 @@ fzftab::rows_groups() {
   while IFS=$'\t' read -r a k _; do
     ((k > 0)) && colors[$k]+="${colors[$k]:+, }$a"
   done < <(fzftab::classify "${#pats[@]}" "${pats[@]}" "${#names[@]}" "${names[@]}")
-  while IFS=$'\t' read -r k a b; do
+  while IFS=$'\t' read -r k a b c; do
     [[ "$k" == map ]] || continue
     ((++i))
     fzftab::sgr_of "$b" sgr
     fzftab::_swatch "$sgr" sw
+    sgr2=""
+    [[ -n "$c" ]] && fzftab::sgr_of "$c" sgr2
+    fzftab::_swatch "$sgr2" sw2
     mark=" "
     [[ -n "${marks["map"$'\t'"$a"]:-}" ]] && mark="$M"
-    printf 'map:%s\t%s %s %-30s %-18s %s%s%s\t%s\t%s\n' "$a" "$mark" "$sw" "$a" "$b" "$D" "${colors[$i]:-}" "$R" "$b" "$sgr"
+    fzftab::_shown2 "$b" "$c" shown
+    printf 'map:%s\t%s %s%s %-30s %-24s %s%s%s\t%s\t%s\t%s\t%s\n' "$a" "$mark" "$sw" "$sw2" "$a" "$shown" "$D" "${colors[$i]:-}" "$R" \
+      "$b" "$sgr" "$c" "$sgr2"
   done < <(fzftab::work)
 }
 
-# fzftab::rows_cycle: the cycle colors in order
+# fzftab::rows_cycle: the cycle colors in order, the second color's swatch when set
 fzftab::rows_cycle() {
-  local k a sgr sw mark i=0 M=$'\e[1;38;5;214m●\e[0m'
+  local k a b sgr sgr2 sw sw2 mark shown i=0 M=$'\e[1;38;5;214m●\e[0m'
   local -A marks=()
   fzftab::_marks marks
-  while IFS=$'\t' read -r k a _; do
+  while IFS=$'\t' read -r k a b _; do
     [[ "$k" == cycle ]] || continue
     ((++i))
     fzftab::sgr_of "$a" sgr
     fzftab::_swatch "$sgr" sw
+    sgr2=""
+    [[ -n "$b" ]] && fzftab::sgr_of "$b" sgr2
+    fzftab::_swatch "$sgr2" sw2
     mark=" "
     [[ -n "${marks["cycle"$'\t'"$i"]:-}" ]] && mark="$M"
-    printf 'cycle:%s\t%s %s %3d  %s\t%s\t%s\n' "$i" "$mark" "$sw" "$i" "$a" "$a" "$sgr"
+    fzftab::_shown2 "$a" "$b" shown
+    printf 'cycle:%s\t%s %s%s %3d  %s\t%s\t%s\t%s\t%s\n' "$i" "$mark" "$sw" "$sw2" "$i" "$shown" "$a" "$sgr" "$b" "$sgr2"
   done < <(fzftab::work)
+}
+
+# fzftab::rows_colors: the global color roles: mark, swatch, role, its style (or "(fzf-tab's default)"), what it
+# colors
+fzftab::rows_colors() {
+  local k a b role what sgr sw mark shown D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local unset="(fzf-tab's default)"
+  local -A style=() marks=()
+  fzftab::_marks marks
+  while IFS=$'\t' read -r k a b _; do [[ "$k" == color ]] && style[$a]="$b"; done < <(fzftab::work)
+  while IFS=$'\t' read -r role what; do
+    sgr=""
+    [[ -n "${style[$role]:-}" ]] && fzftab::sgr_of "${style[$role]}" sgr
+    fzftab::_swatch "$sgr" sw
+    mark=" "
+    [[ -n "${marks["color"$'\t'"$role"]:-}" ]] && mark="$M"
+    # padded before it is dimmed: printf would count the escapes
+    printf -v shown '%-22s' "${style[$role]:-$unset}"
+    [[ -n "${style[$role]:-}" ]] || shown="$D$shown$R"
+    printf 'color:%s\t%s %s %-22s %s %s%s%s\t%s\t%s\t\t\n' "$role" "$mark" "$sw" "$role" "$shown" "$D" "$what" "$R" \
+      "${style[$role]:-}" "$sgr"
+  done < <(fzftab::roles)
+}
+
+# fzftab::rows_settings: the catalog's settings: mark, name, the value (or fzf-tab's default, dim), what it does
+fzftab::rows_settings() {
+  local k a b name kind values def desc shown mark D=$'\e[38;5;244m' R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
+  local -A value=() marks=()
+  fzftab::_marks marks
+  while IFS=$'\t' read -r k a b _; do [[ "$k" == set ]] && value[$a]="$b"; done < <(fzftab::work)
+  while IFS=$'\t' read -r name kind values def desc; do
+    # padded before it is dimmed: printf would count the escapes
+    if [[ -n "${value[$name]+x}" ]]; then
+      printf -v shown '%-26s' "${value[$name]}"
+    else
+      [[ "$def" == - ]] && def="(none)"
+      printf -v shown '%-26s' "$def"
+      shown="$D$shown$R"
+    fi
+    mark=" "
+    [[ -n "${marks["set"$'\t'"$name"]:-}" ]] && mark="$M"
+    printf 'set:%s\t%s %-24s %s %s%s%s\t%s\t%s\t\t\n' "$name" "$mark" "$name" "$shown" "$D" "$desc" "$R" "${value[$name]:-}" "$kind"
+  done < <(fzftab::catalog)
+}
+
+# fzftab::rows_values [--key set:NAME] [--value VALUE]: the setting's allowed values (or suggestions), the ones the
+# value has marked; numbers and free text show the value as it is and how to type another
+fzftab::rows_values() {
+  local key="" value="" name kind values def desc v D=$'\e[38;5;244m' R=$'\e[0m' on
+  while (($#)); do
+    case "$1" in
+      --key) key="${2:-}" && shift ;;
+      --value) value="${2:-}" && shift ;;
+    esac
+    shift
+  done
+  IFS=$'\t' read -r name kind values def desc < <(awk -F'\t' -v n="${key#set:}" '!/^#/ && $1 == n' "$FZFTAB_DIR/settings.tsv")
+  [[ -n "${name:-}" ]] || { printf 'fzftab: no such setting: %s\n' "${key#set:}" >&2; return 1; }
+  fzftab::unquote "$value" value
+  case "$kind" in
+    one | any)
+      for v in $values; do
+        on=" "
+        [[ " $value " == *" $v "* ]] && on="●"
+        printf 'value:%s\t%s %s\t\t\t\t\n' "$v" "$on" "$v"
+      done
+      ;;
+    text)
+      printf 'value:%s\t  %s %s(as it is)%s\t\t\t\t\n' "$value" "${value:-$def}" "$D" "$R"
+      for v in $values; do [[ "$v" == "${value:-$def}" ]] || printf 'value:%s\t  %s\t\t\t\t\n' "$v" "$v"; done
+      ;;
+    *) printf 'value:%s\t  %s %s(as it is: type %s and enter)%s\t\t\t\t\n' "${value:-$def}" "${value:-$def}" "$D" \
+      "$([[ "$kind" == numbers ]] && printf '%s numbers' "$values" || printf 'a number')" "$R" ;;
+  esac
 }
 
 # fzftab::rows_seen: each name met: * when something else uses it, a swatch of the color it gets, the
@@ -291,7 +466,7 @@ fzftab::rows_seen() {
   local k a b n m why cmds sgr sw style star D=$'\e[38;5;244m' R=$'\e[0m' S=$'\e[1;38;5;214m*\e[0m'
   local -a pats=() styles=() names=() specials=()
   local -A cmd=()
-  while IFS=$'\t' read -r k a b; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
+  while IFS=$'\t' read -r k a b _; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
   while IFS=$'\t' read -r n cmds; do names+=("$n") cmd[$n]="$cmds"; done < <(fzftab::seen_names)
   ((${#names[@]})) || {
     printf 'fzftab: no group names yet: fzf-tab writes them to %s (its group-log zstyle) as lists open\n' \
@@ -326,6 +501,9 @@ fzftab::source() {
   case "${FZX_MODE:-groups}" in
     groups) fzftab::rows_groups ;;
     cycle) fzftab::rows_cycle ;;
+    colors) fzftab::rows_colors ;;
+    settings) fzftab::rows_settings ;;
+    values) fzftab::rows_values "$@" ;;
     seen) fzftab::rows_seen ;;
     sources) fzftab::rows_sources ;;
     *)

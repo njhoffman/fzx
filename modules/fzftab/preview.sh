@@ -13,7 +13,7 @@ FZFTAB_D=$'\e[38;5;244m' FZFTAB_R=$'\e[0m'
 fzftab::_palette() {
   local k a b v
   FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=()
-  while IFS=$'\t' read -r k a b; do
+  while IFS=$'\t' read -r k a b _; do
     if [[ "$k" == map ]]; then
       fzftab::sgr_of "$b" v
       FZFTAB_PP+=("$a") FZFTAB_PS+=("${v:-39}")
@@ -103,7 +103,7 @@ fzftab::_roles_line() {
   local k a b line="" r
   local -a pats=() styles=()
   local -A sgr=()
-  while IFS=$'\t' read -r k a b; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
+  while IFS=$'\t' read -r k a b _; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
   while IFS=$'\t' read -r r k _; do
     ((k > 0)) && fzftab::sgr_of "${styles[k - 1]}" "sgr[$r]"
   done < <(fzftab::classify "${#pats[@]}" "${pats[@]}" 4 command argument option placeholder)
@@ -116,20 +116,21 @@ fzftab::_roles_line() {
 fzftab::_saved_style() {
   local _k _a _b _n=0
   printf -v "$2" '%s' ""
-  while IFS=$'\t' read -r _k _a _b; do
+  while IFS=$'\t' read -r _k _a _b _; do
     case "$1" in
       map:*) [[ "$_k" == map && "$_a" == "${1#map:}" ]] && { printf -v "$2" '%s' "$_b"; return 0; } ;;
       cycle:*) [[ "$_k" == cycle ]] && ((++_n == ${1#cycle:})) && { printf -v "$2" '%s' "$_a"; return 0; } ;;
+      color:* | set:*) [[ "$_k" == "${1%%:*}" && "$_a" == "${1#*:}" ]] && { printf -v "$2" '%s' "$_b"; return 0; } ;;
     esac
   done < <(fzftab::saved)
   return 0
 }
 
 fzftab::_value() {
-  # <id> <style>: the value, and the saved one when the working copy differs
+  # <id> <style> [<shown when empty>]: the value, and the saved one when the working copy differs
   local saved
   fzftab::_saved_style "$1" saved
-  printf '%svalue%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "${2:-(the cycle: the color its place in a list gives)}"
+  printf '%svalue%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "${2:-${3:-(the cycle: the color its place in a list gives)}}"
   [[ "$1" == seen:* || "$saved" == "$2" ]] || printf '%ssaved%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "${saved:-(not in the file)}"
   printf '\n'
 }
@@ -219,6 +220,43 @@ fzftab::_cycle_takers() {
   done < <(awk -F'\t' 'NF >= 2 && !s[$2]++ { print $2 }' "$FZX_FZFTAB_GROUP_LOG")
 }
 
+# fzftab::_second <style2> <sgr> <sgr2>: the second color, and a multi-word name in both colors as fzf-tab draws it
+fzftab::_second() {
+  printf '%ssecond%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${1:-(none: the whole name in the first color; alt-e sets one)}"
+  [[ -n "$1" ]] && printf '  \e[%sm%s\e[0m \e[%sm%s\e[0m %s-- a name of several words%s\n' "${2:-39}" recommend "${3:-39}" add \
+    "$FZFTAB_D" "$FZFTAB_R"
+  printf '\n'
+}
+
+# fzftab::_role <role> <style> <sgr>: a global color role: what it colors, its value and the saved one, a sample
+fzftab::_role() {
+  local what
+  what="$(fzftab::roles | awk -F'\t' -v r="$1" '$1 == r { print $2; exit }')"
+  printf '%srole%s    %s\n%s        %s%s\n' "$FZFTAB_D" "$FZFTAB_R" "$1" "$FZFTAB_D" "$what" "$FZFTAB_R"
+  fzftab::_value "color:$1" "$2" "(fzf-tab's default)"
+  [[ -n "$3" ]] && printf '  \e[%sm%s\e[0m\n\n' "$3" "a sample in the role's style"
+}
+
+# fzftab::_setting <name> <value>: a setting's catalog entry: what it does, the values it takes, fzf-tab's default,
+# its value and the saved one
+fzftab::_setting() {
+  local name kind values def desc took
+  IFS=$'\t' read -r name kind values def desc < <(awk -F'\t' -v n="$1" '!/^#/ && $1 == n' "$FZFTAB_DIR/settings.tsv")
+  [[ -n "${name:-}" ]] || return 0
+  case "$kind" in
+    one) took="one of: $values" ;;
+    any) took="any of: $values" ;;
+    numbers) took="$values numbers" ;;
+    number) took="a number" ;;
+    *) took="free text${values:+ (as: $values)}" ;;
+  esac
+  [[ "$def" == - ]] && def="(none)"
+  printf '%ssetting%s %s  %s(zstyle %s:fzf-tab:*%s %s)%s\n%s\n\n' "$FZFTAB_D" "$FZFTAB_R" "$name" "$FZFTAB_D" "'" "'" "$name" \
+    "$FZFTAB_R" "$desc"
+  printf '%stakes%s   %s\n%sdefault%s %s\n' "$FZFTAB_D" "$FZFTAB_R" "$took" "$FZFTAB_D" "$FZFTAB_R" "$def"
+  fzftab::_value "set:$name" "$2" "(fzf-tab's default)"
+}
+
 # fzftab::_keys <words...>: the key line, KEY and what it does alternately
 fzftab::_keys() {
   local line=""
@@ -229,9 +267,9 @@ fzftab::_keys() {
   printf '%s\n' "${line%  }"
 }
 
-# fzftab::preview <id> <style> <sgr>
+# fzftab::preview <id> <style> <sgr> [<style2> <sgr2>]
 fzftab::preview() {
-  local id="${1:-}" style="${2:-}" esc="${3:-}" gname roles=1 i=0 c n shown=0
+  local id="${1:-}" style="${2:-}" esc="${3:-}" style2="${4:-}" esc2="${5:-}" gname roles=1 i=0 c n shown=0
   local -a FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=() FZFTAB_NAMES=()
   local FZFTAB_FOCUS_SGR=""
   fzftab::_palette
@@ -240,6 +278,7 @@ fzftab::preview() {
       gname="${id#map:}"
       printf '%spattern%s %s\n' "$FZFTAB_D" "$FZFTAB_R" "$gname"
       fzftab::_value "$id" "$style"
+      fzftab::_second "$style2" "$esc" "$esc2"
       fzftab::_names_of "$gname" && roles=0
       printf '\n'
       # a list each for the first names it colors, that name in focus
@@ -254,7 +293,8 @@ fzftab::preview() {
       fi
       fzftab::_sample "${FZFTAB_NAMES[0]:-${gname//[*()]/}}" "$esc"
       ((roles == 0)) && fzftab::_roles_line
-      fzftab::_keys enter color alt-n 'new pattern (the query)' alt-x remove alt-up/down order alt-k save
+      fzftab::_keys enter color alt-e 'second color' alt-E 'clear it' alt-n 'new pattern (the query)' alt-x remove \
+        alt-up/down order alt-k save
       ;;
     cycle:*)
       local total
@@ -263,6 +303,7 @@ fzftab::preview() {
         "$FZFTAB_D" "$FZFTAB_R" "$n" "$total" "$n"
       printf 'and so do places %s, %s, ... (the cycle leaves out the colors patterns give)\n' "$((n + total))" "$((n + 2 * total))"
       fzftab::_value "$id" "$style"
+      fzftab::_second "$style2" "$esc" "$esc2"
       printf '%staken in%s\n' "$FZFTAB_D" "$FZFTAB_R"
       while IFS=$'\t' read -r c gname; do
         ((shown++ < 3)) || continue
@@ -272,8 +313,18 @@ fzftab::preview() {
       ((shown > 3)) && printf '%s  and %s more%s\n' "$FZFTAB_D" "$((shown - 3))" "$FZFTAB_R"
       printf '\n'
       fzftab::_sample group "$esc"
-      fzftab::_keys enter color alt-n 'add one' alt-x remove alt-up/down order alt-k save
+      fzftab::_keys enter color alt-e 'second color' alt-E 'clear it' alt-n 'add one' alt-x remove alt-up/down order \
+        alt-k save
       ;;
+    color:*)
+      fzftab::_role "${id#color:}" "$style" "$esc"
+      fzftab::_keys enter color alt-x "fzf-tab's default" alt-k save
+      ;;
+    set:*)
+      fzftab::_setting "${id#set:}" "$style"
+      fzftab::_keys enter 'choose the value' alt-x "fzf-tab's default" alt-k save
+      ;;
+    value:*) printf '%s\n' "${id#value:}" ;;
     seen:*)
       gname="${id#seen:}"
       printf '%sgroup%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "$gname"
