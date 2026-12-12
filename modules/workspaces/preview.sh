@@ -60,7 +60,9 @@ workspaces::preview() {
   [[ -n "${NO_COLOR:+x}" ]] && WP_B="" WP_D="" WP_R=""
   cmd="$(workspaces::cmd)" || { printf 'no workspace command\n'; return 0; }
   name="$key"
-  if line="$("$cmd" type "$key" 2> /dev/null)" && [[ -n "$line" ]]; then
+  # the list's rows carry type and root; only a piped row (no fields past the key) asks the command (0.25s)
+  if [[ -z "$type" || "$type" == - || -z "$root" || "$root" == - ]] &&
+    line="$("$cmd" type "$key" 2> /dev/null)" && [[ -n "$line" ]]; then
     IFS=$'\t' read -r name type root state <<< "$line"
   fi
   printf '%s%s%s\n' "$WP_B" "$name" "$WP_R"

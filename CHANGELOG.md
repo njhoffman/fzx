@@ -27,6 +27,7 @@ All notable changes to fzx are recorded here. The format follows
 - systemd: the unit-file list is kept between loads until a unit directory, an enable link or a service file changes; a load (and fzf-tab's Tab) takes about 0.25s instead of 1-4s.
 - git: piped `git status` output is read without two processes per line (realpath and dirname); a thousand-line status opens at once.
 - git: the clean preview of a directory walks it once and stops past 10000 files (shown as "10000+"), so moving over node_modules no longer stalls.
+- workspaces: the preview takes the type, root and state from the row instead of running `workspace type` on every move (about 0.25s each); piped rows still ask.
 
 ## [0.192.0] - 2026-12-12
 

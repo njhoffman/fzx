@@ -88,6 +88,11 @@ src() { FZX_MODE="$1" "$WS/source.sh"; }
   [[ "$output" != *shellcheck* && "$output" != *ROOT=* ]]
   run "$WS/preview.sh" "$HOME/src/site" closed git "$HOME/src/site"
   [[ "$output" == *"20-git.sh"*"  git: any other git work tree."* ]]
+  # the rows' fields are enough: workspace type only for a piped row that has none
+  ! grep -q '^workspace type' "$WS_CALLS" || false
+  run "$WS/preview.sh" main-nvim
+  [[ "$output" == *"layout  "*"/layouts/main-nvim.sh"* ]]
+  grep -q '^workspace type main-nvim' "$WS_CALLS"
 }
 
 @test "actions: open one (main: --main; on WORKSPACE_CLIENT), reset and kill open sessions, forget recent directories" {

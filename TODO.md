@@ -1155,7 +1155,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [ ] **claude: the preview reads the session transcripts on every focus change** (p3) [perf] (added 2026-12-11):
       preview.sh:79 claude::session_line over the 5 newest transcripts (40MB, 0.29s of a 0.7s preview). Fix: cache per
       path+mtime, or read from the end.
-- [ ] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11):
+- [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
       preview.sh:63 forks it (0.25s); the row passes key, state, type, root. Fix: use the fields; fork only for piped rows.
 - [ ] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11):
       _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
@@ -1171,7 +1171,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       widest name, or clamp at 0.
 - [x] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): source.sh:133 `ps -o ...,args`
       without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
-- [ ] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11): rows show the date only. Fix: a
+- [~] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11): rows show the date only. Fix: a
       VISITS column, `column=VISITS` on the sort row.
 - [x] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): config.sh:32 says
       "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
