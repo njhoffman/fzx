@@ -44,7 +44,7 @@ capture::preview() {
           if (j && v != "") t = substr(t, 1, j - 1) h v r substr(t, j + length(v))
           print "▶ " t
         }
-      }'
+      }' | fzx::glyphs_plain
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

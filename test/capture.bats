@@ -435,3 +435,19 @@ shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" 
   in_mode 1
   shown_last "$PANE 2 5 8"
 }
+
+@test "glyphs fzf and the terminal count differently are gone from the shown value and the preview, kept in the copied one" {
+  # a heart with its emoji presentation selector, and a family joined by zero-width joiners
+  fill "printf 'heart-\\xe2\\x9d\\xa4\\xef\\xb8\\x8f\\nfam-\\xf0\\x9f\\x91\\xa8\\xe2\\x80\\x8d\\xf0\\x9f\\x91\\xa9\\n'"
+  local row y
+  row="$(NO_COLOR=1 src lines | grep '^heart-')"
+  [ "$(cut -f1 <<< "$row")" = $'heart-\xe2\x9d\xa4\xef\xb8\x8f' ]
+  [[ "$(cut -f2 <<< "$row")" == *$'heart-\xe2\x9d\xa4' ]]
+  [[ "$(cut -f2 <<< "$row")" != *$'\xef\xb8\x8f'* ]]
+  row="$(NO_COLOR=1 src lines | grep '^fam-')"
+  [[ "$(cut -f2 <<< "$row")" != *$'\xe2\x80\x8d'* ]]
+  y="$(cut -f3 <<< "$row")"
+  run "$CAP/preview.sh" --pane "$PANE" -- "$(cut -f1 <<< "$row")" "$y"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *heart-* && "$output" != *$'\xef\xb8\x8f'* && "$output" != *$'\xe2\x80\x8d'* ]]
+}

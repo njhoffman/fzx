@@ -389,7 +389,9 @@ capture::source() {
       # padded by hand: the arrow is one cell but several bytes, which some awks and locales count
       { w = $2; n = w; gsub(/↑|↓/, "x", n); pad = 6 - length(n); if (pad < 0) pad = 0
         l = $5 == "" ? "" : sprintf("  %-12.12s", $5)
-        printf "%s\t%s%" (pad ? pad : "") "s%s%s%s  %s\t%s\t%s\n", $1, ($2 == "vis" ? vis : off), "", w, l, rst, $1, $3, $4 }'
+        printf "%s\t%s%" (pad ? pad : "") "s%s%s%s  %s\t%s\t%s\n", $1, ($2 == "vis" ? vis : off), "", w, l, rst, $1, $3, $4 }' |
+    # what fzf counts and the terminal draws differently goes from the shown value only: the value copied is the pane's
+    fzx::glyphs_plain 2
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
