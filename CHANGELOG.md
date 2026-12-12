@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.187.0] - 2026-12-12
+
 ### Fixed
 
 - keybindings: the keymap column is as wide as the widest keymap (histdb-isearch, menuselect), so the key and widget
@@ -14,6 +16,8 @@ All notable changes to fzx are recorded here. The format follows
 - audio: `--move` without a stream index is an error; the launch used to loop forever.
 - repos and claude: a repository whose `git status` runs longer than the preview shows its first lines, instead of
   "(status took too long)" (the cut killed git, which read as a failure).
+- Tests: the browser actions test's stubs write each call in one go; under load, two launched side by side could
+  interleave their lines.
 
 ### Changed
 
@@ -21,8 +25,8 @@ All notable changes to fzx are recorded here. The format follows
   waits 2s on the network every time (loads, `fzx rows kdeconnect`, fzf-tab previews). alt-c still looks again.
 - colors: colors:fzx, the first colors:theme load and the menu's summary read fzx's color table from the cache dir
   while no config layer has changed, instead of sourcing every module's config each time (1s idle, many under load).
-- transcript: on long sessions, reloads while Claude works are paced (at least 2s apart, and twice as long as a
-  load takes, with one more after the last write); an entry's preview is kept while the transcript keeps its size;
+- transcript: on long sessions, reloads while Claude works are paced (at least `FZX_TRANSCRIPT_WATCH_GAP`, 2s,
+  apart, and twice as long as a load takes, with one more after the last write); an entry's preview is kept while the transcript keeps its size;
   the sessions preview reads a transcript's last 4 MB (`FZX_TRANSCRIPT_TAIL_BYTES`). On a 128 MB transcript the
   sessions preview went from 1.6s to 0.25s, and a cached entry from 1.4s to under 0.1s.
 

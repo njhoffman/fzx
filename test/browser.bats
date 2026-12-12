@@ -55,7 +55,8 @@ EOF
   STUBS="$BATS_TEST_TMPDIR/stubs"
   mkdir -p "$STUBS"
   for c in google-chrome firefox firefox-devedition xdg-open; do
-    printf '#!/usr/bin/env bash\nprintf "%%s|" %s "$@" >> "%s/calls"; echo >> "%s/calls"\n' "$c" "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" > "$STUBS/$c"
+    # one write per call: the stubs run detached, side by side, and two appends each could interleave
+    printf '#!/usr/bin/env bash\nline="$(printf "%%s|" %s "$@")"\nprintf "%%s\\n" "$line" >> "%s/calls"\n' "$c" "$BATS_TEST_TMPDIR" > "$STUBS/$c"
   done
   chmod +x "$STUBS"/*
   export PATH="$STUBS:$PATH"
@@ -66,7 +67,7 @@ src() { FZX_MODE="$1" "$BR/source.sh"; }
 # calls_settle <n>: wait (up to 3s) for n lines in the calls file: the opens run detached
 calls_settle() {
   local i
-  for ((i = 0; i < 30; i++)); do
+  for ((i = 0; i < 100; i++)); do
     [[ -f "$BATS_TEST_TMPDIR/calls" && "$(wc -l < "$BATS_TEST_TMPDIR/calls")" -ge "$1" ]] && return 0
     sleep 0.1
   done
