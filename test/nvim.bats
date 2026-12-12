@@ -210,7 +210,8 @@ ids() { printf '%s\n' "${lines[@]}" | cut -f1 | paste -sd' '; }
 
 # real: an nvim of the test's own, found through the stubbed ss
 real() {
-  rm "$T/bin/nvim" "$T/bin/ps"
+  rm -f "$T/bin/nvim" "$T/bin/ps"
+  rm -f "$T/real"
   type -P nvim > /dev/null || skip "needs nvim"
   nvim --clean --headless -n --listen "$T/real" "$HOME/src/a.txt" > /dev/null 2>&1 3>&- < /dev/null &
   REAL_PID=$!
@@ -237,7 +238,7 @@ real_expr() { nvim --server "$T/real" --remote-expr "$1" < /dev/null; }
   [ "$(real_expr 'buflisted(1)')" = 0 ]
 }
 
-@test "real nvim: quit asks about unsaved changes, and a no keeps it; a failed save says why" {
+@test "real nvim: quit asks, about unsaved changes or a clean one, and a no keeps it; a failed save says why" {
   real
   real_expr "setline(1, 'changed')" > /dev/null
   printf n > "$FZX_TTY"
@@ -251,6 +252,15 @@ real_expr() { nvim --server "$T/real" --remote-expr "$1" < /dev/null; }
   printf y > "$FZX_TTY"
   run act instances close "$REAL_PID"
   [ "$status" -eq 0 ]
+  ! kill -0 "$REAL_PID" 2> /dev/null || false
+  # a clean one asks too: a no keeps it
+  real
+  printf n > "$FZX_TTY"
+  run act instances close "$REAL_PID"
+  kill -0 "$REAL_PID"
+  grep -q 'nothing unsaved' "$FZX_TTY"
+  printf y > "$FZX_TTY"
+  run act instances close "$REAL_PID"
   ! kill -0 "$REAL_PID" 2> /dev/null || false
 }
 

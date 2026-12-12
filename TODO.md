@@ -1262,7 +1262,7 @@ docs/design.md's new-module checklist.
       modules (bluetooth, docker, firewall, fzftab, fzx, gpg, kdeconnect, music, packages, pass, sessions, snippets,
       torrents), ctrl-x ends something running in aws, docker, network, systemd, tmux, torrents, nvim. Deviating:
       recent:remove and history:delete on ctrl-x; i3:kill, workspaces:kill and tests:stop on alt-x.
-- [~] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11): aws:stop, docker:kill,
+- [x] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:35): aws:stop, docker:kill,
       ps:kill, tmux:kill, network:kill confirm. docker:stop, systemd:stop, systemd:disable, fzftab:remove do not;
       docker's stop:compose even runs `compose down` (see the docker item); nvim quits a clean instance unasked;
       cron's alt-enter runs entries (root's through sudo) unasked; github's alt-k on an issue creates a remote branch.

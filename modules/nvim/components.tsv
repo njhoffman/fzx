@@ -8,4 +8,4 @@ sort    recent     -  buffers: last used first                                 d
 sort    name       -  buffers: by name                                         column=NAME
 action  open    -       go there: the buffer in its nvim's pane, the pane, the file in an nvim nearby  default,become
 action  save    alt-s   buffers, instances: write the unsaved changes          notify,reload
-action  close   ctrl-x  close the buffers / quit the nvims (asks when something is unsaved)  asks,foreground,reload
+action  close   ctrl-x  close the buffers (asks when unsaved) / quit the nvims (asks first)  asks,foreground,reload

@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Changed
 
 - Keys: alt-x removes everywhere and ctrl-x stops or kills: recent's forget and history's delete move to alt-x; i3's and workspaces' kill and tests' stop move to ctrl-x.
+- nvim: ctrl-x on an instance with nothing unsaved asks before quitting it, as it does when something is unsaved.
 
 ## [0.196.0] - 2026-12-12
 

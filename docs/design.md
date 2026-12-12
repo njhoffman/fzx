@@ -282,7 +282,8 @@ What a module ships with, beyond the scripts above:
   through `fzx::glyphs_plain` (lib/core.sh; display fields only, never ids): fzf and tmux count a variation
   selector, skin tone, zero-width joiner or keycap differently, and the row pushes the border out of line.
 - **Keys**: the same verb takes the same key in every module. alt-x removes or deletes (forget, uninstall, drop);
-  ctrl-x stops or kills what is running (a container, a unit, a process, a run, a window).
+  ctrl-x stops or kills what is running (a container, a unit, a process, a run, a window). A kill, or the quit of
+  an editor that may be someone's in another window, asks first (`confirm`, or `asks` when it asks itself).
 - **Columns**: a list with columns has a header row through `fzx::header_print` (lib/header.sh), and a sort for
   each mode that has one. Ages are short and newest first (`fzx::age_short`, awk `age_short()` from
   `FZX_AWK_AGE`); padding counts screen cells, not characters (`cells()` and `cell_pad()` from `FZX_AWK_CELLS`,

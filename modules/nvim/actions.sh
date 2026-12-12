@@ -72,13 +72,16 @@ nvim::_close() {
   nvim::_expr "execute('bdelete$bang $buf')" > /dev/null
 }
 
-# nvim::_quit: the caller's nvim quit, after a question naming what is unsaved
+# nvim::_quit: the caller's nvim quit, after a question: naming what is unsaved, or whether to quit a clean one at
+# all (it may be someone's editor in another window)
 nvim::_quit() {
   local names bang="" err
   names="$(nvim::_expr "join(map(getbufinfo({'bufmodified':1}),{_,b->b.name==''?'[No Name]':fnamemodify(b.name,':t')}),', ')")" || return
   if [[ -n "$names" ]]; then
     fzx::confirm "Quit nvim${where:+ in $where} and lose the unsaved changes:" "$names" || return 0
     bang='!'
+  else
+    fzx::confirm "Quit nvim${where:+ in $where} (nothing unsaved):" "pid $pid" || return 0
   fi
   # it goes without an answer; an error is one when it is still there
   err="$(nvim::_expr "execute('qall$bang')" 2>&1 > /dev/null)" || :
