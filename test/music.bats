@@ -37,7 +37,10 @@ rows() { awk -F'\t' -v tag="$1" '{ a = (tag == "artist" || $1 == "") ? $7 : $1; 
 tag=albumartist
 [[ "$fmt" == '[%artist%]'* ]] && tag=artist
 case "$1" in
-  search) lib | rows "$tag" ;;
+  search)
+    echo search >> "$T/mpc.searches"
+    lib | rows "$tag"
+    ;;
   find)
     shift
     k="$1" a="$2" al="${4-}"
@@ -72,6 +75,8 @@ case "$1" in
     esac
     ;;
   albumart | readpicture) exit 1 ;;
+  # the database's time: the library file's (MPC_NO_STATS: an mpc that does not say)
+  stats) [[ -n "${MPC_NO_STATS:-}" ]] || echo "DB Updated:   $(date -r "$T/library.tsv" '+%a %b %e %T.%N %Y')" ;;
   *) echo "$*" >> "$T/mpc.calls" ;;
 esac
 STUB
@@ -855,4 +860,27 @@ discography|Someone|--fzf" ]
   printf '#!/bin/sh\n[ "$1" = albumart ] && { printf PNG; exit 0; }\nexit 1\n' > "$BATS_TEST_TMPDIR/chafa/mpc" && chmod +x "$BATS_TEST_TMPDIR/chafa/mpc"
   run music::cover some/dir/song.flac 8
   [ "$output" = COVER ] && [ ! -e "$img.none" ] && [ -s "$img" ]
+}
+
+@test "library: artists, albums and songs read the library once until MPD's database changes; no stamp: every time" {
+  run src artists
+  [ "$status" -eq 0 ]
+  local first="$output"
+  run src albums
+  run src artists
+  [ "$output" = "$first" ]
+  # artists and albums share the read
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/mpc.searches")" -eq 1 ]
+  # byartist reads by another tag
+  FZX_TOGGLES=byartist run src artists
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/mpc.searches")" -eq 2 ]
+  # the database updated: read again, the old answer gone
+  touch -d '+1 min' "$BATS_TEST_TMPDIR/library.tsv"
+  run src artists
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/mpc.searches")" -eq 3 ]
+  [ "$(ls "$FZX_CACHE_DIR/music/library" | grep -c '^library-albumartist\.')" -eq 1 ]
+  # an mpc that gives no stamp: asked every time
+  MPC_NO_STATS=1 run src artists
+  MPC_NO_STATS=1 run src artists
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/mpc.searches")" -eq 5 ]
 }

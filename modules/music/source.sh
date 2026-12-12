@@ -48,15 +48,53 @@ music::artist_fmt() {
   if [[ "$MUSIC_TAG" == artist ]]; then echo '[%artist%]'; else echo '[%albumartist%|%artist%]'; fi
 }
 
+# music::_db_stamp: MPD's "DB Updated" and the server it is (MPD_HOST, MPD_PORT) in MUSIC_DB_STAMP, once per
+# process; empty when MPD does not say (down, or an mpc without it)
+music::_db_stamp() {
+  [[ -n "${MUSIC_DB_STAMP+x}" ]] && return 0
+  MUSIC_DB_STAMP="$(command mpc stats 2> /dev/null | command sed -n 's/^DB Updated: *//p')"
+  [[ -n "$MUSIC_DB_STAMP" ]] && MUSIC_DB_STAMP+="@${MPD_HOST:-}:${MPD_PORT:-}"
+  return 0
+}
+
+# music::_lib_cached <name> <mpc args...>: mpc's answer for a whole-library read, kept under
+# FZX_CACHE_DIR/music/library until MPD's database changes (its "DB Updated"): every load and every reload after
+# play, add or insert would read the whole library again. Without a stamp, mpc is asked each time
+music::_lib_cached() {
+  local name="$1" dir out tmp stamp
+  shift
+  music::_db_stamp
+  if [[ -z "$MUSIC_DB_STAMP" ]] || ! dir="$(music::cache_dir library)"; then
+    command mpc "$@"
+    return
+  fi
+  stamp="${MUSIC_DB_STAMP//[^A-Za-z0-9]/_}"
+  out="$dir/$name.$stamp"
+  if [[ -s "$out" ]]; then
+    command cat -- "$out"
+    return 0
+  fi
+  fzx::mktemp tmp || { command mpc "$@"; return; }
+  if command mpc "$@" > "$tmp"; then
+    # an older database's answer goes
+    rm -f -- "$dir/$name".*
+    mv -f -- "$tmp" "$out"
+    command cat -- "$out"
+  else
+    rm -f -- "$tmp"
+    return 1
+  fi
+}
+
 # music::library [find args...]: "artist<TAB>album<TAB>date<TAB>time" per song, every song without
-# arguments (search filename "" matches all)
+# arguments (search filename "" matches all; cached, music::_lib_cached)
 music::library() {
   local fmt
   fmt="$(music::artist_fmt)"$'\t[%album%]\t[%date%]\t[%time%]'
   if (($#)); then
     command mpc -f "$fmt" find "$@"
   else
-    command mpc -f "$fmt" search filename ""
+    music::_lib_cached "library-${MUSIC_TAG:-albumartist}" -f "$fmt" search filename ""
   fi
 }
 
@@ -155,7 +193,7 @@ music::tracks() {
 # music::songs: every song of the library, by artist, album and place in it
 music::songs() {
   music::colors
-  command mpc -f $'%file%\t[%artist%]\t[%title%]\t[%album%]\t[%time%]\t[%disc%]\t[%track%]' search filename "" |
+  music::_lib_cached songs -f $'%file%\t[%artist%]\t[%title%]\t[%album%]\t[%time%]\t[%disc%]\t[%track%]' search filename "" |
     command sort -t$'\t' -f -k2,2 -k4,4 -k6,6n -k7,7n -k1,1 |
     command awk -F'\t' -v d="$MC_D" -v r="$MC_R" -v ca="$MC_A" -v cal="$MC_AL" '
       {

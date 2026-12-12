@@ -45,7 +45,8 @@ FZX_MUSIC_DIR="${FZX_MUSIC_DIR:-}"
 # the cover's height in the preview, in rows at most (it also keeps to half the preview's width)
 FZX_MUSIC_COVER_ROWS="${FZX_MUSIC_COVER_ROWS:-14}"
 
-# the queue and the player change under you: read the lists again on every load (all are quick)
+# the queue and the player change under you: read the lists again on every load (the whole library's reads are
+# kept by the source until MPD's database changes)
 FZX_PERSIST=none
 
 # short rows and a cover: a preview on the right early

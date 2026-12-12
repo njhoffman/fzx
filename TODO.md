@@ -1006,7 +1006,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
 - [x] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:94
       (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
       17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
-- [~] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11): config.sh:47
+- [x] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11) (done 2026-12-12 09:23): config.sh:47
       FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
       reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
 - [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;

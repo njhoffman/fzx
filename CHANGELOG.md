@@ -20,6 +20,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Changed
 
 - `fzx rows` exits 3, not 1, for a mode a completion cannot list (its rows are no words, or NUL-separated); 1 stays for an empty list. `fzx bench` lists those as "not a completion list" (n/a in the report) instead of counting them as failures.
+- music: artists, albums and songs read the whole library from MPD once, then keep it until MPD's database is updated, so loads and the reloads after play, add and insert no longer list every song again.
 
 ## [0.193.1] - 2026-12-12
 
