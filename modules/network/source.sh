@@ -71,6 +71,25 @@ network::sockets() {
   awk "${NETWORK_VARS[@]}" -v mode="$mode" -v sort="$sort" -v scol="$scol" -v users="$users" -v noroot="${NETWORK_NOROOT:-}" "$(network::_awk_lib)"'
     # hostport(a, hp): split "addr:port" (IPv6 in brackets, an interface after %) at its last colon
     function hostport(a, hp,  i) { i = match(a, /:[^:]*$/); hp[1] = substr(a, 1, i - 1); hp[2] = substr(a, i + 1) }
+    # ipkey(a): an address:port that sorts as addresses do, not as text: IPv4 before IPv6, each octet or
+    # group padded (:: expanded), then the port; anything else (*, a name) after them as it is
+    function ipkey(a,  hp, h, n, g, i, k, miss, x, z) {
+      hostport(a, hp); h = hp[1]; gsub(/^\[|\]$/, "", h); sub(/%.*/, "", h)
+      if (h ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) {
+        split(h, g, "."); k = "4"; for (i = 1; i <= 4; i++) k = k sprintf("%03d", g[i])
+        return k sprintf(" %05d", hp[2] + 0)
+      }
+      if (h ~ /^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*$/) {
+        n = split(h, g, ":"); miss = 8 - n + 1; k = "6"
+        for (i = 1; i <= n; i++) {
+          if (g[i] == "" && !z && i > 1 && i < n) { z = 1; for (x = 0; x < miss; x++) k = k "0000"; continue }
+          k = k sprintf("%4s", tolower(g[i]))
+        }
+        gsub(/ /, "0", k)
+        return k sprintf(" %05d", hp[2] + 0)
+      }
+      return "9" a
+    }
     BEGIN {
       FS = " +"
       n = split(users, u, "\n"); for (i = 1; i <= n; i++) { split(u[i], f, " +"); if (f[1] == "") { f[1] = f[2]; f[2] = f[3] } owner[f[1]] = f[2] }
@@ -88,7 +107,7 @@ network::sockets() {
       t[r, 1] = $1; t[r, 2] = mode == "ports" ? l[1] : $lc; t[r, 3] = mode == "ports" ? l[2] : $(lc + 1)
       t[r, 4] = pname (more > 0 ? " +" more : ""); t[r, 5] = pid; t[r, 6] = pid == "-" ? "" : owner[pid]
       id[r] = pid "/" $1 "/" l[2]; cp[r] = mode == "ports" ? $lc : $(lc + 1)
-      key[r] = sort == "process" ? (pname == "" ? "~" : tolower(pname)) sprintf(" %06d", l[2]) : mode == "ports" ? sprintf("%06d %s", l[2], $1) : $(lc + 1)
+      key[r] = sort == "process" ? (pname == "" ? "~" : tolower(pname)) sprintf(" %06d", l[2]) : mode == "ports" ? sprintf("%06d %s", l[2], $1) : ipkey($(lc + 1))
     }
     END {
       if (mode == "ports") split("PROTO ADDRESS PORT PROCESS PID USER", h, " ")

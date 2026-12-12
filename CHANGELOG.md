@@ -12,6 +12,7 @@ All notable changes to fzx are recorded here. The format follows
 - todos: a title without a bold lead no longer repeats its category tag ([bug]), which the row shows in its own column.
 - ssh: the preview's last commands are the ones naming the host as a word (host, user@host, host:path), not any containing its name; ctrl-e opens the Included file that defines the host, through fzx's editor choice; the menu reads the shell history only when the config and known_hosts name no host.
 - displays: the displayd line at the top is redrawn by every reload, so it shows the profile an action just applied.
+- network: connections sorted by remote go by address (10.0.0.9 before 10.0.0.10, IPv4 before IPv6), not as text.
 
 ### Added
 

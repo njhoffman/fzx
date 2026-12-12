@@ -23,7 +23,13 @@ case "\$*" in
     printf 'tcp LISTEN 0 511 [::1]:631 [::]:* users:(("cupsd",pid=$MINE,fd=7))\n' ;;
   '-H -tupn state established')
     printf 'tcp 0 0 192.168.1.5:50000 140.82.112.3:443 users:(("zeta",pid=$MINE,fd=3))\n'
-    printf 'tcp 0 0 192.168.1.5:50001 10.0.0.9:22 users:(("alpha",pid=$MINE,fd=4))\n' ;;
+    printf 'tcp 0 0 192.168.1.5:50001 10.0.0.9:22 users:(("alpha",pid=$MINE,fd=4))\n'
+    # STUB_SS_MORE: addresses that sort wrong as text
+    if [[ -n "\${STUB_SS_MORE:-}" ]]; then
+      printf 'tcp 0 0 192.168.1.5:50002 [2001:db8::1]:443 users:(("six",pid=$MINE,fd=5))\n'
+      printf 'tcp 0 0 192.168.1.5:50003 10.0.0.10:443 users:(("ten",pid=$MINE,fd=6))\n'
+      printf 'tcp 0 0 192.168.1.5:50004 9.9.9.9:53 users:(("nine",pid=$MINE,fd=7))\n'
+    fi ;;
   '-H -tuln') printf 'a\nb\nc\n' ;;
   '-H -tln') printf 'a\nb\n' ;;
   '-H -tun state established') printf 'x\n' ;;
@@ -106,6 +112,9 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   [[ "${lines[1]}" == "$MINE/tcp/50001"$'\t'"10.0.0.9:22"$'\t'*alpha* && "${lines[2]}" == *zeta* ]]
   FZX_SORT=process run src connections
   [[ "${lines[1]}" == *alpha* ]]
+  # remote: by address, not text (9 before 10.0.0.9 before 10.0.0.10 before 140...), IPv6 after IPv4
+  STUB_SS_MORE=1 run src connections
+  [ "$(printf '%s\n' "${lines[@]:1}" | cut -f2 | tr '\n' ' ')" = "9.9.9.9:53 10.0.0.9:22 10.0.0.10:443 140.82.112.3:443 [2001:db8::1]:443 " ]
   run env FZX_MODE=ports "$NET/source.sh"
   [[ "${lines[0]}" == *$'\e[0;4mPORT'* ]]
   [[ "${lines[1]}" == *$'\e[1;38;5;141;4m22'* ]]
