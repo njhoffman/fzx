@@ -199,3 +199,30 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   mkdir "$T/newer"
   [[ "$(ls_all)" == *"$T/newer "* ]]
 }
+
+@test "all, standalone (fzx rows): the kept list at once, no walk; a stale one is walked again behind it, once" {
+  load_libs log config
+  source "$DIRS/source.sh" || :
+  local file
+  fzx::config_load "$DIRS" dirs
+  dirs::all_file file
+  mkdir -p "${file%/*}"
+  printf '%s\t%s\n' "$T/alpha" alpha > "$file"
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho walk >> "%s"\nprintf "%%s\\n" "%s/beta/"\n' "$BATS_TEST_TMPDIR/walks" "$T" > "$BATS_TEST_TMPDIR/bin/fd"
+  chmod +x "$BATS_TEST_TMPDIR/bin/fd"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_PRETTY=0
+  FZX_MODE=all run "$DIRS/source.sh"
+  [ "$output" = "$T/alpha"$'\talpha' ]
+  sleep 0.3
+  [ ! -e "$BATS_TEST_TMPDIR/walks" ]
+  # stale: the same list now, a walk keeps the new one for the next time
+  touch -d '-2 hours' "$file"
+  FZX_MODE=all run "$DIRS/source.sh"
+  [ "$output" = "$T/alpha"$'\talpha' ]
+  local i
+  for ((i = 0; i < 50; i++)); do grep -q beta "$file" 2> /dev/null && break; sleep 0.1; done
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/walks")" -eq 1 ]
+  grep -q "^$T/beta"$'\t' "$file"
+  [ -z "$(compgen -G "$file.walk.*")" ]
+}

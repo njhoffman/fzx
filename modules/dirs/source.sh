@@ -98,6 +98,26 @@ dirs::all_listed() {
   return "${ps[0]}"
 }
 
+# dirs::all_kept: dirs::all outside a session (fzx rows, a shell completion): the list kept from the last walk
+# when there is one, at once, renewed behind it by a walk of its own once older than FZX_DIRS_ALL_TTL; else a walk
+dirs::all_kept() {
+  local file
+  dirs::all_file file
+  if [[ ! -s "$file" ]]; then
+    dirs::all
+    return
+  fi
+  command cat -- "$file"
+  fzx::file_fresh "$file" "${FZX_DIRS_ALL_TTL:-60}" && return 0
+  # once: a walk already under way keeps its temp file
+  compgen -G "$file.walk.*" > /dev/null && return 0
+  (
+    trap 'rm -f -- "$file.walk.$BASHPID"' EXIT
+    dirs::all > "$file.walk.$BASHPID" && [[ -s "$file.walk.$BASHPID" ]] && mv -f -- "$file.walk.$BASHPID" "$file"
+  ) < /dev/null > /dev/null 2>&1 &
+  disown
+}
+
 # dirs::all: every directory under ~ as "path<TAB>display", streamed (fd found them: no existence check)
 dirs::all() {
   local args=(--hidden --follow --one-file-system --type d --color=never) ex dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
@@ -169,7 +189,7 @@ dirs::source() {
   dirs::args "$@"
   case "${FZX_MODE:-all}" in
     # already "path<TAB>display", and too long for dirs::format's existence check
-    all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all; fi ;;
+    all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all_kept; fi ;;
     bookmarks | named)
       "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
         dirs::words_filter | dirs::format

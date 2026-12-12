@@ -18,16 +18,18 @@ plain() { sed 's/\x1b\[[0-9;:]*m//g'; }
 #   tab     tab fields, --with-nth=2, enter prints field 1, the word is field 3 (FZX_WORD_NTHS); two rows look alike
 #   live    rows that follow the query (--disabled)
 #   noword  no --accept-nth
+#   simple  the word is field 1; ROWSFIX_RUNS counts its runs, ROWSFIX_SLEEP delays it
 make_rowsfix() {
   local d="$BATS_TEST_TMPDIR/modules/rowsfix"
   mkdir -p "$d"
   export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/modules:$FZX_MODULE_PATH"
-  printf 'mode\t%s\t-\trowsfix %s\t-\n' plain plain tab tab live live noword noword > "$d/components.tsv"
+  printf 'mode\t%s\t-\trowsfix %s\t-\n' plain plain tab tab live live noword noword simple simple > "$d/components.tsv"
   printf 'sort\t%s\t-\tsort %s\t%s\n' y y default x x - >> "$d/components.tsv"
   printf 'toggle\tt\t-\ttoggle t\t-\n' >> "$d/components.tsv"
   cat > "$d/config.sh" << 'EOF'
 declare -gA FZX_WORD_NTHS
 FZX_WORD_NTHS[tab]=3
+FZX_ROWS_KIND_NTH=2
 EOF
   cat > "$d/module.sh" << 'EOF'
 #!/usr/bin/env bash
@@ -40,6 +42,7 @@ rowsfix::opts() {
     tab) FZX_OPTS+=(--delimiter=$'\t' --with-nth=2 --accept-nth=1 --header-lines=1 --preview "$(fzx::cb preview '{3}' '{1}' '{n}')") ;;
     live) FZX_OPTS+=(--disabled --accept-nth=1) ;;
     noword) FZX_OPTS+=(--preview "$(fzx::cb preview '{1}')") ;;
+    simple) FZX_OPTS+=(--accept-nth=1) ;;
   esac
 }
 fzx::module_main "$@"
@@ -61,8 +64,15 @@ rowsfix::source() {
       printf 'i2\ttwo\tw-two\n'
       printf 'i3\t\e[31mtwo\e[0m\tw-dup\n'
       printf 'i4\tfour\t\n'
+      # a message row (no word) and an error row (FZX_ROWS_KIND_NTH=2)
+      printf -- '-\tnothing more here\t-\n'
+      printf 'i6\terror\tw-error\n'
       ;;
-    *) printf 'a b\n' ;;
+    *)
+      [[ -n "${ROWSFIX_RUNS:-}" ]] && printf 'run\n' >> "$ROWSFIX_RUNS"
+      [[ -n "${ROWSFIX_SLEEP:-}" ]] && sleep "$ROWSFIX_SLEEP"
+      printf 'a b\n'
+      ;;
   esac
 }
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && rowsfix::source "$@"
@@ -222,4 +232,41 @@ EOF
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" run --separate-stderr "$FZX" preview-item systemd:user u2.service < /dev/null
   [ "$status" -eq 0 ]
   [[ "$output" == *"u2.service"* ]]
+}
+
+@test "rows: message rows (no word, or -) and error rows (FZX_ROWS_KIND_NTH) are left out; FZX_WORD_NTH=none refuses" {
+  run --separate-stderr "$FZX" rows rowsfix:tab < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"nothing more here"* && "$output" != *w-error* ]]
+  [[ "$output" == *w-one* ]]
+  printf 'FZX_WORD_NTH=none\n' >> "$BATS_TEST_TMPDIR/modules/rowsfix/config.sh"
+  run --separate-stderr "$FZX" rows rowsfix:plain < /dev/null
+  [ "$status" -eq 1 ] && [ -z "$output" ]
+  [[ "$stderr" == *"rowsfix:plain lists nothing a shell would take as a word"* ]]
+}
+
+@test "rows: a source past FZX_ROWS_TIMEOUT is stopped with what it started, and no rows are given" {
+  local s=$SECONDS
+  ROWSFIX_SLEEP=37 FZX_ROWS_TIMEOUT=1 run --separate-stderr "$FZX" rows rowsfix:simple < /dev/null
+  [ "$status" -eq 124 ] && [ -z "$output" ]
+  [[ "$stderr" == *"rowsfix:simple took more than 1s (FZX_ROWS_TIMEOUT)"* ]]
+  ((SECONDS - s < 10))
+  sleep 0.5
+  ! pgrep -x -f 'sleep 37' > /dev/null
+}
+
+@test "rows: a module whose lists persist (cache:TTL) is served from the kept entry, and keeps one" {
+  printf 'FZX_PERSIST=cache:1h\n' >> "$BATS_TEST_TMPDIR/modules/rowsfix/config.sh"
+  export ROWSFIX_RUNS="$BATS_TEST_TMPDIR/runs"
+  run "$FZX" rows rowsfix:simple < /dev/null
+  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ]
+  run "$FZX" rows rowsfix:simple < /dev/null
+  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ]
+  [ "$(wc -l < "$ROWSFIX_RUNS")" -eq 1 ]
+  [ -n "$(find "$FZX_CACHE_DIR/rowsfix" -type f -name 'simple*')" ]
+  [ -z "$(find "$FZX_CACHE_DIR/rowsfix" -type f -name '*.[0-9]*')" ]
+  # stale: the source runs again
+  find "$FZX_CACHE_DIR/rowsfix" -type f -exec touch -d '-2 hours' {} +
+  run "$FZX" rows rowsfix:simple < /dev/null
+  [ "$(wc -l < "$ROWSFIX_RUNS")" -eq 2 ]
 }

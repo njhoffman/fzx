@@ -232,7 +232,13 @@ STUB
   for ((i = 0; i < 100; i++)); do [ "$(cat "$BATS_TEST_TMPDIR/pids" 2> /dev/null | wc -l)" -eq 2 ] && break; sleep 0.1; done
   kill -INT -- "-$job"
   wait "$job" || :
-  sleep 0.3
+  # gone within 5s (the followers get TERM; a loaded machine takes its time)
+  local p n
+  for ((n = 0; n < 50; n++)); do
+    for p in $(cat "$BATS_TEST_TMPDIR/pids"); do kill -0 "$p" 2> /dev/null && break; p=""; done
+    [[ -z "$p" ]] && break
+    sleep 0.1
+  done
   for i in $(cat "$BATS_TEST_TMPDIR/pids"); do run kill -0 "$i"; [ "$status" -ne 0 ]; done
   # not because they ended by themselves
   ((SECONDS < 30))

@@ -58,8 +58,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_FREEZE_COLS` = `()` (as above)
 - `FZX_ID_NTH` = `""`: the fields that name a row's item (--id-nth: 1, "1,2"), per module or per mode: a toggle, sort, reload or action that loads the list again keeps the cursor on its item, unless it is on the first row. Empty: the cursor stays on its row. The modules that have an id set it; only a mode flagged restart can have its own
 - `FZX_ID_NTHS` = `()` (as above)
-- `FZX_WORD_NTH` = `""`: the field a shell completion inserts for a row (`fzx rows`, `fzx preview-item`: fzf-tab), per module or per mode, where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them
+- `FZX_WORD_NTH` = `""`: the field a shell completion inserts for a row (`fzx rows`, `fzx preview-item`: fzf-tab), per module or per mode, where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them; none: the list has no word a shell takes (fzx rows refuses it)
 - `FZX_WORD_NTHS` = `()` (as above)
+- `FZX_ROWS_KIND_NTH` = `""`: the field whose value "error" marks a row that is no completion (a failed listing); empty: none
+- `FZX_ROWS_TIMEOUT` = `5`: the longest a module's source may take for `fzx rows` (seconds; 0: no limit): stopped then, with what it started, and the completion keeps its own rows
 - `FZX_TITLE_COLOR` = `7`: the border title, the path of screens ("menu:list > glyphs:nerd"): the color of where you came from and of the screen you are on (#rrggbb, a 256-color number, or "" for fzf's label color). The current one is also bold. FZX_COLORS[title] and [title_current] (raw SGR parameters) override them
 - `FZX_TITLE_CURRENT_COLOR` = `15` (as above)
 - `FZX_ICON` = `""`: the prompt: {icon} is FZX_ICON (set per module in its config.sh) in FZX_COLORS[prompt_loaded], or in [prompt_loading] while the list loads. A prompt that is empty or blank leaves fzf's own prompt alone, so with no icon nothing changes. Prompts cannot contain ")".
@@ -127,6 +129,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_CAPTURE_PROMPT` = `"^(.*─)?(❯|λ) +|^[^ ]+@[^ ]+[^\$#%]*[\$#%] +|^(bash|sh|zsh)-[0-9.]+[\$#%] +|^[\$%] +"`: the commands mode: what comes before a command on its line, as an extended regex (tmux does not say where a prompt ends). A right-hand prompt, three blanks or more after the command, is left out
 - `FZX_CAPTURE_FINGERS_CMD` = `""`: the fingers mode: the tmux-fingers to ask (empty: the one this tmux runs), and the height of its split
 - `FZX_CAPTURE_SPLIT_SIZE` = `40%` (as above)
+- `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): pane text by line, no word a shell takes
 
 ## claude
 
@@ -148,6 +151,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_CRON_HONORS_TZ` = `""`: whether cron takes CRON_TZ= lines (next runs then follow the zone): 1, 0, or empty for "when cronie's crond is installed" (Debian's cron ignores CRON_TZ)
 - `FZX_CRON_SCRIPT_DIRS` = `/etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly` (as above)
 - `FZX_CRON_PREVIEW_RUNS` = `5`: how many next runs the preview lists
+- `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): entries are schedules and commands, no word a shell takes
 
 ## dirs
 
@@ -200,6 +204,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_FZFTAB_PREVIEW_CMD` = `fzf-tab-preview`: a command printing PATTERN<TAB>WHAT for the group names it treats in a way of its own (--groups is passed); "" for none
 - `FZX_FZFTAB_ORDER` = `*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)`: fzf-tab's group-order (zsh globs): the first pattern's groups come first, the second's next, the last's last; "*" stands for the rest
 - `FZX_FZFTAB_DESCRIPTION_STYLE` = `#5f87af italic`: a row's " -- description" in the preview's sample list, as fzf-tab's description-style
+- `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): fzf-tab's own sources and seen names, no word a shell takes
 
 ## git
 
@@ -222,6 +227,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_GITHUB_CLONE_SSH` = `mine`: clones (alt-c, `clone`, `repos --clone-missing`) over ssh: mine (your own repositories, which you push to), always or never
 - `FZX_GITHUB_FETCH_DIR` = `""`: where fetch (alt-d) writes; empty: the directory fzx was started in
 - `FZX_GITHUB_PREVIEW_MAX` = `1000000`: files larger than this (bytes) are not previewed
+- `FZX_ROWS_KIND_NTH` = `2`: fzx rows (lib/rows.sh): rows whose second field is "error" (a failed listing or search) are not completions
 
 ## glyphs
 
@@ -278,6 +284,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_MENU_HALF_LIFE_DAYS` = `7`: how use is weighed: a use counts half after FZX_MENU_HALF_LIFE_DAYS, nothing after FZX_MENU_STATS_DAYS
 - `FZX_MENU_STATS_DAYS` = `90` (as above)
 - `FZX_POPUP_FIT` = `1`: a plain popup is sized to the rows (lib/fit.sh)
+- `FZX_WORD_NTH` = `4`: fzx rows (a shell completion list, lib/rows.sh): the module's name (field 4), not the entry's internal id
 
 ## music
 
@@ -292,6 +299,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_NETWORK_SERVICES_TTL` = `10m`: the mDNS browse (avahi-browse -art, about 5s) is kept in $FZX_CACHE_DIR/network for this long (90, 90s, 5m, 2h, 1d); alt-s browses again
 - `FZX_NETWORK_SERVICES_TIMEOUT` = `8`: how long one browse may take
+- `FZX_WORD_NTHS[interfaces]` = `1`: fzx rows (lib/rows.sh): an interface completes to its name (field 1), not its address
 
 ## nvim
 
@@ -338,6 +346,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_SANDBOX_WIDTH` = `50%`: the target's pane beside this one: its width (cells or N%), a split or, with FZX_SIDE_PANE=float, a float
 - `FZX_SANDBOX_INTERVAL` = `1`: how often the events list looks for new lines while it is open (seconds)
+- `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): options and their values, no word a shell takes
 
 ## shell
 
@@ -387,6 +396,9 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_WORD_NTHS[sessions]` = `4`: a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
 - `FZX_WORD_NTHS[windows]` = `4` (as above)
 - `FZX_WORD_NTHS[panes]` = `4` (as above)
+- `FZX_WORD_NTHS[keys]` = `none`: the reference modes list whole command lines (bindings, commands, option lines): no word a shell takes
+- `FZX_WORD_NTHS[commands]` = `none` (as above)
+- `FZX_WORD_NTHS[options]` = `none` (as above)
 
 ## todos
 
@@ -404,6 +416,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_WATCH_POLL` = `2`: without inotifywait (inotify-tools), the files are checked every this many seconds instead
 - `FZX_TODOS_BLAME_JOBS` = `8`: the updated sort: files blamed at a time
 - `FZX_TODOS_WATCH_INOTIFY` = `1`: 0: the watcher polls even where inotifywait is installed
+- `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): items are lines of TODO files, no word a shell takes
 
 ## torrents
 

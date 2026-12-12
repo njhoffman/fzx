@@ -258,9 +258,15 @@ FZX_ID_NTH=""
 declare -gA FZX_ID_NTHS=()
 
 # the field a shell completion inserts for a row (`fzx rows`, `fzx preview-item`: fzf-tab), per module or per mode,
-# where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them
+# where it is not the one enter prints (--accept-nth): docker and tmux print ids, a completion names them; none:
+# the list has no word a shell takes (fzx rows refuses it)
 FZX_WORD_NTH=""
 declare -gA FZX_WORD_NTHS=()
+# the field whose value "error" marks a row that is no completion (a failed listing); empty: none
+FZX_ROWS_KIND_NTH=""
+# the longest a module's source may take for `fzx rows` (seconds; 0: no limit): stopped then, with what it started,
+# and the completion keeps its own rows
+FZX_ROWS_TIMEOUT="${FZX_ROWS_TIMEOUT:-5}"
 
 # the border title, the path of screens ("menu:list > glyphs:nerd"): the color of where you came from and of
 # the screen you are on (#rrggbb, a 256-color number, or "" for fzf's label color). The current one is also

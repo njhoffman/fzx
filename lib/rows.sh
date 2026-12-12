@@ -3,7 +3,9 @@
 #   fzx rows MODULE[:MODE]                one "WORD<TAB>DISPLAY" line per item, a "<TAB>HEADER" line first
 #   fzx preview-item MODULE[:MODE] WORD   the module's preview of the item whose word is WORD
 # WORD is what the completion inserts: the field fzf's enter prints (the module's --accept-nth), or
-# FZX_WORD_NTHS[mode] / FZX_WORD_NTH where that is not the word (docker and tmux print ids). DISPLAY is the row as
+# FZX_WORD_NTHS[mode] / FZX_WORD_NTH where that is not the word (docker and tmux print ids); "none" for a list
+# whose items are no word a shell takes (todo lines, cron commands): rows refuses it. Rows without a word ("" or
+# "-": a message row) and rows whose FZX_ROWS_KIND_NTH field is "error" are left out. DISPLAY is the row as
 # the list shows it (its --with-nth fields, colors kept, tabs made spaces); HEADER the first --header-lines row,
 # the same way. The module runs as it does standalone: no session, cache or navigation; FZX_SORT and
 # FZX_TOGGLES choose its sort and toggles, NO_COLOR leaves the colors out.
@@ -38,7 +40,7 @@ fzx::_rows_load() {
   fzx::comp_current
   fzx::opts_build "$module" > /dev/null || return 1
 
-  declare -gA _FZX_ROWS=([delim]="" [with]="" [word]="" [header]=0 [preview]="")
+  declare -gA _FZX_ROWS=([delim]="" [with]="" [word]="" [header]=0 [preview]="" [kind]="${FZX_ROWS_KIND_NTH:-}")
   for o in "${FZX_OPTS[@]}"; do
     case "$prev" in
       --preview) _FZX_ROWS[preview]="$o" ;;
@@ -63,6 +65,10 @@ fzx::_rows_load() {
   _FZX_ROWS[word]="${FZX_WORD_NTH:-$accept}"
   [[ -n "${FZX_WORD_NTHS[$mode]+set}" ]] && _FZX_ROWS[word]="${FZX_WORD_NTHS[$mode]}"
   [[ "${_FZX_ROWS[delim]}" == '\t' ]] && _FZX_ROWS[delim]=$'\t'
+  if [[ "${_FZX_ROWS[word]}" == none ]]; then
+    printf 'fzx: %s:%s lists nothing a shell would take as a word\n' "$module" "$mode" >&2
+    return 1
+  fi
   if [[ -z "${_FZX_ROWS[word]}" ]]; then
     printf 'fzx: %s:%s has no word for a completion (no --accept-nth or FZX_WORD_NTH)\n' "$module" "$mode" >&2
     return 1
@@ -75,9 +81,63 @@ fzx::_rows_load() {
   [[ "${_FZX_ROWS[header]}" =~ ^[0-9]+$ ]] || _FZX_ROWS[header]=0
 }
 
-# fzx::_rows_source: the module's source, as its reload runs it (no terminal, no stdin)
+# fzx::_rows_source: the module's source, as its reload runs it (no terminal, no stdin), for at most
+# FZX_ROWS_TIMEOUT seconds (its whole process tree stopped then: a completion that never ends is worse than none).
+# A module whose lists persist (FZX_PERSIST=cache:TTL) is served from the entry a session or an earlier run kept
+# while it is fresh, and a run that succeeds keeps one (lib/callback.sh's keys: module, cwd, args, the view)
 fzx::_rows_source() {
-  "$FZX_MODULE::source" "${FZX_ARGS[@]}" < /dev/null
+  local persist="${FZX_PERSIST:-session}" ttl=0 file="" flags="" key view age rc
+  if [[ "$persist" == cache:* ]] && ! { fzx::comp_field mode "$FZX_MODE" flags flags 2> /dev/null &&
+    [[ ",$flags," == *,nopersist,* ]]; }; then
+    fzx::require session
+    fzx::persist_ttl "$persist" ttl
+    key="$(printf '%s\0' "$FZX_MODULE" "$PWD" "${FZX_ARGS[@]}" | md5sum)"
+    fzx::data_key view
+    file="$FZX_CACHE_DIR/$FZX_MODULE/${key%% *}/$view"
+    if [[ -f "$file" ]]; then
+      age=$((EPOCHSECONDS - $(stat -c %Y -- "$file")))
+      if ((age < ttl)); then
+        command cat -- "$file"
+        return
+      fi
+    fi
+  fi
+  if [[ -n "$file" ]]; then
+    mkdir -p -- "${file%/*}" 2> /dev/null || file=""
+  fi
+  if [[ -n "$file" ]]; then
+    local tmp="$file.$BASHPID"
+    fzx::_rows_timed | tee -- "$tmp"
+    rc="${PIPESTATUS[0]}"
+    if ((rc == 0)); then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi
+    return "$rc"
+  fi
+  fzx::_rows_timed
+}
+
+# fzx::_rows_timed: the source, stopped with everything it started after FZX_ROWS_TIMEOUT seconds (0: no limit);
+# fails 124 then, saying so
+fzx::_rows_timed() {
+  local limit="${FZX_ROWS_TIMEOUT:-5}" pid dog rc
+  if [[ ! "$limit" =~ ^[0-9]+([.][0-9]+)?$ ]] || [[ "$limit" == 0 ]]; then
+    "$FZX_MODULE::source" "${FZX_ARGS[@]}" < /dev/null
+    return
+  fi
+  "$FZX_MODULE::source" "${FZX_ARGS[@]}" < /dev/null &
+  pid=$!
+  # the watchdog holds none of the pipes: the rows end when the source does
+  (sleep "$limit" && mkdir -p -- "$FZX_RUNTIME_DIR" && : > "$FZX_RUNTIME_DIR/rows.timeout.$pid" &&
+    fzx::kill_tree "$pid") > /dev/null 2>&1 < /dev/null &
+  dog=$!
+  wait "$pid"
+  rc=$?
+  fzx::kill_tree "$dog" 2> /dev/null
+  if [[ -e "$FZX_RUNTIME_DIR/rows.timeout.$pid" ]]; then
+    rm -f -- "$FZX_RUNTIME_DIR/rows.timeout.$pid"
+    printf 'fzx: %s:%s took more than %ss (FZX_ROWS_TIMEOUT)\n' "$FZX_MODULE" "$FZX_MODE" "$limit" >&2
+    return 124
+  fi
+  return "$rc"
 }
 
 # fzx::_rows_awk <program>: awk with the field functions the rows and the preview share. Variables: delim (a tab,
@@ -85,7 +145,7 @@ fzx::_rows_source() {
 # nth syntax: N, -N, N..M, ..M, N.., comma separated
 fzx::_rows_awk() {
   LC_ALL=C.UTF-8 awk -v delim="${_FZX_ROWS[delim]}" -v with="${_FZX_ROWS[with]}" -v wordnth="${_FZX_ROWS[word]}" \
-    -v header="${_FZX_ROWS[header]}" -v nocolor="${NO_COLOR:+1}" '
+    -v header="${_FZX_ROWS[header]}" -v kindnth="${_FZX_ROWS[kind]}" -v nocolor="${NO_COLOR:+1}" '
     function plain(s) { gsub(/\033\[[0-9;:?]*[A-Za-z]/, "", s); return s }
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     # need(spec): how many fields from the left a spec reads; 0 for all (a field counted from the right, or an
@@ -141,7 +201,7 @@ fzx::_rows_awk() {
 # fzx rows <MODULE[:MODE]>: the module's rows for a completion list; fails with nothing printed when it has
 # none to give, so the completion keeps its own
 fzx::rows() {
-  local target="${1:-}" out
+  local target="${1:-}" out rc
   [[ -n "$target" ]] || {
     printf 'usage: fzx rows MODULE[:MODE]\n' >&2
     return 2
@@ -149,14 +209,19 @@ fzx::rows() {
   fzx::_rows_load "$target" || return
   # rows whose display matches an earlier one once the colors are out are left out: the completion maps a pick
   # back by that text
-  out="$(fzx::_rows_source | fzx::_rows_awk '
+  # a source stopped at FZX_ROWS_TIMEOUT gives no rows: a list cut short is not the list
+  out="$(set -o pipefail; fzx::_rows_source | fzx::_rows_awk '
     NR <= header { if (NR == 1) print "\t" shown($0); next }
     {
       w = word($0); d = shown($0); k = plain(d)
-      if (w == "" || w ~ /\t/ || (k in seen)) next
+      if (w == "" || w == "-" || w ~ /\t/ || (k in seen)) next
+      if (kindnth != "" && field($0, kindnth) == "error") next
       seen[k] = 1
       print w "\t" d
-    }')" || :
+    }')" || {
+    rc=$?
+    ((rc == 124)) && return 124
+  }
   # rows: at least one item, not only the header
   [[ "$out" == *$'\n'[!$'\t']* || "$out" == [!$'\t']* ]] || return 1
   printf '%s\n' "$out"

@@ -1272,16 +1272,21 @@ module or mode needs no new script. Install it into a directory on `fpath` befor
 (`fzx completion zsh > "${fpath[1]}/_fzx"`), or as a generated provider of ~/.shell's zsh-complete.
 
 Completion rows (lib/rows.sh): `fzx rows MODULE[:MODE]` and `fzx preview-item MODULE[:MODE] WORD` give a shell
-completion list (fzf-tab) a module's rows and previews. The module runs as it does standalone (no session,
-cache or fzf; stdin /dev/null; FZX_SORT, FZX_TOGGLES and NO_COLOR honored), and its built fzf options say
+completion list (fzf-tab) a module's rows and previews. The module runs as it does standalone (no session or
+fzf; stdin /dev/null; FZX_SORT, FZX_TOGGLES and NO_COLOR honored) for at most `FZX_ROWS_TIMEOUT` seconds (5;
+stopped with what it started, and no rows given). A module whose lists persist (`FZX_PERSIST=cache:TTL`:
+browser, files, man) is served from the entry a session kept while it is fresh, and a run keeps one; dirs:all
+serves its kept walk of ~ and walks again behind it once that is older than `FZX_DIRS_ALL_TTL`. Its built fzf options say
 how to read the rows, so a module needs no code for it: WORD is the `--accept-nth` field (what enter prints),
 or `FZX_WORD_NTHS[mode]` / `FZX_WORD_NTH` where a completion inserts another field (docker's and tmux's
 names, where enter prints ids); the row is the `--with-nth` fields with their colors, tabs made spaces; the
 first `--header-lines` row is the column titles, printed first as `<TAB>TITLES`. Fields follow fzf: a tab
 delimiter, or fzf's whitespace fields read with the colors left out (ps pads its pid inside its color).
 A row whose text without colors repeats an earlier one is left out (fzf-tab maps a pick back by it), and so
-is one with an empty word. A mode whose rows follow the query (`--disabled`), NUL-separated rows, another
-delimiter or no word fails with nothing printed: the completion keeps its own rows. `preview-item` finds the
+is one with an empty word or `-` (a message row), and one whose `FZX_ROWS_KIND_NTH` field is `error` (github's
+failed listings). A mode whose rows follow the query (`--disabled`), NUL-separated rows, another delimiter or no
+word fails with nothing printed: the completion keeps its own rows; so does a mode whose word is `none`, a list
+of things no shell takes as a word (todos, cron, sandbox, fzftab, capture, tmux's keys, commands and options). `preview-item` finds the
 row whose word is WORD and runs the module's `--preview` command as fzf would: its placeholders (`{}`, `{N}`,
 `{-N}`, `{N..M}`, `{+N}`, `{q}` empty, `{n}`) filled from that row, quoted for the shell.
 
