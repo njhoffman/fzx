@@ -40,6 +40,15 @@ kdeconnect::plugins() {
 # kdeconnect::connected: "id name" of the paired, reachable devices
 kdeconnect::connected() { kdeconnect::cli -a --id-name-only 2> /dev/null | grep -E '^[^ ]+ '; }
 
+# kdeconnect::known: "ID NAME" for every device the daemon knows, paired or reachable, as `kdeconnect-cli -l` lists
+# them, but straight from the daemon: -l asks the network first and sleeps 2s (alt-c is the way to look again)
+kdeconnect::known() {
+  local out
+  out="$(command busctl --user --json=short call "$KDECONNECT_BUS" /modules/kdeconnect org.kde.kdeconnect.daemon deviceNames bb false false)" ||
+    return 1
+  command jq -r '.data[0] // {} | to_entries[] | "\(.key) \(.value)"' <<< "$out"
+}
+
 # kdeconnect::notification_ids <device>: the ids of its notifications, one per line
 kdeconnect::notification_ids() {
   command busctl --user --json=short call "$KDECONNECT_BUS" "$(kdeconnect::path "$1")/notifications" \
@@ -146,7 +155,7 @@ kdeconnect::_source_devices() {
   fzx::icon_vars running stopped
   fzx::header_print 1 "$([[ "$sort" == name ]] && echo NAME || echo STATE)" "" 1 0 NAME 28 0 TYPE 8 0 STATE 11 0 BATTERY 0 0
   fzx::mktemp err || return 2
-  if ! out="$(kdeconnect::cli -l --id-name-only 2> "$err")"; then
+  if ! out="$(kdeconnect::known 2> "$err")"; then
     printf 'kdeconnect: cannot list devices: %s\n' "$(head -1 "$err")" >&2
     kdeconnect::note "cannot list devices: $(head -1 "$err")"
     rm -f -- "$err"

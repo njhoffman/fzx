@@ -1026,7 +1026,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       with fd (killed at 60s). Done: ~/.shell 0.225.1 drops the line and runs every fzx rows / preview-item under
       FZF_TAB_ROWS_TIMEOUT (2s); fzx 0.182.1's sources preview takes the same cap. Still open: dirs' standalone cost
       (see "dirs: `fzx rows dirs` walks all of ~ every time").
-- [ ] **kdeconnect: every device list waits 2s in `kdeconnect-cli -l`** (p2) [perf] (added 2026-12-11): source.sh:218
+- [x] **kdeconnect: every device list waits 2s in `kdeconnect-cli -l`** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:30): source.sh:218
       `kdeconnect-cli -l --id-name-only` forces a network refresh and sleeps 2s (2.01s every time; `-a` 0.02s): each
       load, `fzx rows kdeconnect` 2.6s, preview-item 2.4s per focus in fzf-tab (now at fzf-tab-rows' 2s cap). `busctl
       --user call org.kde.kdeconnect /modules/kdeconnect org.kde.kdeconnect.daemon deviceNames bb false false` gives

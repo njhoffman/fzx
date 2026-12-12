@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- kdeconnect: the device list asks the daemon for the devices it knows, instead of `kdeconnect-cli -l`, which
+  waits 2s on the network every time (loads, `fzx rows kdeconnect`, fzf-tab previews). alt-c still looks again.
+
 ## [0.186.2] - 2026-12-12
 
 ### Fixed

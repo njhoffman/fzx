@@ -29,6 +29,10 @@ printf 'bus %s\n' "$*" >> "$STUB_CALLS"
 args=" $* "
 case "$args" in
   *' status org.kde.kdeconnect '*) [[ -z "${STUB_DOWN:-}" ]]; exit ;;
+  *' deviceNames bb false false '*)
+    [[ -z "${STUB_NAMES_FAIL:-}" ]] || { echo "$STUB_NAMES_FAIL" >&2; exit 1; }
+    [[ -n "${STUB_NONE:-}" ]] && { echo '{"type":"a{ss}","data":[{}]}'; exit 0; }
+    echo '{"type":"a{ss}","data":[{"phone1":"Fold","away1":"Old Tablet","new1":"Zed Laptop"}]}' ;;
   *'/phone1/battery '*) printf 'i %s\nb %s\n' "${STUB_CHARGE:-32}" "${STUB_CHARGING:-false}" ;;
   *'/phone1 org.kde.kdeconnect.device isReachable isPaired type '*) printf 'b true\nb true\ns "phone"\n' ;;
   *'/away1 org.kde.kdeconnect.device isReachable isPaired type '*) printf 'b false\nb true\ns "tablet"\n' ;;
@@ -117,9 +121,18 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
   STUB_NONE=1 run src devices
   [ "$status" -eq 0 ]
   [[ "$output" == $'\tno devices known'* ]]
-  STUB_CLI_FAIL='cannot reach the daemon' FZX_MODE=devices run "$KC/source.sh"
+  STUB_NAMES_FAIL='cannot reach the daemon' FZX_MODE=devices run "$KC/source.sh"
   [ "$status" -eq 1 ]
   [[ "$output" == *'cannot list devices: cannot reach the daemon'* ]]
+}
+
+@test "devices: the list comes from the daemon, never from kdeconnect-cli -l (it waits 2s on the network)" {
+  run src devices
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "$output" == *$'away1	'*'Old Tablet'* ]]
+  ! grep -q -- '^cli -l' "$CALLS"
+  grep -q 'deviceNames bb false false' "$CALLS"
 }
 
 @test "devices: a header row names the columns" {
