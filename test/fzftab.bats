@@ -187,10 +187,29 @@ lib() {
   source "$FZFTAB/preview.sh" || :
   run fzftab::preview "map:*command*" 81 "38;5;81"
   [[ "$output" == *"pattern"*"*command*"*"value"*"81"*"saved"*"#00d7af"*"colors"*"command"* ]]
-  [[ "$output" == *$'\e[1;38;5;81m[command]'* ]]
+  # its names' lists, the name in focus in the color being edited, the other groups in theirs
+  [[ "$output" == *"in lists"*"a command word"*$'\e[38;5;81;1m[command]'*" alias "* ]]
   [[ "$output" == *"help previews"*"musicman shuffle"* ]]
   run fzftab::preview "map:placeholder" 244 "38;5;244"
   [[ "$output" == *"help previews"* ]]
+}
+
+@test "preview: a cycle color's lists: the group at its place that no pattern colors" {
+  lib
+  source "$FZFTAB/preview.sh" || :
+  # -command-: command (by *command*), then alias at place 2; kill: process id at place 1
+  run fzftab::preview "cycle:2" red 31
+  [[ "$output" == *"taken in"*"a command word"*$'\e[31;1m[alias]'* ]]
+  [[ "$output" != *"kill"* ]]
+  run fzftab::preview "cycle:1" "#00afff" "38;2;0;175;255"
+  [[ "$output" == *"kill <Tab>"*$'\e[38;2;0;175;255;1m[process id]'* ]]
+}
+
+@test "preview: a seen name's lists, the name in focus" {
+  lib
+  source "$FZFTAB/preview.sh" || :
+  run fzftab::preview "seen:option" "" ""
+  [[ "$output" == *"first"*"d"*"in lists"*"ls <Tab>"*"[option]"*"git <Tab>"*"[option]"* ]]
 }
 
 @test "preview: a seen name's commands and why it is marked; a source's module and mode" {

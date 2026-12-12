@@ -414,6 +414,10 @@ Reviewed: 2026-12-10
       actions used, where it is reached from, the hours it is used.
 - [ ] **fzx bench** (p3) [feature] (added 2026-12-11): timed source and preview runs of every module (remote and changing
       ones only when named), into bench.tsv apart from stats.tsv; shown in fzx:times; `just bench`.
+- [x] **fzftab: previews from real lists** (p2) [module] (added 2026-12-11) (done 2026-12-11 20:47): the sample header from the group
+      log's lists (real neighbours, in the group order and the colors fzf-tab gives them), with the lists a
+      group, pattern or cycle place shows in; first-seen dates; the seen preview's enter hint typo.
+
 - [x] **fzftab: fzf-tab's group colors** (p2) [module] (added 2026-12-11) (done 2026-12-11 20:26): edit the patterns' colors and the cycle
       in ~/.shell's fzf-tab-colors.tsv, list every group name fzf-tab has met (its group-log) with the color
       each gets, `*` on names something else depends on, and the command patterns fzx modules will format.

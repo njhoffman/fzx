@@ -8,18 +8,94 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 FZFTAB_D=$'\e[38;5;244m' FZFTAB_R=$'\e[0m'
 
-# fzftab::_sample <name> <sgr>: the sample list: the group line, then two rows in the color
+# fzftab::_palette: the working copy's map patterns with their SGRs (FZFTAB_PP, FZFTAB_PS) and the cycle's
+# SGRs (FZFTAB_CS), as header.zsh takes them
+fzftab::_palette() {
+  local k a b v
+  FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=()
+  while IFS=$'\t' read -r k a b; do
+    if [[ "$k" == map ]]; then
+      fzftab::sgr_of "$b" v
+      FZFTAB_PP+=("$a") FZFTAB_PS+=("${v:-39}")
+    elif [[ "$k" == cycle ]]; then
+      fzftab::sgr_of "$a" v
+      FZFTAB_CS+=("${v:-39}")
+    fi
+  done < <(fzftab::work)
+}
+
+# fzftab::_lists_of <name>: the commands (completion contexts) the group log met NAME in, in the log's order
+fzftab::_lists_of() {
+  [[ -r "${FZX_FZFTAB_GROUP_LOG:-}" ]] || return 0
+  awk -F'\t' -v n="$1" '$1 == n && !s[$2]++ { print $2 }' "$FZX_FZFTAB_GROUP_LOG"
+}
+
+# fzftab::_list <command>: the group names the log met in that command's lists, in the log's order (the order
+# fzf-tab first met them, near enough to a list's own)
+fzftab::_list() {
+  [[ -r "${FZX_FZFTAB_GROUP_LOG:-}" ]] || return 0
+  awk -F'\t' -v c="$1" '$2 == c && !s[$1]++ { print $1 }' "$FZX_FZFTAB_GROUP_LOG"
+}
+
+# fzftab::_list_rows <command>: header.zsh's "NAME<TAB>SGR<TAB>BY" for that command's list (_palette first)
+fzftab::_list_rows() {
+  local -a names=()
+  mapfile -t names < <(fzftab::_list "$1")
+  ((${#names[@]})) || return 0
+  zsh -f "$FZFTAB_DIR/header.zsh" "${FZX_FZFTAB_ORDER:-*}" "${#FZFTAB_PP[@]}" "${FZFTAB_PP[@]}" "${FZFTAB_PS[@]}" \
+    "${#FZFTAB_CS[@]}" "${FZFTAB_CS[@]}" "${names[@]}"
+}
+
+# fzftab::_context <command>: how a completion context reads (-command- is the command word, git-checkout git checkout)
+fzftab::_context() {
+  case "$1" in
+    -command-) printf 'a command word' ;;
+    -*-) printf '%s' "$1" ;;
+    *) printf '%s <Tab>' "${1//-/ }" ;;
+  esac
+}
+
+# fzftab::_header <command> <focus> [<sgr>]: that command's list header as fzf-tab draws it (the focus-brackets
+# preset: every name spaced, the focus bracketed and bold), the focus in SGR when given (the color being edited)
+fzftab::_header() {
+  local n g by line="  " found=1
+  while IFS=$'\t' read -r n g by; do
+    if [[ "$n" == "$1" || "$n" == "$2" ]]; then
+      [[ -n "${3:-}" ]] && g="$3"
+      FZFTAB_FOCUS_SGR="$g"
+      line+=$'\e['"${g};1m[$n]"$'\e[0m'
+      found=0
+    else
+      line+=$'\e['"${g}m $n "$'\e[0m'
+    fi
+  done < <(fzftab::_list_rows "$1")
+  printf '%s%s%s\n%s\n' "$FZFTAB_D" "$(fzftab::_context "$1")" "$FZFTAB_R" "$line"
+  return "$found"
+}
+
+# fzftab::_sample <name> <sgr>: two rows of NAME's group in the color, with a " -- description"
 fzftab::_sample() {
-  local name="$1" sgr="$2" desc="" c1="" c2="" k a
-  local -a cyc=()
+  local name="$1" sgr="${2:-${FZFTAB_FOCUS_SGR:-39}}" desc=""
   fzftab::sgr_of "${FZX_FZFTAB_DESCRIPTION_STYLE:-}" desc
-  while IFS=$'\t' read -r k a _; do [[ "$k" == cycle ]] && cyc+=("$a"); done < <(fzftab::work)
-  ((${#cyc[@]})) && fzftab::sgr_of "${cyc[0]}" c1
-  ((${#cyc[@]} > 1)) && fzftab::sgr_of "${cyc[1]}" c2
-  [[ -n "$sgr" ]] || sgr=39
-  printf '  \e[2;%sm  other  \e[0m\e[1;%sm[%s]\e[0m\e[2;%sm  more  \e[0m\n' "${c1:-39}" "$sgr" "$name" "${c2:-39}"
-  printf '  \e[%sm%-10s\e[0m \e[%sm-- what the first one does\e[0m\n' "$sgr" first "${desc:-0}"
-  printf '  \e[%sm%-10s\e[0m \e[%sm-- and the second\e[0m\n\n' "$sgr" second "${desc:-0}"
+  printf '%srows%s\n' "$FZFTAB_D" "$FZFTAB_R"
+  printf '  \e[%sm%-12s\e[0m \e[%sm-- a row of the %s group\e[0m\n' "$sgr" first "${desc:-0}" "$name"
+  printf '  \e[%sm%-12s\e[0m \e[%sm-- and another\e[0m\n\n' "$sgr" second "${desc:-0}"
+}
+
+# fzftab::_lists_for <name> <sgr> [<max>]: the headers of the lists NAME was met in (at most MAX, 3), NAME in focus
+fzftab::_lists_for() {
+  local c i=0 max="${3:-3}" total
+  local -a ctxs=()
+  mapfile -t ctxs < <(fzftab::_lists_of "$1")
+  total=${#ctxs[@]}
+  ((total)) || return 0
+  printf '%sin lists%s\n' "$FZFTAB_D" "$FZFTAB_R"
+  for c in "${ctxs[@]}"; do
+    ((i++ < max)) || break
+    fzftab::_header "$c" "$1" "$2"
+  done
+  ((total > max)) && printf '%s  and %s more%s\n' "$FZFTAB_D" "$((total - max))" "$FZFTAB_R"
+  printf '\n'
 }
 
 # fzftab::_roles_line: a help preview's usage line in the role colors (command, option, placeholder)
@@ -72,6 +148,7 @@ fzftab::_names_of() {
   mapfile -t names < <(fzftab::seen_names | cut -f1)
   while IFS=$'\t' read -r n m _; do ((m == want && want > 0)) && out+=("$n"); done \
     < <(fzftab::classify "${#pats[@]}" "${pats[@]}" "${#names[@]}" "${names[@]}")
+  FZFTAB_NAMES=("${out[@]}")
   local IFS=,
   printf '%scolors%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${out[*]:-(no group name met so far)}"
   # a help preview role's pattern: the caller shows the usage line in the role colors
@@ -88,6 +165,8 @@ fzftab::_seen() {
   mapfile -t specials < <(fzftab::specials)
   IFS=$'\t' read -r n m why < <(fzftab::classify "${#pats[@]}" "${pats[@]}" 1 "$name" "${specials[@]}")
   printf '%sfrom%s    %s\n' "$FZFTAB_D" "$FZFTAB_R" "${cmds:-?}"
+  [[ -r "${FZX_FZFTAB_GROUP_LOG:-}" ]] &&
+    printf '%sfirst%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "$(awk -F'\t' -v n="$name" '$1 == n { print $3; exit }' "$FZX_FZFTAB_GROUP_LOG")"
   if ((m > 0)); then
     printf '%sby%s      %s\n' "$FZFTAB_D" "$FZFTAB_R" "${pats[m - 1]}"
   else
@@ -119,9 +198,34 @@ fzftab::_source_preview() {
   fi
 }
 
+# fzftab::_cycle_takers <n>: "COMMAND<TAB>NAME" for each list the log met whose group at place N takes cycle color N
+# (no pattern colors it), _palette first
+fzftab::_cycle_takers() {
+  local c n g by
+  [[ -r "${FZX_FZFTAB_GROUP_LOG:-}" ]] || return 0
+  while IFS= read -r c; do
+    while IFS=$'\t' read -r n g by; do
+      [[ "$by" == "cycle $1" ]] && printf '%s\t%s\n' "$c" "$n"
+    done < <(fzftab::_list_rows "$c")
+  done < <(awk -F'\t' 'NF >= 2 && !s[$2]++ { print $2 }' "$FZX_FZFTAB_GROUP_LOG")
+}
+
+# fzftab::_keys <words...>: the key line, KEY and what it does alternately
+fzftab::_keys() {
+  local line=""
+  while (($# > 1)); do
+    line+="$FZFTAB_D$1$FZFTAB_R $2  "
+    shift 2
+  done
+  printf '%s\n' "${line%  }"
+}
+
 # fzftab::preview <id> <style> <sgr>
 fzftab::preview() {
-  local id="${1:-}" style="${2:-}" esc="${3:-}" gname roles=1
+  local id="${1:-}" style="${2:-}" esc="${3:-}" gname roles=1 i=0 c n shown=0
+  local -a FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=() FZFTAB_NAMES=()
+  local FZFTAB_FOCUS_SGR=""
+  fzftab::_palette
   case "$id" in
     map:*)
       gname="${id#map:}"
@@ -129,27 +233,45 @@ fzftab::preview() {
       fzftab::_value "$id" "$style"
       fzftab::_names_of "$gname" && roles=0
       printf '\n'
-      fzftab::_sample "${gname//[*()]/}" "$esc"
+      # a list each for the first names it colors, that name in focus
+      if ((${#FZFTAB_NAMES[@]})); then
+        printf '%sin lists%s\n' "$FZFTAB_D" "$FZFTAB_R"
+        for n in "${FZFTAB_NAMES[@]}"; do
+          ((i++ < 3)) || break
+          c="$(fzftab::_lists_of "$n" | head -1)"
+          [[ -n "$c" ]] && fzftab::_header "$c" "$n" "$esc"
+        done
+        printf '\n'
+      fi
+      fzftab::_sample "${FZFTAB_NAMES[0]:-${gname//[*()]/}}" "$esc"
       ((roles == 0)) && fzftab::_roles_line
-      printf '%senter%s color  %salt-n%s new pattern (the query)  %salt-x%s remove  %salt-up/down%s order  %salt-k%s save\n' \
-        "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R"
+      fzftab::_keys enter color alt-n 'new pattern (the query)' alt-x remove alt-up/down order alt-k save
       ;;
     cycle:*)
-      local n total
-      n="${id#cycle:}" total="$(fzftab::work | grep -c '^cycle')"
-      printf '%scycle color%s %s of %s: a list'"'"'s group number %s takes it when no pattern colors that\ngroup, and so do groups %s, %s, ...\n' \
-        "$FZFTAB_D" "$FZFTAB_R" "$n" "$total" "$n" "$((n + total))" "$((n + 2 * total))"
+      local total
+      n="${id#cycle:}" total="${#FZFTAB_CS[@]}"
+      printf '%scycle color%s %s of %s: the group at place %s of a list takes it when no pattern colors that group,\n' \
+        "$FZFTAB_D" "$FZFTAB_R" "$n" "$total" "$n"
+      printf 'and so do places %s, %s, ... (the cycle leaves out the colors patterns give)\n' "$((n + total))" "$((n + 2 * total))"
       fzftab::_value "$id" "$style"
+      printf '%staken in%s\n' "$FZFTAB_D" "$FZFTAB_R"
+      while IFS=$'\t' read -r c gname; do
+        ((shown++ < 3)) || continue
+        fzftab::_header "$c" "$gname" "$esc"
+      done < <(fzftab::_cycle_takers "$n")
+      ((shown)) || printf '  (no list met so far has an uncolored group there)\n'
+      ((shown > 3)) && printf '%s  and %s more%s\n' "$FZFTAB_D" "$((shown - 3))" "$FZFTAB_R"
+      printf '\n'
       fzftab::_sample group "$esc"
-      printf '%senter%s color  %salt-n%s add one  %salt-x%s remove  %salt-up/down%s order  %salt-k%s save\n' \
-        "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R" "$FZFTAB_D" "$FZFTAB_R"
+      fzftab::_keys enter color alt-n 'add one' alt-x remove alt-up/down order alt-k save
       ;;
     seen:*)
       gname="${id#seen:}"
       printf '%sgroup%s   %s\n' "$FZFTAB_D" "$FZFTAB_R" "$gname"
       fzftab::_seen "$gname"
+      fzftab::_lists_for "$gname" "$esc"
       fzftab::_sample "$gname" "$esc"
-      printf '%senter%s give it a color of its own (a pattern of its gname, before the others)\n' "$FZFTAB_D" "$FZFTAB_R"
+      fzftab::_keys enter 'give it a color of its own (a pattern of its name, before the others)'
       ;;
     src:*) fzftab::_source_preview "$id" ;;
   esac
