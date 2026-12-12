@@ -1282,7 +1282,7 @@ docs/design.md's new-module checklist.
       "sort (f11/f12)" and "search scope (alt-q)"; colors' theme and presets previews hard-code key hints; packages
       (module.sh:46) and systemd (module.sh:23-27) put action keys in --header, where others keep context. Fix:
       fzx::key_label everywhere; hints only from FZX_KEYS / comp_rows, or dropped.
-- [ ] **colors: previews and rows honour NO_COLOR and take FZX_COLORS** (p3) [refactor] (added 2026-12-11): ignoring
+- [~] **colors: previews and rows honour NO_COLOR and take FZX_COLORS** (p3) [refactor] (added 2026-12-11): ignoring
       NO_COLOR: git (all modes, --color=always), docker, youtube, logs, repos, systemd, claude (rows and previews),
       keybindings, nvim, menu, packages, colors, recent, files, fzftab, todos (preview), history (all but labels).
       Hard-coded 38;5;244 or palettes instead of FZX_COLORS[dim]: keybindings, nvim, torrents, tasks, network, docker,

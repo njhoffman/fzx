@@ -555,3 +555,9 @@ STUB
   run pty x 'fzx::pause; echo " rc=$?"'
   [[ "$output" == *$'\e[2m(press a key)\e[0m rc=0'* ]]
 }
+
+@test "sgr_strip: colors, bold and underline go, other escapes and text stay" {
+  load_libs
+  run bash -c 'source "$1/lib/core.sh"; printf "\e[1;38;5;111ma\e[0m b \e[4:3mc\e[m \e]8;;u\e\\\\l\e]8;;\e\\\\\n" | fzx::sgr_strip' _ "$FZX_REPO"
+  [ "$output" = $'a b c \e]8;;u\e\\l\e]8;;\e\\' ]
+}

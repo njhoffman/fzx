@@ -322,3 +322,20 @@ set_modes() {
   [ "$status" -ne 0 ]
   grep -q 'source failed' "$FZX_STATE_DIR/fzx.log"
 }
+
+@test "NO_COLOR: the rows and the preview of a module that colors anyway are plain; without it the colors stay" {
+  export COUNTER_COLOR=1
+  run "$FZX" _cb source
+  [[ "$output" == *$'\e[32m'* ]]
+  NO_COLOR=1 run "$FZX" _cb source
+  [ "$output" = $'main:item-2-a\nmain:item-2-b' ]
+  run "$FZX" _cb preview x
+  [ "$output" = $'\e[33mpreview:x\e[0m' ]
+  NO_COLOR=1 run "$FZX" _cb preview x
+  [ "$output" = "preview:x" ]
+  # fzx rows, as fzf-tab lists
+  mkdir -p "$FZX_CONFIG_DIR/modules/counter"
+  echo 'FZX_WORD_NTH=1' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
+  NO_COLOR=1 run "$FZX" rows counter
+  [[ "$output" != *$'\e['* && "$output" == *"item-"* ]]
+}

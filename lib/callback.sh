@@ -21,7 +21,13 @@ fzx::callback() {
     load) fzx::_cb_load ;;
     source) fzx::_cb_source reload ;;
     search) fzx::_cb_source search ;;
-    preview) fzx::_cb_call preview preview "$@" ;;
+    preview)
+      if fzx::no_color; then
+        fzx::_cb_call preview preview "$@" | fzx::sgr_strip
+        return "${PIPESTATUS[0]}"
+      fi
+      fzx::_cb_call preview preview "$@"
+      ;;
     action)
       # with the terminal (foreground, become), errors belong there: the log hid why an action failed, and
       # would take all a follower like strace prints
@@ -272,6 +278,10 @@ fzx::_cb_rows() {
   fzx::require stdin
   if fzx::stdin_on; then
     fzx::stdin_source
+  elif fzx::no_color; then
+    # NO_COLOR, for every module at once (fzx::sgr_strip)
+    "$FZX_MODULE::source" "${FZX_ARGS[@]}" | fzx::sgr_strip
+    return "${PIPESTATUS[0]}"
   else
     "$FZX_MODULE::source" "${FZX_ARGS[@]}"
   fi

@@ -10,6 +10,7 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - Emoji selectors, joiners and skin tones no longer push a row's border out in files grep and replace, tests' names, applications, bluetooth names, ps command lines and systemd descriptions; they go from the shown text, as in other modules.
+- NO_COLOR is honoured by every module: fzx takes the colors out of rows and previews itself, so modules that colored regardless (git, docker, youtube, claude, systemd, packages and others) are plain too, in fzx and in fzf-tab completions.
 
 ## [0.194.0] - 2026-12-12
 

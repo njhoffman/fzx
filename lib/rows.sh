@@ -211,7 +211,7 @@ fzx::rows() {
   # rows whose display matches an earlier one once the colors are out are left out: the completion maps a pick
   # back by that text
   # a source stopped at FZX_ROWS_TIMEOUT gives no rows: a list cut short is not the list
-  out="$(set -o pipefail; fzx::_rows_bench_source | fzx::_rows_awk '
+  out="$(set -o pipefail; fzx::_rows_listed | fzx::_rows_awk '
     NR <= header { if (NR == 1) print "\t" shown($0); next }
     {
       w = word($0); d = shown($0); k = plain(d)
@@ -228,9 +228,19 @@ fzx::rows() {
   printf '%s\n' "$out"
 }
 
-# fzx::_rows_bench_source: the source's rows; fzx bench (_FZX_BENCH_RAW, a file) keeps a copy for its previews, so
-# their times leave the listing out (fzx rows writes it, fzx preview-item reads it)
-fzx::_rows_bench_source() {
+# fzx::_rows_listed: the source's rows as fzx rows reads them: plain under NO_COLOR (fzx::sgr_strip, for every
+# module at once), and kept for fzx bench (fzx::_rows_kept)
+fzx::_rows_listed() {
+  if fzx::no_color; then
+    fzx::_rows_kept | fzx::sgr_strip
+    return "${PIPESTATUS[0]}"
+  fi
+  fzx::_rows_kept
+}
+
+# fzx::_rows_kept: the source's rows; fzx bench (_FZX_BENCH_RAW, a file) keeps a copy for its previews, so their
+# times leave the listing out (fzx rows writes it, fzx preview-item reads it)
+fzx::_rows_kept() {
   if [[ -n "${_FZX_BENCH_RAW:-}" ]]; then
     fzx::_rows_source | tee -- "$_FZX_BENCH_RAW"
     return "${PIPESTATUS[0]}"
@@ -263,6 +273,10 @@ fzx::preview_item() {
   }
   fzx::_preview_fill "${_FZX_ROWS[preview]}" "${row%%$'\t'*}" "${row#*$'\t'}" cmd
   # the module's preview command, as fzf runs it: through a shell, its placeholders already quoted
+  if fzx::no_color; then
+    eval "$cmd" < /dev/null | fzx::sgr_strip
+    return "${PIPESTATUS[0]}"
+  fi
   eval "$cmd" < /dev/null
 }
 

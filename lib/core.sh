@@ -269,6 +269,18 @@ fzx::glyphs_plain() {
   fi
 }
 
+# fzx::sgr_strip: stdin with its SGR escapes (colors, bold, underline) taken out, line by line as it comes. fzx
+# honours NO_COLOR here, once, for every module's rows and previews (lib/callback.sh, lib/rows.sh), so a module
+# that colors without asking (git --color=always) is plain too. Other escapes (images, hyperlinks) pass.
+fzx::sgr_strip() {
+  local _lines=()
+  command -v stdbuf > /dev/null && _lines=(stdbuf -oL)
+  LC_ALL=C "${_lines[@]}" sed -e 's/\x1b\[[0-9;:]*m//g' 2> /dev/null
+}
+
+# fzx::no_color: NO_COLOR is set and not empty (https://no-color.org)
+fzx::no_color() { [[ -n "${NO_COLOR:-}" ]]; }
+
 # print an error, log it when logging is loaded, and exit: fzx::die <code> <message>
 fzx::die() {
   local code="$1"
