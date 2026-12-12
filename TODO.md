@@ -1118,13 +1118,13 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       message per mode ("no repository has tasks: alt-s scans again").
 - [x] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:137-158
       use `${1:-}` and drop the other marks silently. Fix: run in turn, stopping at a failure, or say only one runs.
-- [ ] **ssh: "last commands" in the preview matches the host anywhere in the text** (p3) [bug] (added 2026-12-11):
+- [x] **ssh: "last commands" in the preview matches the host anywhere in the text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
       preview.sh:54 `c.argv like '%$q%'`: short aliases match paths, `_` is a wildcard. Fix: word bounds plus the
       `@host` and `host:` forms, or ssh::from_history's parsing.
-- [ ] **ssh: ctrl-e misses hosts defined in Include files; editor not through fzx::go_editor** (p3) [bug] (added 2026-12-11):
+- [x] **ssh: ctrl-e misses hosts defined in Include files; editor not through fzx::go_editor** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
       actions.sh:138 searches ~/.ssh/config only; :140 builds the editor itself. Fix: search ssh::_config_files,
       open the defining file through fzx::go_editor.
-- [ ] **ssh: the menu's applicable and summary run the full histdb query** (p3) [perf] (added 2026-12-11): manifest.sh:10
+- [x] **ssh: the menu's applicable and summary run the full histdb query** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:59): manifest.sh:10
       builds every host to see whether one exists (applicable 0.7s, summary 0.9s, against FZX_APPLICABLE_TIMEOUT=2);
       source.sh:204 a subshell per row. Fix: config and known_hosts first, histdb only when both are empty; printf -v.
 - [ ] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11): preview.sh:44,72

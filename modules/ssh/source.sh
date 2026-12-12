@@ -183,7 +183,7 @@ exit 0'
 
 # ssh::source (FZX_SSH_NOW: the time the ages count from, for tests)
 ssh::source() {
-  local t h src last n age now="${FZX_SSH_NOW:-${EPOCHSECONDS:-$(date +%s)}}" c dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" r=$'\e[0m'
+  local t h src last n uses age now="${FZX_SSH_NOW:-${EPOCHSECONDS:-$(date +%s)}}" c dim=$'\e['"${FZX_COLORS[ssh_dim]:-38;5;244}m" r=$'\e[0m'
   if [[ "${FZX_MODE:-hosts}" == files ]]; then
     ssh::args "$@" && ssh::files
     return
@@ -201,7 +201,9 @@ ssh::source() {
     ssh::_age "$last" "$now" age
     c=""
     ((last)) || c="$dim"
-    printf '%s\t%s\t%s%-40s%s %s%5s %4s  %s%s\n' "$t" "$h" "$c$hc" "${t#ssh://}" "$r" "$dim" "$age" "$( ((n)) && printf '%sx' "$n")" "$src" "$r"
+    uses=""
+    ((n)) && uses="${n}x"
+    printf '%s\t%s\t%s%-40s%s %s%5s %4s  %s%s\n' "$t" "$h" "$c$hc" "${t#ssh://}" "$r" "$dim" "$age" "$uses" "$src" "$r"
   done
 }
 

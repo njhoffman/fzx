@@ -7,7 +7,9 @@ ssh::applicable() {
   command -v ssh > /dev/null || return 1
   # shellcheck source=./source.sh
   source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
-  [[ -n "$(ssh::hosts | head -n 1)" ]]
+  # the config and known_hosts are quick to read; the shell history's query (most of a second) only when
+  # neither names a host
+  [[ -n "$({ ssh::from_config; ssh::from_known_hosts; } | head -n 1)" ]] || [[ -n "$(ssh::from_history | head -n 1)" ]]
 }
 
 # ssh::summary: how many hosts, and the last one used

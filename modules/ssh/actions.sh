@@ -126,17 +126,24 @@ ssh::fetch() {
   ssh::_copy "$SSH_DEST:$path" "$dest"
 }
 
-# ssh::edit <target>: ~/.ssh/config in $EDITOR at the host's Host line, else at its end
+# ssh::edit <target>: the file defining the host (~/.ssh/config or one it Includes) in the editor at its Host
+# line; a host none defines: ~/.ssh/config at its end
 ssh::edit() {
-  local conf="${FZX_SSH_CONFIG:-$HOME/.ssh/config}" host line editor=()
+  local conf="${FZX_SSH_CONFIG:-$HOME/.ssh/config}" host file="" line="" f editor=()
   ssh::_split "$1"
   host="${SSH_DEST#*@}"
-  line="$([[ -f "$conf" ]] && awk -v h="$host" 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i == h) { print NR; exit } }' "$conf")"
-  [[ -n "$line" ]] || line="$([[ -f "$conf" ]] && wc -l < "$conf" || echo 1)"
-  read -ra editor <<< "${VISUAL:-${EDITOR:-vi}}"
-  type -P "${editor[0]}" > /dev/null || editor=("$(type -P nvim || echo vi)")
-  mkdir -p -- "${conf%/*}"
-  "${editor[@]}" "+${line:-1}" -- "$conf"
+  while IFS= read -r f; do
+    line="$(awk -v h="$host" 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i == h) { print NR; exit } }' "$f")"
+    [[ -n "$line" ]] && file="$f" && break
+  done < <(ssh::_config_files)
+  if [[ -z "$file" ]]; then
+    file="$conf"
+    line="$([[ -f "$conf" ]] && wc -l < "$conf" || echo 1)"
+    mkdir -p -- "${conf%/*}"
+  fi
+  fzx::require go
+  fzx::go_editor editor
+  "${editor[@]}" "+${line:-1}" -- "$file"
 }
 
 # ssh::action <name> <targets...>

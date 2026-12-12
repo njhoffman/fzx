@@ -105,6 +105,11 @@ src() { "$SSHM/source.sh"; }
   chmod +x "$BATS_TEST_TMPDIR/bin/fake-editor"
   VISUAL=fake-editor "$SSHM/actions.sh" edit me@desk-alias
   grep -qx "editor +3 -- $FZX_SSH_CONFIG" "$CALLS"
+  # a host an Included file defines: that file at its Host line; one none defines: the config at its end
+  VISUAL=fake-editor "$SSHM/actions.sh" edit nas
+  grep -qx "editor +1 -- ${FZX_SSH_CONFIG%/*}/conf.d/home" "$CALLS"
+  VISUAL=fake-editor "$SSHM/actions.sh" edit nowhere
+  grep -qx "editor +$(wc -l < "$FZX_SSH_CONFIG") -- $FZX_SSH_CONFIG" "$CALLS"
   VISUAL=fake-editor "$SSHM/actions.sh" edit far
   grep -qx "editor +7 -- $FZX_SSH_CONFIG" "$CALLS"
 }
@@ -116,6 +121,15 @@ src() { "$SSHM/source.sh"; }
   [[ "$output" != *id_rsa* ]]
   [[ "$output" == *"known          in known_hosts"* ]]
   [[ "$output" == *"ssh me@desk | tee log"* && "$output" == *"ssh desk ls echo hi"* && "$output" != *"git.lan"* ]]
+  # the host as a word: not inside a longer name or a path, and _ is no wildcard; host:path and ssh:// count
+  sqlite3 "$FZX_SSH_HISTDB" "insert into commands values (20, 'ssh desk-alias'), (21, 'scp ~/desk/x far:/tmp'),
+    (22, 'ssh deskXtop'), (23, 'rsync -a ./ desk:out/'), (24, 'ssh ssh://me@desk:2200');
+    insert into history (command_id, start_time) values (20, 5000), (21, 5001), (22, 5002), (23, 5003), (24, 5004);"
+  run "$SSHM/preview.sh" me@desk desk
+  [[ "$output" != *desk-alias* && "$output" != *"~/desk/x"* && "$output" != *deskXtop* ]]
+  [[ "$output" == *"rsync -a ./ desk:out/"* && "$output" == *"ssh ssh://me@desk:2200"* ]]
+  run "$SSHM/preview.sh" d_sk d_sk
+  [[ "$output" != *"ssh me@desk"* ]]
   run "$SSHM/preview.sh" far far
   [[ "$output" == *"not in known_hosts"* ]]
 }
@@ -138,6 +152,15 @@ src() { "$SSHM/source.sh"; }
   [ "$(ssh::summary ssh)" = "9 hosts, last: box.lan" ]
   FZX_SSH_CONFIG=/nonexistent FZX_SSH_KNOWN_HOSTS=/nonexistent FZX_SSH_HISTDB=/nonexistent run ssh::applicable ssh
   [ "$status" -ne 0 ]
+  # applicable asks the history only when the config and known_hosts name no host
+  local real
+  real="$(command -v sqlite3)"
+  printf '#!/usr/bin/env bash\necho x >> "%s/sqlite.calls"\nexec "%s" "$@"\n' "$BATS_TEST_TMPDIR" "$real" > "$BATS_TEST_TMPDIR/bin/sqlite3"
+  chmod +x "$BATS_TEST_TMPDIR/bin/sqlite3"
+  ssh::applicable ssh
+  [ ! -e "$BATS_TEST_TMPDIR/sqlite.calls" ]
+  FZX_SSH_CONFIG=/nonexistent FZX_SSH_KNOWN_HOSTS=/nonexistent ssh::applicable ssh
+  [ -s "$BATS_TEST_TMPDIR/sqlite.calls" ]
 }
 
 @test "components: every row has its five fields" {

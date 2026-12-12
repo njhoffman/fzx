@@ -51,8 +51,18 @@ ssh::preview() {
     select datetime(max(h.start_time), 'unixepoch', 'localtime'), replace(replace(c.argv, char(10), ' '), char(9), ' ')
     from history h join commands c on c.id = h.command_id
     where (c.argv glob 'ssh *' or c.argv glob 'scp *' or c.argv glob 'rsync *' or c.argv glob 'mosh *' or c.argv glob 'sftp *')
-      and c.argv like '%$q%'
-    group by c.argv order by max(h.start_time) desc limit ${FZX_SSH_PREVIEW_COMMANDS:-8}" 2> /dev/null | fzx::glyphs_plain |
+      and instr(c.argv, '$q') > 0
+    group by c.argv order by max(h.start_time) desc limit 500" 2> /dev/null |
+    # the host as a word of its own: host, user@host, host:path, ssh://user@host:port; not inside a path or a
+    # longer name (instr() above only narrows, without like's _ and % wildcards)
+    awk -F'\t' -v h="$h" -v n="${FZX_SSH_PREVIEW_COMMANDS:-8}" '
+      {
+        w = split($2, a, /[ \t]+/)
+        for (i = 2; i <= w; i++) {
+          t = a[i]; sub(/^[a-z]+:\/\//, "", t); sub(/^[^@\/]*@/, "", t); sub(/[:\/].*$/, "", t)
+          if (t == h) { print; if (++k >= n) exit; break }
+        }
+      }' | fzx::glyphs_plain |
     while IFS=$'\t' read -r when cmd; do printf '  %s%s%s  %s\n' "$dim" "${when% *}" "$r" "$cmd"; done
 }
 
