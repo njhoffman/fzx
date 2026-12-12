@@ -88,6 +88,29 @@ applications::_action_field() {
     in_g && index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$1" 2> /dev/null
 }
 
+# applications::_entry <file> <assoc var> <actions var>: the [Desktop Entry] group's keys into the array (the
+# first of each), and the [Desktop Action] groups' names, one per line. One read: no process per key
+applications::_entry() {
+  local -n _ae="$2" _aa="$3"
+  local _l _g="" _k
+  _aa=""
+  while IFS= read -r _l || [[ -n "$_l" ]]; do
+    _l="${_l%$'\r'}"
+    if [[ "$_l" == "["* ]]; then
+      _g="$_l"
+      continue
+    fi
+    [[ "$_l" == *=* ]] || continue
+    _k="${_l%%=*}"
+    if [[ "$_g" == "[Desktop Entry]" ]]; then
+      [[ -v "_ae[$_k]" ]] || _ae["$_k"]="${_l#*=}"
+    elif [[ "$_g" == "[Desktop Action "* && "$_k" == Name ]]; then
+      _aa+="  ${_l#*=}"$'\n'
+    fi
+  done < "$1"
+  _aa="${_aa%$'\n'}"
+}
+
 # applications::preview <file> <id>; an action's row (<file>#action:<key>): its name, command and file
 applications::preview() {
   local file="${1:-}" id="${2:-}" icon img="" rows="${FZX_APPLICATIONS_ICON_ROWS:-8}" v key
@@ -103,25 +126,30 @@ applications::preview() {
     return 0
   fi
   [[ -f "$file" ]] || { printf 'no file %s\n' "$file"; return 0; }
-  icon="$(applications::_field "$file" Icon)"
-  applications::icon_file "$icon" img || img=""
-  if [[ -n "$img" ]] && ((rows > 0)) && command -v chafa > /dev/null; then
-    command chafa --format="${FZX_PREVIEW_IMAGE_FORMAT:-symbols}" --size="$((rows * 2))x$rows" --animate=off -- "$img" 2> /dev/null
-    printf '\n'
+  local -A e=()
+  local acts
+  applications::_entry "$file" e acts
+  icon="${e[Icon]:-}"
+  # the theme lookup only when an icon is drawn
+  if ((rows > 0)) && command -v chafa > /dev/null; then
+    applications::icon_file "$icon" img || img=""
+    if [[ -n "$img" ]]; then
+      command chafa --format="${FZX_PREVIEW_IMAGE_FORMAT:-symbols}" --size="$((rows * 2))x$rows" --animate=off -- "$img" 2> /dev/null
+      printf '\n'
+    fi
   fi
-  printf '%s%s%s\n' "$b" "$(applications::_field "$file" Name)" "$r"
-  v="$(applications::_field "$file" GenericName)" && [[ -n "$v" ]] && printf '%s\n' "$v"
-  v="$(applications::_field "$file" Comment)" && [[ -n "$v" ]] && printf '%s\n' "$v"
+  printf '%s%s%s\n' "$b" "${e[Name]:-}" "$r"
+  [[ -n "${e[GenericName]:-}" ]] && printf '%s\n' "${e[GenericName]}"
+  [[ -n "${e[Comment]:-}" ]] && printf '%s\n' "${e[Comment]}"
   printf '\n'
   for key in id Exec Categories Keywords Terminal NoDisplay Icon; do
-    if [[ "$key" == id ]]; then v="$id"; else v="$(applications::_field "$file" "$key")"; fi
+    if [[ "$key" == id ]]; then v="$id"; else v="${e[$key]:-}"; fi
     [[ -n "$v" ]] || continue
     [[ "$key" == Icon && -n "${img:-}" ]] && v+="  $d$img$r"
     printf '%s%-11s%s %s\n' "$d" "${key,,}" "$r" "$v"
   done
   # [Desktop Action x] groups: their names
-  v="$(awk '/^\[Desktop Action / { a = 1; next } /^\[/ { a = 0 } a && /^Name=/ { print "  " substr($0, 6) }' "$file")"
-  [[ -n "$v" ]] && printf '\n%sactions%s\n%s\n' "$d" "$r" "$v"
+  [[ -n "$acts" ]] && printf '\n%sactions%s\n%s\n' "$d" "$r" "$acts"
   printf '\n%s%s%s\n' "$d" "$file" "$r"
 }
 

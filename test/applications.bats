@@ -133,8 +133,17 @@ setup() {
   FZX_APPLICATIONS_ICON_ROWS=0 run "$APPS/preview.sh" "$S/editor.desktop" editor.desktop
   [ "${lines[0]}" = Editor ] && [ "${lines[1]}" = "Text Editor" ] && [ "${lines[2]}" = "Edit text" ]
   [[ "$output" == *"id          editor.desktop"*"exec        editor %F"*"categories  GTK;Utility;TextEditor;"* ]]
-  [[ "$output" == *"icon        editor  $I/parent/apps/48/editor.png"* ]]
+  # no icon drawn (ICON_ROWS=0): no theme lookup, the Icon= value as it is
+  [[ "$output" == *"icon        editor"$'\n'* && "$output" != *"editor.png"* ]]
   [[ "$output" == *$'actions\n  New Window'* && "$output" != *"exec        editor --new"* ]]
+  # drawn (chafa there): the file found, beside the name
+  mkdir -p "$BATS_TEST_TMPDIR/chafa"
+  printf '#!/bin/sh
+echo ICON
+' > "$BATS_TEST_TMPDIR/chafa/chafa" && chmod +x "$BATS_TEST_TMPDIR/chafa/chafa"
+  PATH="$BATS_TEST_TMPDIR/chafa:$PATH" FZX_APPLICATIONS_ICON_ROWS=2 run "$APPS/preview.sh" "$S/editor.desktop" editor.desktop
+  [ "${lines[0]}" = ICON ] && [ "${lines[1]}" = Editor ]
+  [[ "$output" == *"icon        editor  $I/parent/apps/48/editor.png"* ]]
   [ "${lines[${#lines[@]}-1]}" = "$S/editor.desktop" ]
   run "$APPS/preview.sh" "$S/gone.desktop" x
   [ "$output" = "no file $S/gone.desktop" ]

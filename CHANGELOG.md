@@ -29,6 +29,7 @@ All notable changes to fzx are recorded here. The format follows
 - git: the clean preview of a directory walks it once and stops past 10000 files (shown as "10000+"), so moving over node_modules no longer stalls.
 - workspaces: the preview takes the type, root and state from the row instead of running `workspace type` on every move (about 0.25s each); piped rows still ask.
 - torrents: Transmission's session id is kept between calls, so each list load and preview is one request instead of two.
+- applications: the preview reads the desktop file once and looks the icon up only when it draws it (about 50ms a move instead of 0.4s); with no icon drawn the icon row shows the Icon= name alone.
 
 ### Added
 

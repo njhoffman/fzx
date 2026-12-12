@@ -1157,7 +1157,7 @@ Core and cross-module bugs first, then by module; the consistency items are in s
       path+mtime, or read from the end.
 - [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
       preview.sh:63 forks it (0.25s); the row passes key, state, type, root. Fix: use the fields; fork only for piped rows.
-- [~] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11):
+- [x] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:04):
       _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
       array; icon lookup only when drawn.
 - [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
