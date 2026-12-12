@@ -612,8 +612,12 @@ posts_reach() {
 @test "parse: the added day is the last field, and no part of a plain title" {
   printf '## A\n\n- [ ] plain words (p2) [bug] (added 2026-10-01) more\n- [ ] **Bold.** (p1) [bug]\n' > "$Q/TODO.md"
   run bash -c "source '$TODOS/source.sh'; todos::parse '$Q/TODO.md'"
-  [ "$(cut -f4,11 <<< "${lines[0]}")" = $'plain words [bug] more\t2026-10-01' ]
+  [ "$(cut -f4,11 <<< "${lines[0]}")" = $'plain words more\t2026-10-01' ]
   [ "$(cut -f11 <<< "${lines[1]}")" = "" ]
+  # a category tag is not part of the title either (the row has its column); another bracketed word stays
+  printf 'Categories: bug\n\n## A\n\n- [ ] (p1) [bug] working on [x] it (added 2026-10-01)\n' > "$Q/TODO.md"
+  run bash -c "source '$TODOS/source.sh'; todos::parse '$Q/TODO.md'"
+  [ "$(cut -f4,8 <<< "${lines[0]}")" = $'working on [x] it\tbug' ]
 }
 
 @test "ago: just now, minutes, hours, yesterday, days, weeks, months, years; singular at one" {

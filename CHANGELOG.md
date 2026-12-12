@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+
+### Fixed
+
+- todos: a title without a bold lead no longer repeats its category tag ([bug]), which the row shows in its own column.
+
 ## [0.191.0] - 2026-12-12
 
 ### Fixed
