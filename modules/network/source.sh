@@ -277,7 +277,9 @@ network::services() {
   local file
   network::services_cache file
   if [[ ! -f "$file" ]]; then
-    fzx::note_row 2 "no services yet: the network is still being browsed (alt-s: browse again)"
+    local rk
+    fzx::action_hint action rescan rk alt-s
+    fzx::note_row 2 "no services yet: the network is still being browsed ($rk: browse again)"
     return 0
   fi
   network::_vars

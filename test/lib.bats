@@ -95,7 +95,7 @@ setup() {
 @test "session_create: writes meta and exports the session" {
   fzx::session_create counter /some/dir
   [ -n "$FZX_SESSION" ]
-  [ -d "$FZX_SESSION_DIR/state" ] && [ -d "$FZX_SESSION_DIR/data" ]
+  [ -d "$FZX_SESSION_DIR/state" ] && [ -d "$FZX_SESSION_DIR/data" ] || false
   [ "$(< "$FZX_SESSION_DIR/meta/module")" = counter ]
   [ "$(< "$FZX_SESSION_DIR/meta/module_dir")" = /some/dir ]
   [ "$(< "$FZX_SESSION_DIR/meta/owner_pid")" = "$$" ]
@@ -248,20 +248,20 @@ setup() {
 @test "config_load: header rows by default: #007e95 columns, the sorted one bold, underlined #00d7ff, the rows plain" {
   unset FZX_SORTED_SHOW FZX_HEADER_COLUMN_COLOR FZX_SORTED_HEADER_STYLE
   fzx::config_load
-  [ "${FZX_COLORS[header_column]}" = "38;2;0;126;149" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4;38;2;0;215;255" ]
-  [ "$FZX_SORTED_SHOW" = header ] && [ "$FZX_SORTED_ARROWS" = "↑ ↓" ] && [ "${FZX_COLORS[sorted]}" = 24 ]
+  [ "${FZX_COLORS[header_column]}" = "38;2;0;126;149" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4;38;2;0;215;255" ] || false
+  [ "$FZX_SORTED_SHOW" = header ] && [ "$FZX_SORTED_ARROWS" = "↑ ↓" ] && [ "${FZX_COLORS[sorted]}" = 24 ] || false
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_HEADER_COLUMN_COLOR=245; FZX_SORTED_HEADER_STYLE="bold underline"; FZX_SORTED_HEADER_COLOR=""; FZX_SORTED_SHOW=both' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
-  [ "${FZX_COLORS[header_column]}" = "38;5;245" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4" ]
+  [ "${FZX_COLORS[header_column]}" = "38;5;245" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4" ] || false
   [ "${FZX_COLORS[sorted]}" = 4 ]
   echo 'FZX_SORTED_HEADER_STYLE=""; FZX_SORTED_HEADER_COLOR=""; FZX_SORTED_SHOW=sideways' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
-  [ "${FZX_COLORS[header_sorted]}" = 1 ] && [ "$FZX_SORTED_SHOW" = header ]
+  [ "${FZX_COLORS[header_sorted]}" = 1 ] && [ "$FZX_SORTED_SHOW" = header ] || false
   grep -q 'FZX_SORTED_SHOW: not header, rows or both: sideways' "$LOG"
   echo 'FZX_COLORS[header_column]=""; FZX_HEADER_COLUMN_COLOR=245; FZX_COLORS[header_sorted]="7"' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
-  [ "${FZX_COLORS[header_column]}" = "" ] && [ "${FZX_COLORS[header_sorted]}" = 7 ]
+  [ "${FZX_COLORS[header_column]}" = "" ] && [ "${FZX_COLORS[header_sorted]}" = 7 ] || false
 }
 
 @test "header: cells padded outside their color, the sorted one with the sort's arrow; awk's the same; rows only with FZX_SORT_HEADER" {
@@ -366,7 +366,7 @@ setup() {
 @test "border title: white where it came from, brighter and bold where it is; nerd arrow, else >; settings" {
   unset FZX_TITLE_COLOR FZX_TITLE_CURRENT_COLOR
   fzx::config_load
-  [ "${FZX_COLORS[title]}" = "38;5;7" ] && [ "${FZX_COLORS[title_current]}" = "1;38;5;15" ]
+  [ "${FZX_COLORS[title]}" = "38;5;7" ] && [ "${FZX_COLORS[title_current]}" = "1;38;5;15" ] || false
   load_libs icons
   local t
   FZX_ICONS=none fzx::title_paint t menu:list glyphs:nerd
@@ -380,7 +380,7 @@ setup() {
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_TITLE_COLOR="#112233"; FZX_TITLE_CURRENT_COLOR=""' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
-  [ "${FZX_COLORS[title]}" = "38;2;17;34;51" ] && [ "${FZX_COLORS[title_current]}" = "" ]
+  [ "${FZX_COLORS[title]}" = "38;2;17;34;51" ] && [ "${FZX_COLORS[title_current]}" = "" ] || false
   echo 'FZX_COLORS[title_current]="7"' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
   [ "${FZX_COLORS[title_current]}" = 7 ]
@@ -452,7 +452,7 @@ setup() {
   b="$(< "$FZX_SESSION_DIR/meta/cache_key")"
   fzx::session_create counter /d --y
   c="$(< "$FZX_SESSION_DIR/meta/cache_key")"
-  [ "$a" = "$b" ] && [ "$a" != "$c" ]
+  [ "$a" = "$b" ] && [ "$a" != "$c" ] || false
   cd "$BATS_TEST_TMPDIR"
   fzx::session_create counter /d --x
   [ "$(< "$FZX_SESSION_DIR/meta/cache_key")" != "$a" ]
@@ -533,20 +533,21 @@ STUB
   # files are swept by gc by name; the zsh dumps have no fzx::mktemp;
   # music's musicman fetch outlives the preview and cleans up after itself; dirs' walk name is its own lock;
   # tasks' scans write into a directory from fzx::mktemp; todos' edits and files' renames replace the user's file in
-  # place (a temp beside it, on its filesystem)
+  # place (a temp beside it, on its filesystem); network's mDNS browse outlives the session and removes what a
+  # stopped one left
   bad="$(cd "$FZX_REPO" && grep -rnE '(^|[^:])mktemp |\.\$BASHPID|\.\$\$' lib modules |
     grep -vE '^[^:]+:[0-9]+: *#' | grep -v 'FZX_SESSION_DIR' |
     grep -vE '^(lib/(core|stats|gc|stdin)\.sh|modules/[a-z]+/dump\.zsh|modules/todos/actions\.sh):' |
-    grep -vE '^(lib/callback\.sh:.*"\$data\.|lib/menu\.sh:.*"\$f\.|lib/render\.sh:.*_save_file|lib/session\.sh:.*"\$1\.|modules/dirs/source\.sh:.*\.walk\.|modules/music/preview\.sh:.*\.tmp\.|modules/files/actions\.sh:.*\.fzx-rename\.|modules/tasks/source\.sh:.*scan\.XXXXXX)' || :)"
+    grep -vE '^(lib/callback\.sh:.*"\$data\.|lib/menu\.sh:.*"\$f\.|lib/render\.sh:.*_save_file|lib/session\.sh:.*"\$1\.|modules/dirs/source\.sh:.*\.walk\.|modules/music/preview\.sh:.*\.tmp\.|modules/files/actions\.sh:.*\.fzx-rename\.|modules/tasks/source\.sh:.*scan\.XXXXXX|modules/network/source\.sh:.*_file\.\$BASHPID)' || :)"
   [ -z "$bad" ] || { printf 'not from fzx::mktemp:\n%s\n' "$bad"; return 1; }
 }
 
 @test "pause: on a terminal a failure waits for a key, red, once; rc 0 does not wait; none waits dim; off a terminal nothing" {
   load_libs
   run fzx::pause 3
-  [ "$status" -eq 3 ] && [ -z "$output" ]
+  [ "$status" -eq 3 ] && [ -z "$output" ] || false
   run fzx::pause
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
   # a terminal: script(1), fed one key per pause
   pty() { printf '%s' "$1" | timeout 10 script -qec "bash -c 'source \"$FZX_REPO/lib/core.sh\"; $2'" /dev/null; }
   run pty x 'fzx::pause 3; echo " rc=$?"'
