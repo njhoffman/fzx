@@ -119,7 +119,7 @@ section() {
   mkdir -p "$FZX_CONFIG_DIR/modules/ps"
   echo 'action  term  ctrl-r  =  =' > "$FZX_CONFIG_DIR/modules/ps/components.tsv"
   run "$FZX" -m ps
-  grep -q "key ctrl-r is bound twice (reload: run the source again / action: send SIGTERM to the selected processes (not yours: sudo -n))" "$LOG"
+  grep -q "key ctrl-r is bound twice (reload: run the source again / action: send SIGTERM to the selected processes (yours; others: sudo-term))" "$LOG"
 }
 
 @test "standalone modules have help too, without session-only keys" {
