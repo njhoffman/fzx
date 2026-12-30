@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.205.0] - 2026-12-30
+
 ### Added
 
 - `fzx doctor`: checks bash and fzf (needed), tmux, jq, curl, python3 and prettypath (optional), that the fzx on
