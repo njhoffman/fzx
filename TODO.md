@@ -498,7 +498,7 @@ Reviewed: 2026-12-29
       --clip` and `pass otp code --clip` (modules/pass/actions.sh:113,119,126) die with "No X11 or Wayland display"
       over ssh; fields already fall back to tmux through `pass::clip_secret`. Without a display tool, pipe
       `pass::value "$entry" 1` (and `pass otp code`) to `pass::clip_secret`; test with `DISPLAY= WAYLAND_DISPLAY=`.
-- [~] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29): `test-progress list --tsv` carries
+- [x] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:48): `test-progress list --tsv` carries
       kind=lint, but rerun always runs the tests (modules/tests/actions.sh:100: alt-enter on a failed lint starts the
       ~4 minute suite), and failures/projects keep only each project's newest run (source.sh:136-140, :190), so a
       clean lint hides failing tests; flaky mixes both. Rerun lint as `test-progress lint`, key the newest run by

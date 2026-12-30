@@ -127,19 +127,21 @@ tests::source() {
     mapfile -t runs < <(cut -f1 <<< "$list")
     roots="$(tests::roots "${runs[@]}")"
   fi
-  # failures: each project's latest run that has failures (here's projects only, with the toggle)
+  # failures: each project's latest run that has failures, its tests and its lint apart (here's projects only,
+  # with the toggle)
   if [[ "${FZX_MODE:-runs}" == failures ]]; then
     while IFS=$'\t' read -r p; do
       [[ -n "$p" ]] || continue
       failures+="$(tests::_kept failures "$p" tests::failures | command awk -v p="$p" '{ print p "\t" $0 }')"$'\n'
     done < <(command awk -F'\t' -v here="$here" -v roots="$roots" '
       BEGIN { n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] } }
-      ($2 in seen) { next }
-      { seen[$2] = 1 }
+      { k = $2 SUBSEP ($4 == "lint") }
+      (k in seen) { next }
+      { seen[k] = 1 }
       here != "" && root[$1] != here { next }
       $7 > 0 { print $1 }' <<< "$list")
   fi
-  # flaky: over each project's latest runs, read when one of them has failures
+  # flaky: over each project's latest test runs (not its lint runs), read when one of them has failures
   if [[ "${FZX_MODE:-runs}" == flaky ]]; then
     local dirs=()
     while IFS=$'\t' read -r _ p; do
@@ -148,7 +150,7 @@ tests::source() {
     done < <(command awk -F'\t' -v max="${FZX_TESTS_FLAKY_RUNS:-20}" -v here="$here" -v roots="$roots" '
       BEGIN { n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] } }
       here != "" && root[$1] != here { next }
-      $5 == "running" || c[$2] >= max { next }
+      $4 == "lint" || $5 == "running" || c[$2] >= max { next }
       { c[$2]++; dirs[$2] = dirs[$2] (dirs[$2] == "" ? "" : "\037") $1; failed[$2] += $7; if (c[$2] == 1) order[++np] = $2 }
       END { for (i = 1; i <= np; i++) if (failed[order[i]] && c[order[i]] > 1) print order[i] "\t" dirs[order[i]] }' <<< "$list")
   fi
@@ -187,7 +189,8 @@ tests::source() {
     NF < 11 { next }
     {
       s = state($5)
-      if (mode == "projects" || mode == "failures") { if ($2 in seen) next; seen[$2] = 1 }
+      # the newest run of a project, and its newest lint apart: a clean lint does not hide failing tests
+      if (mode == "projects" || mode == "failures") { k = $2 SUBSEP ($4 == "lint"); if (k in seen) next; seen[k] = 1 }
       if (here != "" && root[$1] != here) next
       if (index(toggles, " active ") && s != "running") next
       if (index(toggles, " failed ") && s != "failed" && s != "aborted") next

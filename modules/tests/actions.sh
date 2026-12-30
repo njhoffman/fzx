@@ -69,7 +69,7 @@ tests::_project() {
 }
 
 tests::action() {
-  local action="${1:-}" cmd id dir pane root pid project rc=0 seen=" "
+  local action="${1:-}" cmd id dir pane root pid project rc=0 seen=" " kind
   shift
   [[ "${1:-}" == -- ]] && shift
   cmd="$(tests::cmd)" || { printf 'tests: test-progress is not installed (FZX_TESTS_CMD)\n' >&2; return 2; }
@@ -91,12 +91,18 @@ tests::action() {
       for id; do
         dir="${id%%$'\x1f'*}"
         project="$(tests::_project "$dir")"
-        # once per project
-        [[ "$seen" == *" $project "* ]] && continue
-        seen+="$project "
+        # a lint run is rerun as a lint
+        kind="$(tests::start "$dir" .kind)"
+        [[ "$kind" == lint ]] || kind=tests
+        # once per project and kind
+        [[ "$seen" == *" $project:$kind "* ]] && continue
+        seen+="$project:$kind "
         root="$(tests::start "$dir" .root)"
         [[ -d "$root" ]] || { printf 'tests: %s: no project directory (%s)\n' "$project" "${root:-none recorded}" >&2; rc=1; continue; }
-        if [[ "$action" == rerun ]]; then
+        if [[ "$action" == rerun && "$kind" == lint ]]; then
+          command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" -n "lint:$project" \
+            -- "$cmd" lint -C "$root" || rc=1
+        elif [[ "$action" == rerun ]]; then
           command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" -n "tests:$project" \
             -- "$cmd" -C "$root" || rc=1
         else

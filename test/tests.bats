@@ -112,6 +112,34 @@ action() { bash -c 'source "$1/lib/core.sh"; fzx::require log config; fzx::confi
   [[ "$(cut -f2 <<< "${lines[3]}")" == "Mon 11-30  09:00  ⊘ gamma"* ]]
 }
 
+@test "lint runs: kept apart from test runs (a clean lint hides no failing tests), rerun as a lint, not flaky" {
+  local l1 l2
+  # beta: a clean lint after its failing tests; then a lint with a finding, newer still, in alpha
+  l1="$(run_dir beta 20261202T113000Z-6 '"root": "'"$BETA"'", "pid": 1, "kind": "lint"' '{"t": "end", "status": 0}')"
+  l2="$(run_dir alpha 20261202T114000Z-7 '"root": "'"$BATS_TEST_TMPDIR"'/alpha", "pid": 1, "kind": "lint"' \
+    '{"t": "result", "n": 1, "status": "fail", "name": "lib/x.sh", "file": "lib/x.sh"}' \
+    '{"t": "message", "n": 1, "text": "SC2086: quote this"}' '{"t": "end", "status": 1}')"
+  { head -1 "$TP/list.tsv"
+    printf '%s\talpha\t20261202T114000Z-7\tlint\tfailed(1)\t0\t1\t0\t1\t2\t1796210400\thost\tjust lint\n' "$l2"
+    printf '%s\tbeta\t20261202T113000Z-6\tlint\tpassed\t3\t0\t0\t3\t2\t1796209800\thost\tjust lint\n' "$l1"
+    tail -n +2 "$TP/list.tsv"; } > "$TP/list.new" && mv "$TP/list.new" "$TP/list.tsv"
+  # projects: each project's newest test run and its newest lint
+  run rows projects
+  [ "$(cut -f3 <<< "$output" | paste -sd' ')" = "alpha/20261202T115500Z-2 alpha/20261202T114000Z-7 beta/20261202T113000Z-6 beta/20261202T110000Z-3 gamma/20261130T090000Z-4" ]
+  # failures: beta's failing test still there behind its clean lint; alpha's lint finding too
+  run rows failures
+  [[ "$output" == *"second breaks"* ]]
+  [[ "$output" == *"lib/x.sh"* ]]
+  # flaky: lint runs are not test runs
+  run rows flaky
+  [[ "$output" != *"lib/x.sh"* ]]
+  # rerun: a lint run as a lint, a test run as the tests, once each per project
+  TMUX=/tmp/t,1,0 run action tests::action rerun "$l1" "$B1"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = "tmux new-window -a -c $BETA -n lint:beta -- test-progress lint -C $BETA
+tmux new-window -a -c $BETA -n tests:beta -- test-progress -C $BETA" ]
+}
+
 @test "toggles: active, failed or aborted, this repository's" {
   FZX_TOGGLES=active run rows
   [ "$(cut -f3 <<< "$output")" = "alpha/20261202T115500Z-2" ]
