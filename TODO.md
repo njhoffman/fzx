@@ -961,15 +961,15 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       reload fzf kills mid-stream leaves `data/<view>.<pid>` (tee's partial copy) on tmpfs until the session ends,
       kept with `--keep`; MBs per keystroke for a short rg query over a big tree. Fix: treat nopersist as
       persist=none in `fzx::_cb_persist` (or store the query with the cache and call a mismatch a miss).
-- [~] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29):
+- [x] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:19):
       `fzx::_help_bind` (lib/opts.sh:344) passes the key list to `--bind` raw; `FZX_KEYS[help]=""` gives
       `--bind ':transform:...'` and fzf exits 2 ("key name required"); `alt-,` breaks the key list the same way.
       Bind once per entry of help_keys (already split at :668), skipping empty ones.
-- [~] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29):
+- [x] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:19):
       `_layout_binds` (lib/opts.sh:144-148) reads only `$FZF_DEFAULT_OPTS` and FZX_OPTS for `meta/preview_wrap`;
       lib/keys.sh:152 reads the file. With `--preview-window=wrap` in fzfrc, toggling wrap then resizing re-applies
       the inverted wrap (lib/layout.sh:82-88). Read the file first, as `fzx::user_binds` does.
-- [~] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29):
+- [x] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:19):
       events are excluded from the help scan only through `FZX_TRACE_EVENTS` (lib/opts.sh:126, :326-336), which
       lacks them; the files dry run passes `k:files\tclick-header\t` to `fzx keys`, shown undescribed and counted as
       taken. Use a separate non-key event list (the trace events plus click-header, click-footer).

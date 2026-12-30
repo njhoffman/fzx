@@ -20,6 +20,10 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- An empty `FZX_KEYS[help]`, or a comma key (alt-,) in it, no longer stops every screen from starting.
+- A preview wrapped in fzfrc (`--preview-window=wrap` in FZF_DEFAULT_OPTS_FILE) keeps its wrap toggle right
+  across resizes.
+- The f1 page no longer lists click-header and click-footer as module keys.
 - `fzx config --mode=MODULE` works, as its help and completion say.
 - `fzx bench --report` no longer shows an older run's preview rc beside a run that made no preview attempt.
 - Hints in previews, notes and errors name the keys as bound (a key moved in FZX_KEYS or a module's rows shows its

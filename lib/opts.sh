@@ -126,6 +126,8 @@ fzx::reload_action() {
 # fzx::_trace_binds: FZX_TRACE events log through a bg-transform callback, appended to the event's own
 # binding with fzf's "event:+action" form
 FZX_TRACE_EVENTS=(start load resize result result-final focus change one zero multi jump backward-eof)
+# fzf's events that are not keys: bound like keys, but no key a person presses (the f1 page leaves them out)
+FZX_EVENTS=("${FZX_TRACE_EVENTS[@]}" jump-cancel click-header click-footer)
 fzx::_trace_binds() {
   local events=() ev
   [[ -n "${FZX_TRACE:-}" ]] && fzx::in_session || return 0
@@ -142,11 +144,16 @@ fzx::_trace_binds() {
 fzx::_layout_binds() {
   local e valid=() joined wrap=0
   if fzx::in_session; then
-    # the last of the preview window's options that say
-    for e in "${FZF_DEFAULT_OPTS:-}" "${FZX_OPTS[@]}"; do
+    # the last of the preview window's options that say: fzfrc (FZF_DEFAULT_OPTS_FILE), FZF_DEFAULT_OPTS, then ours
+    local file_opts=""
+    [[ -n "${FZF_DEFAULT_OPTS_FILE:-}" && -r "$FZF_DEFAULT_OPTS_FILE" ]] &&
+      file_opts="$(grep -v '^[[:space:]]*#' -- "$FZF_DEFAULT_OPTS_FILE" | tr '\n' ' ')"
+    # (a value may be quoted there: --preview-window="nowrap,hidden")
+    local on_re='[=,:"'"'"']wrap(-word)?([,"'"'"'[:space:]]|$)' off_re='[=,:"'"'"']nowrap([,"'"'"'[:space:]]|$)'
+    for e in "$file_opts" "${FZF_DEFAULT_OPTS:-}" "${FZX_OPTS[@]}"; do
       [[ "$e" == *--preview-window* ]] || continue
-      [[ "$e" =~ [=,:]wrap(-word)?([,[:space:]]|$) ]] && wrap=1
-      [[ "$e" =~ [=,:]nowrap([,[:space:]]|$) ]] && wrap=0
+      [[ "$e" =~ $on_re ]] && wrap=1
+      [[ "$e" =~ $off_re ]] && wrap=0
     done
     fzx::meta_set preview_wrap "$wrap"
     [[ -e "$FZX_SESSION_DIR/state/preview_wrap" ]] && rm -f -- "$FZX_SESSION_DIR/state/preview_wrap"
@@ -331,7 +338,7 @@ fzx::_help_bind() {
     local bkeys=()
     fzx::split_keys "${FZX_OPTS[i]%%:*}" bkeys
     for key in "${bkeys[@]}"; do
-      [[ " ${FZX_TRACE_EVENTS[*]} " == *" $key "* || "$seen" == *" $key "* ]] && continue
+      [[ " ${FZX_EVENTS[*]} " == *" $key "* || "$seen" == *" $key "* ]] && continue
       args+=("k:$module"$'\t'"$key"$'\t')
       seen+="$key "
     done
@@ -343,7 +350,13 @@ fzx::_help_bind() {
     fzx::comp_rows action 2> /dev/null)
   # pressed again while the page shows, the grid (`fzx keys --toggle` picks; lib/keys.sh)
   printf -v keys '%q ' "$FZX_BIN" keys --toggle "s:${FZX_KEY_STYLE:-full}" "${args[@]}"
-  FZX_OPTS+=(--bind "${FZX_KEYS[help]}:transform:$keys")
+  # a --bind per key, empty entries skipped: an empty FZX_KEYS[help] or a comma key (alt-,) in a key list would
+  # make fzf refuse the whole command line
+  local hks=() hk
+  fzx::split_keys "${FZX_KEYS[help]:-}" hks
+  for hk in "${hks[@]}"; do
+    [[ -n "$hk" ]] && FZX_OPTS+=(--bind "$hk:transform:$keys")
+  done
 }
 
 # fzx::_taken_keys <var>: " key key ... " of every component row's keys and every FZX_KEYS value
@@ -669,7 +682,7 @@ fzx::opts_build() {
   fi
   local hk help_keys=()
   fzx::split_keys "${FZX_KEYS[help]}" help_keys
-  for hk in "${help_keys[@]}"; do FZX_HELP+=("fzx"$'\t'"$hk"$'\t'"this help"); done
+  for hk in "${help_keys[@]}"; do [[ -n "$hk" ]] && FZX_HELP+=("fzx"$'\t'"$hk"$'\t'"this help"); done
   fzx::_help_bind "$module"
   fzx::_layout_binds
   fzx::_trace_binds

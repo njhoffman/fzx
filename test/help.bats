@@ -216,6 +216,25 @@ section() {
   [[ "$output" == *"btab"* ]]
 }
 
+@test "f1: a --bind per help key; an empty FZX_KEYS[help] binds none and fzf still starts; events are no keys on the page" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  echo 'FZX_KEYS[help]="f1,alt-,"' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m ps
+  [[ "$(fzf_bind f1)" == "f1:transform:$FZX keys --toggle "* ]]
+  [[ "$(fzf_bind alt-,)" == "alt-,:transform:$FZX keys --toggle "* ]]
+  echo 'FZX_KEYS[help]=""' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m ps
+  [ "$status" -eq 0 ]
+  read_fzf_args
+  local a
+  for a in "${FZF_ARGS[@]}"; do [[ "$a" != ":transform:"* ]]; done
+  # click-header (the sort click) is bound, but never offered to fzx keys as a key
+  echo 'FZX_KEYS[help]=f1' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" -m ps
+  [[ "$(fzf_bind click-header)" == click-header:* ]]
+  [[ "$(fzf_bind f1)" != *click-header* ]]
+}
+
 @test "f1 again: the grid; a third time off (the regular preview), then the list; FZF_ACTION tells them apart" {
   run "$FZX" -m ps
   local bind

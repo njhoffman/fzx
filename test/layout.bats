@@ -191,6 +191,16 @@ fit() {
   [ -z "$output" ]
 }
 
+@test "wrap: how the preview starts reads fzfrc (FZF_DEFAULT_OPTS_FILE, quoted values too), then FZF_DEFAULT_OPTS" {
+  conf 'FZX_PREVIEW_LAYOUTS=("80:down,50%")'
+  printf '%s\n' '# --preview-window=nowrap' '--preview-window="wrap,hidden,border-left"' > "$BATS_TEST_TMPDIR/fzfrc"
+  FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" start_session
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$SID/meta/preview_wrap")" = 1 ]
+  rm -rf "$FZX_RUNTIME_DIR/sessions"
+  FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" FZF_DEFAULT_OPTS="--preview-window=nowrap" start_session
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$SID/meta/preview_wrap")" = 0 ]
+}
+
 @test "wrap: a preview wrapped by its key stays wrapped in a new layout and a new height" {
   conf 'FZX_PREVIEW_LAYOUTS=("80:down,50%~" "150:right,60%")'
   start_session
