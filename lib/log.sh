@@ -21,7 +21,8 @@ fzx::log() {
   shift
   ((${_FZX_LOG_LEVELS[$level]:-1} >= ${_FZX_LOG_LEVELS[$FZX_LOG_LEVEL]:-1})) || return 0
   local us="${EPOCHREALTIME#*[.,]}"
+  # stderr first: a log file that cannot be opened (its directory gone) is silent
   printf '%(%F %T)T.%s %-16s %-7s %-5s %s\n' -1 "${us:0:3}" "${FZX_SESSION:--}" "$BASHPID" "$level" "$*" \
-    >> "$FZX_LOG_FILE" 2> /dev/null
+    2> /dev/null >> "$FZX_LOG_FILE"
   return 0
 }

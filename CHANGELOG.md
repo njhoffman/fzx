@@ -27,6 +27,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- A module action run on its own with a log file it cannot open (its directory gone, or no `mkdir` on the
+  PATH) no longer prints the shell's redirect error on stderr.
 - zsh `**<TAB>`: `git push`, `pull` and `fetch` open branches only after the remote (the first operand is a
   remote), and `git commit` opens the log only after `--fixup`, `--squash`, `-c` or `-C` (else paths). fzf loaded
   while the first line is typed (zsh-defer, zinit wait) gets fzx's completion on that line, not the next.

@@ -643,3 +643,9 @@ STUB
   [ "${lines[5]}" = "8|exactly8|" ]
   [ "${lines[6]}" = "0|        |" ]
 }
+
+@test "log: a log file that cannot be opened (its directory cannot be made) says nothing on stderr" {
+  run --separate-stderr bash -c 'FZX_STATE_DIR="$1" FZX_LOG_FILE=/proc/fzx-nope/fzx.log; source "$2/lib/core.sh"; fzx::require log; fzx::log error boom; echo ok' _ "$FZX_STATE_DIR" "$FZX_REPO"
+  [ "$output" = ok ]
+  [ -z "$stderr" ]
+}
