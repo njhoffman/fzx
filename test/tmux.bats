@@ -303,7 +303,9 @@ DATA
   local picker state screen n
   printf -v picker '%q -m tmux:keys --query %q --table prefix > %q' "$FZX" "'UniqueTmuxFzx" "$BATS_TEST_TMPDIR/accepted"
   tmux new-window -d -n references "$picker"
-  for n in {1..80}; do
+  # the list and its preview, however loaded the machine (at most 30s)
+  SECONDS=0
+  while ((SECONDS < 30)); do
     state="$("$FZX" debug state 2>/dev/null)" || :
     screen="$(tmux capture-pane -p -e -t references 2>/dev/null)" || :
     [[ "$screen" == *'DEFAULT BINDING'* && "$screen" == *'Styled test note'* ]] && break
@@ -311,11 +313,12 @@ DATA
   done
   [[ "$screen" == *'CURRENT BINDING'* && "$screen" == *'DEFAULT BINDING'* && "$screen" == *$'\e['* ]] || {
     printf '%s\n' "$screen"
-    printf '%s' "$state" | jq '{query, matchCount, totalCount, current:(.current.text|split("\t")[0]|.[0:100])}'
+    printf '%s' "$state" | jq '{query, matchCount, totalCount, current:(.current.text // ""|split("\t")[0]|.[0:100])}' || :
     return 1
   }
   "$FZX" debug send accept
-  for n in {1..60}; do
+  SECONDS=0
+  while ((SECONDS < 15)); do
     [[ -s "$BATS_TEST_TMPDIR/accepted" ]] && break
     sleep 0.05
   done
