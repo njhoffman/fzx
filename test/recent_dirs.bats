@@ -43,11 +43,12 @@ src() { FZX_MODE="$1" "$RECENT/source.sh" "${@:2}"; }
   [[ "${lines[1]}" == "$T/beta/deep"$'\t'"     40  "*"beta/deep" ]]
 }
 
-@test "dirs: words go to zoxide; no match is an empty list, not an error" {
+@test "dirs: words go to zoxide; no match is a note row, not an error" {
   run src dirs foo bar
   grep -q "zoxide query --list --score -- foo bar" "$BATS_TEST_TMPDIR/calls"
   run src dirs zz
-  [ "$status" -eq 0 ] && [ -z "$output" ] || false
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'\t'*"nothing recent matches zz"* ]]
 }
 
 @test "fasd-dirs and visited modes" {

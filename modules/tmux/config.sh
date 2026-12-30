@@ -6,7 +6,7 @@ declare -gA FZX_KEYS
 FZX_KEYS[tmux.capture]=ctrl-o
 FZX_PERSIST=none
 # Optional installed helpers used by the tmux.* aliases. Override for another layout.
-FZX_TMUX_HELPERS="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts"
+FZX_TMUX_HELPERS="${FZX_TMUX_HELPERS:-${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts}"
 # shellcheck disable=SC2034
 declare -gA FZX_COLORS
 # the icon's color in the menu

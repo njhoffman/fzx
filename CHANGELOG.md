@@ -33,6 +33,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- tmux: an exported `FZX_TMUX_HELPERS` is kept when the module's actions run on their own (the config
+  set it outright).
 - A module action run on its own with a log file it cannot open (its directory gone, or no `mkdir` on the
   PATH) no longer prints the shell's redirect error on stderr.
 - zsh `**<TAB>`: `git push`, `pull` and `fetch` open branches only after the remote (the first operand is a

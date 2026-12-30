@@ -438,7 +438,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## tmux
 
-- `FZX_TMUX_HELPERS` = `"${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts"`: Optional installed helpers used by the tmux.* aliases. Override for another layout.
+- `FZX_TMUX_HELPERS` = `${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts`: Optional installed helpers used by the tmux.* aliases. Override for another layout.
 - `FZX_WORD_NTHS[sessions]` = `4`: a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
 - `FZX_WORD_NTHS[windows]` = `4` (as above)
 - `FZX_WORD_NTHS[panes]` = `4` (as above)
