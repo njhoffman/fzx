@@ -47,6 +47,17 @@ FZX_TODOS_CATEGORY_ICONS[perf]="󰓅"
 FZX_TODOS_CATEGORY_ICONS[module]="󰐱"
 FZX_TODOS_CATEGORY_ICONS[*]="󰓼"
 
+# the category column's colors, icon or name: FZX_COLORS[todos_category_<category>], todos_category for any other
+FZX_COLORS[todos_category_bug]="38;5;203"
+FZX_COLORS[todos_category_feature]="38;5;114"
+FZX_COLORS[todos_category_refactor]="38;5;75"
+FZX_COLORS[todos_category_docs]="38;5;223"
+FZX_COLORS[todos_category_test]="38;5;177"
+FZX_COLORS[todos_category_chore]="38;5;246"
+FZX_COLORS[todos_category_perf]="38;5;214"
+FZX_COLORS[todos_category_module]="38;5;80"
+FZX_COLORS[todos_category]="36"
+
 # the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
 FZX_COLORS[todos_added]="38;5;110"
 FZX_COLORS[todos_updated]="38;5;180"

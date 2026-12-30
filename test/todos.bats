@@ -123,6 +123,24 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   printf '%s\n' "${lines[@]}" | grep -qxF '☐  P1  bug      Roadmap  Urgent bug'
 }
 
+@test "category colors: one per category, icon or name; todos_category for any other; a user's wins" {
+  local feature other
+  feature="$(printf '\U000F0674')" other="$(printf '\U000F04FC')"
+  sed -i 's/^Categories: module$/Categories: module ux/; s/\[chore\] tidy up/[ux] tidy up/' "$P/TODO.md"
+  run bash -c "cd '$P' && FZX_TOGGLES=icons '$TODOS/source.sh' | cut -f2"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'\e[38;5;114m'"$feature"* ]]
+  [[ "$output" == *$'\e[36m'"$other"* ]]
+  # the names take the same colors
+  run bash -c "cd '$P' && FZX_TOGGLES= '$TODOS/source.sh' | cut -f2"
+  [[ "$output" == *$'\e[38;5;114mfeature'* ]]
+  mkdir -p "$FZX_CONFIG_DIR/modules/todos"
+  printf 'FZX_COLORS[todos_category_bug]="1;35"\nFZX_COLORS[todos_category]="33"\n' > "$FZX_CONFIG_DIR/modules/todos/config.sh"
+  run bash -c "cd '$P' && FZX_TOGGLES= '$TODOS/source.sh' | cut -f2"
+  [[ "$output" == *$'\e[1;35mbug'* ]]
+  [[ "$output" == *$'\e[33mux'* ]]
+}
+
 @test "all: one parse for every file, each read afresh (lines, categories, an open item end at its file)" {
   R="$BATS_TEST_TMPDIR/third"
   mkdir -p "$R"

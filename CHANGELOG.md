@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.201.0] - 2026-12-29
+
+### Added
+
+- todos: each category has its own color in the list, icon or name: bug red, feature green, refactor blue, docs
+  beige, test magenta, chore grey, perf orange, module teal, any other cyan as before.
+  `FZX_COLORS[todos_category_<category>]` sets one, `FZX_COLORS[todos_category]` the rest.
+
 ## [0.200.0] - 2026-12-29
 
 ### Added

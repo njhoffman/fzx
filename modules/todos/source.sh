@@ -222,6 +222,11 @@ todos::_source() {
   if [[ " ${FZX_TOGGLES-icons} " == *" icons "* && "${FZX_ICONS:-nerd}" == nerd ]]; then
     for k in "${!FZX_TODOS_CATEGORY_ICONS[@]}"; do caticons+="$k"$'\037'"${FZX_TODOS_CATEGORY_ICONS[$k]}"$'\n'; done
   fi
+  # and its colors, FZX_COLORS[todos_category_<category>] ("*": todos_category, any other)
+  local catcolors="*"$'\037'"${FZX_COLORS[todos_category]:-36}"$'\n'
+  for k in "${!FZX_COLORS[@]}"; do
+    [[ "$k" == todos_category_?* ]] && catcolors+="${k#todos_category_}"$'\037'"${FZX_COLORS[$k]}"$'\n'
+  done
   # a done item finished since the system booted is recent (done 2): first among the done, drawn brighter
   todos::since since
   printf -v sincestr '%(%F %R)T' "$since"
@@ -269,15 +274,18 @@ todos::_source() {
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
-    -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" '
+    -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" '
     BEGIN {
       n = split(caticons, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) caticon[m[1]] = m[2]
+      n = split(catcolors, a, "\n")
+      for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) catcolor[m[1]] = "\033[" m[2] "m"
       n = split(times, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
       if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = ""
+      if (nocolor != "") for (k in catcolor) catcolor[k] = ""
     }
     # the newest change to lines from..to of a file: its cache holds the stamp, then one epoch per line
     function changed(f, from, to,  l, n, t, best) {
@@ -321,7 +329,7 @@ todos::_source() {
       c = (cat == "" ? "-" : (cat in caticon) ? caticon[cat] : ("*" in caticon) ? caticon["*"] : cat)
       if (length(c) > cw) cw = length(c)
       if (length(proj) > pw) pw = length(proj)
-      rows[++nrows] = key "\t" file "\037" start "\037" title "\t" box "  " mark "  " CYAN
+      rows[++nrows] = key "\t" file "\037" start "\037" title "\t" box "  " mark "  " ((cat in catcolor) ? catcolor[cat] : catcolor["*"])
       cols[nrows, 1] = c; cols[nrows, 2] = proj
       tails[nrows] = (old ? DIM title R : title) tag "\t" line "\t" title "\t" file "\t" ++same[file, title]
     }
