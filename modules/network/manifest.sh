@@ -30,8 +30,7 @@ network::summary_services() {
   if [[ ! -f "$file" ]] || ((EPOCHSECONDS - $(stat -c %Y -- "$file") >= ttl)); then
     # shellcheck source=./source.sh
     source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
-    (network::services_cache file) < /dev/null > /dev/null 2>&1 &
-    disown
+    network::services_refresh
   fi
   if [[ -f "$file" ]]; then
     printf '%s\n' "$(fzx::plural "$(awk -F'\t' '$5 != 0 { n++ } END { print n + 0 }' "$file")" service)"

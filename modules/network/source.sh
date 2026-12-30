@@ -211,20 +211,41 @@ network::wifi() {
       }'
 }
 
-# network::services_cache <var>: the cache file of the mDNS browse, browsed again when missing or older than
-# FZX_NETWORK_SERVICES_TTL. One row per service (IPv4 preferred over IPv6): name, type, host, address,
-# port, TXT records, tab-separated.
+# network::services_cache <var>: the cache file of the mDNS browse. Older than FZX_NETWORK_SERVICES_TTL, it is
+# shown while a detached browse makes the next one; with none yet, the list waits for that browse (about 5s),
+# which outlives a completion's time limit (FZX_ROWS_TIMEOUT), so the next completion has it. One row per
+# service (IPv4 preferred over IPv6): name, type, host, address, port, TXT records, tab-separated.
 network::services_cache() {
-  local _file="$FZX_CACHE_DIR/network/services" _ttl _mtime
+  local _file="$FZX_CACHE_DIR/network/services" _i
   printf -v "$1" '%s' "$_file"
-  fzx::parse_duration "${FZX_NETWORK_SERVICES_TTL:-10m}" _ttl || _ttl=600
-  if [[ -f "$_file" ]]; then
-    _mtime="$(stat -c %Y -- "$_file")"
-    ((EPOCHSECONDS - _mtime < _ttl)) && return 0
-  fi
-  mkdir -p -- "${_file%/*}"
-  local _tmp
-  fzx::mktemp _tmp || return 1
+  fzx::file_fresh "$_file" "${FZX_NETWORK_SERVICES_TTL:-10m}" && return 0
+  network::services_refresh
+  [[ -f "$_file" ]] && return 0
+  for ((_i = 0; _i < (${FZX_NETWORK_SERVICES_TIMEOUT:-8} + 2) * 10; _i++)); do
+    [[ -f "$_file" ]] && return 0
+    sleep 0.1
+  done
+  return 0
+}
+
+# network::services_refresh: browse into the cache, detached, unless a browse is under way (the pid in
+# services.browsing still running), so moving through the list never starts several
+network::services_refresh() {
+  local file="$FZX_CACHE_DIR/network/services" pid=""
+  mkdir -p -- "${file%/*}" || return 0
+  [[ -s "$file.browsing" ]] && read -r pid < "$file.browsing"
+  [[ "$pid" =~ ^[0-9]+$ && -d "/proc/$pid" ]] && return 0
+  # what a browse stopped midway (a reboot) left
+  local f
+  for f in "$file".[0-9]*; do [[ -d "/proc/${f##*.}" ]] || rm -f -- "$f"; done
+  fzx::detach network::_services_browse "$file"
+}
+
+# network::_services_browse <file>: avahi-browse's resolved services into the file (replaced whole)
+network::_services_browse() {
+  local _file="$1" _tmp
+  printf '%s\n' "$BASHPID" > "$_file.browsing"
+  _tmp="$_file.$BASHPID"
   timeout "${FZX_NETWORK_SERVICES_TIMEOUT:-8}" avahi-browse -artpk 2> /dev/null |
     awk -F';' '
       # avahi escapes a name byte as \DDD (decimal) and a dot or backslash with a backslash
@@ -248,12 +269,17 @@ network::services_cache() {
       }
       END { for (i = 1; i <= n; i++) print row[order[i]] }' > "$_tmp"
   mv -f -- "$_tmp" "$_file"
+  rm -f -- "$_file.browsing"
 }
 
 # network::services: the cached mDNS services, by name
 network::services() {
   local file
   network::services_cache file
+  if [[ ! -f "$file" ]]; then
+    fzx::note_row 2 "no services yet: the network is still being browsed (alt-s: browse again)"
+    return 0
+  fi
   network::_vars
   sort -f -t $'\t' -k1,1 -- "$file" |
     awk -F'\t' "${NETWORK_VARS[@]}" -v scol=1 "$(network::_awk_lib)"'

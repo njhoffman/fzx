@@ -13,6 +13,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- network:services completes: the mDNS browse runs detached (one at a time), a stale list is shown at once while
+  it runs, and a browse cut off by a completion's time limit finishes for the next completion; an empty first
+  list says the network is still being browsed.
 - The count, error and cache files of a search or reload fzf killed (with live search, one per keystroke) are
   removed by the next one, rather than left in the session until it ends.
 - Completion lists your own components.tsv overrides: modes you add complete, modes you turn off do not

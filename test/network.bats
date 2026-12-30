@@ -162,10 +162,34 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   [[ "${lines[2]}" == *Speaker*"_spotify-connect._tcp"* ]]
   run src services
   [ "$(grep -c '^avahi-browse' "$CALLS")" -eq 1 ]
-  # past the ttl: browsed again
+  # past the ttl: shown at once, browsed again in the background, never two browses at a time
   touch -d '1 hour ago' "$FZX_CACHE_DIR/network/services"
+  sleep 30 &
+  printf '%s\n' "$!" > "$FZX_CACHE_DIR/network/services.browsing"
   run src services
+  [[ "${lines[1]}" == *"Printer Two"* ]]
+  [ "$(grep -c '^avahi-browse' "$CALLS")" -eq 1 ]
+  kill "$!"
+  run src services
+  [[ "${lines[1]}" == *"Printer Two"* ]]
+  local i
+  for ((i = 0; i < 50; i++)); do [ "$(grep -c '^avahi-browse' "$CALLS")" -eq 2 ] && break; sleep 0.1; done
   [ "$(grep -c '^avahi-browse' "$CALLS")" -eq 2 ]
+  for ((i = 0; i < 50; i++)); do [ -e "$FZX_CACHE_DIR/network/services.browsing" ] || break; sleep 0.1; done
+  [ ! -e "$FZX_CACHE_DIR/network/services.browsing" ]
+}
+
+@test "services: nothing browsed yet in time (a completion's limit) says so; the browse goes on and the next has it" {
+  stub avahi-browse << 'EOF'
+sleep 2.5
+printf '=;eth0;IPv4;Late;_http._tcp;local;late.local;10.0.0.9;80;\n'
+EOF
+  FZX_NETWORK_SERVICES_TIMEOUT=0 run src services
+  [[ "$output" == *"no services yet"* ]]
+  local i
+  for ((i = 0; i < 60; i++)); do [ -s "$FZX_CACHE_DIR/network/services" ] && break; sleep 0.1; done
+  run src services
+  [[ "${lines[1]}" == *"late.local:80"* ]]
 }
 
 @test "files: lsof's open files of the process; a row without a visible process says so" {

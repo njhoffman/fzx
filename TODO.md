@@ -560,7 +560,7 @@ Reviewed: 2026-12-30
       bus:device (`-s`). mounts and disks split on blanks, so a mount point with a space breaks {1}. path's preview
       runs `ls --color=always | column`, which counts escape bytes (3 columns where 5 fit): `ls -C -w`. quick has no
       FZX_ID_NTH: default it to the FZX_QUICK_ACCEPT field.
-- [ ] **network:services always times out under `fzx rows`** (p2) [bug] (added 2026-12-30): network::services_cache (modules/network/source.sh:217-250) runs avahi-browse for up to 8s
+- [x] **network:services always times out under `fzx rows`** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:13): network::services_cache (modules/network/source.sh:217-250) runs avahi-browse for up to 8s
       (FZX_NETWORK_SERVICES_TIMEOUT), more than FZX_ROWS_TIMEOUT (5s): every completion waits 5s and fails (124) before
       the cache is written. Show the kept cache or a note and refresh it detached (fzx::detach, under a lock).
 - [ ] **Empty lists still blank in many modules** (p2) [module] (added 2026-12-30): 33 module directories never call fzx::note_row/fzx::or_note; blank output, exit 0, reproduced for gpg (empty
