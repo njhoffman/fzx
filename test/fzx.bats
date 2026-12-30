@@ -409,9 +409,13 @@ setup() {
   [[ " ${FZF_ARGS[*]} " == *" --color=dark,hl:208 "* ]]
 }
 
-@test "fzx config: unknown module fails with 2" {
+@test "fzx config: unknown module fails with 2; -m, --mode and --mode= name the module" {
   run "$FZX" config -m nope
   [ "$status" -eq 2 ]
+  local a
+  a="$("$FZX" config counter)"
+  [ "$("$FZX" config -m counter)" = "$a" ] && [ "$("$FZX" config --mode counter)" = "$a" ]
+  [ "$("$FZX" config --mode=counter)" = "$a" ]
 }
 
 @test "--resume: in the directory the session was started in" {

@@ -482,7 +482,7 @@ Reviewed: 2026-12-29
       updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
       alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
       a selected profile covers the current SSH port.
-- [ ] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29):
+- [~] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29):
       `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
       selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
       Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
@@ -510,16 +510,16 @@ Reviewed: 2026-12-29
       pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
       literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
       only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
-- [ ] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29):
+- [~] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29):
       the prefilled text is split again by `read -ra opts` (modules/docker/actions.sh:163-165). Prefill with
       `printf %q` and split quote-aware, or ask for the mount separately.
-- [ ] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29): since Docker 23
+- [~] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29): since Docker 23
       `docker volume prune` needs `-a` for named ones (actions.sh:188); the list dims every unused volume and the
       description says "unused volumes". Use `-a` (already behind confirm) and say so in the question, or fix the text.
-- [ ] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
+- [~] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
       modules/github/actions.sh:281-285 reads status only to pick `--failed`; skip runs whose status is not
       completed with "still running (alt-l watches it)".
-- [ ] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through
+- [~] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through
       `musicman player add --files -` (already "after the song playing"), insert always `mpc -q insert`
       (modules/music/actions.sh:111-118): during Spotify alt-i inserts into MPD's idle queue. Route insert through
       musicman too (or drop the row there) and fix the descriptions.
@@ -961,15 +961,15 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       reload fzf kills mid-stream leaves `data/<view>.<pid>` (tee's partial copy) on tmpfs until the session ends,
       kept with `--keep`; MBs per keystroke for a short rg query over a big tree. Fix: treat nopersist as
       persist=none in `fzx::_cb_persist` (or store the query with the cache and call a mismatch a miss).
-- [ ] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29):
+- [~] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29):
       `fzx::_help_bind` (lib/opts.sh:344) passes the key list to `--bind` raw; `FZX_KEYS[help]=""` gives
       `--bind ':transform:...'` and fzf exits 2 ("key name required"); `alt-,` breaks the key list the same way.
       Bind once per entry of help_keys (already split at :668), skipping empty ones.
-- [ ] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29):
+- [~] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29):
       `_layout_binds` (lib/opts.sh:144-148) reads only `$FZF_DEFAULT_OPTS` and FZX_OPTS for `meta/preview_wrap`;
       lib/keys.sh:152 reads the file. With `--preview-window=wrap` in fzfrc, toggling wrap then resizing re-applies
       the inverted wrap (lib/layout.sh:82-88). Read the file first, as `fzx::user_binds` does.
-- [ ] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29):
+- [~] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29):
       events are excluded from the help scan only through `FZX_TRACE_EVENTS` (lib/opts.sh:126, :326-336), which
       lacks them; the files dry run passes `k:files\tclick-header\t` to `fzx keys`, shown undescribed and counted as
       taken. Use a separate non-key event list (the trace events plus click-header, click-footer).
@@ -977,9 +977,9 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       the /tmp ownership check (lib/core.sh:13-21) reruns whenever FZX_RUNTIME_DIR is the /tmp default, and it is
       exported, so `_cb preview` pays 2 forks per cursor move (macOS, containers, ssh without pam_systemd). Test
       `[[ -d && -O && ! -L ]]` first and only mkdir/chmod when that fails.
-- [ ] **bin/fzx: `fzx config --mode=MODULE` fails** (p3) [bug] (added 2026-12-29): bin/fzx:152 strips only
+- [x] **bin/fzx: `fzx config --mode=MODULE` fails** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:18): bin/fzx:152 strips only
       `-m`/`--mode`, while help and the zsh completion advertise `--mode=MODULE`: "module not found: --mode=git".
-- [ ] **bench: `--report` shows a stale preview rc** (p3) [bug] (added 2026-12-29): `fzx::bench_table`'s reset clause
+- [x] **bench: `--report` shows a stale preview rc** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:18): `fzx::bench_table`'s reset clause
       (lib/bench.sh:178) clears rows, prev, rc and cnt but not `prc[$5]`; a run with no preview attempt shows an
       older run's "rc N". Add `prc[$5] = ""`.
 - [ ] **action temp files leak when the popup is killed mid-edit** (p3) [chore] (added 2026-12-29):

@@ -49,11 +49,14 @@ setup() {
   printf '2\t2\t0.2.0\t1.0\tps\tpreview\t%s\t0\t-\n' 40 60 >> "$BENCH"
   printf '3\t3\t0.2.0\t1.0\tgit\trows\t9\t0\t3\n3\t3\t0.2.0\t1.0\tgit\tpreview\t20\t1\t-\n' >> "$BENCH"
   printf '4\t4\t0.2.0\t1.0\tnope\trows\t5\t2\t-\n' >> "$BENCH"
+  # an earlier counter run's failed preview; the latest has no preview attempt: no rc carried over
+  printf '5\t5\t0.2.0\t1.0\tcounter\tpreview\t7\t3\t-\n6\t6\t0.2.0\t1.0\tcounter\trows\t4\t0\t2\n' >> "$BENCH"
   load_libs log config stats bench
   run fzx::bench_table
-  [ "${lines[1]}" = $'nope\t4\t-\t-\t-\t2\t0.2.0\t1.0' ]
-  [ "${lines[2]}" = $'ps\t2\t200\t40\t12\t0\t0.2.0\t1.0' ]
-  [ "${lines[0]}" = $'git\t3\t9\trc 1\t3\t0\t0.2.0\t1.0' ]
+  [ "${lines[0]}" = $'counter\t6\t4\t-\t2\t0\t0.2.0\t1.0' ]
+  [ "${lines[2]}" = $'nope\t4\t-\t-\t-\t2\t0.2.0\t1.0' ]
+  [ "${lines[3]}" = $'ps\t2\t200\t40\t12\t0\t0.2.0\t1.0' ]
+  [ "${lines[1]}" = $'git\t3\t9\trc 1\t3\t0\t0.2.0\t1.0' ]
   run "$FZX" bench --report
   [[ "${lines[0]}" == "TARGET "*"ROWS"*"PREVIEW"* ]]
   [[ "${lines[1]}" == "ps "*"200ms"*"40ms"*"12 0.2.0"* ]]
@@ -62,7 +65,7 @@ setup() {
   [ "${#lines[@]}" -eq 2 ]
   # prune: nothing below the size; past it, each target's latest FZX_BENCH_KEEP runs
   fzx::bench_prune
-  [ "$(wc -l < "$BENCH")" -eq 9 ]
+  [ "$(wc -l < "$BENCH")" -eq 11 ]
   awk 'BEGIN { for (i = 10; i < 30000; i++) printf "%d\t%d\t0.2.0\t1.0\tps\trows\t1\t0\t1\n", i, i }' >> "$BENCH"
   FZX_BENCH_KEEP=2 fzx::bench_prune
   [ "$(awk -F'\t' '$5 == "ps"' "$BENCH" | wc -l)" -eq 2 ]

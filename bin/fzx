@@ -149,7 +149,10 @@ main() {
     config)
       shift
       fzx::require log session config
-      [[ "${1:-}" == -m || "${1:-}" == --mode ]] && shift
+      case "${1:-}" in
+        -m | --mode) shift ;;
+        --mode=*) set -- "${1#--mode=}" "${@:2}" ;;
+      esac
       fzx::config_show "${1:-}"
       return
       ;;

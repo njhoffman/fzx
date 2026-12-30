@@ -20,6 +20,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- `fzx config --mode=MODULE` works, as its help and completion say.
+- `fzx bench --report` no longer shows an older run's preview rc beside a run that made no preview attempt.
 - Hints in previews, notes and errors name the keys as bound (a key moved in FZX_KEYS or a module's rows shows its
   new name): pass, todos, cron, sandbox, tasks, github, files, firewall, docker, kdeconnect and fzftab wrote theirs
   into the text.

@@ -157,7 +157,7 @@ fzx::bench_table() {
       return a[int((n + 1) / 2)]
     }
     # a target timed again starts over: its latest run only
-    $2 != run[$5] { run[$5] = $2; rows[$5] = ""; prev[$5] = ""; rc[$5] = 0; cnt[$5] = "-"; ts[$5] = $2; ver[$5] = $3; ld[$5] = $4 }
+    $2 != run[$5] { run[$5] = $2; rows[$5] = ""; prev[$5] = ""; prc[$5] = ""; rc[$5] = 0; cnt[$5] = "-"; ts[$5] = $2; ver[$5] = $3; ld[$5] = $4 }
     $6 == "rows" { if ($8 == 0) rows[$5] = rows[$5] " " $7; else rc[$5] = $8; if ($9 != "-") cnt[$5] = $9 }
     $6 == "preview" && $8 == 0 { prev[$5] = prev[$5] " " $7 }
     $6 == "preview" && $8 != 0 { prc[$5] = $8 }
