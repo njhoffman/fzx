@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.214.0] - 2026-12-30
+
+### Added
+
+- colors:theme lists fzf 0.77's new color keys: `hl-bg`, `hl-bg+` and `selected-hl-bg` (the background of matches)
+  and `preview2-*` (the second preview). fzf before 0.77 refuses them.
+
+### Changed
+
+- Developed and tested against fzf 0.77; 0.75 is still the oldest that works.
+- `fzx keys` and the f1 page know alt-z, fzf's zoom key since 0.76.
+
 ## [0.213.1] - 2026-12-30
 
 ### Fixed
@@ -3915,7 +3927,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.213.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.214.0...HEAD
+[0.214.0]: https://github.com/njhoffman/fzx/compare/v0.213.1...v0.214.0
 [0.213.1]: https://github.com/njhoffman/fzx/compare/v0.213.0...v0.213.1
 [0.213.0]: https://github.com/njhoffman/fzx/compare/v0.212.0...v0.213.0
 [0.212.0]: https://github.com/njhoffman/fzx/compare/v0.211.0...v0.212.0

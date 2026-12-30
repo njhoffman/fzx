@@ -87,6 +87,14 @@ row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
   colors::fzf_sgr "300" 0 s && [ "$s" = "" ]
 }
 
+@test "background keys: bg, the -bg ones, fzf 0.77's hl-bg+ and the gutter; not the text keys" {
+  lib
+  local k
+  for k in bg bg+ list-bg hl-bg hl-bg+ selected-hl-bg preview2-bg gutter; do colors::_is_bg "$k"; done
+  for k in fg fg+ hl hl+ preview2-fg preview2-border; do run colors::_is_bg "$k"; [ "$status" -eq 1 ]; done
+  [ "$(colors::_fzf_alias current-hl-bg)" = hl-bg+ ]
+}
+
 @test "pending: edits win over the layers, the last per key; reset and revert" {
   lib
   colors::theme_pend fzf:fg 1

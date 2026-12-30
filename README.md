@@ -10,7 +10,7 @@ the list, `modules/ps/module.sh` opens it in plain fzf), so a module can be test
 
 ## Requirements
 
-- bash 5 and a recent fzf (developed against fzf 0.75; fzx uses `--popup`, `--footer` and `--listen`)
+- bash 5 and a recent fzf (0.75 or newer, developed against 0.77; fzx uses `--popup`, `--footer` and `--listen`)
 - tmux for popups, floats and the tmux and capture modules; floats and picking `--to`'s pane while fzf runs
   (alt-G) need tmux 3.9 (`new-pane`, `display-panes -P`)
 - the tools a module wraps: fd and ripgrep (files), git, gh and jq (github), docker, mpc (music), yt-dlp

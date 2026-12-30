@@ -7,7 +7,8 @@
 # Ids are fzf:KEY and fzx:KEY. fzf values are fzf's syntax (`214:bold`, `#17a9b3`, `-1`, `red:italic`),
 # fzx values SGR parameters (`1;38;5;214`). A pending value "-" resets the key: it drops the saved override.
 
-# fzf's --color keys: name, the key it falls back to ("-": none), what it colors (fzf 0.75's COLOR NAMES, as in 0.74)
+# fzf's --color keys: name, the key it falls back to ("-": none), what it colors (fzf 0.77's COLOR NAMES;
+# an older fzf refuses the hl-bg and preview2 keys)
 COLORS_FZF_KEYS='fg	-	text
 list-fg	fg	text in the list section
 selected-fg	list-fg	text of selected lines
@@ -16,15 +17,20 @@ bg	-	background
 list-bg	bg	background of the list section
 selected-bg	list-bg	background of selected lines
 preview-bg	bg	background of the preview
+preview2-fg	preview-fg	text in the second preview (--preview2, fzf 0.77)
+preview2-bg	preview-bg	background of the second preview (fzf 0.77)
 input-bg	bg	background of the input window
 header-bg	bg	background of the header window
 footer-bg	bg	background of the footer window
 hl	-	highlighted substrings
 selected-hl	hl	highlighted substrings of selected lines
+hl-bg	-	background of highlighted substrings (fzf 0.77)
+selected-hl-bg	hl-bg	background of highlighted substrings of selected lines (fzf 0.77)
 fg+	-	text of the current line
 bg+	-	background of the current line
 gutter	bg+	the gutter on the left
 hl+	-	highlighted substrings of the current line
+hl-bg+	-	background of highlighted substrings of the current line (fzf 0.77)
 alt-bg	-	alternate background, for striped lines
 alt-gutter	-	alternate gutter, for striped lines
 query	-	the query
@@ -38,12 +44,15 @@ separator	list-border	the separator on the info line
 gap-line	list-border	the line on each gap
 preview-border	border	border of the preview
 preview-scrollbar	preview-border	the preview scrollbar
+preview2-border	preview-border	border of the second preview (fzf 0.77)
+preview2-scrollbar	preview-scrollbar	scrollbar of the second preview (fzf 0.77)
 input-border	border	border of the input window
 header-border	border	border of the header window
 footer-border	border	border of the footer window
 label	-	border labels
 list-label	label	label of the list section
 preview-label	label	label of the preview
+preview2-label	preview-label	label of the second preview (fzf 0.77)
 input-label	label	label of the input window
 header-label	label	label of the header window
 footer-label	label	label of the footer window
@@ -140,6 +149,7 @@ colors::_fzf_alias() {
     current-fg) printf 'fg+' ;;
     current-bg) printf 'bg+' ;;
     current-hl) printf 'hl+' ;;
+    current-hl-bg) printf 'hl-bg+' ;;
     input-fg) printf 'query' ;;
     header-fg) printf 'header' ;;
     footer-fg) printf 'footer' ;;
@@ -262,7 +272,7 @@ colors::theme_unpend() {
 }
 
 # colors::_is_bg <fzf key>: the key colors a background
-colors::_is_bg() { [[ "$1" == bg || "$1" == bg+ || "$1" == *-bg || "$1" == gutter ]]; }
+colors::_is_bg() { [[ "$1" == bg || "$1" == bg+ || "$1" == *-bg || "$1" == *-bg+ || "$1" == gutter ]]; }
 
 # colors::fzf_sgr <value> <bg 0|1> <var>: an fzf color value as SGR parameters (empty: nothing to draw)
 colors::fzf_sgr() {

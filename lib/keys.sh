@@ -2,7 +2,7 @@
 # keys: which keys are taken (fzx, the user's fzf options, fzf's defaults) and which are free.
 # `fzx keys [KEY...]` prints the page; the help key (f1) runs it with the keys the screen binds.
 
-# fzf's default bindings (fzf 0.75 man page, AVAILABLE ACTIONS; unchanged since 0.74), "key<TAB>action"
+# fzf's default bindings (fzf 0.77 man page, AVAILABLE ACTIONS; alt-z since 0.76), "key<TAB>action"
 FZX_FZF_DEFAULT_BINDS='alt-b	backward-word
 alt-bs	backward-kill-word
 alt-d	kill-word
@@ -12,6 +12,7 @@ alt-left	backward-word
 alt-right	forward-word
 alt-/	toggle-wrap-word
 alt-up	up-match
+alt-z	toggle-zoom
 bspace	backward-delete-char
 btab	toggle+up
 ctrl-a	beginning-of-line

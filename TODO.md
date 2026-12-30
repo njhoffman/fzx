@@ -1082,27 +1082,32 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 
 ## 8. Upstream fzf
 
-Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
+Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
 
 - [ ] **File upstream: focus reports typed into the query** (p3) [chore] (added 2026-12-02): fzf 0.75.0 still reads \e[I / \e[O
       as alt-[ plus a letter (reproduced: `a`, \e[I, \e[O, `x` left `aIOx`). #4926 (0.74.5) drops unknown escape
       sequences but keeps CSIs of 4 bytes or fewer as possible alt keys; no open issue covers it (closed #434
       is from 2016). Ask fzf to send \e[?1004l at start, or to swallow them (perhaps as focus-in/out events).
       Until then keep the guards in lib/run.sh and shell/fzx.zsh. Searched again 2026-12-10: still no issue.
+      Reproduced 2026-12-30 on 0.77.0, the same `aIOx`.
 - [ ] **Watch: a built-in clip action** (p3) [chore] (added 2026-12-02): junegunn/fzf#4820 (open) proposes `clip` / `clip({1})`
       with $FZF_CLIP_STATUS. If it lands, plain copies (ctrl-y, history, snippets, glyphs) can skip a
       callback; keep fzx::clip for the tmux fallback and pass's clear-after-timeout.
       Checked 2026-12-10: still open; a branch by a contributor (September), not merged.
-- [ ] **Upgrade to fzf 0.75.1 when it is tagged** (p3) [chore] (added 2026-12-02): master has #4972 (Kitty image previews in tmux
+      Checked 2026-12-30: open, not in 0.77.0.
+- [x] **Upgrade to fzf 0.75.1 when it is tagged** (p3) [chore] (added 2026-12-02) (done 2026-12-30 14:04): master has #4972 (Kitty image previews in tmux
       popups no longer drop their rows: lib/preview.sh's chafa path with FZX_PREVIEW_IMAGE_FORMAT=kitty), #4953
       (`--info inline-right:PREFIX` leftovers: modules/colors/sample.sh) and #4958 (a one-line picker
       overwriting the line above). Then run `just test-live` and test/fzf_tables.bats.
-- [ ] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02): junegunn/fzf#4956 (open,
+      Done with 0.77.0 (0.75.1 was never tagged; all three are in 0.76.0): the key and color tables, CI's fzf and the docs
+      follow it; the suite and `just test-live` pass on it.
+- [x] **Watch: clicks on the wrong row after a resize with --height** (p3) [bug] (added 2026-12-02) (done 2026-12-30 13:49): junegunn/fzf#4956 (open,
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
       Checked 2026-12-10: still open; a fix in a fork (5 December) asks for the position again on a resize.
+      Done upstream: #4956 closed, fixed in fzf 0.76.0 (its changelog; not clicked through here).
 - [ ] **Watch: extended keys** (p3) [chore] (added 2026-11-14): modified keys fzf does not take, so fzx cannot bind them
-      yet. Checked 2026-12-30 against fzf 0.75 (`--bind KEY:abort`). Rejected as "unsupported key": shift-enter,
+      yet. Checked 2026-12-30 against fzf 0.75 and 0.77, the same (`--bind KEY:abort`). Rejected as "unsupported key": shift-enter,
       ctrl-enter, ctrl-alt-enter, shift-space, ctrl-tab, alt-tab, ctrl-1 (any ctrl-digit), ctrl-shift-LETTER,
       alt-shift-LETTER (alt-A is the form fzf takes), ctrl-alt-/, ctrl-, shift- and alt-pgup/pgdn, ctrl-insert,
       f13 to f24, modified f-keys (shift-f1, ctrl-f1, alt-f1), super- and meta-. Accepted: alt-enter, shift-tab,
@@ -1123,6 +1128,29 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       #4916 (shift-space as CSI 32;2u), #4924 (ctrl-bspace csi-u), all open. Until then, a tmux `bind -n
       S-Enter` that sends a key fzf knows while fzf has the pane works but is fragile (popups report the pane
       underneath). When fzf takes them: shift-enter and ctrl-enter for fzx (accept-and-stay, open in a split).
+- [ ] **A second preview (--preview2)** (p3) [feature] (added 2026-12-30): fzf 0.77 runs a second preview command beside the first
+      (`--preview2`, `--preview2-window 30%`, toggle-preview2, preview2-up/-down). Candidates: git (the file's
+      diff and its log), files (contents and git log), ps (the process and its open files), todos. Give modules
+      a way to name one (off by default, a key to toggle it), and pass it only on fzf 0.77 or newer: 0.75 exits on it.
+- [ ] **Zoom: alt-z in fzx's splits and floats** (p3) [feature] (added 2026-12-30): fzf 0.76 binds alt-z to `toggle-zoom`: `--height` to full
+      screen, and a `--popup` float to the whole window. By its changelog it does nothing elsewhere, so nothing in
+      the panes fzx opens itself (lib/run.sh: split-window, new-pane, fzf at --height=100%). There, bind it to
+      `tmux resize-pane -Z`, or to a new-pane resize. alt-z is an action of git, colors and fzftab, which hides
+      the zoom on those screens: pick another key for one of the two.
+- [ ] **wait: one redraw for a reload and what follows it** (p3) [refactor] (added 2026-12-30): since fzf 0.77 `wait` holds the list and preview
+      until the actions around it are done (junegunn/fzf#4989), e.g. `reload-sync(...)+change-query(...)+wait+first`.
+      Look at mode and toggle switches (they show the old list filtered, and run its preview) and at
+      `track-current+reload-sync` in tests, dirs and shell. Before 0.77 `wait` does not group updates.
+- [ ] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
+      set in colors:theme, but modules/colors/preview.sh's small fzf draws matches without them, and
+      modules/colors/sample.sh has no second preview for the preview2 keys. A saved one makes fzf 0.75 and 0.76
+      exit ("invalid color specification"): leave these keys out of the --color passed to an older fzf.
+- [ ] **Spinner setting** (p3) [feature] (added 2026-12-30): fzf 0.76 takes `--spinner=CHARS` and `--no-spinner`. With FZX_GLYPHS plain, or reloads
+      every few seconds (ps:top, transcript), a calmer or hidden one may read better. Needs a version check as above.
+- [ ] **Raise the minimum fzf to 0.77** (p3) [chore] (added 2026-12-30): `fzx doctor` takes 0.75. 0.77 fixes what fzx runs into: `reload` and
+      `change-nth` dropped on fast keys, a running reload left behind by `become`, colors carried over a reload,
+      {+f} paths under a TMPDIR with spaces. Raising it would drop the version checks the items above need.
+      Change lib/doctor.sh, lib/help.sh, README.md and test/doctor.bats together.
 - [x] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03) (done 2026-12-08 21:34): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
