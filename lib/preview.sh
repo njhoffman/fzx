@@ -54,7 +54,7 @@ fzx::preview_split() {
 }
 
 # fzx::preview_detect <path> <type var> <detector var>: the type key and how it was found (dir, empty,
-# missing, ext, mime)
+# missing, ext, content: a private key's first line, mime)
 fzx::preview_detect() {
   local _p="$1" _type="" _how=ext _name="${1##*/}" _mime
   _name="${_name,,}"
@@ -78,7 +78,7 @@ fzx::preview_detect() {
       *.gz | *.xz | *.bz2 | *.zst | *.lz4 | *.lzma) _type=compressed ;;
       *.json | *.geojson) _type=json ;;
       *.sqlite | *.sqlite3 | *.db) _type=sqlite ;;
-      *.pem | *.crt | *.cer | *.der) _type=cert ;;
+      *.pem | *.crt | *.cer | *.der | *.key | *.ppk) _type=cert ;;
       *.docx | *.odt | *.epub | *.rtf | *.fb2) _type=document ;;
       *.sh | *.bash | *.zsh | *.py | *.js | *.mjs | *.tsx | *.jsx | *.lua | *.go | *.rs | *.c | *.h | *.cpp | *.hpp | *.java | *.rb | *.pl | *.vim | *.txt | *.yaml | *.yml | *.toml | *.ini | *.conf | *.cfg | *.css | *.html | *.xml | *.csv | *.tsv | *.log | *.diff | *.patch | *.bats | *.nix | *.sql)
         _type=text
@@ -89,6 +89,15 @@ fzx::preview_detect() {
       local _magic=""
       read -r -n 15 _magic < "$_p" 2> /dev/null
       [[ "$_magic" == "SQLite format 3" ]] || _type=""
+    fi
+    # a private key is never drawn, whatever its name (id_rsa, server.key, a .txt): its first line, read
+    # without a fork, sends it to the cert renderer, which names it only
+    if [[ -z "$_type" || "$_type" == text ]] && [[ -r "$_p" ]]; then
+      local _first=""
+      IFS= read -r -n 64 _first < "$_p" 2> /dev/null
+      case "$_first" in
+        -----BEGIN*PRIVATE\ KEY* | PuTTY-User-Key-File*) _type=cert _how=content ;;
+      esac
     fi
     if [[ -z "$_type" ]]; then
       _how=mime
@@ -319,15 +328,15 @@ fzx::_pv_sqlite() {
 
 fzx::_pv_cert() {
   # a private key is named, never shown: the preview would put it on screen and in scrollback
-  if grep -q -m1 -e '-----BEGIN .*PRIVATE KEY-----' -- "$1" 2> /dev/null; then
+  if grep -q -m1 -e '-----BEGIN .*PRIVATE KEY' -e '^PuTTY-User-Key-File' -- "$1" 2> /dev/null; then
     _FZX_PV_RENDERER=none
     printf '\e[%smprivate key (not shown)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
-    grep -m1 -e '-----BEGIN ' -- "$1"
+    grep -m1 -e '-----BEGIN ' -e '^PuTTY-User-Key-File' -- "$1" | cut -c1-80
     return 0
   fi
+  local form=PEM
+  grep -q -m1 -e '-----BEGIN ' -- "$1" 2> /dev/null || form=DER
   if command -v openssl > /dev/null; then
-    local form=PEM
-    grep -q -m1 -e '-----BEGIN ' -- "$1" 2> /dev/null || form=DER
     _FZX_PV_RENDERER=openssl
     command openssl x509 -inform "$form" -text -noout -in "$1" 2> /dev/null < /dev/null && return 0
   fi

@@ -287,6 +287,32 @@ EOF"
   [[ "$output" != *SECRET* ]]
 }
 
+@test "cert: a private key with any name (id_rsa, .key, .txt, PuTTY) is never drawn; DER without openssl is binary" {
+  printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\nSECRET\n' > "$D/id_test"
+  printf -- '-----BEGIN RSA PRIVATE KEY-----\nSECRET\n' > "$D/server.key"
+  printf -- '-----BEGIN ENCRYPTED PRIVATE KEY-----\nSECRET\n' > "$D/notes.txt"
+  printf -- '-----BEGIN PGP PRIVATE KEY BLOCK-----\nSECRET\n' > "$D/pgp"
+  printf 'PuTTY-User-Key-File-3: ssh-ed25519\nSECRET\n' > "$D/putty"
+  local f
+  for f in id_test server.key notes.txt pgp putty; do
+    run pv "$D/$f"
+    [[ "$output" == *"private key (not shown)"* ]]
+    [[ "$output" != *SECRET* ]]
+  done
+  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_detect '$D/id_test' t h; echo \$t \$h"
+  [ "$output" = "cert content" ]
+  # a public key and plain text stay text
+  printf 'ssh-ed25519 AAAA me@host\n' > "$D/id_test.pub"
+  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_detect '$D/id_test.pub' t h; echo \$t"
+  [ "$output" != cert ]
+  # no openssl: a DER certificate is binary, not text
+  printf '\x30\x82\x00\x01' > "$D/c.der"
+  stub file 'echo data'
+  stub hexyl
+  run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/c.der' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *"hexyl -n 512 -- $D/c.der"* ]]
+}
+
 @test "binary: file's description, hexyl from 79 columns, xxd below" {
   printf '\x00\x01' > "$D/blob"
   stub file 'case "$*" in *--mime*) echo "application/octet-stream; charset=binary" ;; *) echo data ;; esac'

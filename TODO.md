@@ -274,7 +274,7 @@ Reviewed: 2026-12-29
 
 ## 5. Module improvements
 
-- [ ] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12): `fzx -m music` lists only MPD's
+- [~] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12): `fzx -m music` lists only MPD's
       queue (`music::queue`, `mpc playlist`), so while Spotify plays it shows MPD's leftovers (2026-12-12: 2 MPD
       songs). Show Spotify's queue when Spotify is the player playing, MPD's otherwise, chosen as `i3_music.sh`
       does (Soloist, the app, spotifyd; a stalled app counts as not playing). Source: `musicman player spotify
@@ -474,11 +474,11 @@ Reviewed: 2026-12-29
       a window holds one modal pane and fzx's own float may be it. tmux module: mark floating and modal panes
       in panes mode (`#{pane_floating_flag}`, `#{pane_modal_flag}`), which are otherwise listed as ordinary
       panes. Syntax and findings: docs/tmux.md "Floating panes", ~/.shell/docs/reference/tmux/floating-panes.md.
-- [ ] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29):
+- [~] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29):
       `files::replace_undo` (modules/files/actions.sh:150-170) leaves files that changed since the replacement (or
       whose write fails), then `rm -rf "$dir"` anyway: their only pre-replacement copy is gone. Fix: remove the
       backup only when every file went back; otherwise rewrite `$dir/files` to the remaining entries and print its path.
-- [ ] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29): `ufw deny PROFILE`
+- [~] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29): `ufw deny PROFILE`
       updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
       alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
       a selected profile covers the current SSH port.
@@ -486,27 +486,27 @@ Reviewed: 2026-12-29
       `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
       selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
       Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
-- [ ] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29):
+- [~] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29):
       `--dest) dest="${2:-}" && shift 2` (modules/github/actions.sh:100) loops forever when `--dest` is last
       (`timeout 3 ... fetch --dest` exits 124); options stop at the first URL, but usage says `ghfetch URL... [--dest DIR]`.
       Check the value, collect options anywhere (or change the usage), bats for both.
-- [ ] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29):
+- [~] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29):
       the `(($# > 1))` branch of `ssh::fetch` (modules/ssh/actions.sh:105-118) pauses but never returns, so alt-F on
       two files asks "fetch from /x/a, remote path:" and would rsync `/x/a:PATH`; the rc 2 refusal too. Add
       `return "$rc"`; test/ssh.bats:261 covers only the ctrl-d path.
-- [ ] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29): `pass show
+- [~] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29): `pass show
       --clip` and `pass otp code --clip` (modules/pass/actions.sh:113,119,126) die with "No X11 or Wayland display"
       over ssh; fields already fall back to tmux through `pass::clip_secret`. Without a display tool, pipe
       `pass::value "$entry" 1` (and `pass otp code`) to `pass::clip_secret`; test with `DISPLAY= WAYLAND_DISPLAY=`.
-- [ ] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29): `test-progress list --tsv` carries
+- [~] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29): `test-progress list --tsv` carries
       kind=lint, but rerun always runs the tests (modules/tests/actions.sh:100: alt-enter on a failed lint starts the
       ~4 minute suite), and failures/projects keep only each project's newest run (source.sh:136-140, :190), so a
       clean lint hides failing tests; flaky mixes both. Rerun lint as `test-progress lint`, key the newest run by
       (project, kind), add a lint fixture to test/tests.bats.
-- [ ] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29): new is alt-N
+- [~] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29): new is alt-N
       and save alt-s, but modules/fzftab/preview.sh:307-336 and actions.sh:201 hard-code "alt-n new pattern ... alt-k
       save" through `fzftab::_keys`; alt-n now marks, alt-k does nothing. Build them with `fzx::key_hint`.
-- [ ] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch
+- [~] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch
       pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
       literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
       only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
@@ -940,7 +940,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       Two fzx started at once (a tmux layout's panes) can hit the window. Build it in sessions/.new.XXXX and
       rename it into place, or have gc skip dirs a few seconds old without owner_pid. Found by reading
       lib/session.sh and lib/gc.sh; not reproduced.
-- [ ] **preview: private keys are drawn unless the file is .pem/.crt/.cer/.der** (p1) [bug] (added 2026-12-29):
+- [x] **preview: private keys are drawn unless the file is .pem/.crt/.cer/.der** (p1) [bug] (added 2026-12-29) (done 2026-12-29 22:36):
       `id_ed25519`, `id_rsa`, `server.key` are text to file(1) and go to bat; `_pv_cert` hides
       `-----BEGIN ... PRIVATE KEY-----` but only type `cert` reaches it (lib/preview.sh:81, :320-336). Reproduced:
       `fzx preview ~/x/id_test` prints the key body. Browsing ~/.ssh in the files module (or plain fzf through
