@@ -58,6 +58,13 @@ FZX_COLORS[todos_category_perf]="38;5;214"
 FZX_COLORS[todos_category_module]="38;5;80"
 FZX_COLORS[todos_category]="36"
 
+# an item ticked but not pushed yet (its repository's upstream, or dotbare's for the files it tracks, has it open
+# or not at all; ticked in the file or in a commit not pushed): listed first, with the open items whatever the done
+# toggle, as this icon in this color. A push (or fetch) of the upstream makes it done; without an upstream a
+# ticked item is done
+FZX_TODOS_UNPUSHED_ICON="${FZX_TODOS_UNPUSHED_ICON:-●}"
+FZX_COLORS[todos_unpushed]="38;5;78"
+
 # the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
 FZX_COLORS[todos_added]="38;5;110"
 FZX_COLORS[todos_updated]="38;5;180"

@@ -419,6 +419,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_CATEGORY_ICONS[perf]` = `"󰓅"` (as above)
 - `FZX_TODOS_CATEGORY_ICONS[module]` = `"󰐱"` (as above)
 - `FZX_TODOS_CATEGORY_ICONS[*]` = `"󰓼"` (as above)
+- `FZX_TODOS_UNPUSHED_ICON` = `●`: an item ticked but not pushed yet (its repository's upstream, or dotbare's for the files it tracks, has it open or not at all; ticked in the file or in a commit not pushed): listed first, with the open items whatever the done toggle, as this icon in this color. A push (or fetch) of the upstream makes it done; without an upstream a ticked item is done
 - `FZX_TODOS_ROOTS` = `()`: directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 - `FZX_TODOS_FILES` = `()` (as above)
 - `FZX_TODOS_DOTBARE_DIR` = `${DOTBARE_DIR:-$HOME/.cfg}`: the all mode also reads the TODO.md files the dotbare repository tracks (~/.config/tmux/TODO.md ...): its git directory ("" leaves them out; default $DOTBARE_DIR, else ~/.cfg) and work tree ($DOTBARE_TREE, else ~)

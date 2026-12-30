@@ -79,14 +79,18 @@ todos::files() {
 # todos::parse [--with-file] <file>...: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>
 # category<TAB>done<TAB>wip<TAB>added<TAB>doneat" per item (todo-status -l's fields minus the checkbox, then whether
 # it is being worked on: "- [~]", open, its "(added YYYY-MM-DD)" day and, done, its "(done YYYY-MM-DD HH:MM)"
-# time); completed items only with the done toggle. --with-file: the file first on each row. One awk
+# time); completed items only with the done toggle or --all. --with-file: the file first on each row. One awk
 # for all the files (all mode lists dozens: a process each was most of its load time)
 todos::parse() {
-  local withfile="" today="${TODO_TODAY:-}"
-  [[ "${1:-}" == --with-file ]] && { withfile=1; shift; }
+  local withfile="" today="${TODO_TODAY:-}" all=""
+  [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && all=1
+  while [[ "${1:-}" == --with-file || "${1:-}" == --all ]]; do
+    if [[ "$1" == --all ]]; then all=1; else withfile=1; fi
+    shift
+  done
   (($#)) || return 0
   [[ -n "$today" ]] || printf -v today '%(%F)T' -1
-  awk -v today="$today" -v withfile="$withfile" -v all="$([[ " ${FZX_TOGGLES:-} " == *" done "* ]] && echo 1)" '
+  awk -v today="$today" -v withfile="$withfile" -v all="$all" '
     BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " ") }
     # each file starts afresh: no open item, fence, sections or categories carried from the one before
     FNR == 1 {
@@ -142,6 +146,131 @@ todos::parse() {
     /^[ \t]/ { if (item != "") { body = body " " $0; if (NF) end = FNR }; next }
     /^[^ \t]/ { flush() }
     END { flush() }' "$@"
+}
+
+# todos::_git_dirs <file> <gitdir var> <common dir var> <path var>: the repository a file is in, by the nearest
+# .git up (a directory, or a file naming one: a worktree), else the dotbare one when the file is under its work
+# tree; and the file's path in it. No process: todos::pushed runs it for every file on every load
+todos::_git_dirs() {
+  local _f="$1" _dir="${1%/*}" _g="" _top="" _l
+  while [[ -n "$_dir" ]]; do
+    if [[ -d "$_dir/.git" ]]; then
+      _g="$_dir/.git" _top="$_dir"
+      break
+    elif [[ -f "$_dir/.git" ]]; then
+      IFS= read -r _l < "$_dir/.git" || _l=""
+      _l="${_l#gitdir: }"
+      [[ "$_l" == /* ]] || _l="$_dir/$_l"
+      _g="$_l" _top="$_dir"
+      break
+    fi
+    _dir="${_dir%/*}"
+  done
+  if [[ -z "$_g" ]]; then
+    local _cfg="${FZX_TODOS_DOTBARE_DIR-${DOTBARE_DIR:-$HOME/.cfg}}" _tree="${FZX_TODOS_DOTBARE_TREE:-${DOTBARE_TREE:-$HOME}}"
+    [[ -n "$_cfg" && -d "$_cfg" && "$_f" == "$_tree"/* ]] || return 1
+    _g="$_cfg" _top="$_tree"
+  fi
+  printf -v "$2" '%s' "$_g"
+  # a worktree keeps its refs and config in the main repository's directory
+  if [[ -f "$_g/commondir" ]]; then
+    IFS= read -r _l < "$_g/commondir" || _l=""
+    [[ "$_l" == /* ]] || _l="$_g/$_l"
+    printf -v "$3" '%s' "$_l"
+  else
+    printf -v "$3" '%s' "$_g"
+  fi
+  printf -v "$4" '%s' "${_f#"$_top"/}"
+}
+
+# todos::_upstream <gitdir> <common dir> <commit var> <ref file var>: the current branch's upstream commit, from
+# HEAD, the config's [branch "NAME"] remote and merge, and the ref (its loose file, else packed-refs, which goes
+# in <ref file var> for the watcher); fails without one (a detached HEAD, a branch with no upstream). No process
+todos::_upstream() {
+  local _head _branch _l _k _v _sec="" _remote="" _merge="" _ref _sha="" _h
+  [[ -f "$1/HEAD" ]] && IFS= read -r _head < "$1/HEAD" || return 1
+  [[ "$_head" == "ref: refs/heads/"* ]] || return 1
+  _branch="${_head#ref: refs/heads/}"
+  [[ -r "$2/config" ]] || return 1
+  while IFS= read -r _l || [[ -n "$_l" ]]; do
+    _l="${_l#"${_l%%[![:space:]]*}"}"
+    if [[ "$_l" == '['* ]]; then
+      _sec="$_l"
+      continue
+    fi
+    [[ "$_sec" == "[branch \"$_branch\"]" && "$_l" == *=* ]] || continue
+    _k="${_l%%=*}" _v="${_l#*=}"
+    _k="${_k%"${_k##*[![:space:]]}"}" _v="${_v#"${_v%%[![:space:]]*}"}"
+    _v="${_v%"${_v##*[![:space:]]}"}"
+    case "${_k,,}" in
+      remote) _remote="$_v" ;;
+      merge) _merge="$_v" ;;
+    esac
+  done < "$2/config"
+  [[ -n "$_remote" && "$_merge" == refs/heads/* ]] || return 1
+  if [[ "$_remote" == . ]]; then _ref="$_merge"; else _ref="refs/remotes/$_remote/${_merge#refs/heads/}"; fi
+  if [[ -f "$2/$_ref" ]]; then
+    IFS= read -r _sha < "$2/$_ref" || _sha=""
+    printf -v "$4" '%s' "$2/$_ref"
+  elif [[ -f "$2/packed-refs" ]]; then
+    while read -r _l _h; do
+      [[ "$_h" == "$_ref" ]] && { _sha="$_l"; break; }
+    done < "$2/packed-refs"
+    printf -v "$4" '%s' "$2/packed-refs"
+  fi
+  [[ "$_sha" =~ ^[0-9a-f]{40,64}$ ]] || return 1
+  printf -v "$3" '%s' "$_sha"
+}
+
+# todos::pushed <files...>: "file\x1fcache" for each file whose repository has an upstream (dotbare's for the files
+# it tracks), the cache holding that upstream commit, then the titles of the items ticked in the file there. A
+# ticked item not among them is finished but not pushed. Files with no upstream, or not in it nor in HEAD
+# (untracked), are left out: their ticked items are done. A cache is redone only when the upstream moves (a push,
+# a fetch): one git show then. TODOS_PUSHED_REFS: the ref files read, which the watcher follows
+todos::pushed() {
+  local dir="$FZX_CACHE_DIR/todos/pushed" f g c path sha ref cache have
+  TODOS_PUSHED_REFS=()
+  mkdir -p "$dir" 2> /dev/null || return 0
+  for f in "$@"; do
+    todos::_git_dirs "$f" g c path || continue
+    ref=""
+    todos::_upstream "$g" "$c" sha ref || continue
+    [[ -n "$ref" ]] && TODOS_PUSHED_REFS+=("$ref")
+    cache="$dir/${f//\//%}"
+    have=""
+    [[ -f "$cache" ]] && IFS= read -r have < "$cache"
+    if [[ "$have" != "$sha" && "$have" != "$sha none" ]]; then
+      todos::_pushed_cache "$g" "$path" "$sha" "$cache" || continue
+      IFS= read -r have < "$cache" || have=""
+    fi
+    [[ "$have" == "$sha" ]] && printf '%s\037%s\n' "$f" "$cache"
+  done
+}
+
+# todos::_pushed_cache <gitdir> <path> <commit> <cache>: todos::pushed's cache for one file: the commit, then the
+# titles ticked in the file at it; "<commit> none" when the file is neither there nor in HEAD
+todos::_pushed_cache() {
+  local tmp out
+  fzx::mktemp tmp || return 1
+  if out="$(command git --git-dir="$1" show "$3:$2" 2> /dev/null)"; then
+    { printf '%s\n' "$3"; printf '%s\n' "$out" | todos::parse --all /dev/stdin | awk -F'\t' '$9 == 1 { print $4 }'; } > "$tmp"
+  elif command git --git-dir="$1" cat-file -e "HEAD:$2" 2> /dev/null; then
+    # committed since the push: none of its ticks are pushed
+    printf '%s\n' "$3" > "$tmp"
+  else
+    printf '%s none\n' "$3" > "$tmp"
+  fi
+  mv -f -- "$tmp" "$4"
+}
+
+# todos::unpushed <file> <title>: the item of that title in the file is ticked but not pushed (todos::pushed)
+todos::unpushed() {
+  local _e _c _t
+  _e="$(todos::pushed "$1")"
+  [[ -n "$_e" ]] || return 1
+  _c="${_e#*$'\037'}"
+  { IFS= read -r _ && while IFS= read -r _t; do [[ "$_t" == "$2" ]] && return 1; done; } < "$_c"
+  return 0
 }
 
 # todos::label <file> <var>: how a file is named in rows, into <var>: TODO.md in here mode, else its repository's
@@ -212,7 +341,11 @@ todos::_source() {
   local claims files=() showdone="" doneicon freshicon since sincestr
   todos::args "$@"
   mapfile -t files < <(todos::files)
-  todos::watch_start "${files[@]}"
+  # ticked items not pushed yet: listed with the open ones; their upstreams' ref files are watched too, so a push
+  # turns them done
+  local pushed
+  pushed="$(todos::pushed "${files[@]}")"
+  todos::watch_start "${files[@]}" "${TODOS_PUSHED_REFS[@]}"
   claims="$(todos::claims "")"
   [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && showdone=1
   if [[ "${FZX_ICONS:-nerd}" == nerd ]]; then doneicon=$'\U000f0135' freshicon=$'\U000f0132'; else doneicon="☑" freshicon="☑"; fi
@@ -255,7 +388,7 @@ todos::_source() {
     todos::label "${files[i]}" label
     meta+="${files[i]}"$'\037'"$label"$'\037'"${reals[i]:-${files[i]}}"$'\n'
   done
-  todos::parse --with-file "${files[@]}" |
+  todos::parse --with-file --all "${files[@]}" |
     TODOS_META="$meta" TODOS_CLAIMS="$claims" awk -F'\t' -v OFS='\t' '
       BEGIN {
         # (from the environment: -v would read the backslashes in titles and paths)
@@ -270,10 +403,11 @@ todos::_source() {
         if ($11 == 1 && ((real[file] "\037" $5) in gone)) $11 = 2
         $1 = file OFS label[file]
         print
-      }' | awk -F'\t' -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
+      }' | TODOS_PUSHED="$pushed" awk -F'\t' -v showdone="$showdone" -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
+    -v upicon="${FZX_TODOS_UNPUSHED_ICON:-●}" -v upcolor="${FZX_COLORS[todos_unpushed]:-38;5;78}" \
     -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" '
     BEGIN {
       n = split(caticons, a, "\n")
@@ -284,8 +418,21 @@ todos::_source() {
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
-      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = ""
+      UP = "\033[" upcolor "m"
+      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = UP = ""
+      # per file with an upstream, the cache of the titles ticked there (todos::pushed)
+      n = split(ENVIRON["TODOS_PUSHED"], a, "\n")
+      for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) pcache[m[1]] = m[2]
       if (nocolor != "") for (k in catcolor) catcolor[k] = ""
+    }
+    # pushedload(f): the titles ticked in f at its upstream (ticked[f, title]); haspush[f] when it has one
+    function pushedload(f,  l, c, first) {
+      if (f in ploaded) return
+      ploaded[f] = 1
+      if (!(f in pcache)) return
+      c = pcache[f]; first = 1
+      while ((getline l < c) > 0) { if (first) first = 0; else ticked[f, l] = 1 }
+      close(c); haspush[f] = 1
     }
     # the newest change to lines from..to of a file: its cache holds the stamp, then one epoch per line
     function changed(f, from, to,  l, n, t, best) {
@@ -300,6 +447,11 @@ todos::_source() {
     {
       file = $1; label = $2; start = $3; section = $5; title = $6; due = $7; over = $8; prio = $9; cat = $10; done = $11; wip = $12
       doneat = $14
+      # finished but not pushed: listed first with the open items, done toggle or not; other ticked items only with it
+      up = 0
+      if (done) { pushedload(file); up = (file in haspush) && !((file, title) in ticked) }
+      if (done && !up && !showdone) next
+      if (up) done = 0
       # recent: ticked since boot, by its (done ...) tag (a day alone: that whole day), else by when its checkbox line
       # last changed. Drawn as an open item is, but with its own bright box
       if (done) {
@@ -315,14 +467,14 @@ todos::_source() {
       mark = old ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is
       # gone (FZX_TODOS_STALE_ICON), or open
-      glyph = done ? "☑" : wip == 2 ? staleicon : wip ? wipicon : "☐"
-      box = fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
+      glyph = (done || up) ? "☑" : wip == 2 ? staleicon : wip ? wipicon : "☐"
+      box = up ? UP upicon R : fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
       if (order == "file") key = sprintf("%s %09d", file, start)
-      else if (order == "updated") key = sprintf("%d %012d %s %09d", (fresh ? 1 : old ? 2 : 0), 999999999999 - changed(file, start, $4), file, start)
-      else key = sprintf("%d %d %d %s %s %09d", (fresh ? 1 : old ? 2 : 0), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
+      else if (order == "updated") key = sprintf("%d %012d %s %09d", (up ? 0 : fresh ? 2 : old ? 3 : 1), 999999999999 - changed(file, start, $4), file, start)
+      else key = sprintf("%d %d %d %s %s %09d", (up ? 0 : fresh ? 2 : old ? 3 : 1), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again: with the title (and which of that title it is), what --id-nth follows across a reload (the line moves as items are added)
       # held until the end: the category and project columns are as wide as their longest entry in this list

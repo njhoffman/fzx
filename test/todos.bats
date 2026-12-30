@@ -141,6 +141,59 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *$'\e[33mux'* ]]
 }
 
+@test "unpushed: a ticked item its upstream has open is listed first as a green circle until pushed" {
+  local g=(git -C "$P" -c user.name=t -c user.email=t@t -c commit.gpgsign=false)
+  git init -q --bare "$BATS_TEST_TMPDIR/origin.git"
+  "${g[@]}" add TODO.md && "${g[@]}" commit -qm one && "${g[@]}" branch -qM main
+  "${g[@]}" push -q -u "$BATS_TEST_TMPDIR/origin.git" main 2> /dev/null
+  "${g[@]}" remote add origin "$BATS_TEST_TMPDIR/origin.git" && "${g[@]}" fetch -q origin && "${g[@]}" branch -q -u origin/main
+  # pushed already: Shipped is done (left out without the done toggle)
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *Shipped* ]]
+  # ticked here, not committed: first, a green circle; its line says ticked
+  sed -i 's/^- \[ \] \*\*Low thing/- [x] **Low thing/' "$P/TODO.md"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh'"
+  [[ "$(cut -f2 <<< "${lines[0]}")" == '●  P3  chore '*'Low thing' ]]
+  [[ "$(cut -f3 <<< "${lines[0]}")" == 'TODO.md:7 ☑  (P3) [chore] Low thing' ]]
+  [[ "$output" != *Shipped* ]]
+  # in color: its own
+  run bash -c "cd '$P' && '$TODOS/source.sh' | sed -n 1p | cut -f2"
+  [[ "$output" == $'\e[38;5;78m●\e[0m'* ]]
+  # committed, not pushed: the same
+  "${g[@]}" commit -qam tick
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | sed -n 1p | cut -f2"
+  [[ "$output" == '●  '*'Low thing' ]]
+  # the done toggle: unpushed first, then the open items, then the done ones
+  run bash -c "cd '$P' && FZX_TOGGLES=done NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "${lines[0]}" == '●  '*'Low thing' && "${lines[-1]}" == *Shipped ]]
+  # pushed: done; the cache follows the upstream's new commit
+  "${g[@]}" push -q 2> /dev/null
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'Low thing'* && "$output" != *'●'* ]]
+  [ "$(head -1 "$FZX_CACHE_DIR/todos/pushed/${P//\//%}%TODO.md")" = "$("${g[@]}" rev-parse origin/main)" ]
+  # a ticked item already pushed, moved to another section in a commit not pushed: still done (by its title)
+  printf '\n## Completed\n\n- [x] **Shipped.** (p1) [feature] done already\n' >> "$P/TODO.md"
+  sed -i '/^- \[x\] \*\*Shipped\.\*\* (p1) \[feature\] done already$/{x;s/^/n/;/^nn$/!{x;d};x}' "$P/TODO.md"
+  grep -c 'Shipped' "$P/TODO.md" | grep -qx 1
+  "${g[@]}" commit -qam move
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'●'* ]]
+  # the preview says so
+  sed -i 's/^- \[ \] \*\*Late/- [x] **Late/' "$P/TODO.md"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/preview.sh' \"\$(NO_COLOR=1 '$TODOS/source.sh' | sed -n 1p | cut -f1)\""
+  [[ "$output" == *'finished, not pushed'* ]]
+}
+
+@test "unpushed: no upstream (or no repository) leaves ticked items done" {
+  sed -i 's/^- \[ \] \*\*Low thing/- [x] **Low thing/' "$P/TODO.md"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'Low thing'* && "$output" != *'●'* ]]
+  rm -rf "$P/.git"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'Low thing'* ]]
+}
+
 @test "all: one parse for every file, each read afresh (lines, categories, an open item end at its file)" {
   R="$BATS_TEST_TMPDIR/third"
   mkdir -p "$R"

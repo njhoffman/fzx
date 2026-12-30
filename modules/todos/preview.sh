@@ -22,7 +22,10 @@ todos::preview() {
   local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' CYAN=$'\e[36m' RED=$'\e[1;31m' WHT=$'\e[38;5;255m' GREEN=$'\e[32m' mark
   case "$prio" in 1) mark="${RED}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${WHT}● P2 normal${R}" ;; esac
   printf '%s%s%s\n\n' "$DIM" "$section" "$R"
-  if ((isdone)); then
+  if ((isdone)) && todos::unpushed "$file" "$title"; then
+    printf '\e[%sm%s%s finished, not pushed%s\n\n' "${FZX_COLORS[todos_unpushed]:-38;5;78}" "${FZX_TODOS_UNPUSHED_ICON:-●}" "$R" \
+      "${doneat:+ ($doneat)}"
+  elif ((isdone)); then
     printf '%s☑%s completed%s\n\n' "$GREEN" "$R" "${doneat:+ $doneat}"
   elif ((wip)); then
     # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
