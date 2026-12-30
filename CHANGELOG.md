@@ -6,6 +6,29 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.203.0] - 2026-12-29
+
+### Added
+
+- todos: an item ticked but not pushed yet (ticked in the file, or in a commit its upstream does not have) is
+  listed first, with the open items whatever the done toggle, as a green circle (`FZX_TODOS_UNPUSHED_ICON`,
+  `FZX_COLORS[todos_unpushed]`); the preview says "finished, not pushed". Once pushed it is done, and the list
+  follows a push or fetch by itself (it watches the upstream's ref). Dotbare-tracked files go by dotbare's
+  upstream; a file with no upstream keeps its ticked items done. The upstream's copy is read once per push (cached).
+- The copy message in the footer has a clipboard icon and "copied" in bold color, then what was copied.
+
+### Changed
+
+- Outside popups (inline, splits, floats) a full border (rounded, sharp, ...) is cut to its top line, which
+  keeps the label: no side or bottom border. Popups, fit popups and tmux popups around fzx keep the whole border.
+
+### Fixed
+
+- In a tmux popup a binding opens around fzx (display-popup -E "fzx ..."), fzf filled the popup but for an empty
+  last row (an fzfrc `--height=-1`); it now asks for the whole popup.
+- todos: alt-y (Ctrl+Shift+Y) failed with "todos: unknown action: copy-line": a components.tsv description with
+  a run of two spaces split into the flags column. The last column is now always the flags.
+
 ## [0.202.0] - 2026-12-29
 
 ### Changed
