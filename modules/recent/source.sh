@@ -67,7 +67,10 @@ recent::format() {
   [[ "${FZX_MODE:-}" == visited ]] && FZX_SORT_DESC=0
   fzx::header_print 1 "$([[ "$sort" == path ]] && echo PATH || echo RANK)" RANK "$width" 1 "" 0 0 PATH 0 0
   in="$(cat)"
-  [[ -n "$in" ]] || return 0
+  if [[ -z "$in" ]]; then
+    [[ -z "${2:-}" ]] || fzx::note_row 1 "$2"
+    return 0
+  fi
   fzx::require pretty
   if fzx::pretty_on; then
     # prettypath's display of each path, appended as a third column (fzx::pretty_field)
@@ -90,6 +93,19 @@ recent::format() {
 }
 
 # recent::source [words...]
+# recent::_empty <mode> [words...]: why the mode lists nothing
+recent::_empty() {
+  local mode="$1"
+  shift
+  if (($#)); then printf 'nothing recent matches %s\n' "$*"; return; fi
+  case "$mode" in
+    nvim) printf "no recent files: nvim's oldfiles (shada) lists none that exist\n" ;;
+    fasd | fasd-dirs | visited) printf 'fasd has recorded no %s yet\n' "$([[ "$mode" == fasd ]] && echo files || echo directories)" ;;
+    zlua) printf 'z.lua has recorded no directories yet\n' ;;
+    dirs) printf 'zoxide has recorded no directories yet\n' ;;
+  esac
+}
+
 recent::source() {
   local mode="${FZX_MODE:-nvim}" zl
   case "$mode" in
@@ -111,7 +127,7 @@ recent::source() {
       return 2
       ;;
   esac | if [[ "${FZX_SORT:-rank}" == path ]]; then sort -s -t $'\t' -k2,2; else cat; fi |
-    recent::format "$(recent::kind "$mode")"
+    recent::format "$(recent::kind "$mode")" "$(recent::_empty "$mode" "$@")"
   # zoxide and fasd exit non-zero when nothing matches the words; an empty list is not an error
   return 0
 }

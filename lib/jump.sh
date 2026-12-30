@@ -72,7 +72,7 @@ fzx::jump() {
   fi
 
   # ids only, so no icons are needed
-  mapfile -t matches < <(FZX_PRETTY=0 FZX_MODE="$mode" "$mod::source" "$@" 2>> "${FZX_LOG_FILE:-/dev/null}" | cut -f1)
+  mapfile -t matches < <(FZX_PRETTY=0 FZX_MODE="$mode" "$mod::source" "$@" 2>> "${FZX_LOG_FILE:-/dev/null}" | cut -f1 | awk NF)
   n="${#matches[@]}"
   if ((n == 0)); then
     fzx::log info "jump: no $mode match for '$*', picker over every directory"
@@ -133,7 +133,7 @@ fzx::jump_files() {
   fi
   # shellcheck source=../modules/recent/source.sh
   source "$dir/source.sh"
-  mapfile -t matches < <(FZX_PRETTY=0 FZX_MODE="$mode" recent::source "$@" 2>> "${FZX_LOG_FILE:-/dev/null}" | cut -f1)
+  mapfile -t matches < <(FZX_PRETTY=0 FZX_MODE="$mode" recent::source "$@" 2>> "${FZX_LOG_FILE:-/dev/null}" | cut -f1 | awk NF)
   n="${#matches[@]}"
   if ((n == 0)); then
     fzx::log info "jump files: no $mode match for '$*', files picker on $PWD"

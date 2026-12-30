@@ -300,9 +300,10 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   run src repos ""
   [ "${lines[0]}" = "other"$'\t'search$'\t'repos$'\t'-$'\t'-$'\t'"  recent  other" ]
   [[ "${lines[1]}" == fzf$'\t'search* ]]
-  # each mode keeps its own
+  # each mode keeps its own: none yet in code, a note row
   run src code ""
-  [ -z "$output" ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "$output" == $'\t\t\t\t\t'*"type a search: GitHub's code"* ]]
 }
 
 @test "code: repository, path and match count; a failed search shows gh's message and is not kept" {
@@ -593,7 +594,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
 @test "search: an empty answer is shown but asked again next time" {
   printf '[]\n' > "$BATS_TEST_TMPDIR/repos.json"
   run src repos "nothing"
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t\t\t\t'*"nothing on GitHub matches nothing"* ]]
   run src repos "nothing"
   [ "$(searches)" -eq 2 ]
 }

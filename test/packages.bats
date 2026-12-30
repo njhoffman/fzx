@@ -205,7 +205,7 @@ EOF
   : > "$u/specifications/rack-3.1.0.gemspec"
   : > "$s/specifications/nokogiri-1.16.0-x86_64-linux.gemspec"
   export FZX_GEMS="user:$BATS_TEST_TMPDIR/gems/user/* system:$BATS_TEST_TMPDIR/gems/system/*"
-  FZX_MODE=gem run bash -c 'FZX_PACKAGES_GEM_DIRS=($FZX_GEMS); source "$1"; packages::source' _ "$MODS/packages/source.sh"
+  FZX_MODE=gem run bash -c 'FZX_PACKAGES_GEM_DIRS=($FZX_GEMS); source "$2/lib/core.sh"; source "$1"; packages::source' _ "$MODS/packages/source.sh" "$FZX_REPO"
   [ "$status" -eq 0 ]
   [ "$(ids)" = "gem:system:nokogiri gem:user:rack gem:user:rack-test " ]
   [[ "$(printf '%s\n' "${lines[1]}" | plain)" == *"rack"*"3.0.0, 3.1.0"*"user"*"A web server interface"* ]]
@@ -573,9 +573,9 @@ stub_registries() {
   # nothing to search for, and a query that is no package name skips PyPI
   FZX_MODE=search FZF_QUERY='  ' run "$MODS/packages/source.sh"
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t'*"type a package name"* ]]
   FZX_MODE=search FZF_QUERY='fmt tool' FZX_TOGGLES=pypi run "$MODS/packages/source.sh"
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t'*"no package matches fmt tool"* ]]
 }
 
 @test "packages: a registry that fails is logged and left out" {
@@ -730,7 +730,7 @@ stub_audit() {
   : > "$BATS_TEST_TMPDIR/calls"
   FZX_MODE=updates FZX_TOGGLES="" run "$MODS/packages/source.sh"
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t'*"every update level is toggled off"* ]]
   [ ! -s "$BATS_TEST_TMPDIR/calls" ]
   # the header row over the columns
   FZX_MODE=updates FZX_SORT_HEADER=1 run "$MODS/packages/source.sh"

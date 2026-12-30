@@ -492,7 +492,7 @@ github::_source() {
   esac
   github::trim "${FZF_QUERY:-}" query
   if [[ -z "$query" ]]; then
-    github::recent "$mode"
+    github::recent "$mode" | fzx::or_note 5 "type a search: GitHub's $([[ "$mode" == code ]] && echo code || echo repositories) are searched, and the searches made are listed here"
     github::_searched "$mode" ""
     return 0
   fi
@@ -513,7 +513,7 @@ github::_source() {
     github::_searched "$mode" "$query"
     return 1
   fi
-  if [[ "$mode" == code ]]; then github::code_rows "$file"; else github::repo_rows "$file"; fi
+  if [[ "$mode" == code ]]; then github::code_rows "$file"; else github::repo_rows "$file"; fi | fzx::or_note 5 "nothing on GitHub matches $query"
   github::history_add "$mode" "$query"
   github::_searched "$mode" "$query"
 }

@@ -87,7 +87,7 @@ fzx::_fm_history() {
   [[ -n "${NO_COLOR:+x}" ]] && d="" b="" r=""
   fzx::require snapshot
   fzx::snap_entries entries
-  ((${#entries[@]})) || return 0
+  ((${#entries[@]})) || { fzx::note_row 1 "no ended sessions yet: each session tree that ends is kept here, to reopen"; return 0; }
   fzx::_fm_icons icons
   fzx::now_ms now
   for e in "${entries[@]}"; do

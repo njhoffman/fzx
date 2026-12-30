@@ -70,7 +70,8 @@ transcript::source() {
   if [[ "${FZX_MODE:-log}" == sessions ]]; then
     transcript::watch_start ""
     "$cmd" sessions --tsv --limit "${FZX_TRANSCRIPT_SESSIONS:-60}" 2> /dev/null |
-      command awk -F'\t' -v OFS='\t' '{ print $1, "session", $3 }' | fzx::glyphs_plain 3
+      command awk -F'\t' -v OFS='\t' '{ print $1, "session", $3 }' | fzx::glyphs_plain 3 |
+      fzx::or_note 2 "no Claude Code sessions found ($cmd sessions lists none)"
     return 0
   fi
   if ! transcript::path path "$@"; then

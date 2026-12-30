@@ -14,6 +14,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- Empty lists say why in a note row in every module that showed a blank list: no sound server or media
+  player, no browser profile, nothing captured or not in tmux, no bookmarks or directory stack, no keys, no
+  windows, an empty locate or GitHub or YouTube query (what to type), no containers, no installed or
+  upgradable packages, nothing recorded by nvim, fasd, z.lua or zoxide, no repositories in a mode, no
+  sandbox events, no Claude sessions, no ended fzx sessions. No pactl server and no running i3 fail with
+  the reason in the footer instead.
 - Tests: the last fixed sleeps wait on what they mean (the followed tail running, the monitor gone, a
   listing gone quiet), and the checks that something did not happen anchor on a later event that would have
   come after it, rather than passing whenever the machine is slow.

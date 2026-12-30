@@ -141,7 +141,8 @@ repos_fn() {
   run repos_fn repos::rescan "$A"
   [ "$(wc -l < "$FZX_CACHE_DIR/repos/status")" -eq 3 ]
   run src changed
-  [ "${#lines[@]}" -eq 0 ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "${lines[0]}" == $'\t'*"no repository has uncommitted changes"* ]]
 }
 
 @test "fetch picks up new upstream commits; bad paths are refused" {

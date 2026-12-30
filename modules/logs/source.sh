@@ -101,12 +101,14 @@ logs::source_docker() {
   command -v docker > /dev/null || { printf 'logs: docker is not installed\n' >&2; return 127; }
   fzx::require icons
   fzx::icon_vars running stopped
-  # its errors (no daemon, no permission) are the list's: the footer shows the first
-  command docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}' |
+  # its errors (no daemon, no permission) are the list's: the footer shows the first; none listed, a note row
+  local ps
+  ps="$(command docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}')" || return
+  [[ -n "$ps" ]] || { fzx::note_row 2 "no containers (docker ps -a lists none)"; return 0; }
+  printf '%s\n' "$ps" |
     awk -F'\t' "${FZX_ICON_VARS[@]}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
       { icon = $4 ~ /^Up/ ? "\033[38;5;114m" (icon_running == "" ? "●" : icon_running) "\033[0m" : "\033[38;5;240m" (icon_stopped == "" ? "○" : icon_stopped) "\033[0m"
         printf "docker\t%s\t%s %-30s %-34s " dim "%s\033[0m\n", $1, icon, $2, $3, $4 }'
-  return "${PIPESTATUS[0]}"
 }
 
 logs::source() {

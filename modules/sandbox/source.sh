@@ -401,7 +401,7 @@ sandbox::source() {
         { printf "%s\t%-32s %s%s%s\t%s\n", $1, $1, d, $2, r, $1 }' "$(sandbox::cache actions.tsv)"
       ;;
     events)
-      [[ -f "$dir/events" ]] || return 0
+      [[ -s "$dir/events" ]] || { fzx::note_row 1 "no events yet: the target fzf's event log, newest first"; return 0; }
       awk -F'\t' -v r="$r" -v d="$d" -v ce="$ce" -v cx="$cx" '
         { c = ($2 == "sent" || $2 == "relaunch") ? cx : ce
           L[NR] = sprintf("%d\t%s%s%s  %s%-13s%s %s\t%s", NR, d, $1, r, c, $2, r, $3, $2) }

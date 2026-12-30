@@ -45,10 +45,10 @@ src() {
 
 yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
 
-@test "empty query: the recent searches, newest first; none yet is an empty list" {
+@test "empty query: the recent searches, newest first; none yet is a note row" {
   run src ""
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [[ "$output" == $'\t\t\t\t\t\t'*"type a search"* ]]
   [ "$(yt_calls)" -eq 0 ]
   src "first one" > /dev/null
   src "second one" > /dev/null

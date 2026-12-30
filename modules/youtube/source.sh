@@ -189,7 +189,11 @@ youtube::_source() {
   youtube::trim "${FZF_QUERY:-}" query
   if [[ -z "$query" ]]; then
     file="$(youtube::history_file)"
-    [[ -f "$file" ]] && awk -v dim="$dim" -v rst="$rst" '{ printf "search\t%s\t\t\t\t\t%s  recent%s  %s\n", $0, dim, rst, $0 }' "$file"
+    if [[ -s "$file" ]]; then
+      awk -v dim="$dim" -v rst="$rst" '{ printf "search\t%s\t\t\t\t\t%s  recent%s  %s\n", $0, dim, rst, $0 }' "$file"
+    else
+      fzx::note_row 6 "type a search: YouTube is searched with yt-dlp, and the searches made are listed here"
+    fi
     youtube::_searched ""
     return 0
   fi
@@ -198,7 +202,7 @@ youtube::_source() {
     printf 'error\tsearch failed: %s (see fzx debug tail)\t\t\t\t\t%s  search failed:%s %s\n' "$query" "$red" "$rst" "$query"
     return 1
   fi
-  [[ -n "$rows" ]] && youtube::format <<< "$rows"
+  if [[ -n "$rows" ]]; then youtube::format <<< "$rows"; else fzx::note_row 6 "no videos found for $query"; fi
   youtube::history_add "$query"
   youtube::_searched "$query"
 }

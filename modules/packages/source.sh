@@ -350,6 +350,26 @@ packages::source() {
     snap-available) packages::snap_available ;;
     flatpak-available) packages::flatpak_available ;;
     *) "packages::$mode" ;;
+  esac | fzx::or_note 2 "$(packages::_empty "$mode")"
+  return "${PIPESTATUS[0]}"
+}
+
+# packages::_empty <mode>: why the mode lists no package
+packages::_empty() {
+  local q="${FZF_QUERY:-}"
+  q="${q//[[:space:]]/}"
+  case "$1" in
+    search)
+      if [[ -z "$q" ]]; then printf 'type a package name: crates, npm, rubygems and pypi are searched as you type\n'
+      else printf 'no package matches %s in the registries toggled on\n' "${FZF_QUERY}"; fi
+      ;;
+    updates)
+      if [[ -z "$(packages::update_levels)" ]]; then printf 'every update level is toggled off (major, minor, patch, system)\n'
+      else printf 'nothing to update\n'; fi
+      ;;
+    upgradable) printf 'nothing to upgrade\n' ;;
+    *-available) printf 'no %s packages available\n' "${1%-available}" ;;
+    *) printf 'no %s packages installed\n' "$1" ;;
   esac
 }
 

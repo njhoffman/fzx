@@ -125,7 +125,19 @@ repos::source() {
         sprintf("%" bpad "s", "") sprintf("%" (4 - length(a)) "s", "") c_dim (sort == "name" ? "" : hl) a rst "  " flags
       key = (sort == "name") ? tolower(prefix name) : sprintf("%012d", 999999999999 - (last == "" ? 0 : last))
       print key "\t" line
-    }' "$cache" - | sort -t $'\t' -k1,1 | cut -f2-
+    }' "$cache" - | sort -t $'\t' -k1,1 | cut -f2- | fzx::or_note 1 "$(repos::_empty "${FZX_MODE:-all}")"
+}
+
+# repos::_empty <mode>: why the mode lists no repository
+repos::_empty() {
+  case "$1" in
+    all) printf 'no repositories found (ghq list, and FZX_REPOS_ROOTS)\n' ;;
+    mine) printf 'no repositories of yours (FZX_REPOS_OWNERS, else git config github.user)\n' ;;
+    changed) printf 'no repository has uncommitted changes\n' ;;
+    unsynced) printf 'every repository is in sync with its upstream\n' ;;
+    todos) printf 'no repository has open TODO.md items\n' ;;
+    *) printf 'no repositories\n' ;;
+  esac
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

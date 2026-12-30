@@ -573,10 +573,17 @@ fzftab::rows_sources() {
       printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, k, R }' "$FZX_FZFTAB_SOURCES_FILE"
 }
 
+# fzftab::_empty <what>: why the colors file gave no rows of a kind
+fzftab::_empty() {
+  if [[ -z "${FZX_FZFTAB_COLORS_FILE:-}" ]]; then printf 'FZX_FZFTAB_COLORS_FILE is not set: no colors file to edit\n'
+  elif [[ ! -r "$FZX_FZFTAB_COLORS_FILE" ]]; then printf 'no colors file yet: %s\n' "$FZX_FZFTAB_COLORS_FILE"
+  else printf 'no %s in %s\n' "$1" "$FZX_FZFTAB_COLORS_FILE"; fi
+}
+
 fzftab::source() {
   case "${FZX_MODE:-groups}" in
-    groups) fzftab::rows_groups ;;
-    cycle) fzftab::rows_cycle ;;
+    groups) fzftab::rows_groups | fzx::or_note 1 "$(fzftab::_empty "group colors (map rows)")" ;;
+    cycle) fzftab::rows_cycle | fzx::or_note 1 "$(fzftab::_empty "cycle colors (cycle rows)")" ;;
     colors) fzftab::rows_colors ;;
     settings) fzftab::rows_settings ;;
     values) fzftab::rows_values "$@" ;;
