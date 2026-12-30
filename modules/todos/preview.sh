@@ -19,14 +19,20 @@ todos::preview() {
   [[ -n "$row" ]] || { printf 'the item at %s:%s is gone (reload with %s)\n' "$file" "$start" "${FZX_KEYS[reload_hard]:-ctrl-r}"; return 0; }
   IFS=$'\x1f' read -r start end section title due over prio cat isdone wip added doneat <<< "$row"
   width="${FZF_PREVIEW_COLUMNS:-80}"
-  local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' CYAN=$'\e[36m' RED=$'\e[1;31m' WHT=$'\e[38;5;255m' GREEN=$'\e[32m' mark
-  case "$prio" in 1) mark="${RED}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${WHT}● P2 normal${R}" ;; esac
+  local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' mark
+  local P1=$'\e['"${FZX_COLORS[todos_p1]:-1;31}m" P2=$'\e['"${FZX_COLORS[todos_p2]:-38;5;255}m"
+  local OVER=$'\e['"${FZX_COLORS[todos_overdue]:-1;31}m" DUE=$'\e['"${FZX_COLORS[todos_due]:-38;5;255}m"
+  local DONE=$'\e['"${FZX_COLORS[todos_completed]:-32}m"
+  # the category in the list's color for it
+  local CAT=$'\e['"${FZX_COLORS[todos_category_${cat:-_}]:-${FZX_COLORS[todos_category]:-36}}m"
+  [[ -n "${NO_COLOR:+x}" ]] && R="" DIM="" B="" P1="" P2="" OVER="" DUE="" DONE="" CAT=""
+  case "$prio" in 1) mark="${P1}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${P2}● P2 normal${R}" ;; esac
   printf '%s%s%s\n' "$DIM" "$section" "$R"
   if ((isdone)) && todos::unpushed "$file" "$title"; then
     printf '\e[%sm%s%s finished, not pushed%s\n' "${FZX_COLORS[todos_unpushed]:-38;5;78}" "${FZX_TODOS_UNPUSHED_ICON:-●}" "$R" \
       "${doneat:+ ($doneat)}"
   elif ((isdone)); then
-    printf '%s☑%s completed%s\n' "$GREEN" "$R" "${doneat:+ $doneat}"
+    printf '%s☑%s completed%s\n' "$DONE" "$R" "${doneat:+ $doneat}"
   elif ((wip)); then
     # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
     local claim session epoch state now="" who=""
@@ -53,9 +59,9 @@ todos::preview() {
   else
     printf '☐ incomplete\n'
   fi
-  printf '%s   %s%s%s' "$mark" "$CYAN" "${cat:-uncategorized}" "$R"
+  printf '%s   %s%s%s' "$mark" "$CAT" "${cat:-uncategorized}" "$R"
   if [[ -n "$due" ]]; then
-    if ((over)); then printf '   %sdue %s OVERDUE%s' "$RED" "$due" "$R"; else printf '   %sdue %s%s' "$WHT" "$due" "$R"; fi
+    if ((over)); then printf '   %sdue %s OVERDUE%s' "$OVER" "$due" "$R"; else printf '   %sdue %s%s' "$DUE" "$due" "$R"; fi
   fi
   # the day it was written down, and its last change when the updated sort has the file's times, as time ago,
   # each in its own muted color (FZX_COLORS[todos_added], [todos_updated])

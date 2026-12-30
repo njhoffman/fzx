@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 # repl::preview <query> <input>
 repl::preview() {
-  local q="${1-}" in="${2-}" mode="${FZX_MODE:-jq}" err rc=0 ran="" e=$'\e[38;5;203m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
+  local q="${1-}" in="${2-}" mode="${FZX_MODE:-jq}" err rc=0 ran="" e=$'\e['"${FZX_COLORS[repl_error]:-38;5;203}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   local color=1
   [[ -n "${NO_COLOR:+x}" ]] && color=0 e="" d="" r=""
   if [[ -z "$in" || ! -r "$in" ]]; then

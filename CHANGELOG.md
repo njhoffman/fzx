@@ -8,6 +8,10 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- todos: priorities, due dates, the project column, an open item's box and the preview's completed line take
+  their colors from `FZX_COLORS` (`todos_p1`, `todos_p2`, `todos_overdue`, `todos_due`, `todos_project`,
+  `todos_open`, `todos_completed`), so themes reach them; the preview shows the category in its list color.
+  repl's error line is `FZX_COLORS[repl_error]`.
 - Previews know more code and build files by name (.cjs, .scss, .php, .kt, .swift, .hs, .ex, .jsonc, .mk,
   .lock, Makefile, Dockerfile, justfile and more), skipping a file(1) call per focus; .ts stays with file(1),
   since MPEG transport streams share it.

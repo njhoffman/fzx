@@ -571,7 +571,7 @@ Reviewed: 2026-12-30
 - [x] **packages:snap background refreshes can stack** (p3) [perf] (added 2026-12-30) (done 2026-12-30 09:21): packages::_snap (modules/packages/preview.sh:166-171) detaches a fetch on every focus while the kept info is
       over an hour old; nothing marks one running, so moving over stale snaps starts several `snap info` for the same
       snap. fzx::lock per name, or a `.refreshing` marker.
-- [ ] **todos and repl previews hard-code colors** (p3) [refactor] (added 2026-12-30): modules/todos/preview.sh:23-25 (priority 1;31, category 38;5;255, due 36, done 32) and repl's error red
+- [x] **todos and repl previews hard-code colors** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 09:23): modules/todos/preview.sh:23-25 (priority 1;31, category 38;5;255, due 36, done 32) and repl's error red
       (modules/repl/preview.sh:10) bypass FZX_COLORS: add todos_* and repl_error to the configs.
 - [x] **repl: yq mode listed where yq is not installed** (p3) [module] (added 2026-12-30) (done 2026-12-30 07:04): The mode bar shows yq everywhere; choosing it says "yq is not installed". A computed components.tsv
       (as quick's) could leave a mode out when its tool is missing.

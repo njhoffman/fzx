@@ -476,6 +476,9 @@ todos::_source() {
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
     -v nowicon="${FZX_TODOS_ACTIVE_ICON:-▶}" -v nowcolor="${FZX_COLORS[todos_active]:-1;38;5;214}" \
     -v upicon="${FZX_TODOS_UNPUSHED_ICON:-●}" -v upcolor="${FZX_COLORS[todos_unpushed]:-38;5;78}" \
+    -v p1color="${FZX_COLORS[todos_p1]:-1;31}" -v p2color="${FZX_COLORS[todos_p2]:-38;5;255}" \
+    -v overcolor="${FZX_COLORS[todos_overdue]:-1;31}" -v duecolor="${FZX_COLORS[todos_due]:-38;5;255}" \
+    -v projcolor="${FZX_COLORS[todos_project]:-34}" -v opencolor="${FZX_COLORS[todos_open]:-2;37}" \
     -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" '
     BEGIN {
       n = split(caticons, a, "\n")
@@ -484,10 +487,11 @@ todos::_source() {
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) catcolor[m[1]] = "\033[" m[2] "m"
       n = split(times, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
-      R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
+      R = "\033[0m"; DIM = "\033[2m"; P1 = "\033[" p1color "m"; P2 = "\033[" p2color "m"; OVER = "\033[" overcolor "m"
+      DUE = "\033[" duecolor "m"; PROJ = "\033[" projcolor "m"; OPEN = "\033[" opencolor "m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
       UP = "\033[" upcolor "m"; NOW = "\033[" nowcolor "m"
-      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = UP = NOW = ""
+      if (nocolor != "") R = DIM = P1 = P2 = OVER = DUE = PROJ = OPEN = WIP = STALE = FRESH = DONE = UP = NOW = ""
       # per file with an upstream, the cache of the titles ticked there (todos::pushed)
       n = split(ENVIRON["TODOS_PUSHED"], a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) pcache[m[1]] = m[2]
@@ -532,12 +536,12 @@ todos::_source() {
       # repository in all mode
       proj = (mode != "all") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
       if (length(proj) > 28) proj = substr(proj, 1, 27) "~"
-      mark = old ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
+      mark = old ? DIM "P" prio R : prio == 1 ? P1 "P1" R : prio == 3 ? DIM "P3" R : P2 "P2" R
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is
       # gone (FZX_TODOS_STALE_ICON), or open
       glyph = (done || up) ? "☑" : wip == 2 ? staleicon : wip ? wipicon : "☐"
-      box = up ? UP upicon R : fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 3 ? NOW nowicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
-      tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
+      box = up ? UP upicon R : fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 3 ? NOW nowicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : OPEN glyph R
+      tag = due == "" ? "" : (over ? "  " OVER "[due " due ", OVERDUE]" R : "  " (old ? DIM : DUE) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
       # whatever the order: finished but not pushed first, then the item in progress, the queued ones, the other
@@ -558,7 +562,7 @@ todos::_source() {
     }
     END {
       fmt = "%s%-" cw "s%s  %s%-" pw "s%s  %s\n"
-      for (i = 1; i <= nrows; i++) printf fmt, rows[i], cols[i, 1], R, BLUE, cols[i, 2], R, tails[i]
+      for (i = 1; i <= nrows; i++) printf fmt, rows[i], cols[i, 1], R, PROJ, cols[i, 2], R, tails[i]
     }' | sort -t $'\t' -k1,1 | cut -f2-
 }
 

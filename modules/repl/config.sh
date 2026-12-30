@@ -7,6 +7,8 @@ declare -gA FZX_KEYS FZX_COLORS FZX_REPL_QUERY
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰘦"
 FZX_COLORS[repl_icon]="38;5;151"
+# the preview's first line when the filter fails (its error)
+FZX_COLORS[repl_error]="38;5;203"
 
 # the query each mode starts with
 FZX_REPL_QUERY=([jq]=. [yq]=. [awk]='{ print }' [sed]='' [grep]='' [sh]='cat')
