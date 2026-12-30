@@ -220,7 +220,9 @@ music::spotify_player() {
     done <<< "$_sp_rows"
   done
   [[ -n "$_sp_found" ]] || return 1
-  if command mpc status 2> /dev/null | command grep -q '^\[playing\]'; then
+  local _sp_mpd
+  _sp_mpd="$(command mpc status 2> /dev/null)"
+  if [[ $'\n'"$_sp_mpd" == *$'\n[playing]'* ]]; then
     _sp_a="$(command playerctl -p "$_sp_found" position 2> /dev/null)" &&
       command sleep "${FZX_MUSIC_STALL_WAIT:-0.3}" &&
       _sp_b="$(command playerctl -p "$_sp_found" position 2> /dev/null)" &&

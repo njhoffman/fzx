@@ -275,7 +275,8 @@ EOF
   local f out bad=""
   for f in "$FZX_REPO"/modules/*/preview.sh "$FZX_REPO"/modules/*/actions.sh; do
     out="$(cd "$BATS_TEST_TMPDIR" && timeout 10 bash "$f" x 2>&1 < /dev/null)" || :
-    [[ "$out" == *"command not found"* ]] && bad+="${f#"$FZX_REPO"/}: $(grep -m1 'command not found' <<< "$out")"$'\n'
+    # fzx's and the modules' own functions (NAME::...), not the tools a module drives (missing on CI)
+    [[ "$out" =~ [a-z_]+::[a-z_:]*:\ command\ not\ found ]] && bad+="${f#"$FZX_REPO"/}: $(grep -m1 '::[a-z_:]*: command not found' <<< "$out")"$'\n'
   done
   [ -z "$bad" ] || { printf '%s' "$bad"; return 1; }
 }

@@ -9,6 +9,12 @@ setup() {
   setup_fzx
   export NO_COLOR=1 CALLS="$BATS_TEST_TMPDIR/calls" PAGES="$BATS_TEST_TMPDIR/tldr"
   mkdir -p "$BATS_TEST_TMPDIR/bin" "$PAGES/pages.en/common" "$PAGES/pages.en/linux" "$PAGES/pages.en/osx"
+  # the pages man -w names: files of the test's own (a host's /usr/share/man varies: uutils' rust-ls is not on CI,
+  # and man::where asks again for a remembered page whose file is gone)
+  export MANPAGES="$BATS_TEST_TMPDIR/manpages"
+  mkdir -p "$MANPAGES/man1"
+  : > "$MANPAGES/man1/rust-ls.1.gz"
+  : > "$MANPAGES/man1/printf.1.gz"
   cat > "$BATS_TEST_TMPDIR/bin/man" << 'STUB'
 #!/usr/bin/env bash
 printf 'man %s\n' "$*" >> "$CALLS"
@@ -31,8 +37,8 @@ if [[ "$1" == -w ]]; then
   [[ -n "${ZSHMAN:-}" && -f "$ZSHMAN/$1" ]] && { printf '%s\n' "$ZSHMAN/$1"; exit 0; }
   # a page another package provides under its own name (uutils' ls), and one in section 1 of two
   case "$1" in
-    ls) printf '/usr/share/man/man1/rust-ls.1.gz\n' ;;
-    printf) printf '/usr/share/man/man1/printf.1.gz\n' ;;
+    ls) printf '%s\n' "$MANPAGES/man1/rust-ls.1.gz" ;;
+    printf) printf '%s\n' "$MANPAGES/man1/printf.1.gz" ;;
     *) exit 16 ;;
   esac
   exit 0
