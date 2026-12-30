@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # repl components, computed: the table below without the modes whose tool is not installed (yq, gawk), so the
-# mode bar offers only what runs (see lib/components.sh for the table format).
+# mode bar offers only what runs (every mode with FZX_COMPONENTS_ALL=1, for the man page and completions; see
+# lib/components.sh for the table format).
 # The query is the filter, run over the input (a FILE argument, or what was piped in) as you type, its output in
 # the preview; enter prints that output, alt-enter the command line. sh runs only on alt-e.
 here="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
 # shellcheck source=./source.sh
 source "$here/source.sh"
 while IFS= read -r line; do
-  if [[ "$line" =~ ^mode\ +([a-z]+)\  ]] && ! repl::tool "${BASH_REMATCH[1]}"; then
+  if [[ "${FZX_COMPONENTS_ALL:-}" != 1 && "$line" =~ ^mode\ +([a-z]+)\  ]] && ! repl::tool "${BASH_REMATCH[1]}"; then
     continue
   fi
   printf '%s\n' "$line"

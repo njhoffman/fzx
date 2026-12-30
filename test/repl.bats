@@ -116,8 +116,11 @@ setup() {
 @test "modes: one whose tool is missing is left out; sh runs on alt-e (alt-r is the soft reload); alt-up and alt-down step the history" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   for t in jq gawk sed grep bash dirname; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
-  run env PATH="$BATS_TEST_TMPDIR/bin" "$BASH" "$REPL/components.tsv"
+  run env -u FZX_COMPONENTS_ALL PATH="$BATS_TEST_TMPDIR/bin" "$BASH" "$REPL/components.tsv"
   [ "$(awk '$1 == "mode" { print $2 }' <<< "$output" | tr '\n' ' ')" = "jq awk sed grep sh " ]
+  # the man page and the completions list every mode
+  run env FZX_COMPONENTS_ALL=1 PATH="$BATS_TEST_TMPDIR/bin" "$BASH" "$REPL/components.tsv"
+  [ "$(awk '$1 == "mode" { print $2 }' <<< "$output" | tr '\n' ' ')" = "jq yq awk sed grep sh " ]
   stub_fzf
   run "$FZX" -m repl:sh "$BATS_TEST_TMPDIR/l.txt"
   read_fzf_args
