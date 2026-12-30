@@ -266,6 +266,11 @@ Reviewed: 2026-12-29
       fzf version (0.75: --popup, --footer, --listen), tmux new-pane, prettypath, curl, jq, and whether the installed
       `_fzx`, bash completion and man page match what `fzx completion zsh|bash` and `fzx _man` print now; the
       completion bugs above went unnoticed because a stale or broken installed completion is silent. From the help spec.
+- [ ] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11): the core's notify
+      writes "✓ <description>" / "✗ <name> failed: <line>"; git (actions.sh:504-518), fzx (actions.sh:45), fzftab
+      (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
+      note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
+      `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
 
 ## 5. Module improvements
 
@@ -523,6 +528,12 @@ Reviewed: 2026-12-29
       section to `## Completed` as `### <heading> (completed DATE)`; `todos::_insert` (:124) appends a new open item
       under Completed when the focus is there (done toggle on). Move the section in the same atomic replace; in
       add, refuse a Completed anchor or fall back to the first open section.
+- [ ] **bench 2026-12-12: the slowest lists and previews left** (p3) [perf] (added 2026-12-12): `fzx bench --runs=1` at
+      0.193.1+ (load ~4, 143 targets; previews now timed without a second listing): median rows 308ms, preview 266ms,
+      no preview failing. Slowest rows: packages:available 4.8s (apt), dirs 2.0s, glyphs:unicode 1.9s, colors:theme
+      1.3s, browser 1.1s, logs 1.1s, colors:fzx 1.0s (systemd:system 0.26s and transcript:sessions ~1s once warm:
+      claude-log, in ~/.shell, takes 0.85-3.3s). Slowest previews: packages:available 1.1s, logs 1.0s (ccze takes
+      0.75s for 200 lines), packages:snap 0.9s, repos:changed 0.9s, nvim 0.7s. Pick off what can be cached.
 
 ## 6. New modules
 
@@ -1038,488 +1049,6 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
       is unchanged (test/placement.bats "FZF_TMUX").
 
-## 9. Deep scan (2026-12-11)
-
-A read-only pass over every module and lib/ (0.179.1 to 0.182.1, at a load of 25-45 from the scan itself, so times
-are inflated; the ratios hold): each module's list, preview, actions, toggles, modes, sorting and `fzx rows`.
-Core and cross-module bugs first, then by module; the consistency items are in section 10.
-
-- [x] **pass: the first entry is taken for the header** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:41): modules/pass/components.tsv's
-      two sort rows turn the header row on (lib/components.sh:218, `--header-lines=1` in the dry run), but pass::source
-      (source.sh:85) prints none: the first entry becomes fzf's header and cannot be picked. A one-entry store lists
-      nothing (`fzx rows pass` exits 1), so ~/.shell's fzf-tab `pass *` source gets nothing. Verified. Fix:
-      `fzx::header_print` for NAME/AGE before the entries, as the other 24 sorted modules do; a test.
-- [x] **packages: packages::header is defined twice, and standalone runs lose the first package** (p2) [bug] (added 2026-12-11) (done 2026-12-11 23:41):
-      module.sh:45 `packages::header <var>` (key hints) and source.sh:357 `packages::header <mode>` (the header row):
-      the last sourced wins. Sessions source only source.sh; `fzx rows`, preview-item, bench and module.sh source both,
-      so every mode loses its first item (apt 0ad-data, ...) and the column titles; snap-available and
-      flatpak-available print "printf: not a valid identifier". fzf-tab's three packages sources are affected.
-      Verified mode by mode. Fix: rename module.sh's to `packages::key_hints`; a test failing when a module's scripts
-      define one `<module>::fn` twice (only this one today).
-- [x] **A view that says it has a header row is not checked for one** (p2) [test] (added 2026-12-11) (done 2026-12-11 23:41): the header row is
-      opt-out (any sort rows give `--header-lines=1` unless FZX_SORTED_COLUMNS=0, lib/components.sh:215-219) and
-      nothing checks that the source prints it; pass and packages slipped through. Fix: a test that, for every
-      module:mode listable standalone, under FZX_SORT_HEADER=1 the first source line has empty or "-" ids;
-      optionally `_cb_source` logs a warning.
-- [x] **A failing source shows "[Command failed: .../bin/fzx _cb load]" and never why** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10):
-      `_cb_source` (lib/callback.sh:425, :446) logs it and `_cb_stderr` sends the message to the log: fzf shows an
-      empty list and bin/fzx's path. Verified live with a scratch module. Reported module by module too: torrents
-      (Transmission down), transcript, keybindings, audio (no pactl), i3, pass (no store), glyphs (no unicode-data),
-      browser (no sqlite3), workspaces; claude without claude-projects and logs:docker (`2> /dev/null`) even exit 0,
-      bluetooth fails in jq without jq. Fix: `_cb_stderr` keeps the first line in `state/source_error`, cleared on
-      success; `load:+transform(fzx _cb loaded)` answers `change-footer` with "✗ <line>" (fzx::footer_note); claude
-      and logs exit non-zero when their tool fails.
-- [x] **A foreground action's error vanishes at once; one pause helper** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10): lib/callback.sh:28
-      runs a foreground action on the terminal and fzf redraws as soon as it returns, so a failed `systemctl start`, a
-      workspaces reset, docker start/stop/kill/remove or music's rate/tags/save (an invalid rating, music/edit.sh:62)
-      flash past unread. About 23 modules carry their own pause in three or four wordings (docker::wait,
-      network::wait, firewall::wait, files::wait, git::_report, github::_report and ::_pause, packages::_report,
-      aws::_report, music::shown, bluetooth::wait, repos::wait, claude::wait (never called), tasks "(exit N; press a
-      key)", youtube, ssh, ...). Fix: the action callback, with a tty and rc != 0, prints one dim "failed (exit N),
-      press a key" and reads a key (or `fzx::pause [rc]` in lib, no wait off a tty); drop the copies.
-- [x] **rows: message, error and non-word rows reach completion** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:21): lib/rows.sh:149-158 takes
-      every row's accept field: tasks' "-" message rows (source.sh:293-295), github's error rows (`GH_TOKEN=bogus fzx
-      rows github:issues` offers "HTTP 401: Bad credentials"; github::list also logs a jq "Cannot index string").
-      todos (the printable line), cron (the command), sandbox, fzftab and capture answer `fzx rows` with words no
-      shell inserts; tmux's reference modes (keys, commands, options) give whole command lines; network:interfaces
-      gives the first address (set `FZX_WORD_NTHS[interfaces]=1`); menu gives "audio#1" (`FZX_WORD_NTH=4`). Fix:
-      rows skips ids "" and "-" and rows of kind error; an `FZX_WORD_NTH=none` opt-out rows refuses, as for --disabled
-      modes; the word fixes above. Candidates the other way: shell's aliases, functions, params have fast real-word
-      rows no fzf-tab line uses yet.
-- [x] **fzx rows has no cache and no time limit: dirs never finishes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:21): dirs:all needs a
-      session for its kept list (source.sh:172), so `fzx rows dirs` walks ~ (230k directories, killed at 30-60s);
-      tests 10s, aws 4.6s, browser 3.8s, systemd 2-4s (list-unit-files), kdeconnect 2.6s. lib/rows.sh:79 runs every
-      source cold. Fix: rows serves the module's persistent cache entry (FZX_PERSIST cache:<ttl>, keyed as
-      `_session_new` does) and dirs reads `dirs::all_file` when fresh; `FZX_ROWS_TIMEOUT` (fzx::kill_tree on expiry).
-      (~/.shell 0.225.1 caps fzf-tab's calls at 2s meanwhile.)
-- [x] **A stdin spool is left behind when fzx stops before its session** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:09): fzx::stdin_spool
-      (bin/fzx:351) spools before module_find, `--to` and `--submit` checks; their fzx::die leaves stdin.* (the EXIT
-      trap is set only in run_new, lib/run.sh:23). Verified: `seq 5 | fzx -m nosuchmodule`. Fix: the trap right after
-      spooling; gc removes stdin.* whose writer pid is gone.
-- [x] **recent and dirs: previews broken when run standalone (fzx preview-item, module.sh)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:10):
-      recent/preview.sh:5 sources files/preview.sh, which loads lib/core.sh only in its own guard: "fzx::require:
-      command not found" (`fzx preview-item recent ...`, `bash modules/dirs/preview.sh ~/.config`). 11 preview.sh files
-      never load core when run directly (actions, colors, dirs, glyphs, logs, recent, stdin, systemd, tmux, todos,
-      youtube); actions.sh guards too (actions, menu). Fix: `declare -F fzx::require >/dev/null || source
-      .../lib/core.sh` in the guards; a rows.bats case running every module's preview through `fzx preview-item`.
-- [x] **fzx: a module icon color in single quotes breaks the escape (tmux)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:11):
-      modules/fzx/source.sh:40-41 strips only double quotes; tmux/config.sh:13 `FZX_COLORS[tmux_icon]='38;5;34'` gives
-      `\e['38;5;34'm` (`fzx rows fzx`); shell's shell_param_icon too. Fix: strip either quote, or `fzx::module_icon`
-      sourcing the config layers; make tmux's quoting consistent.
-- [x] **Snapshot keys: a comma-list escape, print, actions or menu key is not split** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:19):
-      lib/snapshot.sh:41 uses FZX_KEYS[escape|print|actions|menu] whole; `FZX_KEYS[escape]="esc,ctrl-g"` matches
-      neither key. From the code. Fix: fzx::split_keys.
-- [x] **Launch: split_keys walks every key a character at a time, and bind's duplicate check is quadratic** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:23):
-      xtrace of `fzx -m git --dry-run`: fzx::split_keys (lib/core.sh:54) 5238 of 19669 trace lines (~190 calls);
-      fzx::bind (lib/opts.sh:276) scans FZX_HELP per key; _action_preview_args rescans FZX_OPTS per action;
-      header_print forks per cell and a `printf | wc -m` per sorted cell (lib/header.sh:81, :18). 1000 split_keys: 75ms,
-      19ms with a comma-free fast path. Fix: the fast path; an associative array for bound keys; --preview found once;
-      arithmetic for the flags (~10% of a launch). Done: the fast paths, one glob match over FZX_HELP (its loop only on a hit), no forks per header cell;
-      `fzx -m git --dry-run` 516ms to 499ms, trace 19669 to 14500 lines. _action_preview_args runs once (the view
-      action, ~2ms): left as it is.
-- [x] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:42): lib/menu.sh:392
-      (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global (aws
-      32, tests 30, capture 17, logs 16, packages 15, colors 15). Fix: gc removes `summary/*/*.[0-9]*` older than a
-      day, or a trap in the refresh.
-- [x] **bench and stats tests fail under heavy load** (p3) [test] (added 2026-12-11) (done 2026-12-11 23:17): test/bench.bats "rows and previews
-      timed per target" and test/stats.bats "previews are not recorded" failed in the full suite at load ~26 (the
-      deep scan's seven readers) and pass alone. Fix: the timeouts these assume, or FZX_*_TIMEOUT raised in the tests
-      (as menu.bats did in 0.177.1).
-
-- [x] **tests: the flaky mode takes 11s per load and the watcher reloads every 2s** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:40):
-      modules/tests/source.sh:46 (tests::flaky), :72 (watch_start in every mode), :196. flaky 11.3s, `fzx rows
-      tests:flaky` 21.7s, runs/timeline 3.5-6s; `test-progress list --tsv -n 400` alone 3.3s. While a run goes, the
-      watcher posts reload-sync every 2s, shorter than one source run, so reloads pile up. Fix: the next sleep after
-      the reload finishes (or interval >= last source time); cache flaky/failures per finished run directory; no
-      watcher in flaky and failures.
-- [x] **git: with --dotfiles, ctrl-o and alt-H open a screen that fails** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40):
-      modules/git/actions.sh:470-472, :528 pass "$GIT_TOP" (~ for dotbare) instead of --dotfiles; the child prints
-      "git: not inside a git work tree". templates (:481) already does it right. Fix: --dotfiles when GIT_DOTFILES is
-      set; a test in the "dotfiles:" group.
-- [x] **files: grep reads the user's ripgreprc** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): modules/files/source.sh:95 (files::grep)
-      lacks `--no-config` (the replace functions have it): `--column`, `--max-columns`, `--heading`, `-o` in a config
-      break the rows. Reproduced with RIPGREP_CONFIG_PATH. Fix: `--no-config`.
-- [x] **stdin: tabs in piped lines come out as four spaces** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): lib/stdin.sh:105 and every
-      module's stdin_rows replace tabs; enter/--print accept the display field (`--accept-nth=-1`), so
-      `cut -f1,3 x.tsv | fzx` prints lines without their tabs. Fix: keep the raw line in an accepted, undisplayed
-      field (or \x1f between id and line).
-- [x] **git: a staged rename's status preview shows the whole file as new** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:14):
-      modules/git/preview.sh:47 `diff --cached -- NEW` without -M or the original path ({3} holds it). Fix:
-      `diff -M --cached -- ORIG NEW` as the commit and diff modes do.
-- [x] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03): module.sh:25, :32 say
-      "last pushed first" / "last starred first" under FZX_SORT=stars. Fix: the phrase from FZX_SORT.
-- [x] **fzx: history rows cut a multibyte item mid-character and pad by bytes** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:25):
-      modules/fzx/source.sh:82 `%.60s`, :79 `%-28s` count bytes; a CJK cursor line ends in broken UTF-8. A subshell
-      and sed per entry (:46-51, :75): 200 entries ~1.9s CPU per load. Fix: strip SGR in one awk; cut and pad by
-      characters (`${item:0:60}`).
-- [x] **tests: the counts column is not padded, so duration and age drift** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16):
-      source.sh:122-127, :166. Fix: pad to the widest plain counts string; right-align dur().
-- [x] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): runs.sh:172-175 hand-padded labels
-      (13 vs 14 columns). Fix: pad every label to 14 in jq.
-- [x] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11) (done 2026-12-12 09:15):
-      components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
-      them in notifications, though design.md says notification rows take their subject's actions. Fix: add
-      `notifications` to those scopes.
-- [x] **github: alt-k on an issue creates a branch on GitHub without asking** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03):
-      actions.sh:242 `gh issue develop N --checkout` writes to the remote, unconfirmed. Fix: confirm for issue rows,
-      naming the remote branch.
-- [x] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:14): manifest.sh:4-16,
-      git::summary. Fix: entries with summaries (`git diff --name-only | wc -l`, the ls-files count).
-- [x] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
-      preview.sh:397, :399 github::limits `gh api rate_limit` (~0.6s) per focus. Fix: cache 10-30s in the cache dir.
-- [x] **git: piped `git status` forks per line** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:59): source.sh:527 realpath and :521 dirname
-      per path (~2000 forks for 1000 lines). Fix: one awk pass, or normalise in bash.
-- [x] **git: the clean preview walks a whole directory twice on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
-      preview.sh:136-137 `find | wc -l` then find, sort, head; node_modules rows walk 100k files per move. Fix: one
-      `find -type f | head -n 10001` for both (count shown as 10000+).
-- [x] **colors: colors:fzx and the first colors:theme load take seconds** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:34): source.sh:63
-      (`colors::fzx_table`) loads every module's config.sh in a subshell (~52 x 60ms) and the global layer twice:
-      9.5s (fzx), 11.9s (theme) under load; FZX_PERSIST=none pays it every open; manifest.sh:31's summary runs past
-      FZX_SUMMARY_TIMEOUT. Fix: cache the table in the cache dir keyed by the config files' mtimes; serve fzx mode,
-      theme_fzx_table and the summary from it.
-- [x] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:94
-      (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
-      17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
-- [x] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11) (done 2026-12-12 09:23): config.sh:47
-      FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
-      reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
-- [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;
-      play, add, insert, back are notify. Fix: `notify,reload`.
-- [x] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12):
-      components.tsv:37-39 unscoped. Fix: scope as the musicman rows are.
-- [x] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:22): preview.sh:214-216 runs
-      album_songs three times; the song preview resolves music_dir and md5sum twice (song ~550ms, album ~650ms). A
-      missing cover is remembered forever (`$img.none`, :22). Fix: compute once; a TTL or mtime check for .none.
-- [x] **colors: sgr and escape copy nothing in presets but report success** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:59):
-      components.tsv:16-17 unscoped; presets rows have empty fields 3 and 4. Fix: scope them; fail "nothing to copy".
-- [x] **colors: hard-coded key hints in the theme and presets previews** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 05:59): preview.sh:48,
-      :143 go stale under remapped keys. Fix: from `fzx::comp_rows action`, or drop them (f1 lists them).
-- [x] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:00): aws components.tsv:22, :29,
-      fonts :7 are `silent`. Fix: `notify`.
-- [x] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): actions.sh:110-113 sets rc inside a
-      pipeline subshell. Fix: `${PIPESTATUS[0]}`.
-- [x] **aws: ec2 and rds rows within a state keep the API's order** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:01): source.sh:144,
-      services.sh:153 sort on the rank alone. Fix: key `rank "\t" tolower(label)`.
-- [x] **recent: remove is offered in nvim mode and fails silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): components.tsv:27
-      unscoped, silent. Fix: scope it to fasd, zlua, dirs, fasd-dirs, visited; `notify,reload`.
-- [x] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
-      preview.sh:152 `snap info` (0.9s). Fix: keep it a minute in the session, as aws::_cached does.
-- [x] **fonts: docs: the module comment names the wrong key** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): module.sh:3 says alt-y;
-      copy-files is alt-Y.
-- [x] **fzftab: cd <TAB> waited over a minute for `fzx rows dirs`** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:00):
-      ~/.shell 0.225.0's fzf-tab-sources.tsv mapped `cd *` / `*director*` to dirs, whose standalone all mode walks ~
-      with fd (killed at 60s). Done: ~/.shell 0.225.1 drops the line and runs every fzx rows / preview-item under
-      FZF_TAB_ROWS_TIMEOUT (2s); fzx 0.182.1's sources preview takes the same cap. Still open: dirs' standalone cost
-      (see "dirs: `fzx rows dirs` walks all of ~ every time").
-- [x] **kdeconnect: every device list waits 2s in `kdeconnect-cli -l`** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:30): source.sh:218
-      `kdeconnect-cli -l --id-name-only` forces a network refresh and sleeps 2s (2.01s every time; `-a` 0.02s): each
-      load, `fzx rows kdeconnect` 2.6s, preview-item 2.4s per focus in fzf-tab (now at fzf-tab-rows' 2s cap). `busctl
-      --user call org.kde.kdeconnect /modules/kdeconnect org.kde.kdeconnect.daemon deviceNames bb false false` gives
-      the pairs in 0.00s. Fix: list through that call; leave the refresh to alt-c.
-- [x] **kdeconnect: typed SMS, shared text and keystrokes go on a command line** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
-      actions.sh:106 `--send-sms=$message`, :219 `--share-text=$line`, :221 `--send-keys=$line` put the text on argv,
-      readable in /proc (no hidepid), against the file's own header; reply already uses stdin. Fix: D-Bus as
-      kdeconnect::reply does (sms sendSms, share shareText, remotekeyboard sendKeyPress).
-- [x] **shell: a stale completions cache blocks the list for minutes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): source.sh:226-230
-      runs `zsh-complete list --tsv` (120s for 5088 rows) before any row once the cache is past its TTL; rescan
-      (alt-R, foreground,reload) holds the terminal as long. Fix: serve the stale cache, refresh in the background
-      with a lock and reload when done; rescan background,reload.
-- [x] **capture: pane text reaches rows and preview without fzx::glyphs_plain** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): source.sh
-      ~357-366, preview.sh:43-55. Fix: `| fzx::glyphs_plain 2` on the display field only, and on the preview.
-- [x] **fzftab: the sources preview reads descriptions from the bare components.tsv** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55):
-      preview.sh:186-187 reads `$FZX_ROOT/modules/$mod/components.tsv` as text: nothing for executable tables (dirs,
-      capture), and modules under ~/.config/fzx/modules are missed. Fix: fzx::module_find and the resolved
-      components. (Its `fzx rows` sample is capped at 2s since 0.182.1; a per-target cache would make it instant.)
-- [x] **fzftab: a seen name becomes an unescaped glob** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): enter on a seen row stores the name
-      as a pattern as it is; "a (b)" or "files [git]" do not match themselves under extended_glob. Verified. Fix:
-      escape the glob metacharacters for patterns from seen names.
-- [x] **fzftab: alt-x remove flashes the terminal** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): components.tsv:6 flags remove only
-      `reload` (an execute); up and down are silent,reload. Fix: `silent,reload`.
-- [x] **fzftab: the preview writes the working copy** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): fzftab::work runs 3-6 times per
-      focus, creating state/fzftab_work and folding theme_pending in, racing a reload; `_write` and `save` use fixed
-      `.tmp` names. Fix: a read-only working-copy read, once per preview; tmp names with $BASHPID.
-- [x] **cron: alt-enter runs entries with no question** (p3) [feature] (added 2026-12-11) (done 2026-12-12 05:58): run (components.tsv:11,
-      foreground) runs every selected entry, root's through sudo. Fix: `confirm`, or `asks` showing command, user, dir.
-- [x] **cron: date forks per run in the preview and per expression in the source** (p3) [perf] (added 2026-12-11) (done 2026-12-12 05:58):
-      cron::runs (preview.sh:12-20) ~11 forks (223ms of 0.5s); cron::_next one `date -d` per expression. Fix: one
-      `date -f -` each way.
-- [x] **shell: builtin and parameter previews redo whole tables per focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:18):
-      shell::builtin_doc renders all of zshbuiltins (385ms); a parameter's preview builds the whole table for one row
-      (363ms; 660ms for PATH) and forks up to four `zsh -f`. Fix: cache zshbuiltins per MANWIDTH; look one name up.
-- [x] **todos: the category stays in titles without a bold lead** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:48): title() (source.sh
-      ~108-112) strips (pN), (added), (done) but not [category]: `(P1) [bug] [bug] working ...`. Fix: drop the tag
-      category() found.
-- [x] **sandbox: enter applies only the first marked option** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:111-117 uses `$1`
-      in a --multi list. Fix: loop, asking per option, or say apply takes one.
-- [x] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11) (done 2026-12-12 08:19): alt-p (components.tsv:13, silent) pastes
-      into a hidden pane. Fix: `silent,notify`.
-- [x] **man: the preview takes seconds on long pages** (p1) [perf] (added 2026-12-11) (done 2026-12-11 23:41): modules/man/preview.sh:40-130
-      (man::style, 0.171.0) holds every line until END (:72), then walks each line a character at a time (:80), on
-      every focus change. Measured: ls(1) 1.3s, bash(1) 7.7s, zshall(1) 25s, ffmpeg-all(1) 38s. Fix: stream (hold back
-      only the last line for the footer); a fast path for lines with no \b or \033; stop styling past a few thousand lines.
-- [x] **tmux: one buffer with a cut UTF-8 sample empties the buffers list** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
-      modules/tmux/reference.py:818 reads stdin strictly as UTF-8; `#{buffer_sample}` can end mid-character, so a
-      UnicodeDecodeError ends the stream. Reproduced live (`fzx rows tmux:buffers`). Fix:
-      `sys.stdin.reconfigure(errors="replace")` in stream(), and a test with a truncated sample.
-- [x] **tmux: move, swap and link ask for ids the screen never shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
-      actions.sh:212-243 want `$N`/`@N`/`%N` and refuse names; rows and preview show only names. Fix: accept tmux
-      targets (SESSION, SESSION:W, SESSION:W.P) checked with `tmux display -p -t`, or pick the destination in a
-      child list.
-- [x] **docker: ctrl-x on a compose project runs `compose down` without asking** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
-      actions.sh:125 (`stop:compose`): down removes containers and networks, unconfirmed, where ctrl-x elsewhere is a
-      harmless stop. Fix: stop:compose runs `compose stop`; a separate confirmed `down` action.
-- [x] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:06):
-      source.sh:27,54 `xrandr --query` re-probes every output (EDID); the preview calls outputs once and modes twice
-      plus `displayd monitors`. `--query` 50-260ms against `--current` ~0ms; one preview 1.0s. Fix: `--current` for
-      source, preview and summaries; `--query` on ctrl-r and after actions.
-- [x] **history: with FZX_HISTORY_MULTILINE=0 the list appears only when complete** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:14):
-      source.sh:309 always pipes through `fzx::glyphs_plain -z`, so sed holds the whole output: first byte 0.7s
-      (multiline 1) against 3.3s (0). Fix: -z only when FZX_HISTORY_MULTILINE=1.
-- [x] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): source.sh:41,
-      history::session prints "" so the query reads `history.session =  group by` ("near group: syntax error",
-      reproduced with HOST=nohost). Fix: fall back to -1, or a "-" row.
-- [x] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:22): manifest.sh:19 counts
-      `places.dir = '$dir'` only; the mode also takes subdirectories and the resolved path (summary 145, list 198).
-      Fix: reuse history::where directory.
-- [x] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:16): six sqlite3
-      processes on a 33MB database; the median query (:74) ~100ms. Fix: one sqlite3 call with several selects, or
-      window functions.
-- [x] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:20): source.sh:294-296's
-      else branch tells all mode to pick with ctrl-t (the cause is an empty scan); projects prints nothing. Fix: one
-      message per mode ("no repository has tasks: alt-s scans again").
-- [x] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:137-158
-      use `${1:-}` and drop the other marks silently. Fix: run in turn, stopping at a failure, or say only one runs.
-- [x] **ssh: "last commands" in the preview matches the host anywhere in the text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
-      preview.sh:54 `c.argv like '%$q%'`: short aliases match paths, `_` is a wildcard. Fix: word bounds plus the
-      `@host` and `host:` forms, or ssh::from_history's parsing.
-- [x] **ssh: ctrl-e misses hosts defined in Include files; editor not through fzx::go_editor** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
-      actions.sh:138 searches ~/.ssh/config only; :140 builds the editor itself. Fix: search ssh::_config_files,
-      open the defining file through fzx::go_editor.
-- [x] **ssh: the menu's applicable and summary run the full histdb query** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:59): manifest.sh:10
-      builds every host to see whether one exists (applicable 0.7s, summary 0.9s, against FZX_APPLICABLE_TIMEOUT=2);
-      source.sh:204 a subshell per row. Fix: config and known_hosts first, histdb only when both are empty; printf -v.
-- [x] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:01): preview.sh:44,72
-      (from the code). Fix: the source writes the numbered status to the session cache; the preview reads it.
-- [x] **displays: the displayd header goes stale after actions** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:02): module.sh:26 builds
-      `--header` once; no displays::refresh. Fix: a header row from the source (as firewall), or transform-header on reload.
-- [x] **network: interfaces complete to an IP; connections sort IPs as text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:03): source.sh:126
-      word = first address (127.0.0.1 for lo); set `FZX_WORD_NTHS[interfaces]=1`. :91 sorts the remote column as a
-      string. Fix: a key padded per octet / IPv6 group. Done: the address-aware key; the interfaces word was already the name (FZX_WORD_NTHS, de7feec).
-- [x] **tmux: the reference modes complete to whole command lines** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:15): FZX_WORD_NTHS covers
-      sessions, windows, panes only; `fzx rows tmux:keys` gives "bind-key -T copy-mode Escape ...". Fix: word = key,
-      command or option name; or rows refuses these modes.
-- [x] **docker: blank list when the daemon is down or nothing exists; long names misalign** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:16):
-      only the header row on failure or emptiness; :37 pads NAME (28) and IMAGE (34) without cutting. Fix: a dim
-      message row; cut with an ellipsis as volumes do.
-- [x] **repos, claude: "(status took too long)" when git status has more lines than the preview shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 04:31):
-      repos/preview.sh:20, claude/preview.sh:55 `timeout 2 git status -sb | head -n 15 || printf '(status took too
-      long)'`: under pipefail git's SIGPIPE fails the pipeline. Verified on 3000 untracked files. Fix: capture, head
-      the capture, say "too long" only on rc 124.
-- [x] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
-      the source falls back to bluetooth::text_json when `busctl --json` fails on a{qv}; manifest.sh:11 (applicable)
-      and :16 (summary) call busctl --json directly. From the code. Fix: bluetooth::objects in both; check jq in applicable.
-- [x] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:19): source.sh:32
-      on each load: 1.7-3.5s vs 0.02s for list-units; `fzx rows systemd:system` 3.9s, user 2.3s (fzf-tab uses both).
-      Fix: cache keyed by the unit directories' mtimes and the last daemon-reload, or merge files only with the files toggle.
-- [x] **claude: the preview's TODO count leaves out items being worked on** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:17):
-      preview.sh:61-66 count `- [ ]` only; repos and workspaces count `- \[[ ~]\]`. Fix: the same regex.
-- [x] **claude: the preview reads the session transcripts on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:10):
-      preview.sh:79 claude::session_line over the 5 newest transcripts (40MB, 0.29s of a 0.7s preview). Fix: cache per
-      path+mtime, or read from the end.
-- [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
-      preview.sh:63 forks it (0.25s); the row passes key, state, type, root. Fix: use the fields; fork only for piped rows.
-- [x] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:04):
-      _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
-      array; icon lookup only when drawn.
-- [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
-      ("494 entries", list 226). Fix: count the source (cached), or "N desktop files".
-- [x] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:05):
-      54-column grid, preview right at 45% from 100 columns. Fix: breakpoint ~125, or 8 per row under 56.
-- [x] **glyphs: --to and --loop do nothing** (p3) [feature] (added 2026-12-11) (done 2026-12-12 07:27): module.sh:30's own enter transform. Fix:
-      answer the output callback when FZX_OUTPUT_PANE or FZX_LOOP is set.
-- [x] **dirs: bookmark and named names longer than 7 push the path column far right** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:23):
-      source.sh:131/141 `printf "%*s", 7 - length($1)`: a negative width pads to its absolute value. Fix: size to the
-      widest name, or clamp at 0.
-- [x] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): source.sh:133 `ps -o ...,args`
-      without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
-- [x] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:02): rows show the date only. Fix: a
-      VISITS column, `column=VISITS` on the sort row.
-- [x] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): config.sh:32 says
-      "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
-- [x] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:58,
-      actions.sh:24/40 `$file.$BASHPID`. Fix: fzx::mktemp, or remove stale ones before building.
-- [x] **transcript: long sessions cost seconds of CPU per reload and per focus change** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:37):
-      source.sh:82, preview.sh:16 and :25 each run claude-log over the whole transcript: on a 90 MB transcript the
-      source takes 1.8s CPU, `--show ID` 1.7s, the sessions preview 1.5s (measured). The watcher (source.sh:134-152)
-      posts a full reload-sync per burst of writes, so a session being worked in keeps a core busy. Fix: throttle
-      the watcher (one reload per max(2s, 2x last source time), with a trailing one); cache previews keyed on
-      path+size+id; the sessions preview reads only the transcript's last few MB.
-- [x] **keybindings: zsh-syntax-highlighting's wrappers hide the description on 2/3 of the rows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:19):
-      fast-syntax-highlighting makes builtin widgets user widgets `_zsh_highlight_widget_orig-s000-r738-NAME`;
-      source.sh:138 takes the user branch and shows that function instead of zle's description, and the preview
-      says "user widget ... in fast-syntax-highlighting.plugin.zsh". 390 of 585 rows. Fix: a user widget whose
-      function matches `^_zsh_highlight_widget_` is the widget it wraps (doc[widget]), marked wrapped at most.
-- [x] **keybindings: each focus change rebuilds every row (about 1s)** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): preview.sh:24
-      reruns keybindings::zsh_rows (0.55s: comment() rereads the fsh plugin file per widget) and :21 runs zle_docs,
-      which forks `man -w zshzle` each call (source.sh:47). 0.97s per preview, measured. Fix: cache zsh_rows keyed on
-      the dump's mtime, read each file once in comment(), check the man page's age only when the cache is a day old.
-- [x] **transcript: ctrl-y copies entry numbers** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): no copy row or FZX_ACTION_ARGS_FOR, so the
-      built-in copy gets `{+s1}`, the entry's place (dry run: `_cb notify copy {+s1}`); the text is on alt-c only.
-      Fix: a `copy ctrl-y` row running `transcript::action text` (sessions mode: the session id).
-- [x] **actions: the preview shows a mode-scoped description raw** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:27): preview.sh:51 prints
-      `${desc#-}` as stored ("one: mark the items; two: mark them twice") where the row reads "mark them twice".
-      Reproduced from test/actions.bats:370's setup. Fix: fzx::mode_desc with the parent's mode, as source.sh does.
-- [x] **menu: the preview lists scoped toggles raw, and in modes they do not apply to** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:31):
-      preview.sh:68 runs fzx::mode_desc for action, sort and scope rows only; `preview-item menu transcript#1` lists
-      notices, tools, turns as "log, prompts: add ..." in sessions mode. Fix: toggles through mode_desc, left out when it fails.
-- [x] **menu: the sort and scope headings in the preview hard-code their keys** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:31): preview.sh:72
-      prints "sort (f11/f12)" and "search scope (alt-q)" whatever FZX_KEYS says (and leaves out ctrl-_). Fix: from
-      FZX_KEYS through fzx::key_label.
-- [x] **audio: `--move` with no value loops forever** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:40): source.sh:12 `shift 2` fails with one
-      word left; `fzx -m audio --move` hangs the launch (reproduced under timeout). Fix: check `$# -ge 2`, error out.
-- [x] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:52): source.sh:143
-      `%-8s`: histdb-isearch (97 rows), menuselect, listscroll push the columns out of line and preview.sh:27's
-      `substr(d, 1, 27)` cuts their key. Fix: size to the widest keymap in the END block; cut at the second field.
-- [x] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:33): media.name
-      (source.sh:68, the streams preview) and playerctl's artist/title (source.sh:92) are other people's text; a
-      newline in a title starts a stray row. Fix: rows and preview through fzx::glyphs_plain; tabs/newlines replaced.
-- [x] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:03): source.sh:27 starts each call
-      with an empty session id, refused with 409 and resent (2 curl, 4-5 jq forks per focus). Fix: keep
-      X-Transmission-Session-Id in the cache dir; the 409 path when stale.
-- [x] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08):
-      actions.sh:48-56 `${FZX_SESSION_DIR:-/tmp}/transcript_view.$$`, predictable standalone and left on early return
-      (:44). Fix: fzx::mktemp and cleanup on every path.
-- [x] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): snippets::_line (source.sh:11) runs awk per
-      entry (219 forks for 200 pastes, strace); a single-line entry reads "(+1 lines)". Fix: one awk over all files
-      (FNR==1/ENDFILE) or `mapfile -n 2`; fzx::plural for the count.
-- [x] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:20): accept-nth=1 gives "audio#1"; the
-      target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh. Done in de7feec; a test added.
-- [x] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): source.sh:55
-      `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
-      the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
-- [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):
-      actions.sh:52, preview.sh:100 standalone print "fzx::in_session: command not found". Fix: source.sh's guard.
-
-- [x] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11) (done 2026-12-12 09:20):
-      `just bench` on minerva (0.182.0, load ~6, 120 targets): median rows 229ms, median preview 312ms. Failed: logs
-      and logs:units previews (rc 124, the bench's limit), dirs and recent previews (rc 127: the standalone-preview
-      core-load item above), man:tldr preview (rc 1); the 15 `rows failed (rc 1)` are lists with nothing there (no
-      music, docker volumes, repo for git). Slowest rows: packages:available 4.2s, glyphs:unicode 1.7s, systemd:system
-      1.6s, dirs 1.4s, browser 1.1s. Slowest previews: systemd:system 1.5s, transcript:sessions 1.2s, colors:theme and
-      colors:fzx 0.8-0.9s, nvim 0.7s, packages:snap 0.7s, keybindings 0.7s. Fix the logs preview first (why it runs
-      past the limit), then the items above for the rest.
-      Done: the preview follows only under fzf; bench previews no longer list the rows again; modes a completion cannot
-      list are no failures (rows exit 3). What is left: the next item.
-- [ ] **bench 2026-12-12: the slowest lists and previews left** (p3) [perf] (added 2026-12-12): `fzx bench --runs=1` at
-      0.193.1+ (load ~4, 143 targets; previews now timed without a second listing): median rows 308ms, preview 266ms,
-      no preview failing. Slowest rows: packages:available 4.8s (apt), dirs 2.0s, glyphs:unicode 1.9s, colors:theme
-      1.3s, browser 1.1s, logs 1.1s, colors:fzx 1.0s (systemd:system 0.26s and transcript:sessions ~1s once warm:
-      claude-log, in ~/.shell, takes 0.85-3.3s). Slowest previews: packages:available 1.1s, logs 1.0s (ccze takes
-      0.75s for 200 lines), packages:snap 0.9s, repos:changed 0.9s, nvim 0.7s. Pick off what can be cached.
-
-## 10. Consistency (deep scan 2026-12-11)
-
-The scan's survey (key per action, confirm flags, sorts and rows per module) is in the 2026-12-11 deep scan notes;
-the conventions below are the majority forms, each with the modules that deviate. Settle each, then record it in
-docs/design.md's new-module checklist.
-
-- [x] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:34): alt-x removes/deletes in 14
-      modules (bluetooth, docker, firewall, fzftab, fzx, gpg, kdeconnect, music, packages, pass, sessions, snippets,
-      torrents), ctrl-x ends something running in aws, docker, network, systemd, tmux, torrents, nvim. Deviating:
-      recent:remove and history:delete on ctrl-x; i3:kill, workspaces:kill and tests:stop on alt-x.
-- [x] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:35): aws:stop, docker:kill,
-      ps:kill, tmux:kill, network:kill confirm. docker:stop, systemd:stop, systemd:disable, fzftab:remove do not;
-      docker's stop:compose even runs `compose down` (see the docker item); nvim quits a clean instance unasked;
-      cron's alt-enter runs entries (root's through sudo) unasked; github's alt-k on an issue creates a remote branch.
-      Decided 2026-12-12: of the unconfirmed ones only nvim's quit of a clean instance asks; docker:stop, systemd:stop and :disable, fzftab:remove, cron's run and github's branch stay as they are.
-- [x] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:56):
-      rename is alt-R in files, i3, snippets, but alt-m in pass and alt-n in tmux (alt-R is also reset in workspaces and
-      sandbox, rerun in tests, rescan in shell); edit is ctrl-e in 17 modules, alt-e in applications; run is alt-enter
-      in cron, history, tmux, alt-e in kdeconnect (docker's exec elsewhere); add/new is alt-n in snippets, firewall,
-      torrents, fzftab, pass:generate, alt-N in files, music, todos, git.new_branch; follow is ctrl-l in docker,
-      systemd, aws, alt-F in logs and tests; save is alt-k (colors, fzftab), alt-s (music, nvim), alt-S (displays,
-      snippets): pick one.
-      Decided 2026-12-12: save is alt-s everywhere (network's wifi scan keeps alt-s: it has no save); tests' rerun goes to alt-enter, workspaces' and sandbox's reset to alt-X.
-      Also decided: displays' power is ctrl-alt-o (ctrl-o stays its drill into the modes), colors' SGR copy has no key;
-      git's revert, displays' rotate and music's recommend keep alt-R (no rename there). Later the same day: alt-n and
-      alt-p are for marking (toggle+down, toggle+up) on every screen and reserved, so new and add are alt-N, next and
-      previous alt-. and alt-,, and the other alt-n/alt-p actions moved (see the 0.197.0 CHANGELOG).
-- [x] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:21):
-      ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
-      plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,
-      workspaces' alt-d is forget and its directory rows have no git/files/todos keys, ps uses alt-O. alt-O opens
-      outside in aws, browser, capture, fonts, github, network, youtube; repos:browse and github:web use alt-W,
-      workspaces:open alt-enter, i3's alt-O moves to an output. A second copy is alt-Y in applications, fonts, browser,
-      glyphs, shell; transcript text alt-c, torrents magnet alt-m, gpg export alt-e.
-      Done 2026-12-12: repos' browse keeps alt-W (its alt-O opens a workspace, an outside open of its own) and github's
-      web too (its alt-O opens the item); i3's alt-O moves to an output (no outside open there); workspaces' directory
-      rows still have no git or files keys (alt-d forgets there).
-- [x] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:18): repos' rescan is ctrl-r
-      (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
-      kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's
-      wifi scan on alt-s).
-- [x] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:14): alt-a narrows to running items in aws and
-      docker and to unsaved buffers in nvim, but widens to all outputs in displays and every run in history.
-      Decided 2026-12-12: aws and docker open on running items and alt-a widens to all (as `docker ps -a`); nvim opens on all buffers, narrowing to unsaved moves to a toggle of its own.
-- [x] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:26): the actions
-      menu (source.sh:129, its preview) prints raw fzf names under FZX_KEY_STYLE short/glyph; menu's preview hard-codes
-      "sort (f11/f12)" and "search scope (alt-q)"; colors' theme and presets previews hard-code key hints; packages
-      (module.sh:46) and systemd (module.sh:23-27) put action keys in --header, where others keep context. Fix:
-      fzx::key_label everywhere; hints only from FZX_KEYS / comp_rows, or dropped.
-- [x] **colors: previews and rows honour NO_COLOR and take FZX_COLORS** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:33): ignoring
-      NO_COLOR: git (all modes, --color=always), docker, youtube, logs, repos, systemd, claude (rows and previews),
-      keybindings, nvim, menu, packages, colors, recent, files, fzftab, todos (preview), history (all but labels).
-      Hard-coded 38;5;244 or palettes instead of FZX_COLORS[dim]: keybindings, nvim, torrents, tasks, network, docker,
-      history, files, capture, fzftab, colors, glyphs, logs, systemd; packages' own packages_dim/packages_key. The
-      common form: `${FZX_COLORS[dim]:-38;5;244}`, blanked when NO_COLOR is set (audio, sessions, snippets, transcript,
-      actions, firewall, ssh, displays, aws, music, fonts, cron, shell, sandbox, kdeconnect).
-- [x] **text from elsewhere goes through fzx::glyphs_plain** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:10): missing in files
-      grep/replace rows, tests' test names, applications (desktop Name/Comment), bluetooth aliases, ps command lines,
-      systemd descriptions, audio stream titles and player tracks (a newline in a title starts a row), capture's pane
-      text; logs, claude, browser, git:grep, todos, kdeconnect, history, transcript do it.
-- [x] **empty and error states: a shared fzx::note_row** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:54): aws, kdeconnect, tasks,
-      network, firewall, bluetooth draw a dim row with empty or "-" ids; github has error rows and runs' "no workflow
-      runs". Blank instead: docker (daemon down or nothing), displays (no X), tmux buffers, ssh, man:content under its
-      minimum, pass, snippets, github issues/prs/notifications, git status/stash/clean, tests with a toggle, cron with
-      no crontab, todos:all with no files, fzftab:seen and :sources (stderr only), tasks:all and projects (wrong or no
-      text). git:grep and files:grep give no "type to grep" hint. Fix: `fzx::note_row [-z] <id fields> MESSAGE` (dim,
-      after any header row, skipped by rows and actions), used by every source; failures through the failing-source
-      item above.
-- [x] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:03): most draw a
-      bold title, a blank line, then dim aligned labels (audio, bluetooth, browser, kdeconnect, packages, sessions,
-      ssh, workspaces, displays, firewall, docker). Deviating: i3 (no title, no color), network's interfaces, routes
-      and wifi (raw `ip`/`nmcli` output), glyphs (starts blank). 20 previews hand-roll `%-Ns` tables (packages %-12s,
-      aws %-10s, music %-6s/%-8s, ...), 35 never read FZF_PREVIEW_COLUMNS (audio's title cut at 80). Fix:
-      `fzx::pv_title TEXT [NOTE]`, `fzx::pv_kv LABEL VALUE ...` (labels padded to the widest, values wrapped to the
-      preview width, FZX_COLORS).
-- [x] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:21): docker's volumes, networks and
-      compose have no header row or sort (containers and images do); fzx's times and stats hand-build a lowercase dim
-      header instead of fzx::header_print, and its history delete/copy are unscoped (alt-x asks, then does nothing in
-      times and stats); git's branches COMMITTED shows "1 year, 2 months ago" (wider than 16) flagged desc, stash and
-      reflog %cr, where every other age column shows short ages newest-first (github's age() buckets); pad() in
-      browser, applications, pass counts characters not cells (278 of 9169 browser rows misalign; workspaces' awk under
-      LC_ALL=C counts bytes). Fix: header rows through lib/header.sh everywhere; one short-age helper; a shared awk
-      `cells()` for padding.
-- [x] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:22):
-      17 of 52 modules set --multi; bluetooth, applications, browser, ps, repos, systemd, logs, dirs do not though their
-      actions say "the selected ..." (global default in opts_build, or per module). tasks' run/args/edit and sandbox's
-      apply take `$1` and drop the other marks silently.
-- [x] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:26): tmux::ask (actions.sh:15) is a bare
-      `read`; tasks' args prompt (actions.sh:139) fzx::tty_read without history; docker cmd, firewall add, ssh,
-      displays save use fzx::ask with a history file.
-- [ ] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11): the core's notify
-      writes "✓ <description>" / "✗ <name> failed: <line>"; git (actions.sh:504-518), fzx (actions.sh:45), fzftab
-      (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
-      note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
-      `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
-- [x] **temp files: about 60 writers name theirs `$file.$BASHPID` or `$file.$$` beside the target** (p3) [refactor] (added 2026-12-12) (done 2026-12-12 09:05):
-      fzf kills reloads and previews part way, and those names are left where gc never looks (github source, issues,
-      runs, notifications; aws, youtube, dirs, repos, sandbox, shell, history, man and git previews/sources; lib/rows.sh,
-      callback.sh, render.sh, stats.sh, snapshot.sh, ...: `grep -rnE '\.\$BASHPID"|\.\$\$"' lib modules`). Found while
-      converting packages, glyphs and transcript (0.187.1). Fix: fzx::mktemp then mv, module by module, and widen
-      the list in test/lib.bats "temp files come from fzx::mktemp" until it covers lib and modules whole. Not a gc
-      sweep of `*.<digits>`: real caches end that way (colors' fzx_table.0).
-
 ## Completed
 
 ### 2. Menu and presentation (completed 2026-12-02)
@@ -1830,3 +1359,464 @@ docs/design.md's new-module checklist.
 - [x] **File upstream: bash 5.3 spins in wait** (p3) [chore] (added 2026-12-10) (done 2026-12-10 18:22): not filed, bash's patch 5.3.10 (jobs.c) describes it. `setsid sleep 5 & f() { sleep 0.1 &
       wait; }; x="$(f)"` prints "pid N is not a child of this shell" until the sleep ends, a core busy (5.3.9). fzx
       names its pids now (0.158.1). Check bash's newer patches first, then bug-bash.
+
+### 9. Deep scan (2026-12-11) (completed 2026-12-29)
+
+- [x] **pass: the first entry is taken for the header** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:41): modules/pass/components.tsv's
+      two sort rows turn the header row on (lib/components.sh:218, `--header-lines=1` in the dry run), but pass::source
+      (source.sh:85) prints none: the first entry becomes fzf's header and cannot be picked. A one-entry store lists
+      nothing (`fzx rows pass` exits 1), so ~/.shell's fzf-tab `pass *` source gets nothing. Verified. Fix:
+      `fzx::header_print` for NAME/AGE before the entries, as the other 24 sorted modules do; a test.
+- [x] **packages: packages::header is defined twice, and standalone runs lose the first package** (p2) [bug] (added 2026-12-11) (done 2026-12-11 23:41):
+      module.sh:45 `packages::header <var>` (key hints) and source.sh:357 `packages::header <mode>` (the header row):
+      the last sourced wins. Sessions source only source.sh; `fzx rows`, preview-item, bench and module.sh source both,
+      so every mode loses its first item (apt 0ad-data, ...) and the column titles; snap-available and
+      flatpak-available print "printf: not a valid identifier". fzf-tab's three packages sources are affected.
+      Verified mode by mode. Fix: rename module.sh's to `packages::key_hints`; a test failing when a module's scripts
+      define one `<module>::fn` twice (only this one today).
+- [x] **A view that says it has a header row is not checked for one** (p2) [test] (added 2026-12-11) (done 2026-12-11 23:41): the header row is
+      opt-out (any sort rows give `--header-lines=1` unless FZX_SORTED_COLUMNS=0, lib/components.sh:215-219) and
+      nothing checks that the source prints it; pass and packages slipped through. Fix: a test that, for every
+      module:mode listable standalone, under FZX_SORT_HEADER=1 the first source line has empty or "-" ids;
+      optionally `_cb_source` logs a warning.
+- [x] **A failing source shows "[Command failed: .../bin/fzx _cb load]" and never why** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10):
+      `_cb_source` (lib/callback.sh:425, :446) logs it and `_cb_stderr` sends the message to the log: fzf shows an
+      empty list and bin/fzx's path. Verified live with a scratch module. Reported module by module too: torrents
+      (Transmission down), transcript, keybindings, audio (no pactl), i3, pass (no store), glyphs (no unicode-data),
+      browser (no sqlite3), workspaces; claude without claude-projects and logs:docker (`2> /dev/null`) even exit 0,
+      bluetooth fails in jq without jq. Fix: `_cb_stderr` keeps the first line in `state/source_error`, cleared on
+      success; `load:+transform(fzx _cb loaded)` answers `change-footer` with "✗ <line>" (fzx::footer_note); claude
+      and logs exit non-zero when their tool fails.
+- [x] **A foreground action's error vanishes at once; one pause helper** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:10): lib/callback.sh:28
+      runs a foreground action on the terminal and fzf redraws as soon as it returns, so a failed `systemctl start`, a
+      workspaces reset, docker start/stop/kill/remove or music's rate/tags/save (an invalid rating, music/edit.sh:62)
+      flash past unread. About 23 modules carry their own pause in three or four wordings (docker::wait,
+      network::wait, firewall::wait, files::wait, git::_report, github::_report and ::_pause, packages::_report,
+      aws::_report, music::shown, bluetooth::wait, repos::wait, claude::wait (never called), tasks "(exit N; press a
+      key)", youtube, ssh, ...). Fix: the action callback, with a tty and rc != 0, prints one dim "failed (exit N),
+      press a key" and reads a key (or `fzx::pause [rc]` in lib, no wait off a tty); drop the copies.
+- [x] **rows: message, error and non-word rows reach completion** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:21): lib/rows.sh:149-158 takes
+      every row's accept field: tasks' "-" message rows (source.sh:293-295), github's error rows (`GH_TOKEN=bogus fzx
+      rows github:issues` offers "HTTP 401: Bad credentials"; github::list also logs a jq "Cannot index string").
+      todos (the printable line), cron (the command), sandbox, fzftab and capture answer `fzx rows` with words no
+      shell inserts; tmux's reference modes (keys, commands, options) give whole command lines; network:interfaces
+      gives the first address (set `FZX_WORD_NTHS[interfaces]=1`); menu gives "audio#1" (`FZX_WORD_NTH=4`). Fix:
+      rows skips ids "" and "-" and rows of kind error; an `FZX_WORD_NTH=none` opt-out rows refuses, as for --disabled
+      modes; the word fixes above. Candidates the other way: shell's aliases, functions, params have fast real-word
+      rows no fzf-tab line uses yet.
+- [x] **fzx rows has no cache and no time limit: dirs never finishes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:21): dirs:all needs a
+      session for its kept list (source.sh:172), so `fzx rows dirs` walks ~ (230k directories, killed at 30-60s);
+      tests 10s, aws 4.6s, browser 3.8s, systemd 2-4s (list-unit-files), kdeconnect 2.6s. lib/rows.sh:79 runs every
+      source cold. Fix: rows serves the module's persistent cache entry (FZX_PERSIST cache:<ttl>, keyed as
+      `_session_new` does) and dirs reads `dirs::all_file` when fresh; `FZX_ROWS_TIMEOUT` (fzx::kill_tree on expiry).
+      (~/.shell 0.225.1 caps fzf-tab's calls at 2s meanwhile.)
+- [x] **A stdin spool is left behind when fzx stops before its session** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:09): fzx::stdin_spool
+      (bin/fzx:351) spools before module_find, `--to` and `--submit` checks; their fzx::die leaves stdin.* (the EXIT
+      trap is set only in run_new, lib/run.sh:23). Verified: `seq 5 | fzx -m nosuchmodule`. Fix: the trap right after
+      spooling; gc removes stdin.* whose writer pid is gone.
+- [x] **recent and dirs: previews broken when run standalone (fzx preview-item, module.sh)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:10):
+      recent/preview.sh:5 sources files/preview.sh, which loads lib/core.sh only in its own guard: "fzx::require:
+      command not found" (`fzx preview-item recent ...`, `bash modules/dirs/preview.sh ~/.config`). 11 preview.sh files
+      never load core when run directly (actions, colors, dirs, glyphs, logs, recent, stdin, systemd, tmux, todos,
+      youtube); actions.sh guards too (actions, menu). Fix: `declare -F fzx::require >/dev/null || source
+      .../lib/core.sh` in the guards; a rows.bats case running every module's preview through `fzx preview-item`.
+- [x] **fzx: a module icon color in single quotes breaks the escape (tmux)** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:11):
+      modules/fzx/source.sh:40-41 strips only double quotes; tmux/config.sh:13 `FZX_COLORS[tmux_icon]='38;5;34'` gives
+      `\e['38;5;34'm` (`fzx rows fzx`); shell's shell_param_icon too. Fix: strip either quote, or `fzx::module_icon`
+      sourcing the config layers; make tmux's quoting consistent.
+- [x] **Snapshot keys: a comma-list escape, print, actions or menu key is not split** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:19):
+      lib/snapshot.sh:41 uses FZX_KEYS[escape|print|actions|menu] whole; `FZX_KEYS[escape]="esc,ctrl-g"` matches
+      neither key. From the code. Fix: fzx::split_keys.
+- [x] **Launch: split_keys walks every key a character at a time, and bind's duplicate check is quadratic** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:23):
+      xtrace of `fzx -m git --dry-run`: fzx::split_keys (lib/core.sh:54) 5238 of 19669 trace lines (~190 calls);
+      fzx::bind (lib/opts.sh:276) scans FZX_HELP per key; _action_preview_args rescans FZX_OPTS per action;
+      header_print forks per cell and a `printf | wc -m` per sorted cell (lib/header.sh:81, :18). 1000 split_keys: 75ms,
+      19ms with a comma-free fast path. Fix: the fast path; an associative array for bound keys; --preview found once;
+      arithmetic for the flags (~10% of a launch). Done: the fast paths, one glob match over FZX_HELP (its loop only on a hit), no forks per header cell;
+      `fzx -m git --dry-run` 516ms to 499ms, trace 19669 to 14500 lines. _action_preview_args runs once (the view
+      action, ~2ms): left as it is.
+- [x] **menu: timed-out summaries leave `FILE.PID` temp files** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:42): lib/menu.sh:392
+      (`fzx::_summary_run`) leaks `$file.$BASHPID` when the refresh is killed: 238 in ~/.cache/fzx/summary/global (aws
+      32, tests 30, capture 17, logs 16, packages 15, colors 15). Fix: gc removes `summary/*/*.[0-9]*` older than a
+      day, or a trap in the refresh.
+- [x] **bench and stats tests fail under heavy load** (p3) [test] (added 2026-12-11) (done 2026-12-11 23:17): test/bench.bats "rows and previews
+      timed per target" and test/stats.bats "previews are not recorded" failed in the full suite at load ~26 (the
+      deep scan's seven readers) and pass alone. Fix: the timeouts these assume, or FZX_*_TIMEOUT raised in the tests
+      (as menu.bats did in 0.177.1).
+- [x] **tests: the flaky mode takes 11s per load and the watcher reloads every 2s** (p2) [perf] (added 2026-12-11) (done 2026-12-12 00:40):
+      modules/tests/source.sh:46 (tests::flaky), :72 (watch_start in every mode), :196. flaky 11.3s, `fzx rows
+      tests:flaky` 21.7s, runs/timeline 3.5-6s; `test-progress list --tsv -n 400` alone 3.3s. While a run goes, the
+      watcher posts reload-sync every 2s, shorter than one source run, so reloads pile up. Fix: the next sleep after
+      the reload finishes (or interval >= last source time); cache flaky/failures per finished run directory; no
+      watcher in flaky and failures.
+- [x] **git: with --dotfiles, ctrl-o and alt-H open a screen that fails** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40):
+      modules/git/actions.sh:470-472, :528 pass "$GIT_TOP" (~ for dotbare) instead of --dotfiles; the child prints
+      "git: not inside a git work tree". templates (:481) already does it right. Fix: --dotfiles when GIT_DOTFILES is
+      set; a test in the "dotfiles:" group.
+- [x] **files: grep reads the user's ripgreprc** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): modules/files/source.sh:95 (files::grep)
+      lacks `--no-config` (the replace functions have it): `--column`, `--max-columns`, `--heading`, `-o` in a config
+      break the rows. Reproduced with RIPGREP_CONFIG_PATH. Fix: `--no-config`.
+- [x] **stdin: tabs in piped lines come out as four spaces** (p2) [bug] (added 2026-12-11) (done 2026-12-12 00:40): lib/stdin.sh:105 and every
+      module's stdin_rows replace tabs; enter/--print accept the display field (`--accept-nth=-1`), so
+      `cut -f1,3 x.tsv | fzx` prints lines without their tabs. Fix: keep the raw line in an accepted, undisplayed
+      field (or \x1f between id and line).
+- [x] **git: a staged rename's status preview shows the whole file as new** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:14):
+      modules/git/preview.sh:47 `diff --cached -- NEW` without -M or the original path ({3} holds it). Fix:
+      `diff -M --cached -- ORIG NEW` as the commit and diff modes do.
+- [x] **github: the mine and starred header does not follow the sort** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03): module.sh:25, :32 say
+      "last pushed first" / "last starred first" under FZX_SORT=stars. Fix: the phrase from FZX_SORT.
+- [x] **fzx: history rows cut a multibyte item mid-character and pad by bytes** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:25):
+      modules/fzx/source.sh:82 `%.60s`, :79 `%-28s` count bytes; a CJK cursor line ends in broken UTF-8. A subshell
+      and sed per entry (:46-51, :75): 200 entries ~1.9s CPU per load. Fix: strip SGR in one awk; cut and pad by
+      characters (`${item:0:60}`).
+- [x] **tests: the counts column is not padded, so duration and age drift** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16):
+      source.sh:122-127, :166. Fix: pad to the widest plain counts string; right-align dur().
+- [x] **github: the hub's counts column is off by one** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): runs.sh:172-175 hand-padded labels
+      (13 vs 14 columns). Fix: pad every label to 14 in jq.
+- [x] **github: notification rows cannot be commented on, closed or checked out** (p3) [feature] (added 2026-12-11) (done 2026-12-12 09:15):
+      components.tsv:36-39 scope checkout, comment, close, reopen to "issues, prs"; lib/callback.sh:483-490 refuses
+      them in notifications, though design.md says notification rows take their subject's actions. Fix: add
+      `notifications` to those scopes.
+- [x] **github: alt-k on an issue creates a branch on GitHub without asking** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:03):
+      actions.sh:242 `gh issue develop N --checkout` writes to the remote, unconfirmed. Fix: confirm for issue rows,
+      naming the remote branch.
+- [x] **git: the menu has no entries for the diff and blame modes** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:14): manifest.sh:4-16,
+      git::summary. Fix: entries with summaries (`git diff --name-only | wc -l`, the ls-files count).
+- [x] **github: recent-search and error previews call the API on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
+      preview.sh:397, :399 github::limits `gh api rate_limit` (~0.6s) per focus. Fix: cache 10-30s in the cache dir.
+- [x] **git: piped `git status` forks per line** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:59): source.sh:527 realpath and :521 dirname
+      per path (~2000 forks for 1000 lines). Fix: one awk pass, or normalise in bash.
+- [x] **git: the clean preview walks a whole directory twice on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
+      preview.sh:136-137 `find | wc -l` then find, sort, head; node_modules rows walk 100k files per move. Fix: one
+      `find -type f | head -n 10001` for both (count shown as 10000+).
+- [x] **colors: colors:fzx and the first colors:theme load take seconds** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:34): source.sh:63
+      (`colors::fzx_table`) loads every module's config.sh in a subshell (~52 x 60ms) and the global layer twice:
+      9.5s (fzx), 11.9s (theme) under load; FZX_PERSIST=none pays it every open; manifest.sh:31's summary runs past
+      FZX_SUMMARY_TIMEOUT. Fix: cache the table in the cache dir keyed by the config files' mtimes; serve fzx mode,
+      theme_fzx_table and the summary from it.
+- [x] **packages: cache temp files from plain mktemp are left behind** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:94
+      (`packages::_cached`) and remote.sh:243 (`packages::_info_write`) leave `$file.XXXXXX` when fzf kills the reload;
+      17 found in ~/.cache/fzx/packages, gc does not look there. Fix: fzx::mktemp, or cleanup on RETURN/INT/TERM.
+- [x] **music: library modes read the whole library on every load** (p3) [perf] (added 2026-12-11) (done 2026-12-12 09:23): config.sh:47
+      FZX_PERSIST=none for every mode: songs (8350 rows) ~1s, artists, albums ~0.5-0.7s; play, add, insert and enter
+      reload. Fix: cache library modes keyed by `mpc stats`'s "DB Updated" and the byartist toggle.
+- [x] **music: remove reports nothing when it fails** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): components.tsv:42 `silent,reload`;
+      play, add, insert, back are notify. Fix: `notify,reload`.
+- [x] **music: without musicman, add and insert are listed in the queue, where they always fail** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12):
+      components.tsv:37-39 unscoped. Fix: scope as the musicman rows are.
+- [x] **music: previews repeat mpc and musicman lookups** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:22): preview.sh:214-216 runs
+      album_songs three times; the song preview resolves music_dir and md5sum twice (song ~550ms, album ~650ms). A
+      missing cover is remembered forever (`$img.none`, :22). Fix: compute once; a TTL or mtime check for .none.
+- [x] **colors: sgr and escape copy nothing in presets but report success** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:59):
+      components.tsv:16-17 unscoped; presets rows have empty fields 3 and 4. Fix: scope them; fail "nothing to copy".
+- [x] **colors: hard-coded key hints in the theme and presets previews** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 05:59): preview.sh:48,
+      :143 go stale under remapped keys. Fix: from `fzx::comp_rows action`, or drop them (f1 lists them).
+- [x] **aws, fonts: console, login and folder fail silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:00): aws components.tsv:22, :29,
+      fonts :7 are `silent`. Fix: `notify`.
+- [x] **aws: a console-output failure returns 0** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:10): actions.sh:110-113 sets rc inside a
+      pipeline subshell. Fix: `${PIPESTATUS[0]}`.
+- [x] **aws: ec2 and rds rows within a state keep the API's order** (p3) [feature] (added 2026-12-11) (done 2026-12-12 06:01): source.sh:144,
+      services.sh:153 sort on the rank alone. Fix: key `rank "\t" tolower(label)`.
+- [x] **recent: remove is offered in nvim mode and fails silently** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): components.tsv:27
+      unscoped, silent. Fix: scope it to fasd, zlua, dirs, fasd-dirs, visited; `notify,reload`.
+- [x] **packages: the preview of an installed snap asks the store on every focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:19):
+      preview.sh:152 `snap info` (0.9s). Fix: keep it a minute in the session, as aws::_cached does.
+- [x] **fonts: docs: the module comment names the wrong key** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): module.sh:3 says alt-y;
+      copy-files is alt-Y.
+- [x] **fzftab: cd <TAB> waited over a minute for `fzx rows dirs`** (p1) [bug] (added 2026-12-11) (done 2026-12-11 23:00):
+      ~/.shell 0.225.0's fzf-tab-sources.tsv mapped `cd *` / `*director*` to dirs, whose standalone all mode walks ~
+      with fd (killed at 60s). Done: ~/.shell 0.225.1 drops the line and runs every fzx rows / preview-item under
+      FZF_TAB_ROWS_TIMEOUT (2s); fzx 0.182.1's sources preview takes the same cap. Still open: dirs' standalone cost
+      (see "dirs: `fzx rows dirs` walks all of ~ every time").
+- [x] **kdeconnect: every device list waits 2s in `kdeconnect-cli -l`** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:30): source.sh:218
+      `kdeconnect-cli -l --id-name-only` forces a network refresh and sleeps 2s (2.01s every time; `-a` 0.02s): each
+      load, `fzx rows kdeconnect` 2.6s, preview-item 2.4s per focus in fzf-tab (now at fzf-tab-rows' 2s cap). `busctl
+      --user call org.kde.kdeconnect /modules/kdeconnect org.kde.kdeconnect.daemon deviceNames bb false false` gives
+      the pairs in 0.00s. Fix: list through that call; leave the refresh to alt-c.
+- [x] **kdeconnect: typed SMS, shared text and keystrokes go on a command line** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
+      actions.sh:106 `--send-sms=$message`, :219 `--share-text=$line`, :221 `--send-keys=$line` put the text on argv,
+      readable in /proc (no hidepid), against the file's own header; reply already uses stdin. Fix: D-Bus as
+      kdeconnect::reply does (sms sendSms, share shareText, remotekeyboard sendKeyPress).
+- [x] **shell: a stale completions cache blocks the list for minutes** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): source.sh:226-230
+      runs `zsh-complete list --tsv` (120s for 5088 rows) before any row once the cache is past its TTL; rescan
+      (alt-R, foreground,reload) holds the terminal as long. Fix: serve the stale cache, refresh in the background
+      with a lock and reload when done; rescan background,reload.
+- [x] **capture: pane text reaches rows and preview without fzx::glyphs_plain** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): source.sh
+      ~357-366, preview.sh:43-55. Fix: `| fzx::glyphs_plain 2` on the display field only, and on the preview.
+- [x] **fzftab: the sources preview reads descriptions from the bare components.tsv** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55):
+      preview.sh:186-187 reads `$FZX_ROOT/modules/$mod/components.tsv` as text: nothing for executable tables (dirs,
+      capture), and modules under ~/.config/fzx/modules are missed. Fix: fzx::module_find and the resolved
+      components. (Its `fzx rows` sample is capped at 2s since 0.182.1; a per-target cache would make it instant.)
+- [x] **fzftab: a seen name becomes an unescaped glob** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): enter on a seen row stores the name
+      as a pattern as it is; "a (b)" or "files [git]" do not match themselves under extended_glob. Verified. Fix:
+      escape the glob metacharacters for patterns from seen names.
+- [x] **fzftab: alt-x remove flashes the terminal** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): components.tsv:6 flags remove only
+      `reload` (an execute); up and down are silent,reload. Fix: `silent,reload`.
+- [x] **fzftab: the preview writes the working copy** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:55): fzftab::work runs 3-6 times per
+      focus, creating state/fzftab_work and folding theme_pending in, racing a reload; `_write` and `save` use fixed
+      `.tmp` names. Fix: a read-only working-copy read, once per preview; tmp names with $BASHPID.
+- [x] **cron: alt-enter runs entries with no question** (p3) [feature] (added 2026-12-11) (done 2026-12-12 05:58): run (components.tsv:11,
+      foreground) runs every selected entry, root's through sudo. Fix: `confirm`, or `asks` showing command, user, dir.
+- [x] **cron: date forks per run in the preview and per expression in the source** (p3) [perf] (added 2026-12-11) (done 2026-12-12 05:58):
+      cron::runs (preview.sh:12-20) ~11 forks (223ms of 0.5s); cron::_next one `date -d` per expression. Fix: one
+      `date -f -` each way.
+- [x] **shell: builtin and parameter previews redo whole tables per focus** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:18):
+      shell::builtin_doc renders all of zshbuiltins (385ms); a parameter's preview builds the whole table for one row
+      (363ms; 660ms for PATH) and forks up to four `zsh -f`. Fix: cache zshbuiltins per MANWIDTH; look one name up.
+- [x] **todos: the category stays in titles without a bold lead** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:48): title() (source.sh
+      ~108-112) strips (pN), (added), (done) but not [category]: `(P1) [bug] [bug] working ...`. Fix: drop the tag
+      category() found.
+- [x] **sandbox: enter applies only the first marked option** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:111-117 uses `$1`
+      in a --multi list. Fix: loop, asking per option, or say apply takes one.
+- [x] **capture, tmux: paste gives no feedback** (p3) [chore] (added 2026-12-11) (done 2026-12-12 08:19): alt-p (components.tsv:13, silent) pastes
+      into a hidden pane. Fix: `silent,notify`.
+- [x] **man: the preview takes seconds on long pages** (p1) [perf] (added 2026-12-11) (done 2026-12-11 23:41): modules/man/preview.sh:40-130
+      (man::style, 0.171.0) holds every line until END (:72), then walks each line a character at a time (:80), on
+      every focus change. Measured: ls(1) 1.3s, bash(1) 7.7s, zshall(1) 25s, ffmpeg-all(1) 38s. Fix: stream (hold back
+      only the last line for the footer); a fast path for lines with no \b or \033; stop styling past a few thousand lines.
+- [x] **tmux: one buffer with a cut UTF-8 sample empties the buffers list** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
+      modules/tmux/reference.py:818 reads stdin strictly as UTF-8; `#{buffer_sample}` can end mid-character, so a
+      UnicodeDecodeError ends the stream. Reproduced live (`fzx rows tmux:buffers`). Fix:
+      `sys.stdin.reconfigure(errors="replace")` in stream(), and a test with a truncated sample.
+- [x] **tmux: move, swap and link ask for ids the screen never shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
+      actions.sh:212-243 want `$N`/`@N`/`%N` and refuse names; rows and preview show only names. Fix: accept tmux
+      targets (SESSION, SESSION:W, SESSION:W.P) checked with `tmux display -p -t`, or pick the destination in a
+      child list.
+- [x] **docker: ctrl-x on a compose project runs `compose down` without asking** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
+      actions.sh:125 (`stop:compose`): down removes containers and networks, unconfirmed, where ctrl-x elsewhere is a
+      harmless stop. Fix: stop:compose runs `compose stop`; a separate confirmed `down` action.
+- [x] **displays: the preview polls the hardware three times per focus** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:06):
+      source.sh:27,54 `xrandr --query` re-probes every output (EDID); the preview calls outputs once and modes twice
+      plus `displayd monitors`. `--query` 50-260ms against `--current` ~0ms; one preview 1.0s. Fix: `--current` for
+      source, preview and summaries; `--query` on ctrl-r and after actions.
+- [x] **history: with FZX_HISTORY_MULTILINE=0 the list appears only when complete** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:14):
+      source.sh:309 always pipes through `fzx::glyphs_plain -z`, so sed holds the whole output: first byte 0.7s
+      (multiline 1) against 3.3s (0). Fix: -z only when FZX_HISTORY_MULTILINE=1.
+- [x] **history: session mode on a host with no history is an SQL error** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:12): source.sh:41,
+      history::session prints "" so the query reads `history.session =  group by` ("near group: syntax error",
+      reproduced with HOST=nohost). Fix: fall back to -1, or a "-" row.
+- [x] **history: the directory summary counts less than the list** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:22): manifest.sh:19 counts
+      `places.dir = '$dir'` only; the mode also takes subdirectories and the resolved path (summary 145, list 198).
+      Fix: reuse history::where directory.
+- [x] **history: the preview costs about 1s per focus on frequent commands** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:16): six sqlite3
+      processes on a 33MB database; the median query (:74) ~100ms. Fix: one sqlite3 call with several selects, or
+      window functions.
+- [x] **tasks: wrong or missing empty-state text in all and projects** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:20): source.sh:294-296's
+      else branch tells all mode to pick with ctrl-t (the cause is an empty scan); projects prints nothing. Fix: one
+      message per mode ("no repository has tasks: alt-s scans again").
+- [x] **tasks: run, args and edit act on the first selected task only** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:27): actions.sh:137-158
+      use `${1:-}` and drop the other marks silently. Fix: run in turn, stopping at a failure, or say only one runs.
+- [x] **ssh: "last commands" in the preview matches the host anywhere in the text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
+      preview.sh:54 `c.argv like '%$q%'`: short aliases match paths, `_` is a wildcard. Fix: word bounds plus the
+      `@host` and `host:` forms, or ssh::from_history's parsing.
+- [x] **ssh: ctrl-e misses hosts defined in Include files; editor not through fzx::go_editor** (p3) [bug] (added 2026-12-11) (done 2026-12-12 06:59):
+      actions.sh:138 searches ~/.ssh/config only; :140 builds the editor itself. Fix: search ssh::_config_files,
+      open the defining file through fzx::go_editor.
+- [x] **ssh: the menu's applicable and summary run the full histdb query** (p3) [perf] (added 2026-12-11) (done 2026-12-12 06:59): manifest.sh:10
+      builds every host to see whether one exists (applicable 0.7s, summary 0.9s, against FZX_APPLICABLE_TIMEOUT=2);
+      source.sh:204 a subshell per row. Fix: config and known_hosts first, histdb only when both are empty; printf -v.
+- [x] **firewall: each focus runs sudo and ufw (python) up to twice** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:01): preview.sh:44,72
+      (from the code). Fix: the source writes the numbered status to the session cache; the preview reads it.
+- [x] **displays: the displayd header goes stale after actions** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:02): module.sh:26 builds
+      `--header` once; no displays::refresh. Fix: a header row from the source (as firewall), or transform-header on reload.
+- [x] **network: interfaces complete to an IP; connections sort IPs as text** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:03): source.sh:126
+      word = first address (127.0.0.1 for lo); set `FZX_WORD_NTHS[interfaces]=1`. :91 sorts the remote column as a
+      string. Fix: a key padded per octet / IPv6 group. Done: the address-aware key; the interfaces word was already the name (FZX_WORD_NTHS, de7feec).
+- [x] **tmux: the reference modes complete to whole command lines** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:15): FZX_WORD_NTHS covers
+      sessions, windows, panes only; `fzx rows tmux:keys` gives "bind-key -T copy-mode Escape ...". Fix: word = key,
+      command or option name; or rows refuses these modes.
+- [x] **docker: blank list when the daemon is down or nothing exists; long names misalign** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:16):
+      only the header row on failure or emptiness; :37 pads NAME (28) and IMAGE (34) without cutting. Fix: a dim
+      message row; cut with an ellipsis as volumes do.
+- [x] **repos, claude: "(status took too long)" when git status has more lines than the preview shows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 04:31):
+      repos/preview.sh:20, claude/preview.sh:55 `timeout 2 git status -sb | head -n 15 || printf '(status took too
+      long)'`: under pipefail git's SIGPIPE fails the pipeline. Verified on 3000 untracked files. Fix: capture, head
+      the capture, say "too long" only on rc 124.
+- [x] **bluetooth: the menu loses the module after a scan finds a device with ManufacturerData** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06):
+      the source falls back to bluetooth::text_json when `busctl --json` fails on a{qv}; manifest.sh:11 (applicable)
+      and :16 (summary) call busctl --json directly. From the code. Fix: bluetooth::objects in both; check jq in applicable.
+- [x] **systemd: list-unit-files makes every load and every fzf-tab Tab slow** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:19): source.sh:32
+      on each load: 1.7-3.5s vs 0.02s for list-units; `fzx rows systemd:system` 3.9s, user 2.3s (fzf-tab uses both).
+      Fix: cache keyed by the unit directories' mtimes and the last daemon-reload, or merge files only with the files toggle.
+- [x] **claude: the preview's TODO count leaves out items being worked on** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:17):
+      preview.sh:61-66 count `- [ ]` only; repos and workspaces count `- \[[ ~]\]`. Fix: the same regex.
+- [x] **claude: the preview reads the session transcripts on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:10):
+      preview.sh:79 claude::session_line over the 5 newest transcripts (40MB, 0.29s of a 0.7s preview). Fix: cache per
+      path+mtime, or read from the end.
+- [x] **workspaces: the preview runs `workspace type` on every focus change** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:01):
+      preview.sh:63 forks it (0.25s); the row passes key, state, type, root. Fix: use the fields; fork only for piped rows.
+- [x] **applications: the preview forks about a dozen awks and looks up an icon it may not draw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:04):
+      _field per key; icon_file runs with ICON_ROWS=0 or no chafa (0.36s without an icon). Fix: one awk pass into an
+      array; icon lookup only when drawn.
+- [x] **applications: the summary counts files, not the entries listed** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): manifest.sh:15
+      ("494 entries", list 226). Fix: count the source (cached), or "N desktop files".
+- [x] **glyphs: the neighbour grid is cut off in a right preview under ~125 columns** (p3) [bug] (added 2026-12-11) (done 2026-12-12 08:05):
+      54-column grid, preview right at 45% from 100 columns. Fix: breakpoint ~125, or 8 per row under 56.
+- [x] **glyphs: --to and --loop do nothing** (p3) [feature] (added 2026-12-11) (done 2026-12-12 07:27): module.sh:30's own enter transform. Fix:
+      answer the output callback when FZX_OUTPUT_PANE or FZX_LOOP is set.
+- [x] **dirs: bookmark and named names longer than 7 push the path column far right** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:23):
+      source.sh:131/141 `printf "%*s", 7 - length($1)`: a negative width pads to its absolute value. Fix: size to the
+      widest name, or clamp at 0.
+- [x] **ps: an exported COLUMNS truncates the command column** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:16): source.sh:133 `ps -o ...,args`
+      without -ww (COLUMNS=100 cuts at 97). Fix: `ps -ww` here and in preview.sh.
+- [x] **browser: the visits sort shows no visit count** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:02): rows show the date only. Fix: a
+      VISITS column, `column=VISITS` on the sort row.
+- [x] **browser: the config describes the wrong Firefox flag** (p3) [docs] (added 2026-12-11) (done 2026-12-12 05:10): config.sh:32 says
+      "-P PROFILE", actions.sh passes `--profile DIR`. Fix the comment; `just settings`.
+- [x] **glyphs: a build killed by fzf leaves a temp file in the cache** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08): source.sh:58,
+      actions.sh:24/40 `$file.$BASHPID`. Fix: fzx::mktemp, or remove stale ones before building.
+- [x] **transcript: long sessions cost seconds of CPU per reload and per focus change** (p2) [perf] (added 2026-12-11) (done 2026-12-12 04:37):
+      source.sh:82, preview.sh:16 and :25 each run claude-log over the whole transcript: on a 90 MB transcript the
+      source takes 1.8s CPU, `--show ID` 1.7s, the sessions preview 1.5s (measured). The watcher (source.sh:134-152)
+      posts a full reload-sync per burst of writes, so a session being worked in keeps a core busy. Fix: throttle
+      the watcher (one reload per max(2s, 2x last source time), with a trailing one); cache previews keyed on
+      path+size+id; the sessions preview reads only the transcript's last few MB.
+- [x] **keybindings: zsh-syntax-highlighting's wrappers hide the description on 2/3 of the rows** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:19):
+      fast-syntax-highlighting makes builtin widgets user widgets `_zsh_highlight_widget_orig-s000-r738-NAME`;
+      source.sh:138 takes the user branch and shows that function instead of zle's description, and the preview
+      says "user widget ... in fast-syntax-highlighting.plugin.zsh". 390 of 585 rows. Fix: a user widget whose
+      function matches `^_zsh_highlight_widget_` is the widget it wraps (doc[widget]), marked wrapped at most.
+- [x] **keybindings: each focus change rebuilds every row (about 1s)** (p2) [perf] (added 2026-12-11) (done 2026-12-12 01:19): preview.sh:24
+      reruns keybindings::zsh_rows (0.55s: comment() rereads the fsh plugin file per widget) and :21 runs zle_docs,
+      which forks `man -w zshzle` each call (source.sh:47). 0.97s per preview, measured. Fix: cache zsh_rows keyed on
+      the dump's mtime, read each file once in comment(), check the man page's age only when the cache is a day old.
+- [x] **transcript: ctrl-y copies entry numbers** (p2) [bug] (added 2026-12-11) (done 2026-12-12 01:06): no copy row or FZX_ACTION_ARGS_FOR, so the
+      built-in copy gets `{+s1}`, the entry's place (dry run: `_cb notify copy {+s1}`); the text is on alt-c only.
+      Fix: a `copy ctrl-y` row running `transcript::action text` (sessions mode: the session id).
+- [x] **actions: the preview shows a mode-scoped description raw** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:27): preview.sh:51 prints
+      `${desc#-}` as stored ("one: mark the items; two: mark them twice") where the row reads "mark them twice".
+      Reproduced from test/actions.bats:370's setup. Fix: fzx::mode_desc with the parent's mode, as source.sh does.
+- [x] **menu: the preview lists scoped toggles raw, and in modes they do not apply to** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:31):
+      preview.sh:68 runs fzx::mode_desc for action, sort and scope rows only; `preview-item menu transcript#1` lists
+      notices, tools, turns as "log, prompts: add ..." in sessions mode. Fix: toggles through mode_desc, left out when it fails.
+- [x] **menu: the sort and scope headings in the preview hard-code their keys** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:31): preview.sh:72
+      prints "sort (f11/f12)" and "search scope (alt-q)" whatever FZX_KEYS says (and leaves out ctrl-_). Fix: from
+      FZX_KEYS through fzx::key_label.
+- [x] **audio: `--move` with no value loops forever** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:40): source.sh:12 `shift 2` fails with one
+      word left; `fzx -m audio --move` hangs the launch (reproduced under timeout). Fix: check `$# -ge 2`, error out.
+- [x] **keybindings: the keymap column is 8 wide, but keymaps are up to 14** (p3) [bug] (added 2026-12-11) (done 2026-12-12 04:52): source.sh:143
+      `%-8s`: histdb-isearch (97 rows), menuselect, listscroll push the columns out of line and preview.sh:27's
+      `substr(d, 1, 27)` cuts their key. Fix: size to the widest keymap in the END block; cut at the second field.
+- [x] **audio: stream titles and player tracks skip fzx::glyphs_plain** (p3) [bug] (added 2026-12-11) (done 2026-12-12 07:33): media.name
+      (source.sh:68, the streams preview) and playerctl's artist/title (source.sh:92) are other people's text; a
+      newline in a title starts a stray row. Fix: rows and preview through fzx::glyphs_plain; tabs/newlines replaced.
+- [x] **torrents: every RPC call makes two HTTP requests** (p3) [perf] (added 2026-12-11) (done 2026-12-12 08:03): source.sh:27 starts each call
+      with an empty session id, refused with 409 and resent (2 curl, 4-5 jq forks per focus). Fix: keep
+      X-Transmission-Session-Id in the cache dir; the 409 path when stale.
+- [x] **transcript: view and text write a temp file that is not from fzx::mktemp** (p3) [bug] (added 2026-12-11) (done 2026-12-12 05:08):
+      actions.sh:48-56 `${FZX_SESSION_DIR:-/tmp}/transcript_view.$$`, predictable standalone and left on early return
+      (:44). Fix: fzx::mktemp and cleanup on every path.
+- [x] **snippets: an awk fork per history row** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): snippets::_line (source.sh:11) runs awk per
+      entry (219 forks for 200 pastes, strace); a single-line entry reads "(+1 lines)". Fix: one awk over all files
+      (FNR==1/ENDFILE) or `mapfile -n 2`; fzx::plural for the count.
+- [x] **menu: `fzx rows menu` words are internal ids** (p3) [feature] (added 2026-12-11) (done 2026-12-12 08:20): accept-nth=1 gives "audio#1"; the
+      target ("audio:sources") is field 4, which copy uses. Fix: `FZX_WORD_NTH=4` in modules/menu/config.sh. Done in de7feec; a test added.
+- [x] **gpg: a subshell per row; escaped user ids are shown raw** (p3) [perf] (added 2026-12-11) (done 2026-12-12 07:32): source.sh:55
+      `$( ((secret)) && printf ...)` per key (82 forks for 44 keys); `\x3a`/`\xNN` uid escapes shown raw (:25, from
+      the code). Fix: an if for the secret cell; decode `\xNN` in the awk.
+- [x] **actions: the actions.sh and preview.sh guards do not load lib/core.sh** (p3) [chore] (added 2026-12-11) (done 2026-12-12 00:10):
+      actions.sh:52, preview.sh:100 standalone print "fzx::in_session: command not found". Fix: source.sh's guard.
+- [x] **bench on minerva: the logs preview times out, and the slowest lists and previews** (p3) [perf] (added 2026-12-11) (done 2026-12-12 09:20):
+      `just bench` on minerva (0.182.0, load ~6, 120 targets): median rows 229ms, median preview 312ms. Failed: logs
+      and logs:units previews (rc 124, the bench's limit), dirs and recent previews (rc 127: the standalone-preview
+      core-load item above), man:tldr preview (rc 1); the 15 `rows failed (rc 1)` are lists with nothing there (no
+      music, docker volumes, repo for git). Slowest rows: packages:available 4.2s, glyphs:unicode 1.7s, systemd:system
+      1.6s, dirs 1.4s, browser 1.1s. Slowest previews: systemd:system 1.5s, transcript:sessions 1.2s, colors:theme and
+      colors:fzx 0.8-0.9s, nvim 0.7s, packages:snap 0.7s, keybindings 0.7s. Fix the logs preview first (why it runs
+      past the limit), then the items above for the rest.
+      Done: the preview follows only under fzf; bench previews no longer list the rows again; modes a completion cannot
+      list are no failures (rows exit 3). What is left: the next item.
+
+### 10. Consistency (deep scan 2026-12-11) (completed 2026-12-29)
+
+- [x] **keys: alt-x removes, ctrl-x stops or kills** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:34): alt-x removes/deletes in 14
+      modules (bluetooth, docker, firewall, fzftab, fzx, gpg, kdeconnect, music, packages, pass, sessions, snippets,
+      torrents), ctrl-x ends something running in aws, docker, network, systemd, tmux, torrents, nvim. Deviating:
+      recent:remove and history:delete on ctrl-x; i3:kill, workspaces:kill and tests:stop on alt-x.
+- [x] **keys: stop, kill and destructive actions confirm** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:35): aws:stop, docker:kill,
+      ps:kill, tmux:kill, network:kill confirm. docker:stop, systemd:stop, systemd:disable, fzftab:remove do not;
+      docker's stop:compose even runs `compose down` (see the docker item); nvim quits a clean instance unasked;
+      cron's alt-enter runs entries (root's through sudo) unasked; github's alt-k on an issue creates a remote branch.
+      Decided 2026-12-12: of the unconfirmed ones only nvim's quit of a clean instance asks; docker:stop, systemd:stop and :disable, fzftab:remove, cron's run and github's branch stay as they are.
+- [x] **keys: rename alt-R, edit ctrl-e, run alt-enter, add/new alt-n, follow ctrl-l** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:56):
+      rename is alt-R in files, i3, snippets, but alt-m in pass and alt-n in tmux (alt-R is also reset in workspaces and
+      sandbox, rerun in tests, rescan in shell); edit is ctrl-e in 17 modules, alt-e in applications; run is alt-enter
+      in cron, history, tmux, alt-e in kdeconnect (docker's exec elsewhere); add/new is alt-n in snippets, firewall,
+      torrents, fzftab, pass:generate, alt-N in files, music, todos, git.new_branch; follow is ctrl-l in docker,
+      systemd, aws, alt-F in logs and tests; save is alt-k (colors, fzftab), alt-s (music, nvim), alt-S (displays,
+      snippets): pick one.
+      Decided 2026-12-12: save is alt-s everywhere (network's wifi scan keeps alt-s: it has no save); tests' rerun goes to alt-enter, workspaces' and sandbox's reset to alt-X.
+      Also decided: displays' power is ctrl-alt-o (ctrl-o stays its drill into the modes), colors' SGR copy has no key;
+      git's revert, displays' rotate and music's recommend keep alt-R (no rename there). Later the same day: alt-n and
+      alt-p are for marking (toggle+down, toggle+up) on every screen and reserved, so new and add are alt-N, next and
+      previous alt-. and alt-,, and the other alt-n/alt-p actions moved (see the 0.197.0 CHANGELOG).
+- [x] **keys: drill into an item is ctrl-o, open outside is alt-O, a second copy is alt-Y** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:21):
+      ctrl-o opens the child list in dirs, network, ssh, tmux, displays, torrents; youtube's formats is alt-F (ctrl-o
+      plays: move play to alt-enter as music), claude and repos use alt-d for files and alt-l / ctrl-o for git,
+      workspaces' alt-d is forget and its directory rows have no git/files/todos keys, ps uses alt-O. alt-O opens
+      outside in aws, browser, capture, fonts, github, network, youtube; repos:browse and github:web use alt-W,
+      workspaces:open alt-enter, i3's alt-O moves to an output. A second copy is alt-Y in applications, fonts, browser,
+      glyphs, shell; transcript text alt-c, torrents magnet alt-m, gpg export alt-e.
+      Done 2026-12-12: repos' browse keeps alt-W (its alt-O opens a workspace, an outside open of its own) and github's
+      web too (its alt-O opens the item); i3's alt-O moves to an output (no outside open there); workspaces' directory
+      rows still have no git or files keys (alt-d forgets there).
+- [x] **keys: rescan takes the reload key** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:18): repos' rescan is ctrl-r
+      (background,reload); tasks:rescan alt-s, claude:rescan no key (foreground), shell:rescan alt-R (foreground),
+      kdeconnect:refresh alt-c, gpg:refresh none. Use reload where a rescan is what a reload should do (keep network's
+      wifi scan on alt-s).
+- [x] **keys: alt-a always widens to all** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:14): alt-a narrows to running items in aws and
+      docker and to unsaved buffers in nvim, but widens to all outputs in displays and every run in history.
+      Decided 2026-12-12: aws and docker open on running items and alt-a widens to all (as `docker ps -a`); nvim opens on all buffers, narrowing to unsaved moves to a toggle of its own.
+- [x] **keys: keycaps through fzx::key_label; no key hints in --header** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 13:26): the actions
+      menu (source.sh:129, its preview) prints raw fzf names under FZX_KEY_STYLE short/glyph; menu's preview hard-codes
+      "sort (f11/f12)" and "search scope (alt-q)"; colors' theme and presets previews hard-code key hints; packages
+      (module.sh:46) and systemd (module.sh:23-27) put action keys in --header, where others keep context. Fix:
+      fzx::key_label everywhere; hints only from FZX_KEYS / comp_rows, or dropped.
+- [x] **colors: previews and rows honour NO_COLOR and take FZX_COLORS** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:33): ignoring
+      NO_COLOR: git (all modes, --color=always), docker, youtube, logs, repos, systemd, claude (rows and previews),
+      keybindings, nvim, menu, packages, colors, recent, files, fzftab, todos (preview), history (all but labels).
+      Hard-coded 38;5;244 or palettes instead of FZX_COLORS[dim]: keybindings, nvim, torrents, tasks, network, docker,
+      history, files, capture, fzftab, colors, glyphs, logs, systemd; packages' own packages_dim/packages_key. The
+      common form: `${FZX_COLORS[dim]:-38;5;244}`, blanked when NO_COLOR is set (audio, sessions, snippets, transcript,
+      actions, firewall, ssh, displays, aws, music, fonts, cron, shell, sandbox, kdeconnect).
+- [x] **text from elsewhere goes through fzx::glyphs_plain** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:10): missing in files
+      grep/replace rows, tests' test names, applications (desktop Name/Comment), bluetooth aliases, ps command lines,
+      systemd descriptions, audio stream titles and player tracks (a newline in a title starts a row), capture's pane
+      text; logs, claude, browser, git:grep, todos, kdeconnect, history, transcript do it.
+- [x] **empty and error states: a shared fzx::note_row** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 11:54): aws, kdeconnect, tasks,
+      network, firewall, bluetooth draw a dim row with empty or "-" ids; github has error rows and runs' "no workflow
+      runs". Blank instead: docker (daemon down or nothing), displays (no X), tmux buffers, ssh, man:content under its
+      minimum, pass, snippets, github issues/prs/notifications, git status/stash/clean, tests with a toggle, cron with
+      no crontab, todos:all with no files, fzftab:seen and :sources (stderr only), tasks:all and projects (wrong or no
+      text). git:grep and files:grep give no "type to grep" hint. Fix: `fzx::note_row [-z] <id fields> MESSAGE` (dim,
+      after any header row, skipped by rows and actions), used by every source; failures through the failing-source
+      item above.
+- [x] **previews: one title and label layout (fzx::pv_title, fzx::pv_kv)** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:03): most draw a
+      bold title, a blank line, then dim aligned labels (audio, bluetooth, browser, kdeconnect, packages, sessions,
+      ssh, workspaces, displays, firewall, docker). Deviating: i3 (no title, no color), network's interfaces, routes
+      and wifi (raw `ip`/`nmcli` output), glyphs (starts blank). 20 previews hand-roll `%-Ns` tables (packages %-12s,
+      aws %-10s, music %-6s/%-8s, ...), 35 never read FZF_PREVIEW_COLUMNS (audio's title cut at 80). Fix:
+      `fzx::pv_title TEXT [NOTE]`, `fzx::pv_kv LABEL VALUE ...` (labels padded to the widest, values wrapped to the
+      preview width, FZX_COLORS).
+- [x] **lists: header rows, short ages and cell widths** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:21): docker's volumes, networks and
+      compose have no header row or sort (containers and images do); fzx's times and stats hand-build a lowercase dim
+      header instead of fzx::header_print, and its history delete/copy are unscoped (alt-x asks, then does nothing in
+      times and stats); git's branches COMMITTED shows "1 year, 2 months ago" (wider than 16) flagged desc, stash and
+      reflog %cr, where every other age column shows short ages newest-first (github's age() buckets); pad() in
+      browser, applications, pass counts characters not cells (278 of 9169 browser rows misalign; workspaces' awk under
+      LC_ALL=C counts bytes). Fix: header rows through lib/header.sh everywhere; one short-age helper; a shared awk
+      `cells()` for padding.
+- [x] **selection: --multi where actions take {+...}; every marked item acted on** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:22):
+      17 of 52 modules set --multi; bluetooth, applications, browser, ps, repos, systemd, logs, dirs do not though their
+      actions say "the selected ..." (global default in opts_build, or per module). tasks' run/args/edit and sandbox's
+      apply take `$1` and drop the other marks silently.
+- [x] **prompts: fzx::ask with history everywhere** (p3) [refactor] (added 2026-12-11) (done 2026-12-12 12:26): tmux::ask (actions.sh:15) is a bare
+      `read`; tasks' args prompt (actions.sh:139) fzx::tty_read without history; docker cmd, firewall add, ssh,
+      displays save use fzx::ask with a history file.
+- [x] **temp files: about 60 writers name theirs `$file.$BASHPID` or `$file.$$` beside the target** (p3) [refactor] (added 2026-12-12) (done 2026-12-12 09:05):
+      fzf kills reloads and previews part way, and those names are left where gc never looks (github source, issues,
+      runs, notifications; aws, youtube, dirs, repos, sandbox, shell, history, man and git previews/sources; lib/rows.sh,
+      callback.sh, render.sh, stats.sh, snapshot.sh, ...: `grep -rnE '\.\$BASHPID"|\.\$\$"' lib modules`). Found while
+      converting packages, glyphs and transcript (0.187.1). Fix: fzx::mktemp then mv, module by module, and widen
+      the list in test/lib.bats "temp files come from fzx::mktemp" until it covers lib and modules whole. Not a gc
+      sweep of `*.<digits>`: real caches end that way (colors' fzx_table.0).
