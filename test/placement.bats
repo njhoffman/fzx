@@ -510,6 +510,9 @@ EOF2
   FZX_PANE_WATCH=30 STUB_FZF_RUN='exec sleep 30' run timeout 15 "$FZX" -m counter --split
   [ "$status" -eq 130 ]
   ((SECONDS < 10))
+  # the race a loaded machine shows: the shell reaps fzf, ended by the hangup, and records its 129 first
+  STUB_FZF_RC=129 run "$FZX" -m counter --split
+  [ "$status" -eq 130 ]
   # gone with no trap (SIGKILL): the watchdog finds the pane gone and ends the wait
   rm -f "$BATS_TEST_TMPDIR/fzf.session"
   ( until [[ -s "$BATS_TEST_TMPDIR/fzf.session" ]]; do sleep 0.05; done; sleep 0.2

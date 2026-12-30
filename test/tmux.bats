@@ -342,7 +342,7 @@ DATA
   chmod +x "$BATS_TEST_TMPDIR/ed"
   VISUAL="$BATS_TEST_TMPDIR/ed" FZX_TTY=/dev/null run act buffers edit --pane "$PANE" -- b1 b2
   [ "$status" -eq 0 ]
-  sleep 0.2
+  wait_pane "$PANE" 'echo EDITED two'
   [[ "$(tmux capture-pane -p -t "$PANE")" == *'echo EDITED two'* ]]
   [ "$(tmux list-buffers -F '#{buffer_name}' | sort | tr '\n' ' ')" = 'b1 b2 ' ]
   # other modes do nothing

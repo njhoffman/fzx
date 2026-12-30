@@ -169,3 +169,14 @@ header_aligned() {
   h="${h%%"$3"*}" r="${r%%"$5"*}"
   ((${#h} == ${#r})) || { printf 'header %s at %s, row %s at %s\n' "$3" "${#h}" "$5" "${#r}"; return 1; }
 }
+
+# wait_pane <pane> <text>: until the tmux pane shows the text (a glob's literal part), at most 5s; then the
+# assertion that follows sees it, or fails on what is there
+wait_pane() {
+  local i
+  for ((i = 0; i < 100; i++)); do
+    [[ "$(tmux capture-pane -p -t "$1")" == *"$2"* ]] && return 0
+    sleep 0.05
+  done
+  return 0
+}

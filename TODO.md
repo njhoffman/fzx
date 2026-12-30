@@ -1005,10 +1005,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       shell/fzx.zsh:256 runs `fzx -m files` without `FZX_PRINT=1`, so enter runs files' go action: `vim $(fzf)` opens
       the file in $EDITOR inside the substitution, then vim starts empty. Use `FZX_PRINT=1`; assert it in
       test/zsh.bats:132.
-- [ ] **test: fixed sleeps before positive tmux assertions** (p3) [test] (added 2026-12-29): test/tmux.bats:345,
+- [x] **test: fixed sleeps before positive tmux assertions** (p3) [test] (added 2026-12-29) (done 2026-12-30 03:05): test/tmux.bats:345,
       test/capture.bats:162,185 `sleep 0.2` then expect capture-pane to show the pasted text; intermittent under the
       parallel suite. Poll with a bound, like `wait_log`.
-- [ ] **test: three tests fail under load and pass alone** (p3) [test] (added 2026-12-29): in the 2026-12-29 parallel
+- [x] **test: three tests fail under load and pass alone** (p3) [test] (added 2026-12-29) (done 2026-12-30 03:05): in the 2026-12-29 parallel
       run at a load of 40-45 (other work on the machine): music.bats "preview: a song not seen yet shows MPD's tags
       before musicman answers" (`grep -q Halah` on the preview output), placement.bats "split: the pane's exit status
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides

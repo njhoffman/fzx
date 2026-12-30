@@ -848,11 +848,19 @@ files: ms/swan/01.mp3 ms/swan/02.mp3 " ]
   export FZF_PREVIEW_LINES=40 FZX_MUSIC_DIR="$BATS_TEST_TMPDIR/music"
   mkdir -p "$FZX_MUSIC_DIR/ms/she"
   : > "$FZX_MUSIC_DIR/ms/she/01.mp3"
-  printf '#!/usr/bin/env bash\nsleep 2\nprintf '"'"'[{"rating": "4"}]'"'"'\n' > "$STUBS/musicman"
-  FZX_MODE=tracks timeout 1 "$MUSIC/preview.sh" -- ms/she/01.mp3 song ms/she/01.mp3 > "$BATS_TEST_TMPDIR/out" || :
+  # musicman answers only once the test says so (at most 20s): MPD's tags must be out before, however slow
+  # the machine
+  printf '#!/usr/bin/env bash\nfor i in {1..400}; do [[ -e %q ]] && break; sleep 0.05; done\nprintf '"'"'[{"rating": "4"}]'"'"'\n' \
+    "$BATS_TEST_TMPDIR/go" > "$STUBS/musicman"
+  FZX_MODE=tracks timeout 30 "$MUSIC/preview.sh" -- ms/she/01.mp3 song ms/she/01.mp3 > "$BATS_TEST_TMPDIR/out" &
+  local pid=$! i
+  for ((i = 0; i < 200; i++)); do grep -q Halah "$BATS_TEST_TMPDIR/out" && break; sleep 0.1; done
   grep -q Halah "$BATS_TEST_TMPDIR/out"
-  # the preview was killed: the answer is kept all the same
-  local i
+  ! grep -q '4' <(grep -i rating "$BATS_TEST_TMPDIR/out")
+  # the preview killed (fzf moved on) before musicman answers: the answer is kept all the same
+  kill "$pid"
+  wait "$pid" || :
+  touch "$BATS_TEST_TMPDIR/go"
   for ((i = 0; i < 200; i++)); do compgen -G "$FZX_CACHE_DIR/music/tags/*.json" > /dev/null && return 0; sleep 0.1; done
   return 1
 }

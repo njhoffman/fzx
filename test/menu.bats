@@ -96,11 +96,23 @@ EOF
 }
 
 @test "source: applicable hides an entry without renumbering the others" {
+  # a module of three entries alone on the path (the real modules' checks are slow under load, and beside
+  # the point): the middle one hidden, the last keeps its number
+  mkdir -p "$BATS_TEST_TMPDIR/mods/trio"
+  cat > "$BATS_TEST_TMPDIR/mods/trio/manifest.sh" << 'EOF'
+trio::manifest() {
+  fzx::entry trio "Trio one"
+  fzx::entry trio:two "Trio two"
+  fzx::entry trio:three "Trio three"
+}
+trio::applicable() { [[ "$1" != trio:two ]]; }
+EOF
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods"
   menu_session
-  COUNTER_HIDE_TWO=1 run plain_lines
-  [ -n "$(entry 'counter#0')" ]
-  [[ "$output" != *counter#1* ]]
-  [[ "$output" == *$'\n'ps#0* ]]
+  run plain_lines
+  [ -n "$(entry 'trio#0')" ] && [ -n "$(entry 'trio#2')" ]
+  [[ "$(entry 'trio#2')" == *"Trio three"* ]]
+  [[ "$output" != *trio#1* ]]
 }
 
 @test "source: a broken manifest drops only its module" {

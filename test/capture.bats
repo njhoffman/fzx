@@ -159,7 +159,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
 @test "paste: literal, bracketed, into the origin pane, no Enter; the private buffer is gone" {
   run "$CAP/actions.sh" paste --pane "$PANE" -- 'one $(touch SHOULD_NOT_EXIST)' 'two'
   [ "$status" -eq 0 ]
-  sleep 0.2
+  wait_pane "$PANE" 'one $(touch SHOULD_NOT_EXIST)'
   [[ "$(tmux capture-pane -p -t "$PANE")" == *'one $(touch SHOULD_NOT_EXIST)'* ]]
   [ ! -e SHOULD_NOT_EXIST ]
   [ -z "$(tmux list-buffers -F '#{buffer_name}' | grep fzx-capture)" ]
@@ -182,7 +182,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   export VISUAL="$BATS_TEST_TMPDIR/ed" FZX_TTY=/dev/null
   run "$CAP/actions.sh" edit --pane "$PANE" -- 'one' 'two'
   [ "$status" -eq 0 ]
-  sleep 0.2
+  wait_pane "$PANE" EDITED
   [[ "$(tmux capture-pane -p -t "$PANE")" == *'EDITED'* ]]
   tmux send-keys -t "$PANE" C-u
   ED_EMPTY=1 run "$CAP/actions.sh" edit --pane "$PANE" -- 'gone'

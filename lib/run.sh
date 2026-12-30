@@ -747,6 +747,9 @@ fzx::_fzf_pane() {
   kill "$watch" 2> /dev/null
   wait "$watch" 2> /dev/null
   [[ -s "$base.rc" ]] && rc="$(< "$base.rc")"
+  # hung up (the pane closed): the shell can reap fzf, ended by the same SIGHUP, and record its 129 before
+  # its own hangup ends it; either way the pane was closed by hand, an abort
+  [[ "$rc" == 129 ]] && rc=130
   [[ -f "$base.out" ]] && cat -- "$base.out"
   rm -f -- "$base".out "$base".rc "$base".env
   return "$rc"

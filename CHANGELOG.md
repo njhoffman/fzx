@@ -24,6 +24,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- A split pane closed by hand is an abort (130) even when its shell records fzf's hangup status (129) first.
 - music: with musicman, insert goes through it like add (which already plays the selection next, in MPD or
   Spotify) in place of inserting into MPD's idle queue during Spotify; its row is no longer offered there.
 - github: rerun skips a run still in progress and says which key watches it, in place of gh's raw error.
