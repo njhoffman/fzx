@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 GIT_DIR_MOD="$(readlink -f "$BATS_TEST_DIRNAME/../modules/git")"
 
 setup() {

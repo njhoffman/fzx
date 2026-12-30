@@ -4,7 +4,6 @@
 
 load test_helper
 
-
 MODS="$(readlink -f "$BATS_TEST_DIRNAME/../modules")"
 
 setup() {

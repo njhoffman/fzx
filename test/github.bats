@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 GH_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/github")"
 SHA=0123456789abcdef0123456789abcdef01234567
 

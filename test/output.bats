@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 COUNTER_DIR="$(readlink -f "$BATS_TEST_DIRNAME/fixtures/modules/counter")"
 
 setup() {

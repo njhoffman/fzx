@@ -4,7 +4,6 @@
 
 load test_helper
 
-
 setup() {
   setup_fzx
   make_rowsfix

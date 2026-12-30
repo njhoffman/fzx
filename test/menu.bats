@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 MENU_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/menu")"
 
 setup() {

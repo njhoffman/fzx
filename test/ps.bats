@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 PS_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/ps")"
 
 setup() {

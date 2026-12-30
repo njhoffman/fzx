@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 setup() {
   setup_fzx
   stub_fzf

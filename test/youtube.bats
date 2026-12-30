@@ -3,7 +3,6 @@
 
 load test_helper
 
-
 YT_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/youtube")"
 
 setup() {
