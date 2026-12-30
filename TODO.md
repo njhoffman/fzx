@@ -484,11 +484,15 @@ Reviewed: 2026-12-29
       claude-log, in ~/.shell, takes 0.85-3.3s). Slowest previews: packages:available 1.1s, logs 1.0s (ccze takes
       0.75s for 200 lines), packages:snap 0.9s, repos:changed 0.9s, nvim 0.7s. Pick off what can be cached.
 
-- [~] **bench 2026-12-30: previews still over 300 ms** (p3) [perf] (added 2026-12-30): after 0.205.1's rows work
+- [x] **bench 2026-12-30: previews still over 300 ms** (p3) [perf] (added 2026-12-30) (done 2026-12-30 04:51): after 0.205.1's rows work
       (`fzx bench --runs=3`, load ~4): packages:snap preview 0.5-1.1s (`snap info`), logs preview 0.45-0.65s (ccze
       over 200 lines), glyphs:unicode rows 0.6-1.2s (40,000 rows), browser rows 0.4-1.0s (9,000 rows from the
       history database). Each is its tool's own time: cache snap info per package and version, colour logs with
       a cheaper awk pass than ccze, keep the glyph list built per font set.
+      Done: at load 1-2, packages:snap preview 0.14s (snap info kept per revision, refreshed in the background),
+      logs preview 0.12s (modules/logs/colorize.awk, the default colorizer), glyphs:unicode rows 0.38s from 0.42
+      (LC_ALL=C formatting; the rest is the 40,000 rows themselves), browser rows' formatting 0.19s from up to 0.5
+      (cell_pad's ASCII fast path). fzx rows' own start is about 0.18s of every rows figure.
 ## 6. New modules
 
 - [x] **fzx:history and resume** (p2) [feature] (added 2026-12-11) (done 2026-12-11 22:11): one snapshot per session tree, of its last non-menu

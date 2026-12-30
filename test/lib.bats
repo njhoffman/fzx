@@ -631,11 +631,14 @@ STUB
 
 @test "cells and cell_pad: wide characters and emoji two columns, combining marks none; padded or cut to the width" {
   load_libs
-  run bash -c 'LC_ALL=C source "$1/lib/core.sh"; printf "%s\n" abc "日本語テキスト" $'"'"'e\xcc\x81x'"'"' "😀ok" "a very long name" |
+  run bash -c 'LC_ALL=C source "$1/lib/core.sh"; printf "%s\n" abc "日本語テキスト" $'"'"'e\xcc\x81x'"'"' "😀ok" "a very long name" "exactly8" "" |
     LC_ALL=C.UTF-8 awk "$FZX_AWK_CELLS"'"'"'{ print cells($0) "|" cell_pad($0, 8) "|" }'"'"'' _ "$FZX_REPO"
   [ "${lines[0]}" = "3|abc     |" ]
   [ "${lines[1]}" = "14|日本語… |" ]
   [ "${lines[2]}" = $'2|e\xcc\x81x      |' ]
   [ "${lines[3]}" = "4|😀ok    |" ]
   [ "${lines[4]}" = "16|a very …|" ]
+  # ASCII takes the short way: as wide as its length, cut only past the width
+  [ "${lines[5]}" = "8|exactly8|" ]
+  [ "${lines[6]}" = "0|        |" ]
 }

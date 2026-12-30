@@ -191,6 +191,8 @@ CFG
 
 @test "logs: files and containers go through the colorizer, journals do not; none or NO_COLOR: plain" {
   stub_cmd ccze 'sed "s/^/CZ:/"'
+  mkdir -p "$FZX_CONFIG_DIR/modules/logs"
+  echo 'FZX_LOGS_COLORIZER=(ccze -A)' > "$FZX_CONFIG_DIR/modules/logs/config.sh"
   stub_cmd journalctl 'echo journal'
   stub_cmd docker 'echo docker'
   stub_cmd systemctl ':'
@@ -303,4 +305,18 @@ CFG
   kill -0 "$pid"
   pkill -f "tail -n 200 -F -- $log" || :
   wait "$pid" || :
+}
+
+@test "logs: the builtin colorizer (the default): timestamp, host, program and pid, levels, strings, keys, IPs, URLs, paths" {
+  printf '%s\n' 'Dec 30 04:40:01 minerva sshd[1234]: Failed password from 10.0.0.5:22 see https://x.org/a in /etc/ssh/x warning: k="v w" ok' \
+    '2026-12-30T04:43:21.18-06:00 charon kernel: plain' 'no head, Error here' $'\e[31mown colors\e[0m' > "$BATS_TEST_TMPDIR/x.log"
+  export FZX_LOGS_PREVIEW_FOLLOW=0
+  run "$MODS/logs/preview.sh" file "$BATS_TEST_TMPDIR/x.log"
+  [ "$status" -eq 0 ]
+  e=$'\e'
+  [ "${lines[0]}" = "${e}[38;5;244mDec 30 04:40:01${e}[0m ${e}[38;5;110mminerva${e}[0m ${e}[38;5;179msshd${e}[0m${e}[38;5;242m[${e}[0m${e}[38;5;139m1234${e}[0m${e}[38;5;242m]${e}[0m: ${e}[38;5;203mFailed${e}[0m password from ${e}[38;5;81m10.0.0.5:22${e}[0m see ${e}[38;5;75mhttps://x.org/a${e}[0m in ${e}[38;5;152m/etc/ssh/x${e}[0m ${e}[38;5;214mwarning${e}[0m: ${e}[38;5;109mk${e}[0m=${e}[38;5;180m\"v w\"${e}[0m ${e}[38;5;114mok${e}[0m" ]
+  [ "${lines[1]}" = "${e}[38;5;244m2026-12-30T04:43:21.18-06:00${e}[0m ${e}[38;5;110mcharon${e}[0m ${e}[38;5;179mkernel${e}[0m: plain" ]
+  [ "${lines[2]}" = "no head, ${e}[38;5;203mError${e}[0m here" ]
+  # a line with colors of its own is left as it is
+  [ "${lines[3]}" = $'\e[31mown colors\e[0m' ]
 }

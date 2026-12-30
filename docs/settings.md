@@ -276,7 +276,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_LOGS_LINES` = `200`: lines shown in the preview and before following
 - `FZX_LOGS_PREVIEW_FOLLOW` = `1`: the preview follows the log while the row has focus (0: a snapshot)
 - `FZX_LOGS_FOLLOW_CHECK` = `2`: how often (seconds) a followed preview asks fzf's socket whether its row still has focus, so a follow left behind (the pane or popup closed under fzf, become()) stops instead of running on
-- `FZX_LOGS_COLORIZER` = `(ccze -A)`: files and container logs pass through this, line by line; () shows them plain (files: bat's log highlighting). ccze -A, or grcat with one of grc's configs: (grcat conf.log)
+- `FZX_LOGS_COLORIZER` = `(builtin)`: files and container logs pass through this, line by line; () shows them plain (files: bat's log highlighting). builtin: modules/logs/colorize.awk, in the colors below (about 60 ms for 200 lines); or (ccze -A) (more formats, about half a second for 200 lines), or grcat with one of grc's configs: (grcat conf.log)
 - `FZX_LOGS_STATUS_LINES` = `8`: lines of `systemctl status` pinned above a unit's journal
 
 ## man
@@ -325,7 +325,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_PACKAGES_GEM_DIRS` = `("user:$HOME/.local/share/gem/ruby/*" "system:/var/lib/gems/*" "system:/usr/local/lib/ruby/gems/*")`: gem homes listed in the gem mode, "scope:glob" (scope user or system); the gems apt installs under /usr/lib/ruby and rubygems-integration belong to apt and are left out
 - `FZX_PACKAGES_SEARCH_LIMIT` = `20`: a registry search (npm, crates.io, PyPI, RubyGems): results from each, and the seconds each may take
 - `FZX_PACKAGES_NET_TIMEOUT` = `10` (as above)
-- `FZX_PACKAGES_SNAP_TTL` = `60s`: an installed snap's preview (snap info asks the store) is kept this long in the session
+- `FZX_PACKAGES_SNAP_TTL` = `1h`: an installed snap's preview (snap info asks the store) is kept per revision under the cache and shown from there; once older than this it is asked again in the background, for the next look
 
 ## pass
 

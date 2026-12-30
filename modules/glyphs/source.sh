@@ -131,7 +131,8 @@ glyphs::unicode() {
   [[ -n "${NO_COLOR:+x}" ]] && n="" d="" r=""
   data="$(glyphs::_unicode_file UnicodeData.txt)" && blocks="$(glyphs::_unicode_file Blocks.txt)" || return 2
   file="$(glyphs::cached unicode.tsv "$data" glyphs::_build_unicode "$data" "$blocks")" || return
-  awk -F'\t' -v OFS='\t' -v n="$n" -v d="$d" -v r="$r" -v block="${GLYPHS_BLOCK:-}" '
+  # bytes, not characters (the padded fields are ASCII): about twice as fast over 40,000 rows
+  LC_ALL=C awk -F'\t' -v OFS='\t' -v n="$n" -v d="$d" -v r="$r" -v block="${GLYPHS_BLOCK:-}" '
     block != "" && $4 != block { next }
     { shown = $5 ~ /^M[ne]$/ ? "◌" $1 : $1
       print $1, $2, $3, $4, sprintf("%s  %sU+%-6s%s %s%s%s  %s%s%s", shown, d, $2, r, n, $3, r, d, $4, r) }' "$file"
@@ -144,7 +145,7 @@ glyphs::blocks() {
   [[ -n "${NO_COLOR:+x}" ]] && n="" d="" r=""
   data="$(glyphs::_unicode_file UnicodeData.txt)" && blocks="$(glyphs::_unicode_file Blocks.txt)" || return 2
   file="$(glyphs::cached unicode.tsv "$data" glyphs::_build_unicode "$data" "$blocks")" || return
-  awk -F'\t' -v OFS='\t' -v n="$n" -v d="$d" -v r="$r" '
+  LC_ALL=C awk -F'\t' -v OFS='\t' -v n="$n" -v d="$d" -v r="$r" '
     # the first visible character stands for the block (not a space or a combining mark)
     NR == FNR { count[$4]++; if (first[$4] == "" && $5 !~ /^(Z|M)/) first[$4] = $1; next }
     /^[0-9A-F]/ { split($0, p, /; */); name = p[2]; range = p[1]

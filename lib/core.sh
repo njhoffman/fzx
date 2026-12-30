@@ -319,8 +319,16 @@ _fzx_wide=$'\xe1\x84\x80'-$'\xe1\x85\x9f'$'\xe2\xba\x80'-$'\xe3\x80\xbe'$'\xe3\x
 _fzx_zero=$'\xcc\x80'-$'\xcd\xaf'$'\xe2\x80\x8b'-$'\xe2\x80\x8f'$'\xe2\x83\x90'-$'\xe2\x83\xbf'$'\xef\xb8\x80'-$'\xef\xb8\x8f'
 # shellcheck disable=SC2016,SC2034  # awk, not shell; read by the sources
 FZX_AWK_CELLS='
-  function cells(s,  t) { t = s; return length(s) + gsub(/['"$_fzx_wide"']/, "", t) - gsub(/['"$_fzx_zero"']/, "", t) }
+  function cells(s,  t) {
+    if (s !~ /[^\001-\177]/) return length(s)
+    t = s; return length(s) + gsub(/['"$_fzx_wide"']/, "", t) - gsub(/['"$_fzx_zero"']/, "", t)
+  }
   function cell_pad(s, w,  n, out, i, c, cw) {
+    # ASCII (most titles and names): a column a character
+    if (s !~ /[^\001-\177]/) {
+      n = length(s)
+      return n <= w ? s sprintf("%" (w - n) "s", "") : substr(s, 1, w - 1) "…"
+    }
     n = cells(s)
     if (n <= w) return s sprintf("%" (w - n) "s", "")
     out = ""; n = 0

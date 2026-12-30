@@ -256,23 +256,29 @@ EOF
   [ "$output" = "apt: no package nothere" ]
 }
 
-@test "packages: an installed snap's info is asked once a minute in a session; a failure is not kept" {
-  stub_cmd snap '[[ "$1" == info && -n "${STUB_SNAP_FAIL:-}" ]] && { echo "error: cannot reach the store"; exit 1; }; echo "name: yq"'
-  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/session"
-  mkdir -p "$FZX_SESSION_DIR"
+@test "packages: an installed snap's info is kept per revision and shown from the cache, refreshed in the background; a failure is not kept" {
+  stub_cmd snap 'case "$1" in
+    list) printf "Name Version Rev\nyq 4.1 ${STUB_SNAP_REV:-7}\n" ;;
+    info) [[ -n "${STUB_SNAP_FAIL:-}" ]] && { echo "error: cannot reach the store"; exit 1; }; echo "name: yq ${STUB_SNAP_INFO:-a}" ;;
+  esac'
   STUB_SNAP_FAIL=1 run "$MODS/packages/preview.sh" snap:yq
   [[ "$output" == *"cannot reach the store"* ]]
+  [ ! -e "$FZX_CACHE_DIR/packages/snap-info/yq@7" ] || false
   run "$MODS/packages/preview.sh" snap:yq
   run "$MODS/packages/preview.sh" snap:yq
-  [ "$(printf '%s\n' "$output" | plain)" = "name: yq" ]
+  [ "$(printf '%s\n' "$output" | plain)" = "name: yq a" ]
   [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq 2 ]
-  # past the time: asked again
-  FZX_PACKAGES_SNAP_TTL=0s run "$MODS/packages/preview.sh" snap:yq
-  [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq 3 ]
+  # past the time: the kept copy now, a new one in the background for the next look
+  STUB_SNAP_INFO=b FZX_PACKAGES_SNAP_TTL=0s run "$MODS/packages/preview.sh" snap:yq
+  [ "$(printf '%s\n' "$output" | plain)" = "name: yq a" ]
+  timeout 10 bash -c "until grep -q 'yq b' '$FZX_CACHE_DIR/packages/snap-info/yq@7' 2> /dev/null; do sleep 0.1; done"
+  # another revision: asked at once
+  STUB_SNAP_REV=8 STUB_SNAP_INFO=c run "$MODS/packages/preview.sh" snap:yq
+  [ "$(printf '%s\n' "$output" | plain)" = "name: yq c" ]
 }
 
 @test "packages: previews of the other managers, read locally" {
-  stub_cmd snap 'echo "name: yq"'
+  stub_cmd snap '[[ "$1" == list ]] && printf "Name Version Rev\nyq 4.1 7\n" || echo "name: yq"'
   stub_cmd flatpak 'echo "ID: org.a.App"'
   run "$MODS/packages/preview.sh" snap:yq
   [ "$(printf '%s\n' "$output" | plain)" = "name: yq" ]

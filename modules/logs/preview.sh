@@ -2,7 +2,7 @@
 # logs preview: the last FZX_LOGS_LINES lines of a file, unit journal or container, following new lines
 # while the row has focus (FZX_LOGS_PREVIEW_FOLLOW; fzf stops it on the next focus change, logs::_watch
 # when fzf is gone or became something else). Files and
-# containers go through FZX_LOGS_COLORIZER (ccze -A by default), journals keep systemd's own colors, and a
+# containers go through FZX_LOGS_COLORIZER (colorize.awk by default), journals keep systemd's own colors, and a
 # unit's journal has the top of its `systemctl status` above it, FZX_LOGS_STATUS_LINES lines and a rule:
 # the units mode pins those lines as the preview's sticky header (module.sh).
 # shellcheck source=../../lib/render.sh
@@ -34,13 +34,20 @@ logs::show() {
 }
 
 # logs::colorizer <var>: the colorizer command (an array) when it can run, else fails. FZX_LOGS_COLORIZER
-# unset means ccze -A, an empty array means none.
+# unset or (builtin) means colorize.awk with the logs_* colors, an empty array means none.
 logs::colorizer() {
   local -n _cz="$1"
+  local _n _v=()
   if declare -p FZX_LOGS_COLORIZER &> /dev/null; then
     _cz=("${FZX_LOGS_COLORIZER[@]}")
   else
-    _cz=(ccze -A)
+    _cz=(builtin)
+  fi
+  if [[ "${_cz[0]:-}" == builtin ]]; then
+    for _n in time host program pid err warn ok dim str url ip path key; do
+      _v+=(-v "$_n=${FZX_COLORS[logs_$_n]:-}")
+    done
+    _cz=(awk "${_v[@]}" -f "$(dirname "${BASH_SOURCE[0]}")/colorize.awk")
   fi
   [[ -z "${NO_COLOR:+x}" && ${#_cz[@]} -gt 0 ]] && command -v "${_cz[0]}" > /dev/null
 }
@@ -154,5 +161,7 @@ logs::preview() {
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   # shellcheck source=../../lib/core.sh
   declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" logs
   logs::preview "$@"
 }

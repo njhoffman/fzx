@@ -14,6 +14,24 @@ All notable changes to fzx are recorded here. The format follows
   the word typed so far as the query. `FZX_ZSH_COMPLETE` lists the commands; `FZX_ZSH_NO_COMPLETE=1` leaves
   fzf's own.
 
+### Changed
+
+- Faster rows for long lists: `cell_pad` (every column padded to a width) takes plain ASCII text the short way
+  (browser's rows format in 0.19 s instead of 0.24 to 0.5), and glyphs' unicode and blocks lists format bytes,
+  not characters (11% faster).
+- packages: an installed snap's `snap info` (it asks the store, 0.25 to 0.75 s) is kept under the cache per name
+  and revision, shown from there at once and refreshed in the background once older than `FZX_PACKAGES_SNAP_TTL`
+  (now an hour); the snap preview went from 0.45-0.8 s to 0.14 s.
+- logs: files and container logs are colored by a builtin awk colorizer (`FZX_LOGS_COLORIZER=(builtin)`, the
+  new default; colors in `FZX_COLORS[logs_*]`): timestamps, syslog host, program and pid, level words, quoted
+  text, keys, IP addresses, URLs and paths, about 60 ms for 200 lines where ccze took 0.4 to 1.4 s (the preview
+  went from 0.7 s to 0.12 s). `FZX_LOGS_COLORIZER=(ccze -A)` brings ccze back.
+
+### Fixed
+
+- logs: `FZX_LOGS_LINES`, `FZX_LOGS_STATUS_LINES` and `FZX_LOGS_PREVIEW_FOLLOW` from the environment are kept,
+  and the preview and actions scripts run on their own read the config.
+
 ## [0.206.0] - 2026-12-30
 
 ### Added

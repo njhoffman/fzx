@@ -135,30 +135,42 @@ packages::_remote() {
   return 0
 }
 
-# packages::_snap <name>: an installed snap's snap info (asking the store takes about a second: kept
-# FZX_PACKAGES_SNAP_TTL, 60s, in the session); another one's, cached
-packages::_snap() {
-  if command snap list -- "$1" > /dev/null 2>&1; then
-    local file="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/packages_snap/$1}" tmp
-    if [[ -n "$file" ]] && fzx::file_fresh "$file" "${FZX_PACKAGES_SNAP_TTL:-60s}"; then
-      packages::_keys < "$file"
-      return 0
-    fi
-    if [[ -z "$file" ]] || ! mkdir -p -- "${file%/*}" || ! fzx::mktemp tmp; then
-      command snap info --color=never --unicode=never -- "$1" 2>&1 | packages::_keys
-      return 0
-    fi
-    # kept only when snap answered: an error is shown, and asked again next time
-    if command snap info --color=never --unicode=never -- "$1" > "$tmp" 2>&1; then
-      mv -f -- "$tmp" "$file"
-      packages::_keys < "$file"
-    else
-      packages::_keys < "$tmp"
-      rm -f -- "$tmp"
-    fi
-  else
-    packages::_remote snap "$1"
+# packages::_snap_fetch <name> <file>: snap info into the file, kept only when snap answered (an error is
+# shown, and asked again next time); prints what it got
+packages::_snap_fetch() {
+  local tmp
+  if ! mkdir -p -- "${2%/*}" || ! fzx::mktemp tmp; then
+    command snap info --color=never --unicode=never -- "$1" 2>&1
+    return 0
   fi
+  if command snap info --color=never --unicode=never -- "$1" > "$tmp" 2>&1; then
+    command cat -- "$tmp"
+    mv -f -- "$tmp" "$2"
+  else
+    command cat -- "$tmp"
+    rm -f -- "$tmp"
+  fi
+}
+
+# packages::_snap <name>: an installed snap's snap info, which asks the store (a quarter to most of a
+# second): kept under the cache per name and installed revision, shown at once from there, and asked again
+# in the background once older than FZX_PACKAGES_SNAP_TTL (an hour), for the next look; another one's from
+# the catalog cache
+packages::_snap() {
+  local rev file
+  rev="$(command snap list -- "$1" 2> /dev/null | awk 'NR == 2 { print $3 }')"
+  if [[ -z "$rev" ]]; then
+    packages::_remote snap "$1"
+    return
+  fi
+  file="$FZX_CACHE_DIR/packages/snap-info/$1@$rev"
+  if [[ -f "$file" ]]; then
+    packages::_keys < "$file"
+    fzx::file_fresh "$file" "${FZX_PACKAGES_SNAP_TTL:-1h}" ||
+      fzx::detach packages::_snap_fetch "$1" "$file"
+    return 0
+  fi
+  packages::_snap_fetch "$1" "$file" | packages::_keys
 }
 
 # packages::_flatpak <installation> <app[@remote]>: flatpak info when installed; else the application's
