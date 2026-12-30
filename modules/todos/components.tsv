@@ -4,9 +4,9 @@ mode    tree     -  the nearest TODO.md and every one below its project (git ls-
 mode    all      -  every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl-r rescans)  -
 toggle  done     alt-d  completed items too                               -
 toggle  icons    alt-i  category icons in place of their names (Nerd Font)  on
-sort    urgency  -  open first, then overdue, priority, due date, file order  default
-sort    updated  -  open first, then finished since boot, then done; each most recently changed first (git blame over the item's lines)  -
-sort    file     -  file order                                            -
+sort    urgency  -  finished but not pushed, in progress and queued first; then open, overdue, priority, due date, file order  default
+sort    updated  -  finished but not pushed, in progress and queued first; then open, finished since boot, done; each most recently changed first (git blame over the item's lines)  -
+sort    file     -  finished but not pushed, in progress and queued first; then file order  -
 action  go       -      go there: the item's file in $EDITOR at its line (from the tmux M-o popup: in the pane, else a new window)  default,become,builtin
 action  edit     ctrl-e  open the item in $EDITOR at its line             foreground,reload
 action  done     ctrl-d  mark the item done, with the time: (done YYYY-MM-DD HH:MM)  silent,reload

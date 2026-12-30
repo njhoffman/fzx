@@ -363,10 +363,11 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [ "$status" -eq 0 ]
   [ "$(sed -n 8p "$P/TODO.md")" = '- [~] **Urgent bug.** (p1) [bug]: it breaks' ]
   run lines_of "$P"
-  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
-  [[ "$(cd "$P" && NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◐  P1  bug"* ]]
+  # in progress: first
+  [ "${lines[0]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  [[ "$(cd "$P" && NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 1p | cut -f2)" == "◐  P1  bug"* ]]
   FZX_TODOS_WIP_ICON=W run lines_of "$P"
-  [ "${lines[1]}" = 'TODO.md:8 W  (P1) [bug] Urgent bug' ]
+  [ "${lines[0]}" = 'TODO.md:8 W  (P1) [bug] Urgent bug' ]
   run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
   [[ "$output" == *"◐ in progress"* && "$output" == *"it breaks"* && "$output" != *"[~]"* ]]
   # a file of [~] items only is still in the format
@@ -694,6 +695,30 @@ posts_reach() {
   [ ! -e "$dir/state/bg_pgid" ]
 }
 
+@test "order: in progress, then queued, come right after the unpushed items, whatever the sort; left-behind ones do not" {
+  sed -i 's/^- \[ \] \*\*Low thing/- [~] **Low thing/; s/^- \[ \] \*\*Someday: maybe/- [~] **Someday: maybe/' "$P/TODO.md"
+  local real stub="$BATS_TEST_TMPDIR/claims"
+  real="$(realpath "$P/TODO.md")"
+  # Someday is the one being worked on; Low thing (p3) is queued, without a claim
+  printf '#!/usr/bin/env bash\nprintf "%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" "%s" "Someday: maybe" "abcdef0123456789" 1 1796212800 "${STATE:-live}" active\n' "$real" > "$stub"
+  chmod +x "$stub"
+  export FZX_TODOS_CLAIMS="$stub"
+  local sort
+  for sort in urgency updated file; do
+    FZX_SORT=$sort run lines_of "$P"
+    [[ "${lines[0]}" == *"Someday: maybe" && "${lines[1]}" == *"Low thing" ]]
+  done
+  # the done toggle: the ticked items still last
+  FZX_TOGGLES=done run lines_of "$P"
+  [[ "${lines[0]}" == *"Someday: maybe" && "${lines[5]}" == *"Shipped" ]]
+  # file order otherwise unchanged: the rest by line
+  FZX_SORT=file FZX_TOGGLES=done run lines_of "$P"
+  [[ "${lines[2]}" == 'TODO.md:8 '* && "${lines[3]}" == 'TODO.md:14 '* ]]
+  # its session gone: left behind, back among the open items by urgency
+  STATE=stale run lines_of "$P"
+  [[ "${lines[0]}" == *"Low thing" && "${lines[1]}" == *"Late"* ]]
+}
+
 @test "claims: a [~] item whose session is gone is left behind (◌, its line ◌ too); the preview names the session" {
   sed -i 's/^- \[ \] \*\*Urgent bug/- [~] **Urgent bug/' "$P/TODO.md"
   local real stub="$BATS_TEST_TMPDIR/claims"
@@ -706,19 +731,19 @@ posts_reach() {
   [ "${lines[1]}" = 'TODO.md:8 ◌  (P1) [bug] Urgent bug' ]
   [[ "$(cd "$P" && STATE=stale NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◌  P1  bug"* ]]
   local id
-  id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f1)"
+  id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | grep -a 'Urgent bug' | cut -f1)"
   STATE=stale run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
   [[ "$output" == *"◌ left behind by Claude session abcdef01"* ]]
   # while the session runs: in progress, by it
   STATE=live run lines_of "$P"
-  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  [ "${lines[0]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
   STATE=live run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
   [[ "$output" == *"◐ queued by Claude session abcdef01, since "* ]]
   # the item the session works on now: in progress, its own mark (the line stays ◐: a paste is a [~] item)
   STATE=live NOW=active run lines_of "$P"
-  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
-  [[ "$(cd "$P" && STATE=live NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "▶  P1  bug"* ]]
-  [[ "$(cd "$P" && STATE=live NOW=active FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == $'\e[1;38;5;214m▶\e[0m'* ]]
+  [ "${lines[0]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  [[ "$(cd "$P" && STATE=live NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 1p | cut -f2)" == "▶  P1  bug"* ]]
+  [[ "$(cd "$P" && STATE=live NOW=active FZX_MODE=here "$TODOS/source.sh" | sed -n 1p | cut -f2)" == $'\e[1;38;5;214m▶\e[0m'* ]]
   STATE=live NOW=active run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
   [[ "$output" == *"▶ in progress by Claude session abcdef01, since "* ]]
   # a gone session's active item is left behind all the same

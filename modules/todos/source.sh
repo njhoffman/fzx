@@ -517,9 +517,12 @@ todos::_source() {
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")
-      if (order == "file") key = sprintf("%s %09d", file, start)
-      else if (order == "updated") key = sprintf("%d %012d %s %09d", (up ? 0 : fresh ? 2 : old ? 3 : 1), 999999999999 - changed(file, start, $4), file, start)
-      else key = sprintf("%d %d %d %s %s %09d", (up ? 0 : fresh ? 2 : old ? 3 : 1), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
+      # whatever the order: finished but not pushed first, then the item in progress, the queued ones, the other
+      # open items, the done since boot and the done (file order: the rest as they come)
+      rank = up ? 0 : done ? (fresh ? 4 : 5) : wip == 3 ? 1 : wip == 1 ? 2 : 3
+      if (order == "file") key = sprintf("%d %s %09d", (rank < 3 ? rank : 3), file, start)
+      else if (order == "updated") key = sprintf("%d %012d %s %09d", rank, 999999999999 - changed(file, start, $4), file, start)
+      else key = sprintf("%d %d %d %s %s %09d", rank, !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again: with the title (and which of that title it is), what --id-nth follows across a reload (the line moves as items are added)
       # held until the end: the category and project columns are as wide as their longest entry in this list
