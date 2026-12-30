@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.213.0] - 2026-12-30
+
 ### Added
 
 - A screen opened from the history (`fzx --resume`, `--resume=ENTRY`, enter in fzx:history) starts its header
@@ -3906,7 +3908,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.212.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.213.0...HEAD
+[0.213.0]: https://github.com/njhoffman/fzx/compare/v0.212.0...v0.213.0
 [0.212.0]: https://github.com/njhoffman/fzx/compare/v0.211.0...v0.212.0
 [0.211.0]: https://github.com/njhoffman/fzx/compare/v0.210.0...v0.211.0
 [0.210.0]: https://github.com/njhoffman/fzx/compare/v0.209.0...v0.210.0
