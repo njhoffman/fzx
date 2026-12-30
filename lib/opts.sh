@@ -507,6 +507,16 @@ fzx::opts_build() {
     # the menu has nowhere to go from itself
     [[ "$module" == menu || -z "${FZX_KEYS[menu]:-}" ]] ||
       fzx::bind "${FZX_KEYS[menu]}" "transform:$(fzx::cb nav menu)" "the main menu"
+    # the history of screens left (fzx:history), from any screen; on a screen opened from it, the next older
+    # and newer entries in its place (lib/snapshot.sh)
+    [[ "$module" == fzx || -z "${FZX_KEYS[history]:-}" ]] ||
+      fzx::bind "${FZX_KEYS[history]}" "transform:$(fzx::cb nav goto fzx:history)" "the history: screens left, to open again"
+    if fzx::meta_get history_entry _FZX_CB 2> /dev/null && [[ -n "$_FZX_CB" ]]; then
+      [[ -z "${FZX_KEYS[history_older]:-}" ]] ||
+        fzx::bind "${FZX_KEYS[history_older]}" "transform:$(fzx::cb snapshot step older)" "the older history entry in place"
+      [[ -z "${FZX_KEYS[history_newer]:-}" ]] ||
+        fzx::bind "${FZX_KEYS[history_newer]}" "transform:$(fzx::cb snapshot step newer)" "the newer history entry in place"
+    fi
     # at the root of a tree that is not kept, escape can only quit: fzf aborts without starting a callback
     # (fzx::nav escape would save the query, position and layout the owner's cleanup then removes; the exit
     # row records the abort). Child screens go back; a kept tree's root saves them for its resume.
@@ -692,11 +702,21 @@ fzx::opts_build() {
   fzx::snap_restore_bind
 }
 
+# fzx::history_prefix <var>: on a screen opened from a history entry, its place ("3/15 ", dim) to start the
+# header with; else nothing
+fzx::history_prefix() {
+  local _hp=""
+  printf -v "$1" '%s' ""
+  fzx::in_session && fzx::meta_get history_pos _hp 2> /dev/null && [[ -n "$_hp" ]] || return 0
+  printf -v "$1" '\e[%sm%s\e[0m ' "${FZX_COLORS[history_pos]:-2;37}" "$_hp"
+}
+
 # put the component line in the footer, or in the header above the module's own header (which is kept
-# in meta/header for the in-place refreshes)
+# in meta/header for the in-place refreshes); a history entry's place starts the header
 fzx::_component_place() {
-  local line i h=""
+  local line i h="" pre
   fzx::component_line line
+  fzx::history_prefix pre
   if [[ "${FZX_HEADER_POSITION:-footer}" == header ]]; then
     for ((i = ${#FZX_OPTS[@]} - 1; i >= 0; i--)); do
       if [[ "${FZX_OPTS[i]}" == --header=* ]]; then
@@ -707,9 +727,15 @@ fzx::_component_place() {
       fi
     done
     fzx::in_session && fzx::meta_set header "$h"
-    [[ -n "$line$h" ]] && FZX_OPTS+=("--header=$line${line:+${h:+$'\n'}}$h")
-  elif [[ -n "$line" ]]; then
-    FZX_OPTS+=("--footer=$line")
+    [[ -n "$pre$line$h" ]] && FZX_OPTS+=("--header=$pre$line${line:+${h:+$'\n'}}$h")
+  else
+    [[ -n "$line" ]] && FZX_OPTS+=("--footer=$line")
+    if [[ -n "$pre" ]]; then
+      for ((i = ${#FZX_OPTS[@]} - 1; i >= 0; i--)); do
+        [[ "${FZX_OPTS[i]}" == --header=* ]] && { h="${FZX_OPTS[i]#--header=}"; unset 'FZX_OPTS[i]'; break; }
+      done
+      FZX_OPTS=("${FZX_OPTS[@]}" "--header=$pre$h")
+    fi
   fi
 }
 

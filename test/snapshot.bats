@@ -298,3 +298,105 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   [[ "${lines[0]}" == $'\e[1;31m'* && "${lines[0]}" != *"'"* ]]
   [ "${lines[1]}" = $'\e[1;32mX\e[0m' ]
 }
+
+@test "position: an entry's place as fzx:history lists it (1 the newest); a screen opened from one is marked with it" {
+  load_libs log session snapshot
+  entry a counter one 3
+  entry b counter one 1
+  entry c counter one 2
+  local p
+  fzx::snap_position a p && [ "$p" = 1/3 ]
+  fzx::snap_position b p && [ "$p" = 3/3 ]
+  ! fzx::snap_position nosuch p || false
+  fzx::session_create counter "$COUNTER"
+  fzx::snap_mark c
+  [ "$(< "$FZX_SESSION_DIR/meta/history_entry")" = c ]
+  [ "$(< "$FZX_SESSION_DIR/meta/history_pos")" = 2/3 ]
+}
+
+@test "header: a screen opened from an entry starts it with its place, dim, in either header position; others do not" {
+  entry a counter one 2
+  entry b counter one 1
+  run "$FZX" -m counter --dry-run
+  [[ "$output" != *"1/2"* ]]
+  load_libs log session snapshot
+  FZX_COLORS=([history_pos]="2;37")
+  fzx::session_create counter "$COUNTER"
+  fzx::snap_mark b
+  local pre
+  fzx::require opts components
+  fzx::history_prefix pre
+  [ "$pre" = $'\e[2;37m2/2\e[0m ' ]
+  FZX_OPTS=(--header=hello)
+  fzx::_component_place
+  [[ " ${FZX_OPTS[*]} " == *" --header="$'\e[2;37m2/2\e[0m hello '* ]]
+  FZX_HEADER_POSITION=header FZX_OPTS=(--header=hello)
+  fzx::_component_place
+  [[ "${FZX_OPTS[-1]}" == --header=$'\e[2;37m2/2\e[0m '* && "${FZX_OPTS[-1]}" == *hello ]]
+}
+
+@test "keys: the history key everywhere but fzx itself; the step keys only on a screen opened from an entry, copying it first" {
+  entry a counter one 1
+  run "$FZX" -m counter --dry-run
+  [[ "$output" == *"alt-H:"*"nav goto fzx:history"* ]]
+  [[ "$output" != *"alt-<:"* && "$output" != *"alt->:"* ]]
+  run "$FZX" -m fzx:history --dry-run
+  [[ "$output" != *"alt-H:"* ]]
+  FZX_SESSION="" run "$FZX" --resume a --dry-run
+  [[ "$output" == *"alt-<:execute-silent(d="*"snapshot step older"* ]]
+  [[ "$output" == *"alt->:execute-silent(d="*"snapshot step newer"* ]]
+}
+
+@test "step: the older and newer entries in place, under the same parent; a bell at either end" {
+  load_libs log session
+  entry e1 counter one 3
+  entry e2 counter two 2
+  entry e3 counter one 1
+  fzx::session_create fzx "$FZM"
+  local list="$FZX_SESSION" child
+  fzx::state_set mode history
+  run "$FZX" _cb transform open e2
+  child="${output% -m*}" child="${child##* }"
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$child/meta/history_pos")" = 2/3 ]
+  FZX_SESSION="$child" run "$FZX" _cb snapshot step older
+  [[ "$output" == "become:$FZX --resume "* ]]
+  local older="${output% -m*}" && older="${older##* }"
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$older/meta/history_entry")" = e3 ]
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$older/meta/history_pos")" = 3/3 ]
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$older/meta/parent")" = "$list" ]
+  FZX_SESSION="$older" run "$FZX" _cb snapshot step older
+  [ "$output" = bell ]
+  FZX_SESSION="$child" run "$FZX" _cb snapshot step newer
+  [[ "$output" == *" -m :one" ]]
+  local newer="${output% -m*}" && newer="${newer##* }"
+  [ "$(< "$FZX_RUNTIME_DIR/sessions/$newer/meta/history_pos")" = 1/3 ]
+  FZX_SESSION="$newer" run "$FZX" _cb snapshot step newer
+  [ "$output" = bell ]
+  # a screen not opened from the history
+  FZX_SESSION="$list" run "$FZX" _cb snapshot step older
+  [ "$output" = bell ]
+}
+
+@test "save: a screen opened from an entry writes back into it, keeping its time and place; nothing new is added" {
+  load_libs log session snapshot
+  entry e1 counter one 5
+  entry e2 counter one 3
+  fzx::session_create fzx "$FZM"
+  local root="$FZX_SESSION"
+  fzx::session_create_child counter "$COUNTER"
+  fzx::snap_mark e2
+  fzx::state_set mode two
+  snap_screen "$FZX_SESSION" 9000
+  fzx::snap_save "$root"
+  [ "$(ls "$SNAPS" | tr '\n' ' ')" = "e1 e2 " ]
+  [ "$(< "$SNAPS/e2/at")" = 3 ]
+  [ "$(< "$SNAPS/e2/state/mode")" = two ]
+  [ "$(< "$SNAPS/e2/q")" = qq ]
+  # a screen of the tree not from the history still makes the tree's own entry
+  fzx::session_attach "$root"
+  fzx::session_create_child counter "$COUNTER"
+  snap_screen "$FZX_SESSION" 8000
+  fzx::snap_save "$root"
+  [ "$(< "$SNAPS/$root/at")" = 8000 ]
+  [ "$(< "$SNAPS/e2/at")" = 3 ]
+}

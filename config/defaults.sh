@@ -26,6 +26,11 @@ declare -gA FZX_KEYS=(
   [mark_down]=alt-n
   [mark_up]=alt-p
   [menu]=alt-o
+  # fzx:history from any screen; on a screen opened from it (enter there, fzx --resume), the next older and
+  # newer entry in its place (alt-shift-, and alt-shift-.)
+  [history]=alt-H
+  [history_older]="alt-<"
+  [history_newer]="alt->"
   [escape]=esc
   [popout]="ctrl-^"
   # between a popup and the plain terminal only (alt-shift-6: terminals send ESC ^)
@@ -176,6 +181,8 @@ FZX_BENCH_TIMEOUT="${FZX_BENCH_TIMEOUT:-20}"
 
 # SGR parameters (the part between ESC[ and m) for what fzx draws itself
 declare -gA FZX_COLORS=(
+  # a screen opened from the history: its place in it ("3/15") at the start of the header
+  [history_pos]="2;37"
   [mode_active]="38;5;45;1"
   [mode_inactive]="38;5;240"
   [toggle_on]="38;5;49"

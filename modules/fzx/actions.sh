@@ -27,7 +27,7 @@ fzx::action() {
 # fzx::transform open <entry>: the entry's screen as a screen of this list (back returns here), in its directory,
 # with its state; its first load puts the cursor and the selection back (lib/snapshot.sh)
 fzx::transform() {
-  local name="${1:-}" e="${2:-}" target cwd="" args=() out child note
+  local name="${1:-}" e="${2:-}"
   [[ "$name" == open ]] || { printf 'fzx: unknown transform: %s\n' "$name" >&2; return 2; }
   fzx::require snapshot session nav callback
   if [[ "${FZX_MODE:-}" == times || "${FZX_MODE:-}" == stats ]]; then
@@ -39,20 +39,7 @@ fzx::transform() {
     return
   fi
   fzx::_fm_entry_ok "$e" || { printf 'bell'; return 0; }
-  fzx::snap_target "$e" target || { printf 'bell'; return 0; }
-  fzx::_kv_get "$FZX_SNAPSHOT_DIR/$e/cwd" cwd || :
-  if [[ -n "$cwd" ]] && ! cd -- "$cwd" 2> /dev/null; then
-    fzx::note_fail "its directory is gone: ${cwd/#$HOME/\~}" note
-    printf '%s' "$note"
-    return 0
-  fi
-  [[ -s "$FZX_SNAPSHOT_DIR/$e/args" ]] && mapfile -d '' -t args < "$FZX_SNAPSHOT_DIR/$e/args"
-  out="$(fzx::nav goto "$target" "${args[@]}")" || return
-  child="${out##*--resume }"
-  child="${child%% *}"
-  [[ -d "$FZX_SESSIONS_DIR/$child/state" ]] && (fzx::session_attach "$child" && fzx::snap_apply "$e")
-  fzx::log info "history: open $e ($target) as $child"
-  printf '%s' "$out"
+  fzx::snap_open "$e"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

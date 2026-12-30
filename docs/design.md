@@ -1102,6 +1102,15 @@ callback answers `pos(N)+select` for each saved selected item and `pos(N)` for t
 id fields (`FZX_ID_NTH`, tab-delimited) or the whole line, colors stripped; items gone are counted in a footer note.
 Later loads find no restore pending and answer nothing.
 
+A screen opened from an entry is marked with it (`fzx::snap_mark`: meta `history_entry`, and `history_pos`, its place
+as fzx:history lists it when it opened, `3/15` with 1 the newest). Its header starts with that place, dim
+(`FZX_COLORS[history_pos]`), and `FZX_KEYS[history_older]` / `[history_newer]` (alt-< / alt->, bound on such screens
+only) open the next older or newer entry as a new screen under the same parent (`fzx _cb snapshot step`), so back
+still returns to the list; a bell at either end. When the tree ends, such a screen writes back into its own entry,
+keeping the entry's time, so stepping through the history neither adds entries nor reorders them; the tree's own
+entry comes from its newest screen that was not opened from one. `FZX_KEYS[history]` (alt-H) opens fzx:history
+from any screen but fzx's own.
+
 ## Statistics
 
 Append-only `$XDG_STATE_HOME/fzx/stats.tsv`, one row per event:

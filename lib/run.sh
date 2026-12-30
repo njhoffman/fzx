@@ -29,6 +29,7 @@ fzx::run_new() {
   if [[ -n "${_FZX_SNAP_ENTRY:-}" ]]; then
     fzx::require snapshot
     fzx::snap_apply "$_FZX_SNAP_ENTRY"
+    fzx::snap_mark "$_FZX_SNAP_ENTRY"
   fi
   # piped lines (lib/stdin.sh): the spool moves into the session (its writer keeps it open); the owner stops the
   # writer when it ends

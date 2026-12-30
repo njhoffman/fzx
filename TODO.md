@@ -57,6 +57,14 @@ Reviewed: 2026-12-30
 
 ## 4. Core features
 
+- [x] **Resume: the history position in the header** (p2) [feature] (added 2026-12-30) (done 2026-12-30 12:32): a screen opened from a
+      history entry (`fzx --resume` with no session, `--resume=ENTRY`, enter in fzx:history) starts its header with
+      the entry's place, dim white `3/15` (1/15 the newest), as fzx:history lists them when it opened.
+- [x] **Resume: step to the next and previous history entries** (p2) [feature] (added 2026-12-30) (done 2026-12-30 12:32): on a screen
+      opened from a history entry only, keys open the next newer and older entry in its place (the header's 3/15
+      moving to 2/15 or 4/15); bound nowhere else.
+- [x] **A key that opens fzx:history** (p2) [feature] (added 2026-12-30) (done 2026-12-30 12:32): a global key (FZX_KEYS) for the
+      history of ended screens, from any screen.
 - [x] **Rows for shell completion: `fzx rows`, `fzx preview-item`** (p2) [feature] (added 2026-12-11) (done 2026-12-11 21:04): fzf-tab (fork
       1.3.0+nj.31) swaps its plain completion rows for a module's, matched by the word the completion inserts:
       `fzx rows MODULE[:MODE]` prints `WORD<TAB>DISPLAY` (and `<TAB>HEADER` first), `fzx preview-item MODULE[:MODE]

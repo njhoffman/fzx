@@ -161,7 +161,7 @@ fzx::_nav_module_refresh() {
   if [[ -n "${FZX_REFRESH_HEADER+set}" ]]; then
     if [[ "${FZX_HEADER_POSITION:-footer}" == header ]]; then
       fzx::meta_set header "$FZX_REFRESH_HEADER"
-    elif fzx::action_arg change-header "$FZX_REFRESH_HEADER" _h; then
+    elif fzx::history_prefix _h && fzx::action_arg change-header "$_h$FZX_REFRESH_HEADER" _h; then
       _act+="+$_h"
     else
       fzx::log warn "$_fn: a header change-header cannot hold: $FZX_REFRESH_HEADER"
@@ -196,7 +196,9 @@ fzx::nav_header() {
   fzx::comp_current
   fzx::component_line line
   fzx::meta_get header h || :
-  printf '%s%s%s\n' "$line" "${line:+${h:+$'\n'}}" "$h"
+  local pre
+  fzx::history_prefix pre
+  printf '%s%s%s%s\n' "$pre" "$line" "${line:+${h:+$'\n'}}" "$h"
 }
 
 # shared tail of toggle/sort changes: a row flagged "restart" restarts fzf, otherwise refresh in place

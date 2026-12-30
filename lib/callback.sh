@@ -127,7 +127,11 @@ fzx::callback() {
       ;;
     snapshot)
       fzx::require snapshot
-      [[ "${1:-}" == restore ]] && fzx::snap_restore "${2:-}"
+      case "${1:-}" in
+        restore) fzx::snap_restore "${2:-}" ;;
+        step) fzx::snap_step "${2:-}" ;;
+        open) fzx::snap_open "${2:-}" ;;
+      esac
       ;;
     *)
       fzx::log error "unknown callback verb: $verb"

@@ -6,6 +6,23 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A screen opened from the history (`fzx --resume`, `--resume=ENTRY`, enter in fzx:history) starts its header
+  with its place in the history, dim: `3/15`, 1 being the newest. alt-< and alt-> (`FZX_KEYS[history_older]`,
+  `[history_newer]`) open the next older and newer entry in its place, on such screens only; alt-H
+  (`FZX_KEYS[history]`) opens fzx:history from any screen.
+
+### Changed
+
+- A screen opened from a history entry saves back into that entry when it ends, keeping its place, instead
+  of adding a new entry each time it is opened again.
+
+### Fixed
+
+- Opening two history entries of one module and arguments from fzx:history no longer reuses the first one's
+  screen (and its directory) for the second.
+
 ## [0.212.0] - 2026-12-30
 
 ### Added

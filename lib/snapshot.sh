@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # snapshot: one history entry per session tree, of the last screen left that is not a menu, to open it again
-# (fzx:history, `fzx --resume` with no session).
+# (fzx:history, `fzx --resume` with no session). A screen opened from an entry shows its place in the header
+# (3/15), steps to the older and newer entries, and saves back into its entry.
 #
 # While fzf runs, the keys that leave a screen (enter, escape, print, the action keys, the actions menu and menu
 # keys) first copy what fzf knows of the screen into its session's snap/ directory, in the shell fzf starts:
@@ -40,7 +41,8 @@ fzx::snap_binds() {
   pre+=" printf %s \"\${FZF_SELECT_COUNT:-0}\" > \$d/n; date +%s%3N > \$d/at)+"
   keys=(enter)
   # each of these may be a comma list (FZX_KEYS[escape]="esc,ctrl-g")
-  for _k in "${FZX_KEYS[escape]:-esc}" "${FZX_KEYS[print]:-}" "${FZX_KEYS[actions]:-}" "${FZX_KEYS[menu]:-}"; do
+  for _k in "${FZX_KEYS[escape]:-esc}" "${FZX_KEYS[print]:-}" "${FZX_KEYS[actions]:-}" "${FZX_KEYS[menu]:-}" \
+    "${FZX_KEYS[history]:-}" "${FZX_KEYS[history_older]:-}" "${FZX_KEYS[history_newer]:-}"; do
     [[ -n "$_k" ]] || continue
     fzx::split_keys "$_k" _ks
     keys+=("${_ks[@]}")
@@ -68,9 +70,11 @@ fzx::snap_binds() {
 }
 
 # fzx::snap_save <root sid>: the tree's newest screen snapshot (a screen that is not a menu, whose snap/ has a
-# time) into $FZX_SNAPSHOT_DIR/<root>/; none taken leaves an earlier entry of the tree as it is
+# time) into $FZX_SNAPSHOT_DIR/<root>/; none taken leaves an earlier entry of the tree as it is. A screen opened
+# from an entry (meta/history_entry) writes back into that entry instead, keeping its time and so its place
+# in the history: stepping through the history adds nothing and moves nothing
 fzx::snap_save() {
-  local root="$1" d sid r best="" best_at=0 at module out tmp f
+  local root="$1" d sid r best="" best_at=0 at module e
   [[ "${FZX_SNAPSHOTS:-1}" != 0 && -n "$root" ]] || return 0
   for d in "$FZX_SESSIONS_DIR"/*/; do
     d="${d%/}"
@@ -82,11 +86,25 @@ fzx::snap_save() {
     [[ " ${FZX_SNAPSHOT_SKIP[*]:-menu actions fzx sessions} " == *" $module "* ]] && continue
     fzx::_kv_get "$d/snap/at" at || continue
     at="${at//[!0-9]/}"
-    [[ -n "$at" ]] && ((at > best_at)) && { best="$d" best_at="$at"; }
+    [[ -n "$at" ]] || continue
+    e=""
+    if fzx::_kv_get "$d/meta/history_entry" e && [[ -n "$e" && "$e" != */* && -f "$FZX_SNAPSHOT_DIR/$e/at" ]]; then
+      local old_at=""
+      fzx::_kv_get "$FZX_SNAPSHOT_DIR/$e/at" old_at || old_at="$at"
+      fzx::_snap_write "$d" "$e" "$old_at" "$FZX_SNAPSHOT_DIR/$e/state"
+      continue
+    fi
+    ((at > best_at)) && { best="$d" best_at="$at"; }
   done
   [[ -n "$best" ]] || return 0
+  # how the tree was shown is its root's
+  fzx::_snap_write "$best" "$root" "$best_at" "$FZX_SESSIONS_DIR/$root/state"
+}
+
+# fzx::_snap_write <session dir> <entry> <time> <dir with its placement>: the screen's snapshot as the entry
+fzx::_snap_write() {
+  local best="$1" out="$FZX_SNAPSHOT_DIR/$2" tmp f
   mkdir -p -- "$FZX_SNAPSHOT_DIR" || return 0
-  out="$FZX_SNAPSHOT_DIR/$root"
   fzx::mktemp tmp -d || return 0
   mkdir -p -- "$tmp/state" || { rm -rf -- "$tmp"; return 0; }
   for f in module module_dir args cwd id_nth; do
@@ -95,17 +113,16 @@ fzx::snap_save() {
   for f in sel cur q n; do
     [[ -f "$best/snap/$f" ]] && cp -- "$best/snap/$f" "$tmp/$f"
   done
-  printf '%s' "$best_at" > "$tmp/at"
+  printf '%s' "$3" > "$tmp/at"
   for f in "$best"/state/*; do
     [[ -f "$f" ]] && fzx::_snap_keeps "${f##*/}" && cp -- "$f" "$tmp/state/"
   done
-  # how the tree was shown is its root's
   for f in placement popup_geometry; do
-    [[ -f "$FZX_SESSIONS_DIR/$root/state/$f" ]] && cp -- "$FZX_SESSIONS_DIR/$root/state/$f" "$tmp/state/"
+    [[ -f "$4/$f" ]] && cp -- "$4/$f" "$tmp/state/"
   done
   rm -rf -- "$out"
   mv -- "$tmp" "$out" || { rm -rf -- "$tmp"; return 0; }
-  fzx::log info "snapshot of ${best##*/} saved for $root"
+  fzx::log info "snapshot of ${best##*/} saved as $2"
   fzx::snap_prune
 }
 
@@ -235,6 +252,76 @@ fzx::snap_resume() {
   _FZX_SNAP_ENTRY="$1" _FZX_SNAP_PLACEMENT=1
   fzx::log info "resume history entry $1 ($target)"
   fzx::run_new "$target" "$2" 0 "$placement" "${args[@]}"
+}
+
+# fzx::snap_position <entry> <var>: its place in the history as fzx:history lists it, "3/15" (1 the newest)
+fzx::snap_position() {
+  local _sp_entries _sp_i
+  fzx::snap_entries _sp_entries
+  for ((_sp_i = 0; _sp_i < ${#_sp_entries[@]}; _sp_i++)); do
+    [[ "${_sp_entries[_sp_i]}" == "$1" ]] || continue
+    printf -v "$2" '%s/%s' "$((_sp_i + 1))" "${#_sp_entries[@]}"
+    return 0
+  done
+  return 1
+}
+
+# fzx::snap_mark <entry>: the attached session was opened from the entry: its header shows the place, the step
+# keys move through the history, and its snapshot goes back into the entry (fzx::snap_save)
+fzx::snap_mark() {
+  local _pos=""
+  fzx::meta_set history_entry "$1"
+  fzx::snap_position "$1" _pos || :
+  fzx::meta_set history_pos "$_pos"
+}
+
+# fzx::snap_open <entry> [parent sid]: the actions (from a callback) that open the entry as a new screen under
+# the parent (default: this screen, so back returns here), in its directory, with its state; its first load
+# puts the cursor and the selection back. A bell when the entry or its module is gone, a note when its
+# directory is
+fzx::snap_open() {
+  local e="$1" parent="${2:-$FZX_SESSION}" here="$FZX_SESSION" target cwd="" args=() module mode="" dir child note
+  if [[ -z "$e" || "$e" == */* || "$e" == .* ]] || ! fzx::snap_target "$e" target; then printf 'bell'; return 0; fi
+  module="${target%%:*}"
+  [[ "$target" == *:* ]] && mode="${target#*:}"
+  dir="$(fzx::module_find "$module")" || { printf 'bell'; return 0; }
+  fzx::_kv_get "$FZX_SNAPSHOT_DIR/$e/cwd" cwd || :
+  if [[ -n "$cwd" ]] && ! cd -- "$cwd" 2> /dev/null; then
+    fzx::require callback
+    fzx::note_fail "its directory is gone: ${cwd/#$HOME/\~}" note
+    printf '%s' "$note"
+    return 0
+  fi
+  [[ -s "$FZX_SNAPSHOT_DIR/$e/args" ]] && mapfile -d '' -t args < "$FZX_SNAPSHOT_DIR/$e/args"
+  fzx::session_attach "$parent" || fzx::session_attach "$here" || return 1
+  # a new screen each time: entries of one module and arguments differ in directory and state
+  fzx::session_create_child "$module" "$dir" "${args[@]}" || return 1
+  child="$FZX_SESSION"
+  fzx::snap_apply "$e"
+  fzx::snap_mark "$e"
+  fzx::session_attach "$here"
+  fzx::log info "history: open $e ($target) as $child"
+  fzx::require nav
+  _FZX_STAT=(nav - "history:$e")
+  fzx::_nav_become "$child" "$mode"
+}
+
+# fzx::snap_step older|newer: from a screen opened from an entry, the next older or newer entry in its place
+# (under the same parent, so back still returns to the history list); a bell at either end
+fzx::snap_step() {
+  local e="" entries i j parent=""
+  fzx::meta_get history_entry e && [[ -n "$e" ]] || { printf 'bell'; return 0; }
+  fzx::snap_entries entries
+  for ((i = 0; i < ${#entries[@]}; i++)); do [[ "${entries[i]}" == "$e" ]] && break; done
+  ((i < ${#entries[@]})) || { printf 'bell'; return 0; }
+  case "$1" in
+    older) j=$((i + 1)) ;;
+    newer) j=$((i - 1)) ;;
+    *) printf 'fzx: snapshot step: older or newer, not %s\n' "$1" >&2; return 2 ;;
+  esac
+  ((j >= 0 && j < ${#entries[@]})) || { printf 'bell'; return 0; }
+  fzx::meta_get parent parent || parent="$FZX_SESSION"
+  fzx::snap_open "${entries[j]}" "$parent"
 }
 
 # fzx::snap_resume_last <dry_run>: the newest entry (`fzx --resume` with no session)
