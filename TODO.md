@@ -494,7 +494,7 @@ Reviewed: 2026-12-29
       the `(($# > 1))` branch of `ssh::fetch` (modules/ssh/actions.sh:105-118) pauses but never returns, so alt-F on
       two files asks "fetch from /x/a, remote path:" and would rsync `/x/a:PATH`; the rc 2 refusal too. Add
       `return "$rc"`; test/ssh.bats:261 covers only the ctrl-d path.
-- [~] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29): `pass show
+- [x] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:47): `pass show
       --clip` and `pass otp code --clip` (modules/pass/actions.sh:113,119,126) die with "No X11 or Wayland display"
       over ssh; fields already fall back to tmux through `pass::clip_secret`. Without a display tool, pipe
       `pass::value "$entry" 1` (and `pass otp code`) to `pass::clip_secret`; test with `DISPLAY= WAYLAND_DISPLAY=`.

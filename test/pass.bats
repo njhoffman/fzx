@@ -33,6 +33,7 @@ case "$1" in
     [[ -f "$f" ]] || { echo "Error: ${*: -1} is not in the password store." >&2; exit 1; }
     cat "$f"
     ;;
+  otp) [[ "$3" == --clip ]] || echo 123456 ;;
 esac
 exit 0
 STUB
@@ -262,6 +263,24 @@ wait_for() {
   for ((i = 0; i < 50; i++)); do [[ "$(tmux -S "$sock" show-buffer)" == older ]] && break; sleep 0.1; done
   # gone from the stack, and nothing pushed in its place
   [ "$(tmux -S "$sock" list-buffers -F '#{buffer_sample}')" = older ]
+  tmux -S "$sock" kill-server
+}
+
+@test "clip without a display: the password and otp codes go to tmux's paste buffers, not pass --clip" {
+  local sock="$BATS_TEST_TMPDIR/tmux.sock"
+  rm -f "$BATS_TEST_TMPDIR/norender/pbcopy"
+  tmux -S "$sock" -f /dev/null new-session -d -x 80 -y 10 cat 3>&-
+  export FZX_PASS_CLIP_TIME=30 WAYLAND_DISPLAY= DISPLAY= TMUX="$sock,1,0"
+  run action clip bank
+  [ "$status" -eq 0 ]
+  [ "$output" = "copied the password of bank; tmux's paste buffer drops it in 30s" ]
+  [ "$(tmux -S "$sock" show-buffer)" = "$SECRET" ]
+  run action otp web/mail
+  [ "$status" -eq 0 ]
+  [ "$(tmux -S "$sock" show-buffer)" = 123456 ]
+  run action clip "web/mail"$'\x1f'6
+  [ "$(tmux -S "$sock" show-buffer)" = 123456 ]
+  ! grep -q -- '--clip' "$CALLS"
   tmux -S "$sock" kill-server
 }
 

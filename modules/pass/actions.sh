@@ -99,6 +99,27 @@ pass::_name_ok() {
   }
 }
 
+# pass::own_clip: whether pass's own --clip can copy here (it knows wl-copy, xclip and pbcopy); without one of
+# them (over ssh: no display) the password and otp codes go through pass::clip_secret, which also has tmux
+pass::own_clip() {
+  fzx::require builtin
+  case "$(fzx::clip_tool 2> /dev/null)" in
+    wl-copy | xclip | pbcopy) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# pass::otp_clip <pass> <entry>: the entry's one-time code copied (pass-otp), by pass or pass::clip_secret
+pass::otp_clip() {
+  if pass::own_clip; then
+    "$1" otp code --clip -- "$2"
+  else
+    local code
+    code="$("$1" otp code -- "$2")" || return
+    printf '%s' "$code" | pass::clip_secret "the one-time code of $2"
+  fi
+}
+
 # pass::action <name> <ids...> (generate: the query)
 pass::action() {
   local action="${1:-}" cmd id entry line key rc=0 new
@@ -110,20 +131,20 @@ pass::action() {
       [[ -n "${1:-}" ]] || return 0
       entry="${1%%$'\x1f'*}"
       if [[ "$1" != *$'\x1f'* ]]; then
-        "$cmd" show --clip -- "$entry"
+        if pass::own_clip; then "$cmd" show --clip -- "$entry"; else pass::value "$entry" 1 | pass::clip_secret "the password of $entry"; fi
         return
       fi
       line="${1#*$'\x1f'}"
       key="$(pass::field_key "$entry" "$line")" || { printf 'pass: %s did not decrypt\n' "$entry" >&2; return 1; }
       if [[ "$key" == otp ]]; then
-        "$cmd" otp code --clip -- "$entry"
+        pass::otp_clip "$cmd" "$entry"
         return
       fi
       pass::value "$entry" "$line" | pass::clip_secret "the $key of $entry" || return
       ;;
     otp)
       [[ -n "${1:-}" ]] || return 0
-      "$cmd" otp code --clip -- "${1%%$'\x1f'*}"
+      pass::otp_clip "$cmd" "${1%%$'\x1f'*}"
       ;;
     type)
       [[ -n "${1:-}" ]] || return 0
