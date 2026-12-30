@@ -42,31 +42,38 @@ fzx::output_resolve() {
   printf -v "$3" '%s' "$_id"
 }
 
-# fzx::output_auto: a module whose config sets FZX_OUTPUT_CLAUDE=1 (todos), launched in tmux with no target and
-# no --loop or --print, sends to the window's Claude Code pane: as --to PANE --loop, or --to PANE alone in a
-# popup (fzx's popup or float, or a tmux display-popup: the list closes after a send). Decided on the tree's
-# first launch only (state/output_auto), so the target and loop keys stay the user's after it; the choice is
-# kept in the root's state/output_pane and output_loop as those keys keep theirs. The module's opts hook ran
-# first: a target it set (todos --paste) wins. FZX_OUTPUT_CLAUDE_DIR (the opts hook's; default: here) is the
-# directory whose git project picks among several Claude panes.
+# fzx::output_auto: a module whose config sets FZX_OUTPUT_CLAUDE=1 (todos), launched in tmux with no target,
+# sends to the window's Claude Code pane: as --to PANE --loop, or --to PANE alone in a popup (fzx's popup or
+# float, or a tmux display-popup: the list closes after a send). FZX_OUTPUT_LOOP=1 (todos) makes --loop the
+# default, in a popup too and with no Claude pane found (enter then prints and the list stays). --loop given
+# still gets the Claude pane; --print alone (a one-shot pick, e.g. a shell widget's) is left as it is.
+# Decided on the tree's first launch only (state/output_auto), so the target and loop keys stay the user's
+# after it; the choice is kept in the root's state/output_pane and output_loop as those keys keep theirs. The
+# module's opts hook ran first: a target it set (todos --paste) wins. FZX_OUTPUT_CLAUDE_DIR (the opts hook's;
+# default: here) is the directory whose git project picks among several Claude panes.
 fzx::output_auto() {
-  local _d _pane="" _place="" _popup=0
-  [[ "${FZX_OUTPUT_CLAUDE:-0}" == 1 && -n "${TMUX:-}" ]] || return 0
-  [[ -z "${FZX_OUTPUT_PANE:-}" && "${FZX_LOOP:-0}" != 1 && "${FZX_PRINT:-0}" != 1 ]] || return 0
+  local _d _pane="" _place="" _popup=0 _loop="${FZX_OUTPUT_LOOP:-0}"
+  [[ "${FZX_OUTPUT_CLAUDE:-0}" == 1 || "$_loop" == 1 ]] || return 0
+  [[ "${FZX_PRINT:-0}" == 1 && "${FZX_LOOP:-0}" != 1 ]] && return 0
   [[ -z "${_FZX_ROOT_SESSION:-}" || "${_FZX_ROOT_SESSION}" == "${FZX_SESSION:-}" ]] || return 0
   fzx::_output_root_dir _d
   [[ -d "$_d/state" && ! -e "$_d/state/output_auto" ]] || return 0
   fzx::_kv_set "$_d/state/output_auto" 1
-  fzx::_kv_get "$_d/state/placement" _place || _place=""
-  fzx::output_in_popup "$_place" && _popup=1
-  fzx::output_claude_pane "$_popup" "${FZX_OUTPUT_CLAUDE_DIR:-$PWD}" _pane || return 0
-  export FZX_OUTPUT_PANE="$_pane" FZX_PRINT=1
-  fzx::_kv_set "$_d/state/output_pane" "$_pane"
-  if ((!_popup)); then
-    export FZX_LOOP=1
-    fzx::_kv_set "$_d/state/output_loop" 1
+  if [[ "${FZX_OUTPUT_CLAUDE:-0}" == 1 && -n "${TMUX:-}" && -z "${FZX_OUTPUT_PANE:-}" ]]; then
+    fzx::_kv_get "$_d/state/placement" _place || _place=""
+    fzx::output_in_popup "$_place" && _popup=1
+    if fzx::output_claude_pane "$_popup" "${FZX_OUTPUT_CLAUDE_DIR:-$PWD}" _pane; then
+      export FZX_OUTPUT_PANE="$_pane" FZX_PRINT=1
+      fzx::_kv_set "$_d/state/output_pane" "$_pane"
+      ((_popup)) || _loop=1
+      fzx::log info "output: the Claude Code pane $_pane in this window is the target"
+    fi
   fi
-  fzx::log info "output: the Claude Code pane $_pane in this window is the target$( ((_popup)) || printf ', with --loop')"
+  if [[ "$_loop" == 1 && "${FZX_LOOP:-0}" != 1 ]]; then
+    export FZX_LOOP=1 FZX_PRINT=1
+    fzx::_kv_set "$_d/state/output_loop" 1
+    fzx::log info "output: --loop by default"
+  fi
 }
 
 # fzx::output_in_popup <placement>: fzf is not drawn in a pane of the layout: fzx's own popup or float; a tmux
@@ -82,13 +89,14 @@ fzx::output_in_popup() {
   [[ -n "$_tty" && "$_tty" != "?" && -n "$_ptty" && "/dev/$_tty" != "$_ptty" ]]
 }
 
-# fzx::output_claude_pane <popup 0|1> <dir> <var>: the pane running Claude Code (pane_current_command claude)
+# fzx::output_claude_pane <popup 0|1> <dir> <var>: the pane running Claude Code (pane_current_command claude, or X.Y.Z)
 # in the window of $TMUX_PANE (else the client's): the only one, else the one whose directory is in dir's git
 # project; none when that leaves none or several. Outside a popup fzx's own pane is no candidate.
 fzx::output_claude_pane() {
   local _popup="$1" _dir="$2" _id _cmd _path _ids=() _paths=() _top _t _hit="" _n=0 _i
   while IFS=$'\t' read -r _id _cmd _path; do
-    [[ "$_cmd" == claude ]] || continue
+    # claude, or a native install's binary, named by its version
+    [[ "$_cmd" == claude || "$_cmd" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
     ((_popup)) || [[ "$_id" != "${TMUX_PANE:-}" ]] || continue
     _ids+=("$_id") _paths+=("$_path")
   done < <(tmux list-panes ${TMUX_PANE:+-t "$TMUX_PANE"} -F $'#{pane_id}\t#{pane_current_command}\t#{pane_current_path}' 2> /dev/null)

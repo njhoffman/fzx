@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.202.0] - 2026-12-29
+
+### Changed
+
+- todos stays open after enter by default (`--loop`), in a popup too (tmux alt-i, /todo-pop), with a `--paste`
+  target and with no Claude Code pane in the window (enter then prints). New setting `FZX_OUTPUT_LOOP` (todos' config:
+  1); the loop key or `FZX_OUTPUT_LOOP=0` closes the list after a send again. `--print` alone stays a one-shot pick.
+- Without `--to` or `--paste`, todos finds the window's Claude Code pane even when `--loop` is given; a native
+  install's binary (named by its version, e.g. `2.1.300`) counts as Claude Code.
+
 ## [0.201.1] - 2026-12-29
 
 ### Changed

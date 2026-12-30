@@ -331,9 +331,16 @@ STUB
   fzx::state_set placement popup
   fzx::output_binds counter 0
   [ "$FZX_OUTPUT_PANE" = %2 ] && [ "${FZX_LOOP:-0}" != 1 ] && [ ! -e "$FZX_SESSION_DIR/state/output_loop" ]
-  # --print, --loop or a target given, or the setting off: left alone
+  # --loop given: still sent to the Claude pane
+  unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+  export FZX_LOOP=1 FZX_PRINT=1
+  fzx::session_create counter "$COUNTER_DIR"
+  _FZX_ROOT_SESSION="$FZX_SESSION"
+  fzx::output_binds counter 0
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ]
+  # --print alone, a target given, or the setting off: left alone
   local v
-  for v in FZX_PRINT=1 FZX_LOOP=1 FZX_OUTPUT_PANE=%5 FZX_OUTPUT_CLAUDE=0; do
+  for v in FZX_PRINT=1 FZX_OUTPUT_PANE=%5 FZX_OUTPUT_CLAUDE=0; do
     unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
     export FZX_OUTPUT_CLAUDE=1 "$v"
     fzx::session_create counter "$COUNTER_DIR"
@@ -341,9 +348,50 @@ STUB
     fzx::output_binds counter 0
     [ "${FZX_OUTPUT_PANE:-}" != %2 ] || { echo "$v: sent to %2"; return 1; }
   done
+  # a native install's binary, named by its version, is Claude Code too
+  printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %4 2.1.300 "$PWD" /dev/pts/4 > "$BATS_TEST_TMPDIR/cpanes"
+  unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+  export FZX_OUTPUT_CLAUDE=1
+  fzx::session_create counter "$COUNTER_DIR"
+  _FZX_ROOT_SESSION="$FZX_SESSION"
+  fzx::output_binds counter 0
+  [ "$FZX_OUTPUT_PANE" = %4 ]
 }
 
-@test "claude pane: todos launched in tmux sends its picks there; --paste and the user's FZX_OUTPUT_CLAUDE=0 keep their way" {
+@test "loop by default (FZX_OUTPUT_LOOP=1): in a popup, with a --paste target and with no Claude pane; not for --print alone" {
+  load_libs log session opts output components actions
+  claude_tmux
+  export FZX_ICONS=none NO_COLOR=1 FZX_OUTPUT_CLAUDE=1 FZX_OUTPUT_LOOP=1
+  _launch() {
+    unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
+    [[ -z "${1:-}" ]] || export "$@"
+    fzx::session_create counter "$COUNTER_DIR"
+    _FZX_ROOT_SESSION="$FZX_SESSION"
+    [[ -z "${PLACE:-}" ]] || fzx::state_set placement "$PLACE"
+    fzx::output_binds counter 0
+  }
+  printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 > "$BATS_TEST_TMPDIR/cpanes"
+  PLACE=popup _launch
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+  PLACE=popup _launch FZX_OUTPUT_PANE=%3
+  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ]
+  : > "$BATS_TEST_TMPDIR/cpanes"
+  _launch
+  [ -z "${FZX_OUTPUT_PANE:-}" ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ]
+  _launch FZX_PRINT=1
+  [ "${FZX_LOOP:-0}" != 1 ]
+  # the loop key turned it off since: a relaunch of the tree keeps it off
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_loop" 0
+  fzx::session_create counter "$COUNTER_DIR"
+  _FZX_ROOT_SESSION="$FZX_SESSION"
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_auto" 1
+  fzx::_kv_set "$FZX_SESSION_DIR/state/output_loop" 0
+  unset FZX_LOOP FZX_PRINT FZX_OUTPUT_PANE
+  fzx::output_binds counter 0
+  [ "${FZX_LOOP:-0}" = 0 ]
+}
+
+@test "claude pane: todos launched in tmux sends its picks there; --paste keeps its pane; the user's settings turn it off" {
   claude_tmux
   printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 > "$BATS_TEST_TMPDIR/cpanes"
   "$FZX" -m todos > /dev/null
@@ -353,8 +401,14 @@ STUB
   [ "$(fzf_binds enter | tail -1)" = "enter:transform($FZX _cb output loop action send {+1} {+3})" ]
   # --paste's target: no Claude pane looked for on that launch (one log line, the first launch's)
   [ "$(grep -c 'Claude Code pane' "$LOG")" -eq 1 ]
+  # the user's FZX_OUTPUT_CLAUDE=0: no Claude pane looked for, but the list still loops (enter prints);
+  # FZX_OUTPUT_LOOP=0 as well makes it a plain list
   mkdir -p "$FZX_CONFIG_DIR/modules/todos"
   echo 'FZX_OUTPUT_CLAUDE=0' > "$FZX_CONFIG_DIR/modules/todos/config.sh"
+  "$FZX" -m todos > /dev/null
+  [ "$(grep -c 'Claude Code pane' "$LOG")" -eq 1 ]
+  [[ "$(fzf_binds enter | tail -1)" == *"_cb output loop"* ]]
+  printf 'FZX_OUTPUT_CLAUDE=0\nFZX_OUTPUT_LOOP=0\n' > "$FZX_CONFIG_DIR/modules/todos/config.sh"
   "$FZX" -m todos > /dev/null
   [[ "$(fzf_binds enter | tail -1)" != *"_cb output"* ]]
 }

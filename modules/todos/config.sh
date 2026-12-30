@@ -101,9 +101,12 @@ FZX_TODOS_BLAME_JOBS="${FZX_TODOS_BLAME_JOBS:-8}"
 # 0: the watcher polls even where inotifywait is installed
 FZX_TODOS_WATCH_INOTIFY="${FZX_TODOS_WATCH_INOTIFY:-1}"
 
-# launched in tmux with no --to, --loop, --print or --paste: enter sends the picks to the window's Claude Code
-# pane and the list stays open (in a popup it closes); 0 leaves todos a plain list there
+# launched in tmux with no --to or --paste: enter sends the picks to the window's Claude Code pane; 0 leaves
+# todos a plain list there (--print alone is always a one-shot pick)
 FZX_OUTPUT_CLAUDE=1
+
+# the list stays open after enter (--loop by default), in a popup too; the loop key (or 0 here) turns it off
+FZX_OUTPUT_LOOP=1
 
 # fzx rows (a shell completion list, lib/rows.sh): items are lines of TODO files, no word a shell takes
 FZX_WORD_NTH=none

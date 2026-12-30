@@ -346,6 +346,10 @@ FZX_SNAPSHOT_SKIP=(menu actions fzx sessions)
 # Claude Code pane as --to PANE --loop (in a popup, --to PANE alone); with several, the one in the same git project
 FZX_OUTPUT_CLAUDE=0
 
+# 1 (a module's config, todos'): --loop by default, the list staying open after enter (in a popup too; no
+# Claude pane needed: enter then prints); --print alone keeps a launch a one-shot pick
+FZX_OUTPUT_LOOP=0
+
 # one query history per module ($FZX_STATE_DIR/history/<module>) instead of the user's global --history;
 # 0 leaves fzf's history alone
 FZX_HISTORY="${FZX_HISTORY:-1}"

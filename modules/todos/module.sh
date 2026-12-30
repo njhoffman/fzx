@@ -3,8 +3,9 @@
 # item's card in the preview; todo-fzf's picker. `fzx -m todos[:all] [--dir DIR] [--paste PANE] [QUERY...]`.
 # Enter prints "TODO.md:LINE ☐  (Pn) [category] Title" per selected item; with --paste PANE (fzx's --to PANE)
 # it pastes those lines into that tmux pane instead (bracketed: nothing is submitted). In tmux with neither, the
-# window's Claude Code pane is the target, the list staying open (in a popup it closes; FZX_OUTPUT_CLAUDE=0: off;
-# several Claude panes: the one in this git project). Submitted to Claude,
+# window's Claude Code pane is the target (FZX_OUTPUT_CLAUDE=0: off; several Claude panes: the one in this git
+# project), --loop given or not. The list stays open after enter by default, in a popup too (FZX_OUTPUT_LOOP=0
+# or the loop key: closes); --print alone is a one-shot pick. Submitted to Claude,
 # they mark the items as being worked on ("- [~]", the first column's FZX_TODOS_WIP_ICON; ~/.shell's
 # claude-todo-submit-hook). The session that marked an item claims it (~/.shell's todo-claims) and gives it back
 # at its end unless finished; an item whose session is gone without that is left behind (FZX_TODOS_STALE_ICON ◌,
