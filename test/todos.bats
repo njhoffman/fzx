@@ -185,6 +185,15 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'finished, not pushed'* ]]
 }
 
+@test "completed: items under ## Completed go by their ### section, without its (completed DATE)" {
+  printf '\n## Completed\n\n### Widgets and options (completed 2026-12-20)\n\n- [x] **Old widget.** (p2) [feature] (added 2026-12-01) (done 2026-12-02 10:00) x\n' >> "$P/TODO.md"
+  run bash -c "cd '$P' && FZX_TOGGLES=done NO_COLOR=1 '$TODOS/source.sh' | grep 'Old widget' | cut -f2"
+  [[ "$output" == *'Widgets and options'*'Old widget' ]]
+  [[ "$output" != *Completed* && "$output" != *'2026-12-20'* ]]
+  run bash -c "source '$TODOS/source.sh'; todos::parse --all '$P/TODO.md' | grep 'Old widget' | cut -f3"
+  [ "$output" = 'Widgets and options' ]
+}
+
 @test "unpushed: no upstream (or no repository) leaves ticked items done" {
   sed -i 's/^- \[ \] \*\*Low thing/- [x] **Low thing/' "$P/TODO.md"
   run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"

@@ -94,7 +94,7 @@ todos::parse() {
     BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " ") }
     # each file starts afresh: no open item, fence, sections or categories carried from the one before
     FNR == 1 {
-      flush(); cur = FILENAME; nsec = 0; head = ""; fence = ""
+      flush(); cur = FILENAME; nsec = 0; head = ""; top = ""; fence = ""
       delete iscat; for (i = 1; i <= ncat; i++) iscat[cats[i]] = 1
     }
     function category(t,  w) {
@@ -140,7 +140,9 @@ todos::parse() {
       next
     }
     fence != "" { if (item != "") { body = body " " $0; if (NF) end = FNR }; next }
-    /^## / { flush(); nsec++; head = substr($0, 4); gsub(/\t/, " ", head); next }
+    /^## / { flush(); nsec++; head = substr($0, 4); gsub(/\t/, " ", head); top = head; next }
+    # under "## Completed", the "### <section> (completed DATE)" blocks: their items go by that section
+    /^### / && top ~ /^Completed/ { flush(); head = substr($0, 5); gsub(/\t/, " ", head); sub(/ *\(completed [0-9-]+\) *$/, "", head); next }
     /^- \[[ ~]\] / { flush(); isdone = 0; wip = ($0 ~ /^- \[~\]/); item = title(substr($0, 7)); body = $0; start = end = FNR; next }
     /^- \[[xX]\] / { flush(); if (all) { isdone = 1; wip = 0; item = title(substr($0, 7)); body = $0; start = end = FNR }; next }
     /^[ \t]/ { if (item != "") { body = body " " $0; if (NF) end = FNR }; next }
