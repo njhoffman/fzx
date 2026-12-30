@@ -95,7 +95,7 @@ head_row() {
   run grep -c -- '--off' "$CALLS"
   [ "$output" = 0 ]
   run "$DSP/actions.sh" power DP-1
-  [ "$status" -eq 1 ] && [[ "$output" == *"not connected"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"not connected"* ]] || false
 }
 
 @test "place and rotate ask on the terminal; another key cancels" {

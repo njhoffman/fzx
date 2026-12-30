@@ -196,10 +196,10 @@ STUB
   FZX_MODE=files run "$SSHM/source.sh" --host desk --dir "~/sub dir/it's"
   [ "$output" = $'desk\t'"$THERE/sub dir/it's/b.txt"$'\tb.txt' ]
   FZX_SSH_FILES_LIMIT=1 FZX_MODE=files run "$SSHM/source.sh" --host desk
-  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 1 ]
+  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 1 ] || false
   # it fails: so does the source, saying why
   FZX_MODE=files run "$SSHM/source.sh" --host down
-  [ "$status" -eq 255 ] && [[ "$output" == *"no route"* ]]
+  [ "$status" -eq 255 ] && [[ "$output" == *"no route"* ]] || false
   FZX_MODE=files run "$SSHM/source.sh"
   [ "$status" -eq 2 ]
   FZX_MODE=files run "$SSHM/source.sh" --host -oProxyCommand=x

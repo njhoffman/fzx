@@ -43,7 +43,7 @@ entry() {
   [ "${#FZX_ARGS[@]}" -eq 0 ]
   fzx::menu_entry_args 1
   [ "${#FZX_ARGS[@]}" -eq 3 ]
-  [ "${FZX_ARGS[1]}" = "a b" ] && [ "${FZX_ARGS[2]}" = "" ]
+  [ "${FZX_ARGS[1]}" = "a b" ] && [ "${FZX_ARGS[2]}" = "" ] || false
 }
 
 @test "menu_modules: modules with a manifest, first path wins, menu excluded" {
@@ -108,7 +108,7 @@ EOF
   export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods"
   menu_session
   run plain_lines
-  [ -n "$(entry 'trio#0')" ] && [ -n "$(entry 'trio#2')" ]
+  [ -n "$(entry 'trio#0')" ] && [ -n "$(entry 'trio#2')" ] || false
   [[ "$(entry 'trio#2')" == *"Trio three"* ]]
   [[ "$output" != *trio#1* ]]
 }
@@ -176,7 +176,7 @@ EOF2
   wait "$job"
   read -r pgid sid tty < "$probe"
   # not the test's group; its own session; no controlling terminal
-  [ "$pgid" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && [ "$pgid" = "$sid" ] && [ "$tty" = "?" ]
+  [ "$pgid" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && [ "$pgid" = "$sid" ] && [ "$tty" = "?" ] || false
   # done: the group is forgotten
   [ ! -e "$FZX_SESSION_DIR/state/bg_pgid" ]
 }
@@ -275,7 +275,7 @@ EOF2
   x::summary_key() { printf '%s\n' "$KEYV"; printf 'x\n' >> "$BATS_TEST_TMPDIR/asked"; }
   KEYV=1 fzx::summary_path b x 0
   KEYV=1 fzx::summary_path c x 1
-  [ "$a" != "$b" ] && [ "$b" != "$c" ]
+  [ "$a" != "$b" ] && [ "$b" != "$c" ] || false
   # the other entry, and a changed key, reuse what the first entry asked: one listing, one key
   KEYV=2 fzx::summary_path d x 0
   [ "$d" = "$b" ]
@@ -297,8 +297,8 @@ EOF2
   _FZX_SUMMARY_KEYS=()
   fzx::summary_path b x 0
   fzx::summary_path d x 1
-  [ "$a" = "$b" ] && [[ "$a" == "$FZX_CACHE_DIR/summary/global/x@"* ]]
-  [ "$c" != "$d" ] && [[ "$c" != */summary/global/* ]]
+  [ "$a" = "$b" ] && [[ "$a" == "$FZX_CACHE_DIR/summary/global/x@"* ]] || false
+  [ "$c" != "$d" ] && [[ "$c" != */summary/global/* ]] || false
 }
 
 @test "refresh: a global summary is not run again in another directory; the directory's own is" {
@@ -325,7 +325,7 @@ EOF2
   load_libs menu config
   local p q
   ( fzx::menu_entries aws "$FZX_REPO/modules/aws"
-    [ "$FZX_SUMMARY_TTL" -eq 3600 ] && [ "$FZX_SUMMARY_TIMEOUT" -eq 15 ]
+    [ "$FZX_SUMMARY_TTL" -eq 3600 ] && [ "$FZX_SUMMARY_TIMEOUT" -eq 15 ] || false
     for i in "${!FZX_ENTRY_TARGETS[@]}"; do
       fzx::summary_path p aws "$i"
       [[ "$p" == */summary/global/* ]]
@@ -438,7 +438,7 @@ EOF2
   menu_session
   # the listing checks both entries once and shows the first
   run plain_lines
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"* ]] || false
   [ "$(wc -l < "$PROBE_DIR/applicable")" -eq 2 ]
   # the refresh after it checks nothing again and summarizes only what was shown
   run "$FZX" _cb transform refresh
@@ -467,7 +467,7 @@ EOF2
   [ "$output" = "reload:$FZX _cb source" ]
   # the reload: the new summary, the same entries, no checks
   run plain_lines
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"*"about probe" ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"*"about probe" ]] || false
   [ "$(wc -l < "$PROBE_DIR/applicable")" -eq 2 ]
   [ ! -e "$FZX_SESSION_DIR/state/menu_relist" ]
   # once: the next listing (ctrl-r, a mode) checks again
@@ -516,7 +516,7 @@ EOF2
   child="${child##* }"
   [ "$(< "$FZX_RUNTIME_DIR/sessions/$child/meta/parent")" = "$menu" ]
   mapfile -d '' -t args < "$FZX_RUNTIME_DIR/sessions/$child/meta/args"
-  [ "${#args[@]}" -eq 2 ] && [ "${args[1]}" = "a b" ]
+  [ "${#args[@]}" -eq 2 ] && [ "${args[1]}" = "a b" ] || false
 }
 
 @test "nav entry: entries of the same module and args share one child" {
@@ -740,7 +740,7 @@ EOF2
   child="${output#become:$FZX --resume }" child="${child%% *}"
   run env FZX_SESSION="$child" "$FZX" _cb nav goto counter:two --x
   grand="${output#become:$FZX --resume }" grand="${grand%% *}"
-  [ -n "$grand" ] && [ "$grand" != "$child" ]
+  [ -n "$grand" ] && [ "$grand" != "$child" ] || false
   run env FZX_SESSION="$grand" "$FZX" _cb nav menu
   [ "$output" = "become:$FZX --resume $menu" ]
   # started outside the menu: a child menu, and alt-left comes back

@@ -661,12 +661,12 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   FZF_QUERY=needle run src grep
   [ "${#lines[@]}" -eq 2 ]
   FZF_QUERY=Needle run src grep
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *$'\t2\t'* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *$'\t2\t'* ]] || false
   # at a commit: its contents, ids in the work tree's paths
   FZF_QUERY=needle run src grep --rev HEAD~1
   [ "$output" = "$REAL/tracked.txt"$'\t1\ttracked.txt:1: needle here' ]
   NO_COLOR=1 FZF_QUERY='(' run src grep
-  [ "$status" -eq 0 ] && [ "$output" = $'\t\tno line matches (' ]
+  [ "$status" -eq 0 ] && [ "$output" = $'\t\tno line matches (' ] || false
   # the preview: the work tree's file, or the commit's
   FZX_MODE=grep run "$GIT_DIR_MOD/preview.sh" -- "$REAL/tracked.txt" 2
   [[ "$output" == *"Needle upper"* ]]
@@ -708,7 +708,7 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   [ -f one.tmp ]
   printf y > "$FZX_TTY"
   FZX_MODE=clean run "$GIT_DIR_MOD/actions.sh" drop -- "$REAL/one.tmp" "$REAL/newdir"
-  [ ! -e one.tmp ] && [ ! -e newdir ] && [ -f two.tmp ] && [ -f skip.log ]
+  [ ! -e one.tmp ] && [ ! -e newdir ] && [ -f two.tmp ] && [ -f skip.log ] || false
   grep -q 'remove (git clean):.*one.tmp newdir' "$FZX_TTY"
   # the ignored one only with the toggle
   printf y > "$FZX_TTY"
@@ -734,15 +734,15 @@ subjects() { git log --format=%s "$@" | tr '\n' ' '; }
   [ "$(git rev-parse HEAD)" = "$c2" ]
   printf s > "$FZX_TTY"
   run "$GIT_DIR_MOD/actions.sh" reset -- "$c1"
-  [ "$(git rev-parse HEAD)" = "$c1" ] && [ -n "$(git diff --cached --name-only)" ]
+  [ "$(git rev-parse HEAD)" = "$c1" ] && [ -n "$(git diff --cached --name-only)" ] || false
   grep -q 'reset to.*c1' "$FZX_TTY"
   printf m > "$FZX_TTY"
   run "$GIT_DIR_MOD/actions.sh" reset -- "$c0"
-  [ "$(git rev-parse HEAD)" = "$c0" ] && [ -z "$(git diff --cached --name-only)" ] && [ -n "$(git diff --name-only)" ]
+  [ "$(git rev-parse HEAD)" = "$c0" ] && [ -z "$(git diff --cached --name-only)" ] && [ -n "$(git diff --name-only)" ] || false
   # hard: refused without the flag, then asked again
   printf h > "$FZX_TTY"
   run "$GIT_DIR_MOD/actions.sh" reset -- "$c2"
-  [ "$(git rev-parse HEAD)" = "$c0" ] && [[ "$output" == *"set FZX_GIT_DESTRUCTIVE=1"* ]]
+  [ "$(git rev-parse HEAD)" = "$c0" ] && [[ "$output" == *"set FZX_GIT_DESTRUCTIVE=1"* ]] || false
   export FZX_GIT_DESTRUCTIVE=1
   printf hn > "$FZX_TTY"
   run "$GIT_DIR_MOD/actions.sh" reset -- "$c2"
@@ -955,18 +955,18 @@ dotbare_fixture() {
 @test "dotfiles: refused with a directory, or when the repository is missing" {
   dotbare_fixture
   run src status --dotfiles "$REPO"
-  [ "$status" -eq 2 ] && [[ "$output" == *"takes no directory"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"takes no directory"* ]] || false
   FZX_GIT_DOTBARE_DIR="$BATS_TEST_TMPDIR/none" run src status --dotfiles
-  [ "$status" -eq 2 ] && [[ "$output" == *"no dotbare repository"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"no dotbare repository"* ]] || false
 }
 
 @test "dotfiles: clean lists nothing and removes nothing, even when asked" {
   dotbare_fixture
   run src clean --dotfiles
-  [ "$status" -eq 0 ] && [[ "$output" != *untracked.txt* ]]
+  [ "$status" -eq 0 ] && [[ "$output" != *untracked.txt* ]] || false
   printf y > "$BATS_TEST_TMPDIR/tty"; export FZX_TTY="$BATS_TEST_TMPDIR/tty"
   FZX_MODE=clean run "$GIT_DIR_MOD/actions.sh" drop --dotfiles -- "$HOMEREAL/untracked.txt"
-  [ "$status" -ne 0 ] && [[ "$output" == *"clean is off"* ]]
+  [ "$status" -ne 0 ] && [[ "$output" == *"clean is off"* ]] || false
   [ -f "$HOMETREE/untracked.txt" ]
 }
 
@@ -991,7 +991,7 @@ dotbare_fixture() {
   [ "$(git::summary git --dotfiles)" = "0 staged, 1 modified, 0 untracked" ]
   [ "$(git::summary git:log --dotfiles)" = "1 commit, no upstream" ]
   # the plain entries' environment is untouched afterwards
-  [ -z "${GIT_DIR:-}" ] && [ -z "${GIT_WORK_TREE:-}" ]
+  [ -z "${GIT_DIR:-}" ] && [ -z "${GIT_WORK_TREE:-}" ] || false
   FZX_GIT_DOTBARE_DIR="$BATS_TEST_TMPDIR/none" run git::applicable git --dotfiles
   [ "$status" -eq 1 ]
 }
@@ -1162,9 +1162,9 @@ STUB
   git add -A -- a.txt b.txt
   FZX_MODE=status run "$GIT_DIR_MOD/actions.sh" stash -- "$REAL/b.txt" "$(sep)" "$REAL/a.txt"
   [ "$status" -eq 0 ]
-  [ -e a.txt ] && [ ! -e b.txt ]
+  [ -e a.txt ] && [ ! -e b.txt ] || false
   git stash pop -q
-  [ ! -e a.txt ] && [ -e b.txt ]
+  [ ! -e a.txt ] && [ -e b.txt ] || false
 }
 
 @test "status preview: an untracked repository inside this one is listed, not called deleted" {
@@ -1221,9 +1221,9 @@ STUB
   }
   local args
   run "$FZX" _cb transform missing --dotfiles -- side
-  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]]
+  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]] || false
   [ "$(child_args "$output")" = "--rev HEAD..side --dotfiles" ]
   run "$FZX" _cb transform into --dotfiles -- side
-  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]]
+  [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]] || false
   [ "$(child_args "$output")" = "--rev side --dotfiles" ]
 }

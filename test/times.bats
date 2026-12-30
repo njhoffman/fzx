@@ -54,18 +54,18 @@ field() { # field <module> <name>: from fzx::stats_modules
   load_libs log config stats
   fzx::stats_modules > "$BATS_TEST_TMPDIR/table"
   [ "$(head -1 "$BATS_TEST_TMPDIR/table" | cut -f1-3)" = $'module\truns\tlast_ms' ]
-  [ "$(field slowmod runs)" = 4 ] && [ "$(field slowmod src_n)" = 5 ]
-  [ "$(field slowmod src_p50)" = 200 ] && [ "$(field slowmod src_p95)" = 5000 ]
-  [ "$(field slowmod slow)" = 1 ] && [ "$(field slowmod src_fail)" = 1 ]
-  [ "$(field slowmod abort)" = 3 ] && [ "$(field slowmod accept)" = 1 ]
-  [ "$(field slowmod prev_slow)" = 3 ] && [ "$(field slowmod prev_n)" = 0 ] && [ "$(field slowmod prev_p50)" = - ]
+  [ "$(field slowmod runs)" = 4 ] && [ "$(field slowmod src_n)" = 5 ] || false
+  [ "$(field slowmod src_p50)" = 200 ] && [ "$(field slowmod src_p95)" = 5000 ] || false
+  [ "$(field slowmod slow)" = 1 ] && [ "$(field slowmod src_fail)" = 1 ] || false
+  [ "$(field slowmod abort)" = 3 ] && [ "$(field slowmod accept)" = 1 ] || false
+  [ "$(field slowmod prev_slow)" = 3 ] && [ "$(field slowmod prev_n)" = 0 ] && [ "$(field slowmod prev_p50)" = - ] || false
   [ "$(field slowmod ready_p50)" = 1500 ]
-  [ "$(field fastmod hits)" = 2 ] && [ "$(field fastmod misses)" = 1 ]
-  [ "$(field fastmod prev_n)" = 2 ] && [ "$(field fastmod prev_p95)" = 7 ]
+  [ "$(field fastmod hits)" = 2 ] && [ "$(field fastmod misses)" = 1 ] || false
+  [ "$(field fastmod prev_n)" = 2 ] && [ "$(field fastmod prev_p95)" = 7 ] || false
   [ "$(field fastmod items)" = 5 ]
   # a cutoff leaves the older rows out
   fzx::stats_modules 4000 > "$BATS_TEST_TMPDIR/table"
-  [ -z "$(field slowmod runs)" ] && [ "$(field fastmod runs)" = 1 ]
+  [ -z "$(field slowmod runs)" ] && [ "$(field fastmod runs)" = 1 ] || false
 }
 
 @test "times source: a header, then the modules by runs: runs, last use, slow, source p50 and p95" {

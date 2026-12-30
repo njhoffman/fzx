@@ -62,7 +62,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   # under the menu's session the source still reads the pane (no session state of its own)
   fill 'echo https://example.com/b'
   FZX_SESSION=nope FZX_SESSION_DIR="$BATS_TEST_TMPDIR/nope" run capture::summary capture:urls
-  [ "$output" = "$(capture::summary capture:urls)" ] && [ "$output" != "0 URLs" ]
+  [ "$output" = "$(capture::summary capture:urls)" ] && [ "$output" != "0 URLs" ] || false
 }
 
 @test "lines: the screen first, newest first, then the scrollback nearest first, each with its place" {
@@ -172,7 +172,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   [ "$status" -eq 0 ]
   [ "$(cat "$BATS_TEST_TMPDIR/open.calls")" = $'https://a.test/x?q=1&b=2\nfile:///tmp/y' ]
   FZX_MODE=paths run "$CAP/actions.sh" open --pane "$PANE" -- /tmp/z
-  [ "$status" -eq 2 ] && [[ "$output" == *'open applies to urls'* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *'open applies to urls'* ]] || false
   [ "$(wc -l < "$BATS_TEST_TMPDIR/open.calls")" -eq 2 ]
 }
 

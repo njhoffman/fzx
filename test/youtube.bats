@@ -303,16 +303,16 @@ FORMATS_JSON='{"title":"First video","formats":[
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1,2,3,4,5 | tr '\t\n' ' |')" = "$u 137 First video video 52428800|$u 18 First video both 9000000|$u 140 First video audio 3400000|" ]
   [ "$(cut -f6 <<< "${lines[0]}")" = "format 137; video; mp4; 50M; 1920x1080; 29.97 fps; avc1.640028; 1080p" ]
   [[ "$(cut -f7 <<< "${lines[2]}" | sed 's/\x1b\[[0-9;:]*m//g')" =~ ^140\ +m4a\ +audio\ only\ +audio\ +3M\ +mp4a\.40\.2\ +129k\ +medium$ ]]
-  grep -qx -- -J "$BATS_TEST_TMPDIR/yt.args" && grep -qx -- "$u" "$BATS_TEST_TMPDIR/yt.args"
+  grep -qx -- -J "$BATS_TEST_TMPDIR/yt.args" && grep -qx -- "$u" "$BATS_TEST_TMPDIR/yt.args" || false
   STUB_YT_JSON="$FORMATS_JSON" FZX_MODE=formats run "$YT_DIR/source.sh" --url "$u"
   [ "$(yt_calls)" -eq 1 ]
   FZX_MODE=formats run --separate-stderr "$YT_DIR/source.sh" --url https://example.com/x
-  [ "$status" -eq 2 ] && [[ "$stderr" == *"not a video url"* ]]
+  [ "$status" -eq 2 ] && [[ "$stderr" == *"not a video url"* ]] || false
   FZX_MODE=formats run --separate-stderr "$YT_DIR/source.sh"
-  [ "$status" -eq 2 ] && [[ "$stderr" == *"needs --url"* ]]
+  [ "$status" -eq 2 ] && [[ "$stderr" == *"needs --url"* ]] || false
   # yt-dlp failing: exit 1, nothing cached
   STUB_YT_RC=1 FZX_MODE=formats run "$YT_DIR/source.sh" --url https://youtu.be/bbbbbbbbbbb
-  [ "$status" -eq 1 ] && [ ! -e "$FZX_CACHE_DIR/youtube/formats/bbbbbbbbbbb" ]
+  [ "$status" -eq 1 ] && [ ! -e "$FZX_CACHE_DIR/youtube/formats/bbbbbbbbbbb" ] || false
 }
 
 @test "formats preview: the thumbnail, the title and the format's details one per line" {
@@ -320,7 +320,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   FZX_MODE=formats run "$YT_DIR/preview.sh" https://youtu.be/dQw4w9WgXcQ 137 "First video" video 52428800 "format 137; video; mp4"
   [ "${lines[0]}" = "[thumb 35x10]" ]
   [[ "$output" == *"First video"* ]]
-  [ "${lines[-3]}" = "format 137" ] && [ "${lines[-2]}" = video ] && [ "${lines[-1]}" = mp4 ]
+  [ "${lines[-3]}" = "format 137" ] && [ "${lines[-2]}" = video ] && [ "${lines[-1]}" = mp4 ] || false
 }
 
 @test "download: search mode at best into the videos dir; formats merged, a lone video one with the best audio" {

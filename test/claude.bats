@@ -72,9 +72,9 @@ claude_fn() {
 
 @test "modes: own drops sessions-only projects, active keeps recent or unfinished work" {
   run src own
-  [ "${#lines[@]}" -eq 2 ] && [[ "$output" != *gamma* ]]
+  [ "${#lines[@]}" -eq 2 ] && [[ "$output" != *gamma* ]] || false
   run src active
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "$P/alpha"* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "$P/alpha"* ]] || false
   mkdir -p "$FZX_CONFIG_DIR/modules/claude"
   echo 'FZX_CLAUDE_ACTIVE_DAYS=60' > "$FZX_CONFIG_DIR/modules/claude/config.sh"
   run src active
@@ -117,10 +117,11 @@ claude_fn() {
   grep -q 0.3.0 "$FZX_CACHE_DIR/claude/projects"
 }
 
-@test "no claude-projects: nothing listed, and the menu leaves the module out" {
+@test "no claude-projects: the list fails saying why, and the menu leaves the module out" {
   rm "$BATS_TEST_TMPDIR/bin/claude-projects"
-  run bash -c "PATH='$BATS_TEST_TMPDIR/bin:/usr/bin:/bin' '$CLAUDE/source.sh' 2> /dev/null"
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  run --separate-stderr bash -c "PATH='$BATS_TEST_TMPDIR/bin:/usr/bin:/bin' '$CLAUDE/source.sh'"
+  [ "$status" -eq 1 ] && [ -z "$output" ] || false
+  [ "$stderr" = "claude: claude-projects is not on PATH" ]
   run bash -c "PATH='$BATS_TEST_TMPDIR/bin:/usr/bin:/bin'; source '$CLAUDE/manifest.sh'; claude::applicable"
   [ "$status" -ne 0 ]
 }
@@ -253,7 +254,7 @@ STUB
   mkdir -p "$BATS_TEST_TMPDIR/nojq"
   printf '#!/bin/sh\necho jq >> "%s/jq.calls"\nexit 1\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/nojq/jq" && chmod +x "$BATS_TEST_TMPDIR/nojq/jq"
   run bash -c "PATH='$BATS_TEST_TMPDIR/nojq':\$PATH '$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
-  [[ "$output" == *first-title* ]] && [ ! -e "$BATS_TEST_TMPDIR/jq.calls" ]
+  [[ "$output" == *first-title* ]] && [ ! -e "$BATS_TEST_TMPDIR/jq.calls" ] || false
   # the file changed: read again
   printf '%s\n' '{"type":"custom-title","customTitle":"second-title","sessionId":"s"}' >> "$sdir/s1.jsonl"
   run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"

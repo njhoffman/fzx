@@ -52,7 +52,7 @@ target_up() {
 @test "tables: options, actions and events from fzf --man; every live option and its action are fzf's" {
   run sb 'f="$(sandbox::cache options.tsv)"; wc -l < "$f"; wc -l < "$(sandbox::cache actions.tsv)"; cat "$(sandbox::cache events)"'
   [ "$status" -eq 0 ]
-  [ "${lines[0]}" -gt 100 ] && [ "${lines[1]}" -gt 100 ]
+  [ "${lines[0]}" -gt 100 ] && [ "${lines[1]}" -gt 100 ] || false
   [[ " ${lines[*]:2} " == *" start load "* && " ${lines[*]:2} " == *" focus "* ]]
   [[ " ${lines[*]:2} " != *"every"* ]]
   run sb 'o="$(sandbox::cache options.tsv)"; a="$(sandbox::cache actions.tsv)"
@@ -77,7 +77,7 @@ target_up() {
   FZX_TOGGLES=set run env FZX_MODE=options "$SB/source.sh"
   [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "wrap prompt" ] || [ "$(cut -f1 <<< "$output" | sort | paste -sd' ')" = "prompt wrap" ]
   FZX_TOGGLES=live run env FZX_MODE=options "$SB/source.sh"
-  [ "${#lines[@]}" -ge 20 ] && [[ "$output" != *$'\tlayout\t'* ]]
+  [ "${#lines[@]}" -ge 20 ] && [[ "$output" != *$'\tlayout\t'* ]] || false
   run env FZX_MODE=actions "$SB/source.sh"
   [[ "$output" == *$'change-prompt(...)\tchange-prompt(...)'* ]]
   printf '10:00:00.000\tstart\tq=\n10:00:01.000\tsent\tchange-prompt:X\n' > "$DIR/events"

@@ -88,7 +88,7 @@ bookmarks() {
   : > "$s/data/all"
   printf 'x\n' > "$tty"
   FZX_SESSION_DIR="$s" "$DIRS/actions.sh" mark "$T/beta" > /dev/null
-  [ ! -f "$s/data/bookmarks@name" ] && [ -f "$s/data/all" ]
+  [ ! -f "$s/data/bookmarks@name" ] && [ -f "$s/data/all" ] || false
 }
 
 @test "modes: all is the default, bookmarks always there; frecent modes are gone" {

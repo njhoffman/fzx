@@ -161,9 +161,9 @@ libs() {
   libs
   local out=() ph
   fzx::_output_items out '{3}' 0 4 -- 'a' 'b'
-  [ "${#out[@]}" -eq 2 ] && [ "${out[0]}" = a ] && [ "${out[1]}" = b ]
+  [ "${#out[@]}" -eq 2 ] && [ "${out[0]}" = a ] && [ "${out[1]}" = b ] || false
   fzx::_output_items out '{1}:{2}' 0 4 -- f1 f2 10 20
-  [ "${out[0]}" = f1:10 ] && [ "${out[1]}" = f2:20 ]
+  [ "${out[0]}" = f1:10 ] && [ "${out[1]}" = f2:20 ] || false
   fzx::_output_items out '#{n} {}!' 7 -- 'whole row'
   [ "${out[0]}" = '#7 whole row!' ]
   fzx::_output_items out '{1}' --
@@ -314,8 +314,8 @@ STUB
   _FZX_ROOT_SESSION="$FZX_SESSION"
   FZX_OPTS=()
   fzx::output_binds counter 0
-  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ]
-  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ] || false
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ] || false
   printf '%s\n' "${FZX_OPTS[@]}" | grep -q -- "^enter:transform(.*_cb output loop items "
   # the loop key turned it off since: a relaunch of the tree keeps it off
   fzx::_kv_set "$FZX_SESSION_DIR/state/output_loop" 0
@@ -328,14 +328,14 @@ STUB
   _FZX_ROOT_SESSION="$FZX_SESSION"
   fzx::state_set placement popup
   fzx::output_binds counter 0
-  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "${FZX_LOOP:-0}" != 1 ] && [ ! -e "$FZX_SESSION_DIR/state/output_loop" ]
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "${FZX_LOOP:-0}" != 1 ] && [ ! -e "$FZX_SESSION_DIR/state/output_loop" ] || false
   # --loop given: still sent to the Claude pane
   unset FZX_OUTPUT_PANE FZX_LOOP FZX_PRINT
   export FZX_LOOP=1 FZX_PRINT=1
   fzx::session_create counter "$COUNTER_DIR"
   _FZX_ROOT_SESSION="$FZX_SESSION"
   fzx::output_binds counter 0
-  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ]
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] || false
   # --print alone, a target given, or the setting off: left alone
   local v
   for v in FZX_PRINT=1 FZX_OUTPUT_PANE=%5 FZX_OUTPUT_CLAUDE=0; do
@@ -370,12 +370,12 @@ STUB
   }
   printf '%s\t%s\t%s\t%s\n' %1 zsh "$PWD" /dev/pts/1 %2 claude "$PWD" /dev/pts/2 > "$BATS_TEST_TMPDIR/cpanes"
   PLACE=popup _launch
-  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ]
+  [ "$FZX_OUTPUT_PANE" = %2 ] && [ "$FZX_LOOP" = 1 ] && [ "$(< "$FZX_SESSION_DIR/state/output_loop")" = 1 ] || false
   PLACE=popup _launch FZX_OUTPUT_PANE=%3
-  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ]
+  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ] || false
   : > "$BATS_TEST_TMPDIR/cpanes"
   _launch
-  [ -z "${FZX_OUTPUT_PANE:-}" ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ]
+  [ -z "${FZX_OUTPUT_PANE:-}" ] && [ "$FZX_LOOP" = 1 ] && [ "$FZX_PRINT" = 1 ] || false
   _launch FZX_PRINT=1
   [ "${FZX_LOOP:-0}" != 1 ]
   # the loop key turned it off since: a relaunch of the tree keeps it off
@@ -423,7 +423,7 @@ STUB
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- a
   [[ "$output" == "change-footer"*"pane %9 is gone: enter prints now (alt-G picks another)"* ]]
   [[ "$output" != *clear-selection* ]]
-  [ -f "$FZX_SESSION_DIR/state/output_pane" ] && [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ]
+  [ -f "$FZX_SESSION_DIR/state/output_pane" ] && [ -z "$(< "$FZX_SESSION_DIR/state/output_pane")" ] || false
   [[ "$output" == *"+change-info-command()" && "$output" != *toggle* ]]
   FZX_OUTPUT_PANE=%9 run "$FZX" _cb output loop items 0 -- b
   [[ "$output" == *"printed"* ]]
@@ -434,7 +434,7 @@ STUB
   load_libs log session
   fzx::session_create counter "$COUNTER_DIR"
   FZX_LOG_LEVEL=info FZX_OUTPUT_PANE=%2 run "$FZX" _cb output check
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
   ! grep -q 'cb output check' "$LOG" || false
   # a server that does not answer is not a pane gone
   STUB_TMUX_DOWN=1 FZX_OUTPUT_PANE=%9 run "$FZX" _cb output check
@@ -455,7 +455,7 @@ STUB
   [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
   # escape picks nothing: no action
   run "$FZX" _cb output target
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
   STUB_TMUX_OLD=1 STUB_TMUX_PICK=%3 run "$FZX" _cb output target
   [[ "$output" == "change-footer"*"picking a pane needs tmux 3.9"* ]]
   [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
@@ -481,7 +481,7 @@ STUB
   : > "$CALLS"
   TMUX="" STUB_TMUX_PICK=%2 run "$FZX" _cb output target
   [[ "$output" == "change-footer"*"a target pane needs tmux"* ]]
-  [ ! -s "$CALLS" ] && [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %1 ]
+  [ ! -s "$CALLS" ] && [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %1 ] || false
 }
 
 @test "callback: loop-toggle turns the loop on and off for the tree: its state, the title's mark, the border label" {
@@ -511,7 +511,7 @@ STUB
   fzx::session_create_child counter "$COUNTER_DIR"
   FZX_OUTPUT_PANE=%2 FZX_LOOP=0
   fzx::output_state
-  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ]
+  [ "$FZX_OUTPUT_PANE" = %3 ] && [ "$FZX_LOOP" = 1 ] || false
   # what a launch of the child binds: the loop's enter, the check, the mark of %3
   FZX_OUTPUT_PANE=%2 FZX_LOOP=0 FZX_OPTS=()
   fzx::output_binds counter 0
@@ -534,7 +534,7 @@ STUB
   run --separate-stderr "$FZX" -m counter --loop --to %2
   [ "$status" -eq 0 ]
   [ "$output" = third ]
-  grep -q '^first$' "$CALLS" && ! grep -q '^second$\|^third$' "$CALLS"
+  grep -q '^first$' "$CALLS" && ! grep -q '^second$\|^third$' "$CALLS" || false
 }
 
 @test "callback: without a pane the lines go to the root's out file; once prints nothing" {

@@ -81,7 +81,7 @@ calls_settle() {
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1,2 | tr '\t\n' '| ')" = "chrome:Profile 2|https://work.example/ chrome:Default|https://a.example/x firefox:abcd.default|https://fox.example/ chrome:Default|https://b.example/ " ]
   # src url display title visits date epoch label
   IFS=$'\t' read -r -a f <<< "${lines[1]}"
-  [ "${f[3]}" = "Alpha tab" ] && [ "${f[4]}" = 3 ] && [ "${f[5]}" = "2025-12-31 23:59" ] && [ "${f[6]}" = 1767225540 ]
+  [ "${f[3]}" = "Alpha tab" ] && [ "${f[4]}" = 3 ] && [ "${f[5]}" = "2025-12-31 23:59" ] && [ "${f[6]}" = 1767225540 ] || false
   [ "${f[7]}" = "chrome Me" ]
   [[ "${f[2]}" == "chrome Me        2025-12-31 23:59       3  Alpha tab "*"  https://a.example/x" ]]
   # the label column is as wide as the widest label of a profile with a database (firefox default)

@@ -47,7 +47,7 @@ src() { FZX_MODE="$1" "$RECENT/source.sh" "${@:2}"; }
   run src dirs foo bar
   grep -q "zoxide query --list --score -- foo bar" "$BATS_TEST_TMPDIR/calls"
   run src dirs zz
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
 }
 
 @test "fasd-dirs and visited modes" {

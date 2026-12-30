@@ -85,12 +85,12 @@ section() {
   grep -q "key ctrl-f is reserved" "$LOG"
   run help_text
   run section fzx
-  [[ "$output" =~ alt-left\ +back\ to ]] && [[ "$output" =~ ctrl-bspace\ +back\ to ]]
+  [[ "$output" =~ alt-left\ +back\ to ]] && [[ "$output" =~ ctrl-bspace\ +back\ to ]] || false
   # the comma key is a key, not a separator
   load_libs log
   local ks=()
   fzx::split_keys "alt-.,alt-," ks
-  [ "${#ks[@]}" -eq 2 ] && [ "${ks[1]}" = "alt-," ]
+  [ "${#ks[@]}" -eq 2 ] && [ "${ks[1]}" = "alt-," ] || false
   # the fast paths split as the character walk does
   local s want got
   declare -A cases=([esc]="[esc]" [esc,ctrl-g]="[esc][ctrl-g]" [alt-,,esc]="[alt-,][esc]" [,]="[,]" [a,,]="[a][,]"
@@ -111,7 +111,7 @@ section() {
   run "$FZX" -m ps
   run help_text
   run section free
-  [[ " $output " =~ [[:space:]]alt-j[[:space:]] && ! " $output " =~ [[:space:]]alt-q[[:space:]] ]]
+  [[ " $output " =~ [[:space:]]alt-j[[:space:]] && ! " $output " =~ [[:space:]]alt-q[[:space:]] ]] || false
 }
 
 @test "binding one key twice logs a warning" {

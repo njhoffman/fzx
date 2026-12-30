@@ -51,7 +51,7 @@ load_own() {
   [ "$FZX_MODE_DEFAULT" = b ]
   table 'toggle  t'
   fzx::comp_load "$MOD" m
-  [ "${FZX_MODES[*]}" = main ] && [ "$FZX_MODE_DEFAULT" = main ]
+  [ "${FZX_MODES[*]}" = main ] && [ "$FZX_MODE_DEFAULT" = main ] || false
   rm "$MOD/components.tsv"
   fzx::comp_load "$MOD" m
   [ "${FZX_MODES[*]}" = main ]

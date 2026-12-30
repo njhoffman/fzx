@@ -8,6 +8,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- Tests: 197 assertion lines joining checks with && (where only the last part could fail the test) end in
+  `|| false`; `just lint` checks for new ones (test/lint-and.py). Three tests they hid were out of date
+  (claude without claude-projects, man's short content query, a locale-dependent sort in files' grep).
 - Borderless previews, piped-input rows and docker's followed logs write line by line through
   `stdbuf -oL sed` rather than `sed -u`, which read a byte at a time: a 223 KB preview takes 10 ms, 52 ms before.
 

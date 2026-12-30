@@ -76,9 +76,9 @@ setup() {
 @test "bin/fzx: found through a symlink, or as \$FZX_ROOT/bin/fzx (callbacks) without resolving it" {
   ln -s "$FZX_REPO/bin/fzx" "$BATS_TEST_TMPDIR/fzx-link"
   run env -u FZX_ROOT "$BATS_TEST_TMPDIR/fzx-link" --version
-  [ "$status" -eq 0 ] && [[ "$output" == "fzx "* ]]
+  [ "$status" -eq 0 ] && [[ "$output" == "fzx "* ]] || false
   run env FZX_ROOT="$FZX_REPO" "$FZX_REPO/bin/fzx" --version
-  [ "$status" -eq 0 ] && [[ "$output" == "fzx "* ]]
+  [ "$status" -eq 0 ] && [[ "$output" == "fzx "* ]] || false
   # no readlink or dirname on the callback path
   local trace="$BATS_TEST_TMPDIR/trace"
   FZX_ROOT="$FZX_REPO" PS4='+ ' bash -x "$FZX_REPO/bin/fzx" --version 2> "$trace" > /dev/null
@@ -414,7 +414,7 @@ setup() {
   [ "$status" -eq 2 ]
   local a
   a="$("$FZX" config counter)"
-  [ "$("$FZX" config -m counter)" = "$a" ] && [ "$("$FZX" config --mode counter)" = "$a" ]
+  [ "$("$FZX" config -m counter)" = "$a" ] && [ "$("$FZX" config --mode counter)" = "$a" ] || false
   [ "$("$FZX" config --mode=counter)" = "$a" ]
 }
 

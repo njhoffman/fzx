@@ -100,7 +100,7 @@ touch "$BATS_TEST_TMPDIR/zsh-ran"
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/zsh"
   run summary keybindings keybindings
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
   [ ! -e "$BATS_TEST_TMPDIR/zsh-ran" ]
   mkdir -p "$FZX_STATE_DIR/keybindings"
   printf 'bind\temacs\t"^A" beginning-of-line\nbind\temacs\t"^E" end-of-line\nbind\tviins\t"^R" x\nuser\tx\tx\t/f\n' \

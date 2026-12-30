@@ -51,7 +51,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
 @test "dump.zsh: aliases of each kind, functions with their files, parameters quoted, secrets without a value" {
   dump_shell
   local d="$FZX_STATE_DIR/shell"
-  [ "$(stat -c %a "$d/dump.tsv")" = 600 ] && [ "$(stat -c %a "$d/functions.zsh")" = 600 ]
+  [ "$(stat -c %a "$d/dump.tsv")" = 600 ] && [ "$(stat -c %a "$d/functions.zsh")" = 600 ] || false
   grep -qxF $'alias\tregular\tll\t\'ls -l\'' "$d/dump.tsv"
   grep -qxF $'alias\tregular\tq\t\'it\'\\\'\'s\'' "$d/dump.tsv"
   grep -qxF $'alias\tglobal\tG\t\'| grep\'' "$d/dump.tsv"
@@ -68,7 +68,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   ! grep -qP '^param\t(parameters|functions|aliases|commands)\t' "$d/dump.tsv" || false
   # nor the dump function's own context: positional and punctuation parameters, the call stack
   ! grep -qP '^param\t([^A-Za-z_][^\t]*|argv|ARGC|funcstack)\t' "$d/dump.tsv" || false
-  grep -qxF $'builtin\techo' "$d/dump.tsv" && grep -qxF $'reserved\tif' "$d/dump.tsv"
+  grep -qxF $'builtin\techo' "$d/dump.tsv" && grep -qxF $'reserved\tif' "$d/dump.tsv" || false
   # definitions: loaded, non-completion functions only
   grep -qx 'greet () {' "$d/functions.zsh"
   ! grep -q '_comp_x\|lazyfn' "$d/functions.zsh" || false
@@ -80,7 +80,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   [ "$status" -eq 0 ]
   [[ "$output" == *$'tool\tcommand\ttool'*"$BIN1/tool"* ]]
   ! grep -q "$BIN2/tool" <<< "$output" || false
-  grep -q $'^linked\tcommand\t' <<< "$output" && grep -q $'^bin\tcommand\t' <<< "$output"
+  grep -q $'^linked\tcommand\t' <<< "$output" && grep -q $'^bin\tcommand\t' <<< "$output" || false
   ! grep -q $'^plain\t' <<< "$output" || false
   [[ "$output" == *$'\necho\tbuiltin\techo'*builtin* && "$output" == *$'\nif\treserved\tif'* ]]
 }
@@ -125,7 +125,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   [[ "$output" == *$'MY_TOKEN\tparam\t'*"fromenv"* && "$output" == *$'NOTE_PASSWORD\tparam\t'*"(masked)"* ]]
   FZX_TOGGLES=exported run src params
   ! grep -q $'^arr\t' <<< "$output" || false
-  grep -q $'^ENV_ONLY\t' <<< "$output" && grep -q $'^DUMPONLY_EXPORT\t' <<< "$output"
+  grep -q $'^ENV_ONLY\t' <<< "$output" && grep -q $'^DUMPONLY_EXPORT\t' <<< "$output" || false
 }
 
 @test "dump: a stale or missing one is read again from an interactive zsh" {
@@ -159,7 +159,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   dump_shell
   run "$SH/preview.sh" tool command
   [ "${lines[0]}" = tool ]
-  [ "${lines[1]}" = "$BIN1/tool" ] && [ "${lines[2]}" = "$BIN2/tool" ]
+  [ "${lines[1]}" = "$BIN1/tool" ] && [ "${lines[2]}" = "$BIN2/tool" ] || false
   [ "${lines[3]}" = "tool (1)              - does tool things" ]
   [ "${lines[4]}" = "tldr page of tool" ]
   run "$SH/preview.sh" linked command
@@ -175,7 +175,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   run "$SH/preview.sh" lazyfn function
   [[ "${lines[0]}" == *"/fn/lazyfn  (autoload, not loaded yet)" && "${lines[1]}" = "echo lazy" ]]
   FZX_MODE=params run "$SH/preview.sh" hh param
-  [ "${lines[0]}" = hh ] && [ "${lines[1]}" = "type      association" ]
+  [ "${lines[0]}" = hh ] && [ "${lines[1]}" = "type      association" ] || false
   [[ "$output" == *"size      2 keys"* && "$output" == *"from      dump"* ]]
   [[ "$output" == *$'hh=(\n  [k]=\'v w\'\n  [z]=1\n)'* ]]
   FZX_MODE=params run "$SH/preview.sh" arr param
@@ -269,7 +269,7 @@ STUB
   [ "$(cut -f1,2 <<< "$output" | tr '\t\n' '| ')" = "linked|completion ll|completion tool|completion " ]
   [[ "${lines[0]}" == $'linked\tcompletion\tlinked '*" system "*" _linked "*" /usr/share/zsh/_linked" ]]
   FZX_TOGGLES=all run src completions
-  [ "${#lines[@]}" -eq 4 ] && [[ "$output" == *notinstalled* ]]
+  [ "${#lines[@]}" -eq 4 ] && [[ "$output" == *notinstalled* ]] || false
   # one zsh-complete call: the list is kept; once older than the TTL it is served still and asked again in the
   # background, once while that runs
   [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq 1 ]
@@ -355,7 +355,7 @@ STUB
   FZX_ZSH_NO_SHELL_DUMP=1 zsh -f -i -c "source '$ZSH_INT'; _fzx_shell_first_prompt; sleep 1" 2> /dev/null
   [ ! -e "$FZX_STATE_DIR/shell/dump.tsv" ]
   run zsh -f -i -c "source '$ZSH_INT'; whence -w fzx-shell-widget; zle -l | grep -c '^fzx-shell-widget'" 2> /dev/null
-  [ "${lines[0]}" = "fzx-shell-widget: function" ] && [ "${lines[1]}" = 1 ]
+  [ "${lines[0]}" = "fzx-shell-widget: function" ] && [ "${lines[1]}" = 1 ] || false
 }
 
 @test "builtins: the zshbuiltins page is rendered once per width and kept; one entry cut from it" {

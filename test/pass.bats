@@ -99,7 +99,7 @@ wait_for() {
   rm "$STORE/web/mail.gpg"
   FZX_SORTED_SHOW=header run "$FZX" rows pass < /dev/null
   [ "$status" -eq 0 ]
-  [ "${#lines[@]}" -eq 2 ] && [[ "${lines[1]}" == $'bank\t'* ]]
+  [ "${#lines[@]}" -eq 2 ] && [[ "${lines[1]}" == $'bank\t'* ]] || false
 }
 
 @test "fields: decrypted once into their names, values masked; blank lines left out; no secret in the rows" {

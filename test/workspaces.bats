@@ -60,7 +60,7 @@ src() { FZX_MODE="$1" "$WS/source.sh"; }
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 5 ]
   IFS=$'\t' read -r key state type root display <<< "${lines[0]}"
-  [ "$key" = main-nvim ] && [ "$state" = closed ] && [ "$type" = main-nvim ] && [ "$root" = "$HOME/.config/nvim" ]
+  [ "$key" = main-nvim ] && [ "$state" = closed ] && [ "$type" = main-nvim ] && [ "$root" = "$HOME/.config/nvim" ] || false
   [[ "$display" == *" nvim   main-nvim  ~/.config/nvim" ]]
   [[ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" == "main-nvim main-fzx main-shell $HOME/src/site $HOME/notes " ]]
   [[ "${lines[3]}" == *" site   git        ~/src/site" ]]
@@ -71,7 +71,7 @@ src() { FZX_MODE="$1" "$WS/source.sh"; }
   [ "$(src recent | cut -f1 | tr '\n' ' ')" = "$HOME/src/site $HOME/notes " ]
   [ "$(src predefined | cut -f1)" = main-nvim ]
   FZX_WORKSPACE_CMD=/nonexistent run src all
-  [ "$status" -eq 2 ] && [[ "$output" == *"no workspace command"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"no workspace command"* ]] || false
 }
 
 @test "preview: an open session's windows and panes; a closed one's layout; a claude root's git and TODO" {
@@ -114,12 +114,12 @@ workspace forget $HOME/notes" ]
   # closed ones are not killed or reset; sessions are not forgotten
   : > "$WS_CALLS"
   run "$WS/actions.sh" kill -- main-nvim "$HOME/notes"
-  [ "$status" -eq 1 ] && [[ "$output" == *"main-nvim is not an open session"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"main-nvim is not an open session"* ]] || false
   run "$WS/actions.sh" forget -- main-fzx
-  [ "$status" -eq 1 ] && [[ "$output" == *"not a recent directory"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"not a recent directory"* ]] || false
   # nor is a directory the toggles add, which is no workspace yet
   run "$WS/actions.sh" forget -- "$HOME/fresh"
-  [ "$status" -eq 1 ] && [[ "$output" == *"$HOME/fresh is not a recent directory"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"$HOME/fresh is not a recent directory"* ]] || false
   [ -z "$(grep -v ' type \| list$' "$WS_CALLS")" ]
   # without family-stay.sh: tmux kill-session
   rm "$BATS_TEST_TMPDIR/tmux/scripts/family-stay.sh"
@@ -129,19 +129,19 @@ workspace forget $HOME/notes" ]
 
 @test "actions: several are created detached, then the first is shown; one that fails does not stop the rest" {
   WORKSPACE_CLIENT=/dev/pts/9 run "$WS/actions.sh" main -- main-fzx "$HOME/notes" main-nvim
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
   [ "$(cat "$WS_CALLS")" = "workspace open -c /dev/pts/9 --detach main-fzx
 workspace open -c /dev/pts/9 --detach $HOME/notes
 workspace open -c /dev/pts/9 --detach main-nvim
 workspace open -c /dev/pts/9 --main main-fzx" ]
   : > "$WS_CALLS"
   WS_FAIL=main-fzx run "$WS/actions.sh" open -- main-fzx "$HOME/notes" main-nvim
-  [ "$status" -eq 2 ] && [[ "$output" == *"cannot open main-fzx"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"cannot open main-fzx"* ]] || false
   [ "$(tail -n 1 "$WS_CALLS")" = "workspace open $HOME/notes" ]
   # none could be
   : > "$WS_CALLS"
   WS_FAIL=x run "$WS/actions.sh" open -- x x
-  [ "$status" -eq 2 ] && [ "$(grep -c . "$WS_CALLS")" -eq 2 ]
+  [ "$status" -eq 2 ] && [ "$(grep -c . "$WS_CALLS")" -eq 2 ] || false
 }
 
 # unsaved: directories with Claude sessions and repositories, some of them workspaces already. The list's roots

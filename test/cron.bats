@@ -285,7 +285,7 @@ id2	" ]
   [ -x "$sc" ]
   touch "$BATS_TEST_TMPDIR/nosudo"
   run "$CRON/actions.sh" disable "system:$tab:2"
-  [ "$status" -eq 1 ] && [[ "$output" == *"run sudo -v first"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"run sudo -v first"* ]] || false
   [ "$(sed -n 2p "$tab")" = "17 * * * * root cd / && run-parts /etc/cron.hourly" ]
 }
 
@@ -345,7 +345,7 @@ id2	" ]
   source "$CRON/source.sh" || :
   source "$CRON/actions.sh" || :
   { IFS= read -r -d '' c; IFS= read -r -d '' i; } < <(cron::_command 'cat%a\%b%c'; printf '\0')
-  [ "$c" = cat ] && [ "$i" = $'a%b\nc' ]
+  [ "$c" = cat ] && [ "$i" = $'a%b\nc' ] || false
 }
 
 @test "actions: run system entries as their user through sudo, anacron jobs with anacron, scripts as root" {
@@ -359,10 +359,10 @@ id2	" ]
   [[ "$output" == *"hi from cron"* && "$output" == *"(as nobody in /,"* && "$output" == *"PATH=/sbin:/bin"* ]]
   # a script gets /etc/crontab's environment (the first system file)
   [[ "$output" == *"script /usr/bin:/bin"* ]]
-  [ "$(grep -c '^sudo -u nobody' "$BATS_TEST_TMPDIR/calls")" -eq 1 ] && [ "$(grep -c '^sudo -u root' "$BATS_TEST_TMPDIR/calls")" -eq 2 ]
+  [ "$(grep -c '^sudo -u nobody' "$BATS_TEST_TMPDIR/calls")" -eq 1 ] && [ "$(grep -c '^sudo -u root' "$BATS_TEST_TMPDIR/calls")" -eq 2 ] || false
   grep -qx "anacron -d -f -n -t $BATS_TEST_TMPDIR/etc/anacrontab cron.daily" "$BATS_TEST_TMPDIR/calls"
   run "$CRON/actions.sh" run "system:$BATS_TEST_TMPDIR/etc/cron.d/hello:1"
-  [ "$status" -eq 1 ] && [[ "$output" == *"no longer an entry"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"no longer an entry"* ]] || false
 }
 
 @test "actions: edit your crontab with crontab -e, system files with sudoedit at the line" {

@@ -132,7 +132,7 @@ docker_fn() { FZX_REPO="$FZX_REPO" bash -c 'source "$FZX_REPO/lib/core.sh"; sour
   [[ "$output" == *'cmd does not apply to images'* ]]
   PAGER=cat run act volumes df
   [ "$status" -eq 0 ]
-  grep -qx 'system df' "$CALLS" && grep -qx 'system df -v' "$CALLS"
+  grep -qx 'system df' "$CALLS" && grep -qx 'system df -v' "$CALLS" || false
 }
 
 @test "exec: the first shell the container has" {

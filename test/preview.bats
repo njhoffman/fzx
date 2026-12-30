@@ -41,32 +41,32 @@ detect() {
   printf 'x' > "$D/a.txt"
   printf 'x' > "$D/b:12"
   fzx::preview_split "$D/a.txt" p l
-  [ "$p" = "$D/a.txt" ] && [ -z "$l" ]
+  [ "$p" = "$D/a.txt" ] && [ -z "$l" ] || false
   fzx::preview_split "$D/a.txt:12:3:some text" p l
-  [ "$p" = "$D/a.txt" ] && [ "$l" = 12 ]
+  [ "$p" = "$D/a.txt" ] && [ "$l" = 12 ] || false
   fzx::preview_split "$D/b:12" p l
-  [ "$p" = "$D/b:12" ] && [ -z "$l" ]
+  [ "$p" = "$D/b:12" ] && [ -z "$l" ] || false
   mkdir -p "$D/x:1"
   printf 'x' > "$D/x:1/c.txt"
   fzx::preview_split "$D/x:1/c.txt:7:hit" p l
-  [ "$p" = "$D/x:1/c.txt" ] && [ "$l" = 7 ]
+  [ "$p" = "$D/x:1/c.txt" ] && [ "$l" = 7 ] || false
   fzx::preview_split "$D/nope:12" p l
-  [ "$p" = "$D/nope:12" ] && [ -z "$l" ]
+  [ "$p" = "$D/nope:12" ] && [ -z "$l" ] || false
 }
 
 @test "split: a line that is no path falls back to its first field; a path with spaces stays whole" {
   printf 'x' > "$D/a.txt"
   printf 'x' > "$D/with space.txt"
   fzx::preview_split "$D/a.txt   12K  2026-10-28" p l
-  [ "$p" = "$D/a.txt" ] && [ -z "$l" ]
+  [ "$p" = "$D/a.txt" ] && [ -z "$l" ] || false
   fzx::preview_split "  $D/a.txt:3:hit and more words" p l
-  [ "$p" = "$D/a.txt" ] && [ "$l" = 3 ]
+  [ "$p" = "$D/a.txt" ] && [ "$l" = 3 ] || false
   fzx::preview_split "$D/with space.txt" p l
-  [ "$p" = "$D/with space.txt" ] && [ -z "$l" ]
+  [ "$p" = "$D/with space.txt" ] && [ -z "$l" ] || false
   fzx::preview_split "$D/with space.txt:9:x" p l
-  [ "$p" = "$D/with space.txt" ] && [ "$l" = 9 ]
+  [ "$p" = "$D/with space.txt" ] && [ "$l" = 9 ] || false
   fzx::preview_split "just some text" p l
-  [ "$p" = "just some text" ] && [ -z "$l" ]
+  [ "$p" = "just some text" ] && [ -z "$l" ] || false
 }
 
 @test "detect: by extension, case-insensitive, without file(1)" {

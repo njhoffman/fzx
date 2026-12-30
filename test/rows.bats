@@ -239,14 +239,14 @@ EOF
   [[ "$output" == *w-one* ]]
   printf 'FZX_WORD_NTH=none\n' >> "$BATS_TEST_TMPDIR/modules/rowsfix/config.sh"
   run --separate-stderr "$FZX" rows rowsfix:plain < /dev/null
-  [ "$status" -eq 3 ] && [ -z "$output" ]
+  [ "$status" -eq 3 ] && [ -z "$output" ] || false
   [[ "$stderr" == *"rowsfix:plain lists nothing a shell would take as a word"* ]]
 }
 
 @test "rows: a source past FZX_ROWS_TIMEOUT is stopped with what it started, and no rows are given" {
   local s=$SECONDS
   ROWSFIX_SLEEP=37 FZX_ROWS_TIMEOUT=1 run --separate-stderr "$FZX" rows rowsfix:simple < /dev/null
-  [ "$status" -eq 124 ] && [ -z "$output" ]
+  [ "$status" -eq 124 ] && [ -z "$output" ] || false
   [[ "$stderr" == *"rowsfix:simple took more than 1s (FZX_ROWS_TIMEOUT)"* ]]
   ((SECONDS - s < 10))
   sleep 0.5
@@ -257,9 +257,9 @@ EOF
   printf 'FZX_PERSIST=cache:1h\n' >> "$BATS_TEST_TMPDIR/modules/rowsfix/config.sh"
   export ROWSFIX_RUNS="$BATS_TEST_TMPDIR/runs"
   run "$FZX" rows rowsfix:simple < /dev/null
-  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ]
+  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ] || false
   run "$FZX" rows rowsfix:simple < /dev/null
-  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ]
+  [ "$status" -eq 0 ] && [ "${lines[0]}" = $'a\ta b' ] || false
   [ "$(wc -l < "$ROWSFIX_RUNS")" -eq 1 ]
   [ -n "$(find "$FZX_CACHE_DIR/rowsfix" -type f -name 'simple*')" ]
   [ -z "$(find "$FZX_CACHE_DIR/rowsfix" -type f -name '*.[0-9]*')" ]

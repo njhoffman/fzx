@@ -1125,7 +1125,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 
 ## Tests, docs and CI
 
-- [ ] **165 test assertions cannot fail: `[ a ] && [ b ]` before a test's last line** (p1) [test] (added 2026-12-30): errexit ignores a failure in an && list except its last command, so a false first check lets the test go on
+- [x] **165 test assertions cannot fail: `[ a ] && [ b ]` before a test's last line** (p1) [test] (added 2026-12-30) (done 2026-12-30 07:38): errexit ignores a failure in an && list except its last command, so a false first check lets the test go on
       (the ticked "77 assertions cannot fail" item covered `! cmd` only). 165 such lines in 38 files (files 16,
       output 13, git 13, music 11, lib 10, ...); with `|| false` added, 14 files ran clean but one: test/claude.bats:124
       "no claude-projects" (modules/claude/source.sh exits 1 where the test expects 0). Fix them, and have `just lint`

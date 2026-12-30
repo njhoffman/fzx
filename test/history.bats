@@ -108,7 +108,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   row="$(grep 'remote only' <<< "$output")"
   header_aligned 1 "${lines[0]}" HOST "$row" there
   # the fields: the command after the third tab in both
-  [ "$(cut -f4 <<< "${lines[0]}")" = COMMAND ] && [[ "$(cut -f4 <<< "$row")" == 'remote only'* ]]
+  [ "$(cut -f4 <<< "${lines[0]}")" = COMMAND ] && [[ "$(cut -f4 <<< "$row")" == 'remote only'* ]] || false
   # host: no host column
   run src host
   [[ "${lines[0]}" == *TOOK$'\t\t'COMMAND && "${lines[0]}" == *'AGE^'* ]]
@@ -196,7 +196,7 @@ src() { FZX_MODE="$1" "$HIST/source.sh" | plain; }
   printf '1\n' > "$FZX_CACHE_DIR/history/global.last"
   run src global
   [ "${#lines[@]}" -eq 5 ]
-  [ ! -e "$FZX_CACHE_DIR/history/global.rows" ] && [ ! -e "$FZX_CACHE_DIR/history/global.last" ]
+  [ ! -e "$FZX_CACHE_DIR/history/global.rows" ] && [ ! -e "$FZX_CACHE_DIR/history/global.last" ] || false
 }
 
 @test "a cache written while fzf stops reading is complete" {
@@ -358,7 +358,7 @@ ZSH
   [[ "${lines[0]}" == 11$'\t'*$'\e[38;5;179m⊘\e[0m '*$'\t\e[1;38;5;255myes\e[0m '* ]]
   [[ "${lines[1]}" == 10$'\t'*'4x'*$'⊘'*$'\t\e[1;38;5;255mfzf\e[0m' ]]
   FZX_TOGGLES=failed run src host
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *$'\tfalse' ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *$'\tfalse' ]] || false
   FZX_TOGGLES=succeeded run src host
   [[ "$output" == *$'\tfzf'* && "$output" == *$'\tyes | head'* ]]
   # with no codes, 130 is a failure like any other

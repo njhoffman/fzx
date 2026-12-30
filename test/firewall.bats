@@ -220,7 +220,7 @@ ufw --force delete 3" ]
   source "$FW/source.sh" || :
   source "$FW/actions.sh" || :
   firewall::_words "allow from 10.0.0.1 to any app 'Postfix SMTPS' comment 'x y'"
-  [ "${#FIREWALL_WORDS[@]}" -eq 7 ] && [ "${FIREWALL_WORDS[6]}" = "Postfix SMTPS" ]
+  [ "${#FIREWALL_WORDS[@]}" -eq 7 ] && [ "${FIREWALL_WORDS[6]}" = "Postfix SMTPS" ] || false
 }
 
 @test "ufw off with no rules added: the header does not say any are; no rows" {
@@ -250,13 +250,13 @@ ufw --dry-run insert 3 deny out 25
 ufw insert 3 deny out 25" ]
   : > "$BATS_TEST_TMPDIR/calls"
   run firewall::_add "" "allow bogus"
-  [ "$status" -eq 1 ] && [ "$output" = "ERROR: Bad port" ]
+  [ "$status" -eq 1 ] && [ "$output" = "ERROR: Bad port" ] || false
   [ "$(grep -c '^ufw' "$BATS_TEST_TMPDIR/calls")" -eq 1 ]
   run firewall::_add "" "reset"
-  [ "$status" -eq 2 ] && [[ "$output" == *"starts with allow, deny, reject or limit"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"starts with allow, deny, reject or limit"* ]] || false
   # insert without a numbered rule (the header row, rules added while ufw is off)
   FZX_MODE=rules run "$FW/actions.sh" insert - "added:allow 22/tcp"
-  [ "$status" -eq 2 ] && [[ "$output" == *"above a numbered rule"* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *"above a numbered rule"* ]] || false
   FZX_MODE=apps run "$FW/actions.sh" insert OpenSSH
   [ "$status" -eq 2 ]
 }

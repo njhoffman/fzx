@@ -123,7 +123,7 @@ src() { FZX_MODE="$1" "$MAN/source.sh"; }
   [ "$status" -eq 2 ]
 }
 
-@test "content: man -K over the sections, a row per page with its description; short queries search nothing" {
+@test "content: man -K over the sections, a row per page with its description; a short query searches nothing and says why" {
   cat > "$BATS_TEST_TMPDIR/bin/man" << 'STUB'
 #!/usr/bin/env bash
 printf 'man %s\n' "$*" >> "$CALLS"
@@ -140,7 +140,8 @@ STUB
   grep -qx 'man -K -w -s 1:8 --regex -- nee.le' "$CALLS"
   : > "$CALLS"
   FZX_MODE=content FZF_QUERY=ne run "$MAN/source.sh"
-  [ -z "$output" ] && ! grep -q -- -K "$CALLS"
+  [[ "$output" == *"type 3 characters or more"* && "$output" != *ls* ]]
+  ! grep -q -- -K "$CALLS"
   # the preview starts just above the match
   FZX_MODE=content FZF_QUERY=nee.le run "$MAN/preview.sh" 'ls(1)'
   [[ "${lines[0]}" == "line 7, the first match" ]]

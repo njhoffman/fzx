@@ -41,7 +41,7 @@ set_modes() {
   fzx::state_set mode one
   run "$FZX" _cb load
   [ "$output" = $'one:item-1-a\none:item-1-b' ]
-  [ -f "$FZX_SESSION_DIR/data/one" ] && [ -f "$FZX_SESSION_DIR/data/two" ]
+  [ -f "$FZX_SESSION_DIR/data/one" ] && [ -f "$FZX_SESSION_DIR/data/two" ] || false
 }
 
 @test "source: always reruns the source and replaces the cache" {
@@ -104,7 +104,7 @@ set_modes() {
   [ -z "$(find "$FZX_SESSION_DIR" -maxdepth 1 -name 'paused.*')" ]
   # off a terminal: no question (fzf has the keyboard)
   run "$FZX" _cb action fail item
-  [ "$status" -eq 1 ] && [[ "$output" != *"press a key"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" != *"press a key"* ]] || false
 }
 
 @test "source: stderr goes to the log, not to fzf" {

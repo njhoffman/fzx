@@ -63,7 +63,7 @@ STUB
 
 @test "preview: the sample (rendered once per file, % escaped), then spacing, formats and styles" {
   FZF_PREVIEW_LINES=40 FZX_FONTS_SAMPLE='50% off\nline' run "$FONTS/preview.sh" "Mono One" "$BATS_TEST_TMPDIR/f/Mono.ttf"
-  [ "${lines[0]}" = SAMPLE ] && [ "${lines[1]}" = "Mono One" ]
+  [ "${lines[0]}" = SAMPLE ] && [ "${lines[1]}" = "Mono One" ] || false
   [[ "$output" == *"spacing  mono"*"format   TrueType, CFF, Type 1"*"4 styles"*"  Bold                     /f/MonoOne-Bold.ttf"* ]]
   grep -q "^magick .*-font $BATS_TEST_TMPDIR/f/Mono.ttf .*label:50%% off" "$BATS_TEST_TMPDIR/calls"
   grep -q '^chafa .*--size=80x10 ' "$BATS_TEST_TMPDIR/calls"

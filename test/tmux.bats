@@ -385,16 +385,16 @@ wait_log() {
   export TMUX=fake TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
   tmux bind-key -T prefix F7 display-message 'run test'
   run act keys run --pane "$PANE" -- "$(key_meta copy-mode-vi q)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'run only in copy mode'* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *'run only in copy mode'* ]] || false
   run act keys run --pane "$PANE" -- '{"table": "prefix", "key": "F9", "unassigned": true}'
-  [ "$status" -eq 2 ] && [[ "$output" == *'nothing is bound'* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *'nothing is bound'* ]] || false
   # no client attached to the private server
   run act keys run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'no client is attached'* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *'no client is attached'* ]] || false
   TEST_TMUX_CLIENT=/dev/pts/77 run act options run --pane "$PANE" -- "$(key_meta prefix F7)"
   [ "$status" -eq 0 ]
   TMUX="" TEST_TMUX_CLIENT=/dev/pts/77 run act keys run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'inside tmux'* ]]
+  [ "$status" -eq 2 ] && [[ "$output" == *'inside tmux'* ]] || false
   sleep 0.2
   [ ! -e "$TEST_TMUX_KEYS_LOG" ]
 }
@@ -410,7 +410,7 @@ wait_log() {
   fzx::confirm() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/asked"; return 1; }
   FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F5)"
   FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F6)"
-  [ "$(wc -l < "$BATS_TEST_TMPDIR/asked")" -eq 2 ] && [[ "$(head -1 "$BATS_TEST_TMPDIR/asked")" == 'Run prefix F5: kill-window' ]]
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/asked")" -eq 2 ] && [[ "$(head -1 "$BATS_TEST_TMPDIR/asked")" == 'Run prefix F5: kill-window' ]] || false
   sleep 0.2
   [ ! -e "$TEST_TMUX_KEYS_LOG" ]
   FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F4)"

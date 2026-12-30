@@ -46,7 +46,7 @@ sort_now() { cat "$DIR/state/sort"; }
   [ "$(sort_now)" = name ]
   mv "$DIR/data/one@size" "$DIR/data/one@name"
   click 1 2 "$row"
-  [ -z "$output" ] && [ "$(sort_now)" = name ]
+  [ -z "$output" ] && [ "$(sort_now)" = name ] || false
 }
 
 @test "between columns, on another header line, past the end, no word: nothing" {
@@ -60,7 +60,7 @@ sort_now() { cat "$DIR/state/sort"; }
   click 7 2 ''
   [ -z "$output" ]
   click 16 2 'NAME  AGE SIZE X'
-  [ -z "$output" ] && [ "$(sort_now)" = name ]
+  [ -z "$output" ] && [ "$(sort_now)" = name ] || false
 }
 
 @test "fields: split rows, ranges, whitespace fields, an item ending with NUL" {

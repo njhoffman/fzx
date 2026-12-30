@@ -61,8 +61,8 @@ repos_fn() {
   run "$REPOS/source.sh" --scan "$A"
   [ "$status" -eq 0 ]
   IFS=$'\t' read -r dir branch changed ahead behind last todos <<< "$output"
-  [ "$dir" = "$A" ] && [ "$branch" = main ] && [ "$changed" = 1 ] && [ "$ahead" = 1 ] && [ "$behind" = 0 ]
-  [[ "$last" =~ ^[0-9]+$ ]] && [ "$todos" = 2 ]
+  [ "$dir" = "$A" ] && [ "$branch" = main ] && [ "$changed" = 1 ] && [ "$ahead" = 1 ] && [ "$behind" = 0 ] || false
+  [[ "$last" =~ ^[0-9]+$ ]] && [ "$todos" = 2 ] || false
 }
 
 @test "refresh fills the cache once per TTL; the rows then show the state" {
@@ -81,13 +81,13 @@ repos_fn() {
 @test "modes filter on the scanned state and the owner" {
   repos_fn repos::refresh
   run src changed
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *alpha* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *alpha* ]] || false
   run src unsynced
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *alpha* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *alpha* ]] || false
   run src todos
   [ "${#lines[@]}" -eq 1 ]
   run src mine
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *me/alpha* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *me/alpha* ]] || false
 }
 
 @test "sort: newest commit first, or by name" {
@@ -126,7 +126,7 @@ repos_fn() {
   [ ! -e "$FZX_CACHE_DIR/repos/status" ]
   run "$FZX" rows repos:changed
   [ "$status" -eq 0 ]
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "$A"$'\t'* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "$A"$'\t'* ]] || false
   # stopped by the timeout: the scan still lands
   rm -rf "$FZX_CACHE_DIR/repos"
   FZX_REPOS_JOBS=1 FZX_ROWS_TIMEOUT=0.01 run "$FZX" rows repos:unsynced

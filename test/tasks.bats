@@ -140,13 +140,13 @@ EOF2
   [[ "${lines[1]}" == *"● beta"*"1 cargo, 2 poe"* ]]
   without="$(printf '%s\n' "${lines[0]}" | cut -f3)"
   with="${with%%/*}" without="${without%%/*}"
-  [ -n "$with" ] && [ "${#with}" -eq "${#without}" ]
+  [ -n "$with" ] && [ "${#with}" -eq "${#without}" ] || false
   FZX_ICONS=none run src selected
   [[ "${lines[0]}" == *"alpha:build make"*"compile everything" ]]
   # picking again takes it out
   act all pick "$B|poe|serve"
   act projects pick "$B"
-  [ ! -s "$FZX_STATE_DIR/tasks/selected" ] && [ ! -s "$FZX_STATE_DIR/tasks/projects" ]
+  [ ! -s "$FZX_STATE_DIR/tasks/selected" ] && [ ! -s "$FZX_STATE_DIR/tasks/projects" ] || false
   cd "$BATS_TEST_TMPDIR"
   run src selected
   [[ "$output" == $'\t\t'"no tasks here and none picked"* ]]
@@ -177,7 +177,7 @@ EOF2
   grep -qx "make test in $A" "$CALLS"
   act all run "$B|cargo|xt" < /dev/null
   act all run "$B|poe|check" < /dev/null
-  grep -qx "cargo xt in $B" "$CALLS" && grep -qx "poe check in $B" "$CALLS"
+  grep -qx "cargo xt in $B" "$CALLS" && grep -qx "poe check in $B" "$CALLS" || false
   rm "$A/pnpm-lock.yaml"
   load_libs log
   source "$TASKS/actions.sh"
@@ -249,7 +249,7 @@ EOF2
   run act projects line "$B"
   [ "$output" = "cd $B" ]
   run act all line -
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
 }
 
 @test "under fzx with --paste or --to: enter pastes the command line (no newline), alt-x runs here; else enter runs" {
@@ -304,7 +304,7 @@ EOF2
   chmod +x "$STUBS/task"
   run "$TASKS/source.sh" --scan "$B"
   [[ "$output" != *$'\ttask\t'* ]]
-  [ "$(grep -c '^taskwarrior' "$CALLS")" -eq 1 ] && grep -qx 'taskwarrior --version' "$CALLS"
+  [ "$(grep -c '^taskwarrior' "$CALLS")" -eq 1 ] && grep -qx 'taskwarrior --version' "$CALLS" || false
   printf '#!/usr/bin/env bash\nprintf "go-task %%s\\n" "$*" >> "%s"\n[[ "$1" == --list-all ]] || [[ "$3" == --list-all ]] && echo %s\n' "$CALLS" "'{\"tasks\":[{\"name\":\"up\",\"desc\":\"start it\"}]}'" > "$STUBS/go-task"
   chmod +x "$STUBS/go-task"
   run "$TASKS/source.sh" --scan "$B"

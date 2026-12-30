@@ -61,7 +61,7 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
 
 @test "secret: only the keys whose secret key is here; sort created: newest first; a header row" {
   run src secret
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == FPR1$'\t'* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == FPR1$'\t'* ]] || false
   FZX_SORT=created run src
   [ "$(printf '%s\n' "$output" | cut -f1 | paste -sd' ')" = "FPR1 FPR2 FPR4 FPR3" ]
   FZX_SORT_HEADER=1 run src

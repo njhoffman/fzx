@@ -111,7 +111,7 @@ setup() {
   run "$APPS/actions.sh" launch -
   [ "$status" -eq 0 ]
   run "$APPS/preview.sh" "$S/many.desktop#action:new" new
-  [ "${lines[0]}" = "New Window" ] && [ "${lines[1]}" = Many ] && [[ "$output" == *"--new %F"* ]]
+  [ "${lines[0]}" = "New Window" ] && [ "${lines[1]}" = Many ] && [[ "$output" == *"--new %F"* ]] || false
   # under fzx
   stub_fzf
   run "$FZX" -m applications
@@ -131,7 +131,7 @@ setup() {
 
 @test "preview: name, generic name, comment, the fields, the entry's actions and its file" {
   FZX_APPLICATIONS_ICON_ROWS=0 run "$APPS/preview.sh" "$S/editor.desktop" editor.desktop
-  [ "${lines[0]}" = Editor ] && [ "${lines[1]}" = "Text Editor" ] && [ "${lines[2]}" = "Edit text" ]
+  [ "${lines[0]}" = Editor ] && [ "${lines[1]}" = "Text Editor" ] && [ "${lines[2]}" = "Edit text" ] || false
   [[ "$output" == *"id          editor.desktop"*"exec        editor %F"*"categories  GTK;Utility;TextEditor;"* ]]
   # no icon drawn (ICON_ROWS=0): no theme lookup, the Icon= value as it is
   [[ "$output" == *"icon        editor"$'\n'* && "$output" != *"editor.png"* ]]
@@ -142,7 +142,7 @@ setup() {
 echo ICON
 ' > "$BATS_TEST_TMPDIR/chafa/chafa" && chmod +x "$BATS_TEST_TMPDIR/chafa/chafa"
   PATH="$BATS_TEST_TMPDIR/chafa:$PATH" FZX_APPLICATIONS_ICON_ROWS=2 run "$APPS/preview.sh" "$S/editor.desktop" editor.desktop
-  [ "${lines[0]}" = ICON ] && [ "${lines[1]}" = Editor ]
+  [ "${lines[0]}" = ICON ] && [ "${lines[1]}" = Editor ] || false
   [[ "$output" == *"icon        editor  $I/parent/apps/48/editor.png"* ]]
   [ "${lines[${#lines[@]}-1]}" = "$S/editor.desktop" ]
   run "$APPS/preview.sh" "$S/gone.desktop" x

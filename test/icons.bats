@@ -24,7 +24,7 @@ setup() {
   FZX_ICONS=unicode
   fzx::icon todo _glyph
   fzx::icon todo _i
-  [ "$_glyph" = '☐' ] && [ "$_i" = '☐' ]
+  [ "$_glyph" = '☐' ] && [ "$_i" = '☐' ] || false
 }
 
 @test "icon_vars: awk -v options per name" {

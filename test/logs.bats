@@ -64,7 +64,7 @@ CFG
   [ "$(printf '%s' "$output" | cut -f1,2)" = $'docker\tabc123' ]
   stub_cmd docker 'echo "Cannot connect" >&2; exit 1'
   FZX_MODE=docker run --separate-stderr "$MODS/logs/source.sh"
-  [ "$status" -eq 1 ] && [ -z "$output" ] && [ "$stderr" = "Cannot connect" ]
+  [ "$status" -eq 1 ] && [ -z "$output" ] && [ "$stderr" = "Cannot connect" ] || false
 }
 
 @test "logs: preview and follow use the right tool per kind" {
@@ -226,12 +226,12 @@ CFG
   # 8 status lines (padded), the rule, then the journal
   [ "${#lines[@]}" -eq 6 ] # run drops the padding's empty lines from lines[]
   [ "$(printf '%s\n' "$output" | wc -l)" -eq 10 ]
-  [ "${lines[0]}" = "● a.service - A" ] && [ "${lines[2]}" = "     Active: active" ] && [ "${lines[3]}" = "     CGroup: /a" ]
+  [ "${lines[0]}" = "● a.service - A" ] && [ "${lines[2]}" = "     Active: active" ] && [ "${lines[3]}" = "     CGroup: /a" ] || false
   [ "$(printf '%s' "${lines[4]}" | plain)" = "──────────" ]
   [ "${lines[5]}" = journal ]
   grep -q 'systemctl --user status a.service --no-pager -n 0' "$BATS_TEST_TMPDIR/calls"
   FZX_LOGS_STATUS_LINES=2 run "$MODS/logs/preview.sh" unit-user a.service
-  [ "${#lines[@]}" -eq 4 ] && [ "${lines[1]}" = "     Loaded: loaded" ] && [ "${lines[3]}" = journal ]
+  [ "${#lines[@]}" -eq 4 ] && [ "${lines[1]}" = "     Loaded: loaded" ] && [ "${lines[3]}" = journal ] || false
 }
 
 @test "logs: units pins the status lines in the preview and restarts fzf; files do not pin" {

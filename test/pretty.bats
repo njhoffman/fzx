@@ -131,7 +131,7 @@ STUB
   # without --version the binary reads stdin; the check must not wait on it (stdin here stays open 10s)
   PP_NOVERSION=1 run timeout 5 bash -c 'source "$1/lib/core.sh"; fzx::require log pretty; fzx::pretty_level' _ \
     "$FZX_REPO" < <(sleep 10)
-  [ "$status" -eq 0 ] && [ "$output" = legacy ]
+  [ "$status" -eq 0 ] && [ "$output" = legacy ] || false
 }
 
 @test "pretty_on: a prettypath older than 0.2.0 counts as absent, logged once; the lists keep plain displays" {
@@ -228,10 +228,10 @@ name() { sed 's/^[^ ]* *//'; }
   [ "$(sed -n 2p <<< "$out" | cut -f2 | name)" = sub/a.txt ]
   icon_dir="$(sed -n 1p <<< "$out" | cut -f2 | cut -d' ' -f1)"
   icon_file="$(sed -n 2p <<< "$out" | cut -f2 | cut -d' ' -f1)"
-  [ -n "$icon_dir" ] && [ "$icon_dir" != "$icon_file" ]
+  [ -n "$icon_dir" ] && [ "$icon_dir" != "$icon_file" ] || false
   # --dirs: the folder icon without the slash
   out="$(fzx::pretty --dirs "$TREE" <<< "$TREE/sub" | plain)"
-  [ "$(cut -f1 <<< "$out")" = "$TREE/sub" ] && [ "$(cut -f2 <<< "$out" | cut -d' ' -f1)" = "$icon_dir" ]
+  [ "$(cut -f1 <<< "$out")" = "$TREE/sub" ] && [ "$(cut -f2 <<< "$out" | cut -d' ' -f1)" = "$icon_dir" ] || false
   [ "$(cut -f2 <<< "$out" | name)" = sub ]
 }
 

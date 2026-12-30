@@ -71,9 +71,9 @@ need() { command -v "$1" > /dev/null || skip "$1 not installed"; }
   real="$(cd "$TREE" && pwd -P)"
   [ "$(printf '%s\n' "${lines[@]}" | plain | sort)" = "$(printf '%s\t2\tsrc/a.txt:2: needle here\n%s\t1\tsrc/deep/b.txt:1: needle again' "$real/src/a.txt" "$real/src/deep/b.txt")" ]
   NO_COLOR=1 FZX_MODE=grep FZF_QUERY= run "$MODS/files/source.sh" "$TREE"
-  [ "$status" -eq 0 ] && [[ "$output" == $'\t\ttype a pattern'* ]]
+  [ "$status" -eq 0 ] && [[ "$output" == $'\t\ttype a pattern'* ]] || false
   NO_COLOR=1 FZX_MODE=grep FZF_QUERY=zzzz run "$MODS/files/source.sh" "$TREE"
-  [ "$status" -eq 0 ] && [ "$output" = $'\t\tno line matches zzzz' ]
+  [ "$status" -eq 0 ] && [ "$output" = $'\t\tno line matches zzzz' ] || false
   # the user's ripgreprc changes nothing (--no-config)
   printf -- '--column\n--heading\n--max-columns=5\n' > "$BATS_TEST_TMPDIR/rgrc"
   RIPGREP_CONFIG_PATH="$BATS_TEST_TMPDIR/rgrc" FZX_MODE=grep FZF_QUERY=needle run "$MODS/files/source.sh" "$TREE"

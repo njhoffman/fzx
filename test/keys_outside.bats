@@ -47,7 +47,7 @@ page() {
 
 @test "tmux: nothing outside tmux" {
   run bash -c "unset TMUX; $(declare -f outside); outside tmux"
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
 }
 
 @test "i3: default-mode bindsym without super, \$vars, --release, continuations, includes; modes, bar, bindcode and media keys left out" {

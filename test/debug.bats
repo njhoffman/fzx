@@ -98,7 +98,7 @@ listening() {
 
 @test "debug without a subcommand prints its help page (on stderr) with 2" {
   run --separate-stderr env NO_COLOR=1 "$FZX" debug
-  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [ "$status" -eq 2 ] && [ -z "$output" ] || false
   [[ "$stderr" == "fzx debug - "*"Commands:"*"attach"* ]]
 }
 

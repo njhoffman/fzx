@@ -52,7 +52,7 @@ STUB
   [ "$status" -eq 2 ]
   # link_repo is quiet without a directory (clones elsewhere just skip it)
   FZX_REPOS_LINKS_DIR="" run fzx::link_repo "$ROOT/github.com/a/one"
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+  [ "$status" -eq 0 ] && [ -z "$output" ] || false
 }
 
 @test "repos module: the links action runs on its own; FZX_REPOS_LINKS_DIR defaults to ~/git when it exists" {

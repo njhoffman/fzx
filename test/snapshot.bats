@@ -136,7 +136,7 @@ entry() {
   [ "$(command ls "$SNAPS" | sort | tr '\n' ' ')" = "$FZX_SESSION e3 e4 " ] || [ "$(command ls "$SNAPS" | wc -l)" -eq 3 ]
   local entries
   fzx::snap_entries entries
-  [ "${entries[0]}" = "$FZX_SESSION" ] && [ "${entries[1]}" = e4 ]
+  [ "${entries[0]}" = "$FZX_SESSION" ] && [ "${entries[1]}" = e4 ] || false
   fzx::session_create counter "$COUNTER"
   snap_screen "$FZX_SESSION" 20
   FZX_SNAPSHOTS=0 fzx::snap_save "$FZX_SESSION"
@@ -262,7 +262,7 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   [[ "$output" == change-footer*"its directory is gone"* ]]
   entry e2 counter one 2
   run "$FZM/actions.sh" delete e1 ../x e2
-  [ ! -e "$SNAPS/e1" ] && [ ! -e "$SNAPS/e2" ]
+  [ ! -e "$SNAPS/e1" ] && [ ! -e "$SNAPS/e2" ] || false
 }
 
 @test "menu: listed once there is an entry, with the count and the newest's age" {
@@ -282,7 +282,7 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   [ "$status" -eq 130 ]
   local e
   e="$(command ls "$SNAPS")"
-  [ -n "$e" ] && [ "$(< "$SNAPS/$e/state/mode")" = two ] && [ "$(< "$SNAPS/$e/at")" = 5000 ]
+  [ -n "$e" ] && [ "$(< "$SNAPS/$e/state/mode")" = two ] && [ "$(< "$SNAPS/$e/at")" = 5000 ] || false
   [ ! -d "$FZX_RUNTIME_DIR/sessions/$e" ]
   STUB_FZF_RUN='cp "$FZX_SESSION_DIR/state/restore" "$BATS_TEST_TMPDIR/fzf.restore"' run "$FZX" --resume
   [ "$(< "$BATS_TEST_TMPDIR/fzf.restore")" = "$e" ]

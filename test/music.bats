@@ -303,7 +303,7 @@ toggle
 prev" ]
   # the queue is not added to again; remove and delete keep to their modes
   FZX_MODE=queue run "$MUSIC/actions.sh" add -- 1
-  [ "$status" -eq 1 ] && [[ "$output" == *"already queued"* ]]
+  [ "$status" -eq 1 ] && [[ "$output" == *"already queued"* ]] || false
   FZX_MODE=albums run "$MUSIC/actions.sh" remove -- x
   [ "$status" -eq 1 ]
   FZX_MODE=queue run "$MUSIC/actions.sh" delete -- x

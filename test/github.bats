@@ -280,7 +280,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   local w=()
   github::words '  fzf  language:go "vim plugin" stars:>100 ' w
   [ "${#w[@]}" -eq 4 ]
-  [ "${w[0]}" = fzf ] && [ "${w[1]}" = language:go ] && [ "${w[2]}" = "vim plugin" ] && [ "${w[3]}" = "stars:>100" ]
+  [ "${w[0]}" = fzf ] && [ "${w[1]}" = language:go ] && [ "${w[2]}" = "vim plugin" ] && [ "${w[3]}" = "stars:>100" ] || false
   run src repos 'fzf language:go "vim plugin"'
   # gh would quote one argument holding spaces, which turns the qualifiers into text
   [ "$(tail -3 "$BATS_TEST_TMPDIR/gh.search" | tr '\n' '|')" = 'fzf|language:go|vim plugin|' ]
@@ -337,13 +337,13 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   github::parse_url https://github.com/o/r.git && [ "$GH_REPO" = o/r ] && [ "$GH_KIND" = repo ]
   github::parse_url o/r && [ "$GH_REPO" = o/r ]
   github::parse_url "https://github.com/o/r/blob/main/a/b.sh?plain=1#L3"
-  [ "$GH_KIND" = blob ] && [ "$GH_REST" = main/a/b.sh ]
+  [ "$GH_KIND" = blob ] && [ "$GH_REST" = main/a/b.sh ] || false
   github::parse_url https://raw.githubusercontent.com/o/r/main/x.md && [ "$GH_KIND" = blob ] && [ "$GH_REST" = main/x.md ]
   ! github::parse_url https://example.com/x || false
   github::split_ref o/r feat/x/lib/a.sh
-  [ "$GH_REF" = feat/x ] && [ "$GH_PATH" = lib/a.sh ]
+  [ "$GH_REF" = feat/x ] && [ "$GH_PATH" = lib/a.sh ] || false
   github::split_ref o/r "$SHA/lib/a.sh"
-  [ "$GH_REF" = "$SHA" ] && [ "$GH_PATH" = lib/a.sh ]
+  [ "$GH_REF" = "$SHA" ] && [ "$GH_PATH" = lib/a.sh ] || false
 }
 
 @test "preview: a repository's details and README, or none" {
@@ -528,11 +528,11 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   # sorts: as listed (mine: last push, its age underlined), most stars, or by name (colors on for these)
   unset NO_COLOR
   FZX_SORT=listed run src mine ""
-  [[ "${lines[0]}" == *me/priv* ]] && grep -q $'\e\[4m[0-9]*[a-z]*\e\[0m' "$BATS_TEST_TMPDIR/src.out"
+  [[ "${lines[0]}" == *me/priv* ]] && grep -q $'\e\[4m[0-9]*[a-z]*\e\[0m' "$BATS_TEST_TMPDIR/src.out" || false
   FZX_SORT=name run src mine ""
-  [[ "${lines[0]}" == *me/forked* && "${lines[1]}" == *me/priv* ]] && grep -q $'\e\[4mforked' "$BATS_TEST_TMPDIR/src.out"
+  [[ "${lines[0]}" == *me/forked* && "${lines[1]}" == *me/priv* ]] && grep -q $'\e\[4mforked' "$BATS_TEST_TMPDIR/src.out" || false
   FZX_SORT=stars run src mine ""
-  [[ "${lines[0]}" == *me/priv* ]] && grep -q $'\e\[4m1\e\[0m' "$BATS_TEST_TMPDIR/src.out"
+  [[ "${lines[0]}" == *me/priv* ]] && grep -q $'\e\[4m1\e\[0m' "$BATS_TEST_TMPDIR/src.out" || false
   STUB_GH_FAIL=1 FZX_GITHUB_CACHE_TTL=0 run src starred ""
   [ "$status" -eq 1 ]
   [[ "$output" == *$'\t'error$'\t'*"cannot list starred: HTTP 401: Bad credentials"* ]]
@@ -566,7 +566,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   run src mine ""
   for t in "private:me/priv" "public:me/forked" "sources:me/priv" "forks:me/forked"; do
     FZX_TOGGLES="${t%%:*}" run src mine ""
-    [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "https://github.com/${t#*:}"$'\t'* ]]
+    [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "https://github.com/${t#*:}"$'\t'* ]] || false
   done
   FZX_TOGGLES="private public forks sources" run src mine ""
   [ "${#lines[@]}" -eq 2 ]
@@ -688,7 +688,7 @@ STUB
   STUB_GHQ_HAVE="github.com/Me/Priv" run src mine ""
   [[ "${lines[0]}" == *$'\t'"+ me/priv "* && "${lines[1]}" == *$'\t'"  me/forked "* ]]
   STUB_GHQ_HAVE="github.com/me/priv" FZX_TOGGLES=missing run src mine ""
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == https://github.com/me/forked$'\t'* ]]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == https://github.com/me/forked$'\t'* ]] || false
 }
 
 @test "clone: yours over ssh, others over https (FZX_GITHUB_CLONE_SSH), each linked; other hosts as given" {
@@ -697,7 +697,7 @@ STUB
   [ "$status" -eq 0 ]
   grep -qx 'get -p -- github.com/me/mine' ghq.calls
   grep -qx 'get -- github.com/o/theirs' ghq.calls
-  [ -L git/mine ] && [ -L git/theirs ]
+  [ -L git/mine ] && [ -L git/theirs ] || false
   FZX_GITHUB_CLONE_SSH=always run "$GH_DIR/actions.sh" clone o/again
   grep -qx 'get -p -- github.com/o/again' ghq.calls
   run "$GH_DIR/actions.sh" clone

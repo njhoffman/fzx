@@ -192,8 +192,8 @@ STUB
     fzx::state_set files_grep_filter 1
   fi
   # filtering: the source greps the frozen term, whatever fzf's query
-  run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; source '$FILES/source.sh'; FZX_MODE=grep FZF_QUERY=x files::source '$B' | cut -f1 | sed 's:^$B/::' | sort"
-  [ "${lines[0]}" = .dot ] && [[ "$output" == *top* ]]
+  run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; source '$FILES/source.sh'; FZX_MODE=grep FZF_QUERY=x files::source '$B' | cut -f1 | sed 's:^$B/::' | LC_ALL=C sort"
+  [ "${lines[0]}" = .dot ] && [[ "$output" == *top* ]] || false
   FZF_QUERY="top" run "$FZX" _cb transform filter
   [[ "$output" == "rebind(change)+disable-search+change-query(needle)+change-header("*")+"*"reload("*"_cb source)" ]]
   [ -z "$(cat "$FZX_SESSION_DIR/state/files_grep_filter")" ]
@@ -408,7 +408,7 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   local bad
   for bad in "-e foo" "--json" "-l" "-C 3" "-g" "--fixed-strings=1" "-wl"; do
     run files::flags_parse rg "$bad" w
-    [ "$status" -eq 1 ] && [[ "$output" == rg:* ]]
+    [ "$status" -eq 1 ] && [[ "$output" == rg:* ]] || false
   done
   for bad in "-t f" "-g x" "-x ls"; do
     run files::flags_parse fd "$bad" w
@@ -555,13 +555,13 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform:$FZX _cb nav goto --ancestor files:files {1}" ]]
   child="$(FZX_SESSION="$root" "$FZX" _cb nav goto --ancestor files:files "$bp/a")"
   child="${child#become:$FZX --resume }" child="${child%% *}"
-  [ -n "$child" ] && [ "$child" != "$root" ]
+  [ -n "$child" ] && [ "$child" != "$root" ] || false
   up="$(FZX_SESSION="$child" "$FZX" _cb nav goto --ancestor files:files "$bp")"
   [ "$up" = "become:$FZX --resume $root -m :files" ]
   # no session above holds the parent: a new one; without --ancestor always a child
   other="$(FZX_SESSION="$child" "$FZX" _cb nav goto --ancestor files:files "${bp%/*}")"
   other="${other#become:$FZX --resume }" other="${other%% *}"
-  [ "$other" != "$root" ] && [ "$other" != "$child" ]
+  [ "$other" != "$root" ] && [ "$other" != "$child" ] || false
   plain="$(FZX_SESSION="$child" "$FZX" _cb nav goto files:files "$bp")"
   [ "$plain" != "become:$FZX --resume $root -m :files" ]
 }
@@ -645,7 +645,7 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   echo mine > "$B/a/top"
   printf 'y' > "$FZX_TTY"
   run "$FZX" _cb action put "$B/a"
-  [ "$(< "$B/a/top")" = mine ] && [ -e "$B/a/z" ]
+  [ "$(< "$B/a/top")" = mine ] && [ -e "$B/a/z" ] || false
   [ -e "$topdir/state/files_copy.done" ]
   # a move
   fzx::session_attach "$top"
@@ -654,7 +654,7 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   fzx::state_set mode dest
   printf 'y' > "$FZX_TTY"
   run "$FZX" _cb action put "$B/a-b"
-  [ ! -e "$B/top" ] && [ -e "$B/a-b/top" ]
+  [ ! -e "$B/top" ] && [ -e "$B/a-b/top" ] || false
 }
 
 # names <from...> -- <to...>: files::rename_pairs
@@ -664,23 +664,23 @@ names() {
 
 @test "rename: one or several, exchanged names, a directory and a file in it; a taken name renames nothing" {
   run names "$B/top" -- bottom
-  [ "$status" -eq 0 ] && [ -e "$B/bottom" ] && [ ! -e "$B/top" ]
+  [ "$status" -eq 0 ] && [ -e "$B/bottom" ] && [ ! -e "$B/top" ] || false
   run names "$B/a/x" "$B/bottom" -- "$B/bottom" "$B/a/x"
   [ "$status" -eq 0 ]
-  [ "$(< "$B/a/x")" = "needle top" ] && [ "$(< "$B/bottom")" = "needle a/x" ]
+  [ "$(< "$B/a/x")" = "needle top" ] && [ "$(< "$B/bottom")" = "needle a/x" ] || false
   run names "$B/a/x" "$B/a/new" -- x2 x2
-  [ "$status" -eq 1 ] && [ -e "$B/a/x" ]
+  [ "$status" -eq 1 ] && [ -e "$B/a/x" ] || false
   # a chain
   echo 1 > "$B/c1" && echo 2 > "$B/c2"
   run names "$B/c1" "$B/c2" -- c2 c3
-  [ "$(< "$B/c2")$(< "$B/c3")" = 12 ] && [ ! -e "$B/c1" ]
+  [ "$(< "$B/c2")$(< "$B/c3")" = 12 ] && [ ! -e "$B/c1" ] || false
   # the file inside first, then its directory; a new directory on the way
   run names "$B/a" "$B/a/x" -- "$B/deep/a2" "$B/a/y"
-  [ "$status" -eq 0 ] && [ -e "$B/deep/a2/y" ]
+  [ "$status" -eq 0 ] && [ -e "$B/deep/a2/y" ] || false
   run names "$B/c2" "$B/c3" -- c9 bottom
   [ "$status" -eq 1 ]
   [[ "$output" == *"already there: $B/bottom: nothing renamed"* ]]
-  [ -e "$B/c2" ] && [ -e "$B/c3" ]
+  [ -e "$B/c2" ] && [ -e "$B/c3" ] || false
   run bash -c "ls -A '$B' | grep fzx-rename"
   [ -z "$output" ]
 }
@@ -691,7 +691,7 @@ names() {
   fzx::session_create files "$FILES" "$B"
   printf 'newtop\n' > "$FZX_TTY"
   run "$FZX" _cb action rename "$B/top"
-  [ -e "$B/newtop" ] && [ ! -e "$B/top" ]
+  [ -e "$B/newtop" ] && [ ! -e "$B/top" ] || false
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\n[ "$1" = -- ] && shift\nsed -i "s/newtop$/top3/; ${EDIT:-}" "$1"\n' > "$BATS_TEST_TMPDIR/bin/ed1"
   chmod +x "$BATS_TEST_TMPDIR/bin/ed1"
@@ -699,10 +699,10 @@ names() {
   : > "$FZX_TTY"
   printf 'y' > "$FZX_TTY"
   run "$FZX" _cb action rename "$B/newtop" "$B/a/x"
-  [ -e "$B/top3" ] && [ -e "$B/a/x" ]
+  [ -e "$B/top3" ] && [ -e "$B/a/x" ] || false
   # a line gone: nothing
   EDIT='1d' run "$FZX" _cb action rename "$B/top3" "$B/a/x"
-  [ "$status" -ne 0 ] && [ -e "$B/top3" ]
+  [ "$status" -ne 0 ] && [ -e "$B/top3" ] || false
   stub_fzf
   run "$FZX" -m files:grep "$B"
   [[ "$(fzf_bind alt-R)" == "alt-R:execute($FZX _cb action rename {+s1})+"* ]]
@@ -721,22 +721,22 @@ names() {
   [ -d "$B/n3" ]
   printf 'top\n' > "$FZX_TTY"
   run "$FZX" _cb action new ""
-  [ "$status" -eq 1 ] && [ "$(< "$B/top")" = "needle top" ]
+  [ "$status" -eq 1 ] && [ "$(< "$B/top")" = "needle top" ] || false
 }
 
 @test "rename: a directory and a file moved out of it, or to its new place: the file goes where it was meant to" {
   mkdir "$B/d"; echo 1 > "$B/d/f"; echo 2 > "$B/d/g"
   run names "$B/d" "$B/d/f" -- "$B/e" "$B/e/h"
   [ "$status" -eq 0 ]
-  [ "$(< "$B/e/h")" = 1 ] && [ "$(< "$B/e/g")" = 2 ] && [ ! -e "$B/d" ] && [ ! -e "$B/e/f" ]
+  [ "$(< "$B/e/h")" = 1 ] && [ "$(< "$B/e/g")" = 2 ] && [ ! -e "$B/d" ] && [ ! -e "$B/e/f" ] || false
   # the file's new name under the old directory name follows the directory
   run names "$B/e/h" "$B/e" -- "$B/e/k" "$B/m"
   [ "$status" -eq 0 ]
-  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/e" ]
+  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/e" ] || false
   # a name that is there already: nothing at all moves
   run names "$B/m" "$B/m/k" -- "$B/n" "$B/n/g"
   [ "$status" -eq 1 ]
-  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/n" ]
+  [ "$(< "$B/m/k")" = 1 ] && [ ! -e "$B/n" ] || false
 }
 
 @test "replace: a UTF-16 file is left alone and named; a UTF-8 byte order mark stays" {

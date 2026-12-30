@@ -140,7 +140,7 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   printf '#!/bin/sh\necho man >> "%s/man.calls"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/man"
   chmod +x "$BATS_TEST_TMPDIR/bin/man"
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src zsh
-  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 8 ]
+  [ "$status" -eq 0 ] && [ "${#lines[@]}" -eq 8 ] || false
   [ ! -e "$BATS_TEST_TMPDIR/man.calls" ]
   local kept
   kept="$(ls "$FZX_CACHE_DIR"/keybindings/zsh_rows.*)"

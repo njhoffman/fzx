@@ -86,20 +86,20 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
   [ -z "$output" ]
   # a word that names no command of a command that has commands; an operand still gets the command's page
   run --separate-stderr "$FZX" help debug nosuch
-  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [ "$status" -eq 2 ] && [ -z "$output" ] || false
   [[ "$stderr" == "fzx: debug: no such command: nosuch; fzx debug --help" ]]
   run --separate-stderr "$FZX" debug nosuch --help
-  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [ "$status" -eq 2 ] && [ -z "$output" ] || false
   run env NO_COLOR=1 "$FZX" help preview some/path
-  [ "$status" -eq 0 ] && [[ "${lines[0]}" == "fzx preview - "* ]]
+  [ "$status" -eq 0 ] && [[ "${lines[0]}" == "fzx preview - "* ]] || false
   # the commands that check their own words print the spec's page on stderr, after what was wrong
   run --separate-stderr env NO_COLOR=1 "$FZX" debug nosuch
-  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [ "$status" -eq 2 ] && [ -z "$output" ] || false
   [[ "$stderr" == "fzx: debug: no such command: nosuch"$'\n'"fzx debug - "* ]]
   run --separate-stderr env NO_COLOR=1 "$FZX" stats --bogus
-  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx stats - "* ]]
+  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx stats - "* ]] || false
   run --separate-stderr env NO_COLOR=1 "$FZX" bench --bogus
-  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx bench - "* ]]
+  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx bench - "* ]] || false
 }
 
 @test "a module's page: fzx MODULE --help, -m MODULE --help, help MODULE; a mode's line 1 is its own and comes first" {
@@ -107,7 +107,7 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
   a="$(NO_COLOR=1 "$FZX" git --help)"
   b="$(NO_COLOR=1 "$FZX" -m git --help)"
   c="$(NO_COLOR=1 "$FZX" help git)"
-  [ "$a" = "$b" ] && [ "$a" = "$c" ]
+  [ "$a" = "$b" ] && [ "$a" = "$c" ] || false
   [[ "${a%%$'\n'*}" == "fzx git - "* ]]
   [[ "$a" == *$'Arguments:\n  git:status '* && "$a" == *"Keys:"*"alt-s"* && "$a" == *"Global switches: fzx --help"* ]]
   run env NO_COLOR=1 "$FZX" help git:branches

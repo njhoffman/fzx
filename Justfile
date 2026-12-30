@@ -50,6 +50,10 @@ lint:
     echo "shellcheck ${#files[@]} files, 8 at a time on $(nproc) cores"
     printf '%s\0' "${files[@]}" | xargs -0 -P "$(nproc)" -n 8 shellcheck
     echo "no findings in ${#files[@]} files"
+    # bats files are not shellchecked: their && lists of checks that cannot fail (test/lint-and.py)
+    echo "lint-and test/*.bats"
+    python3 -I test/lint-and.py
+    echo "no && checks without || false"
 
 # regenerate the colors module's base16 presets from a checkout of base16-fzf
 # (https://github.com/tinted-theming/base16-fzf)
