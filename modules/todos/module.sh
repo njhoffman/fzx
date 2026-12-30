@@ -14,7 +14,8 @@
 # outline box (FZX_TODOS_DONE_ICON). When an item was finished is its "(done YYYY-MM-DD HH:MM)" tag, which the
 # done action (ctrl-d) writes, else when its checkbox line last changed (git blame, cached per file). The updated
 # sort keeps those three groups (open, finished since boot, done) and orders each by its items' last change
-# (git blame over their lines). Files are read on every
+# (git blame over their lines). The icons toggle (alt-i, on at start) draws the category column as Nerd Font
+# icons (FZX_TODOS_CATEGORY_ICONS; the names with it off, or with FZX_ICONS other than nerd). Files are read on every
 # load: ctrl-r rescans. With no mode named and no TODO.md here or above, it starts in all.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

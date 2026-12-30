@@ -409,6 +409,15 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_CLAIMS` = `todo-claims` (as above)
 - `FZX_TODOS_DONE_ICON` = `""`: done items (the done toggle): their box (dim green), and the brighter one of those finished since the system booted (their "(done YYYY-MM-DD HH:MM)" tag, else when their checkbox line last changed; listed first among the done items in the urgency and updated sorts, title not dimmed). FZX_TODOS_SINCE: an epoch to measure from in place of the boot. Empty: nf-md-checkbox_marked_outline and nf-md-checkbox_marked with FZX_ICONS=nerd, else ☑ for both (the color tells them apart)
 - `FZX_TODOS_FRESH_ICON` = `""` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[bug]` = `"󰃤"`: the category column with the icons toggle (alt-i, on at start): an icon per category in place of its name, with FZX_ICONS=nerd (else the names stay). "*" is any category without its own. The names stay in the copied lines and the preview; with the toggle on, a query matches the icon, not the name (alt-i: the names) Nerd Font Material Design glyphs: bug nf-md-bug, feature nf-md-creation (sparkles), refactor nf-md-recycle, docs nf-md-book_open_variant, test nf-md-test_tube, chore nf-md-broom, perf nf-md-speedometer, module nf-md-puzzle, any other nf-md-tag_outline
+- `FZX_TODOS_CATEGORY_ICONS[feature]` = `"󰙴"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[refactor]` = `"󰑌"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[docs]` = `"󱓷"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[test]` = `"󰙨"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[chore]` = `"󰃢"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[perf]` = `"󰓅"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[module]` = `"󰐱"` (as above)
+- `FZX_TODOS_CATEGORY_ICONS[*]` = `"󰓼"` (as above)
 - `FZX_TODOS_ROOTS` = `()`: directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 - `FZX_TODOS_FILES` = `()` (as above)
 - `FZX_TODOS_DOTBARE_DIR` = `${DOTBARE_DIR:-$HOME/.cfg}`: the all mode also reads the TODO.md files the dotbare repository tracks (~/.config/tmux/TODO.md ...): its git directory ("" leaves them out; default $DOTBARE_DIR, else ~/.cfg) and work tree ($DOTBARE_TREE, else ~)

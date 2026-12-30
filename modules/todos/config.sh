@@ -30,6 +30,23 @@ FZX_TODOS_FRESH_ICON="${FZX_TODOS_FRESH_ICON:-}"
 FZX_COLORS[todos_fresh]="38;5;36"
 FZX_COLORS[todos_done]="2;32"
 
+# the category column with the icons toggle (alt-i, on at start): an icon per category in place of its name,
+# with FZX_ICONS=nerd (else the names stay). "*" is any category without its own. The names stay in the
+# copied lines and the preview; with the toggle on, a query matches the icon, not the name (alt-i: the names)
+# Nerd Font Material Design glyphs: bug nf-md-bug, feature nf-md-creation (sparkles), refactor nf-md-recycle,
+# docs nf-md-book_open_variant, test nf-md-test_tube, chore nf-md-broom, perf nf-md-speedometer, module
+# nf-md-puzzle, any other nf-md-tag_outline
+declare -gA FZX_TODOS_CATEGORY_ICONS
+FZX_TODOS_CATEGORY_ICONS[bug]="󰃤"
+FZX_TODOS_CATEGORY_ICONS[feature]="󰙴"
+FZX_TODOS_CATEGORY_ICONS[refactor]="󰑌"
+FZX_TODOS_CATEGORY_ICONS[docs]="󱓷"
+FZX_TODOS_CATEGORY_ICONS[test]="󰙨"
+FZX_TODOS_CATEGORY_ICONS[chore]="󰃢"
+FZX_TODOS_CATEGORY_ICONS[perf]="󰓅"
+FZX_TODOS_CATEGORY_ICONS[module]="󰐱"
+FZX_TODOS_CATEGORY_ICONS[*]="󰓼"
+
 # the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
 FZX_COLORS[todos_added]="38;5;110"
 FZX_COLORS[todos_updated]="38;5;180"

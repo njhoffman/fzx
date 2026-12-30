@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.200.0] - 2026-12-29
+
+### Added
+
+- todos: an icons toggle (alt-i, on at start) draws the category column as Nerd Font icons: bug, feature
+  (sparkles), refactor (recycle), docs (open book), test (test tube), chore (broom), perf (speedometer), module
+  (puzzle) and a tag for any other category. `FZX_TODOS_CATEGORY_ICONS[CATEGORY]` sets one (`[*]`: the rest);
+  the names come back with the toggle off or `FZX_ICONS` other than nerd. Copied lines and the preview keep the
+  names; while the icons show, a query matches the icon rather than the category's name.
+
 ## [0.199.3] - 2026-12-29
 
 ### Fixed

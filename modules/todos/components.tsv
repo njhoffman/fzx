@@ -2,6 +2,7 @@
 mode    here     -  the nearest TODO.md, here or a parent up to ~           default
 mode    all      -  every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl-r rescans)  -
 toggle  done     alt-d  completed items too                               -
+toggle  icons    alt-i  category icons in place of their names (Nerd Font)  on
 sort    urgency  -  open first, then overdue, priority, due date, file order  default
 sort    updated  -  open first, then finished since boot, then done; each most recently changed first (git blame over the item's lines)  -
 sort    file     -  file order                                            -

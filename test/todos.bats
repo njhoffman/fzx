@@ -14,6 +14,8 @@ setup() {
   touch_old() { touch -d '2026-10-01 12:00' "$@"; }
   # no Claude Code claims (the real todo-claims reads the user's store); the claims test stubs one
   export FZX_TODOS_CLAIMS=""
+  # category names, not the icons toggle's icons (on when FZX_TOGGLES is unset; its own tests turn it on)
+  export FZX_TOGGLES=""
   P="$BATS_TEST_TMPDIR/proj"
   Q="$BATS_TEST_TMPDIR/other"
   mkdir -p "$P/sub" "$Q"
@@ -91,6 +93,34 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
   printf '%s\n' "${lines[@]}" | grep -qxF "☐  P2  docs     $(printf 'w%.0s' {1..27})~  Long one"
   printf '%s\n' "${lines[@]}" | grep -qxF "☐  P3  chore    $(printf "%-28s" Roadmap)  Low thing"
+}
+
+@test "icons toggle: on by default, an icon per category, any other category the * icon; off or without nerd icons, the names" {
+  local bug feature module other
+  bug="$(printf '\U000F00E4')" feature="$(printf '\U000F0674')" module="$(printf '\U000F0431')" other="$(printf '\U000F04FC')"
+  # unset FZX_TOGGLES: the components' defaults, icons on
+  run bash -c "cd '$P' && unset FZX_TOGGLES && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [ "$status" -eq 0 ]
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P1  $bug  Roadmap  Urgent bug"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P2  $feature  Later    Someday: maybe"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P2  $module  Roadmap  New module"
+  # the copied line keeps the name
+  run bash -c "cd '$P' && FZX_TOGGLES=icons NO_COLOR=1 '$TODOS/source.sh' | cut -f3"
+  [[ "$output" == *'(P1) [bug] Urgent bug'* ]]
+  # a category with no icon of its own (from the Categories line) takes the "*" icon
+  sed -i 's/^Categories: module$/Categories: module ux/; s/\[chore\] tidy up/[ux] tidy up/' "$P/TODO.md"
+  run bash -c "cd '$P' && FZX_TOGGLES=icons NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P3  $other  Roadmap  Low thing"
+  # a user's icon for a category
+  mkdir -p "$FZX_CONFIG_DIR/modules/todos"
+  printf 'FZX_TODOS_CATEGORY_ICONS[bug]=B\n' > "$FZX_CONFIG_DIR/modules/todos/config.sh"
+  run bash -c "cd '$P' && FZX_TOGGLES=icons NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P1  B  Roadmap  Urgent bug"
+  # off, or icons other than Nerd Font's: the names
+  run bash -c "cd '$P' && FZX_TOGGLES=done NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  printf '%s\n' "${lines[@]}" | grep -qxF '☐  P1  bug      Roadmap  Urgent bug'
+  run bash -c "cd '$P' && FZX_TOGGLES=icons FZX_ICONS=unicode NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  printf '%s\n' "${lines[@]}" | grep -qxF '☐  P1  bug      Roadmap  Urgent bug'
 }
 
 @test "all: one parse for every file, each read afresh (lines, categories, an open item end at its file)" {

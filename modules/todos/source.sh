@@ -217,6 +217,11 @@ todos::_source() {
   [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && showdone=1
   if [[ "${FZX_ICONS:-nerd}" == nerd ]]; then doneicon=$'\U000f0135' freshicon=$'\U000f0132'; else doneicon="☑" freshicon="☑"; fi
   doneicon="${FZX_TODOS_DONE_ICON:-$doneicon}" freshicon="${FZX_TODOS_FRESH_ICON:-$freshicon}"
+  # the category column's icons: the icons toggle (on unless FZX_TOGGLES leaves it out) with Nerd Font icons
+  local caticons="" k
+  if [[ " ${FZX_TOGGLES-icons} " == *" icons "* && "${FZX_ICONS:-nerd}" == nerd ]]; then
+    for k in "${!FZX_TODOS_CATEGORY_ICONS[@]}"; do caticons+="$k"$'\037'"${FZX_TODOS_CATEGORY_ICONS[$k]}"$'\n'; done
+  fi
   # a done item finished since the system booted is recent (done 2): first among the done, drawn brighter
   todos::since since
   printf -v sincestr '%(%F %R)T' "$since"
@@ -264,8 +269,10 @@ todos::_source() {
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
-    -v since="$since" -v sincestr="$sincestr" '
+    -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" '
     BEGIN {
+      n = split(caticons, a, "\n")
+      for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) caticon[m[1]] = m[2]
       n = split(times, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
@@ -311,7 +318,7 @@ todos::_source() {
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again: with the title (and which of that title it is), what --id-nth follows across a reload (the line moves as items are added)
       # held until the end: the category and project columns are as wide as their longest entry in this list
-      c = (cat == "" ? "-" : cat)
+      c = (cat == "" ? "-" : (cat in caticon) ? caticon[cat] : ("*" in caticon) ? caticon["*"] : cat)
       if (length(c) > cw) cw = length(c)
       if (length(proj) > pw) pw = length(proj)
       rows[++nrows] = key "\t" file "\037" start "\037" title "\t" box "  " mark "  " CYAN
