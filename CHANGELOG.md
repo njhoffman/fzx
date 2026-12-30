@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.206.0] - 2026-12-30
+
 ### Added
 
 - A `quick` module: one-off lists defined in config, `FZX_QUICK[NAME]` with `FZX_QUICK_SOURCE`, `_PREVIEW`, `_RUN`,
