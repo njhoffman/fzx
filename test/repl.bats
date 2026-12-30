@@ -61,14 +61,14 @@ setup() {
   export FZX_MODE=sh FZX_SESSION_DIR="$BATS_TEST_TMPDIR/s"
   mkdir -p "$FZX_SESSION_DIR"
   run "$REPL/preview.sh" 'touch pwned' "$BATS_TEST_TMPDIR/l.txt"
-  [[ "$output" == *"alt-r runs the pipeline"* ]]
+  [[ "$output" == *"alt-e runs the pipeline"* ]]
   [ ! -e pwned ] || false
   run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config; source '$REPL/actions.sh'; repl::transform run 'sort -r | head -2' '$BATS_TEST_TMPDIR/l.txt'"
   [ "$output" = refresh-preview ]
   run "$REPL/preview.sh" 'sort -r | head -2' "$BATS_TEST_TMPDIR/l.txt"
   [ "$output" = $'c 3\nb 2' ]
   run "$REPL/preview.sh" 'sort' "$BATS_TEST_TMPDIR/l.txt"
-  [ "${lines[0]}" = "ran: sort -r | head -2  (alt-r runs the query)" ]
+  [ "${lines[0]}" = "ran: sort -r | head -2  (alt-e runs the query)" ]
 }
 
 @test "actions: result prints the output; command the command line, the query single-quoted, the file only when given" {
@@ -104,4 +104,25 @@ setup() {
   run "$FZX" -m repl:awk "$BATS_TEST_TMPDIR/l.txt"
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* && " ${FZF_ARGS[*]} " == *" --query={ print } "* ]]
+}
+
+@test "paths: keys that are not identifiers quoted, so each path runs as a jq filter" {
+  printf '%s\n' '{"my-key":1,"a.b":{"0x":[3]},"x":[{"y":1}]}' > "$BATS_TEST_TMPDIR/k.json"
+  FZX_MODE=jq run "$REPL/source.sh" "$BATS_TEST_TMPDIR/k.json"
+  [ "$(cut -f1 <<< "$output" | tr '\n' ' ')" = '.["my-key"] .["a.b"] .["a.b"]["0x"] .["a.b"]["0x"][] .x .x[] .x[].y ' ]
+  while IFS=$'\t' read -r p _; do jq -e "$p" "$BATS_TEST_TMPDIR/k.json" > /dev/null; done <<< "$output"
+}
+
+@test "modes: one whose tool is missing is left out; sh runs on alt-e (alt-r is the soft reload); alt-up and alt-down step the history" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  for t in jq gawk sed grep bash dirname; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+  run env PATH="$BATS_TEST_TMPDIR/bin" "$BASH" "$REPL/components.tsv"
+  [ "$(awk '$1 == "mode" { print $2 }' <<< "$output" | tr '\n' ' ')" = "jq awk sed grep sh " ]
+  stub_fzf
+  run "$FZX" -m repl:sh "$BATS_TEST_TMPDIR/l.txt"
+  read_fzf_args
+  local a run=""
+  for a in "${FZF_ARGS[@]}"; do [[ "$a" == *"transform run"* ]] && run+="${a%%:*} "; done
+  [ "$run" = "alt-e " ]
+  [[ " ${FZF_ARGS[*]} " == *" alt-up:prev-history "* && " ${FZF_ARGS[*]} " == *" alt-down:next-history "* ]] || false
 }

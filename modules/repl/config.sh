@@ -11,8 +11,12 @@ FZX_COLORS[repl_icon]="38;5;151"
 # the query each mode starts with
 FZX_REPL_QUERY=([jq]=. [yq]=. [awk]='{ print }' [sed]='' [grep]='' [sh]='cat')
 
-# sh: run the pipeline over the input (it never runs as you type: a half-typed command could do anything)
-FZX_KEYS[repl.run]=alt-r
+# sh: run the pipeline over the input (it never runs as you type: a half-typed command could do anything);
+# alt-r is fzx's soft reload, alt-enter prints the command line
+FZX_KEYS[repl.run]=alt-e
+# this mode's past filters (ctrl-p and ctrl-n are fzx's reserved keys)
+FZX_KEYS[repl.history_prev]=alt-up
+FZX_KEYS[repl.history_next]=alt-down
 # jq and yq: the focused path into the query
 FZX_KEYS[repl.path]=tab
 

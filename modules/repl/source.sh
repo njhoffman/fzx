@@ -79,10 +79,12 @@ repl::command() {
   esac
 }
 
-# repl::_paths: a JSON document on stdin -> its paths, one a line (.a.b[].c), each once, in document order
+# repl::_paths: a JSON document on stdin -> its paths as jq filters, one a line, each once, in document order:
+# an array index is [] (.a.b[].c), a key that is not an identifier is quoted (.a["my-key"], .["0x"])
 repl::_paths() {
-  command jq -r '[paths | map(if type == "number" then "[]" else . end) | join(".") | split(".[]") | join("[]")
-    | "." + .] | reduce .[] as $p ([]; if index([$p]) then . else . + [$p] end) | .[]'
+  command jq -r 'paths | map(if type == "number" then "[]"
+      elif test("^[A-Za-z_][A-Za-z0-9_]*$") then "." + . else "[" + tojson + "]" end)
+    | join("") | if startswith("[") then "." + . else . end' | LC_ALL=C awk '!seen[$0]++'
 }
 
 # repl::rows <mode>: the input on stdin -> rows "ID<TAB>SHOWN": jq and yq a path each (the id is the path),

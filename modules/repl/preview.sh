@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # repl preview: the filter (the query) run over the input as it is typed, its output, then its errors in red;
-# sh only shows what alt-r last ran, and says when the query has changed since
+# sh only shows what alt-e last ran, and says when the query has changed since
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -18,10 +18,10 @@ repl::preview() {
     local out="${FZX_SESSION_DIR:-}/repl-sh.out"
     [[ -n "${FZX_SESSION_DIR:-}" && -f "$out" ]] && ran="$(< "${out%.out}.query")"
     if [[ -z "$ran" ]]; then
-      printf '%s%s runs the pipeline over the input (never as you type)%s\n' "$d" "${FZX_KEYS[repl.run]:-alt-r}" "$r"
+      printf '%s%s runs the pipeline over the input (never as you type)%s\n' "$d" "${FZX_KEYS[repl.run]:-alt-e}" "$r"
       return 0
     fi
-    [[ "$ran" == "$q" ]] || printf '%sran: %s  (%s runs the query)%s\n' "$d" "$ran" "${FZX_KEYS[repl.run]:-alt-r}" "$r"
+    [[ "$ran" == "$q" ]] || printf '%sran: %s  (%s runs the query)%s\n' "$d" "$ran" "${FZX_KEYS[repl.run]:-alt-e}" "$r"
     command cat -- "$out"
     return 0
   fi

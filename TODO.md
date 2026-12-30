@@ -46,7 +46,7 @@ Reviewed: 2026-12-30
       modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
 - [x] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29) (done 2026-12-30 00:03): docs/design.md:287, two lines
       above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
-- [ ] **repl:sh run key alt-r collides with the global soft reload** (p2) [bug] (added 2026-12-30): `fzx -m repl:sh FILE --dry-run` binds alt-r twice: `nav resume` (FZX_KEYS[reload_soft], config/defaults.sh:11)
+- [x] **repl:sh run key alt-r collides with the global soft reload** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:04): `fzx -m repl:sh FILE --dry-run` binds alt-r twice: `nav resume` (FZX_KEYS[reload_soft], config/defaults.sh:11)
       and repl's `transform run` (modules/repl/config.sh:15). design.md's keys convention makes run alt-enter, which
       repl gives to "command". Give run alt-enter and command a second-form key, or another free key.
 - [ ] **help example `fzx preview-item ps 1` fails** (p3) [bug] (added 2026-12-30): lib/help.sh:184: exits 1 "no item 1" (ps:user lists only your processes; pid 1 is root's). Use ps:all, and add
@@ -549,7 +549,7 @@ Reviewed: 2026-12-30
       Remember each kind's next match and match again only once passed, run under LC_ALL=C (the patterns are ASCII),
       and leave the message of lines over ~2000 bytes plain. config.sh's "about 60 ms for 200 lines" holds only for
       short lines.
-- [ ] **repl: jq/yq paths are quadratic and not always valid jq** (p2) [bug] (added 2026-12-30): repl::_paths (modules/repl/source.sh:80-83) dedups with `reduce ... index([$p])` (20k keys: 9.4s) and joins
+- [x] **repl: jq/yq paths are quadratic and not always valid jq** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:04): repl::_paths (modules/repl/source.sh:80-83) dedups with `reduce ... index([$p])` (20k keys: 9.4s) and joins
       keys with "." unquoted: `node_modules/foo`, `my-key`, `0x` give jq errors and `a.b` names another value, and tab
       puts these into the query. Build each part in jq (number: `[]`, identifier: `.key`, else `["..."]` via
       tojson) and dedup with `awk '!seen[$0]++'`.
@@ -573,7 +573,7 @@ Reviewed: 2026-12-30
       snap. fzx::lock per name, or a `.refreshing` marker.
 - [ ] **todos and repl previews hard-code colors** (p3) [refactor] (added 2026-12-30): modules/todos/preview.sh:23-25 (priority 1;31, category 38;5;255, due 36, done 32) and repl's error red
       (modules/repl/preview.sh:10) bypass FZX_COLORS: add todos_* and repl_error to the configs.
-- [ ] **repl: yq mode listed where yq is not installed** (p3) [module] (added 2026-12-30): The mode bar shows yq everywhere; choosing it says "yq is not installed". A computed components.tsv
+- [x] **repl: yq mode listed where yq is not installed** (p3) [module] (added 2026-12-30) (done 2026-12-30 07:04): The mode bar shows yq everywhere; choosing it says "yq is not installed". A computed components.tsv
       (as quick's) could leave a mode out when its tool is missing.
 - [ ] **Standalone module scripts that do not load config** (p3) [chore] (added 2026-12-30): About 38 preview.sh/actions.sh guards (todos, git, files, packages, ps, tmux, ...) source lib/core.sh but
       never fzx::config_load, so `modules/X/preview.sh` run directly ignores config (callbacks are fine). logs was

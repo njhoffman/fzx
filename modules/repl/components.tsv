@@ -1,11 +1,23 @@
-# repl components: kind  name  key  description  flags (see lib/components.sh)
+#!/usr/bin/env bash
+# repl components, computed: the table below without the modes whose tool is not installed (yq, gawk), so the
+# mode bar offers only what runs (see lib/components.sh for the table format).
 # The query is the filter, run over the input (a FILE argument, or what was piped in) as you type, its output in
-# the preview; enter prints that output, alt-enter the command line. sh runs only on alt-r.
+# the preview; enter prints that output, alt-enter the command line. sh runs only on alt-e.
+here="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
+# shellcheck source=./source.sh
+source "$here/source.sh"
+while IFS= read -r line; do
+  if [[ "$line" =~ ^mode\ +([a-z]+)\  ]] && ! repl::tool "${BASH_REMATCH[1]}"; then
+    continue
+  fi
+  printf '%s\n' "$line"
+done << 'ROWS'
 mode    jq       -          jq over JSON: the document's paths in the list, tab puts one in the query      default
 mode    yq       -          yq over YAML: the document's paths in the list, tab puts one in the query      -
 mode    awk      -          an awk program over the lines (gawk --sandbox: no system() or redirection)     -
 mode    sed      -          a sed -E script over the lines (--sandbox: no e, r or w)                       -
 mode    grep     -          a grep -E pattern over the lines, matches highlighted                          -
-mode    sh       -          a shell pipeline over the lines, run on alt-r only (not as you type)           -
+mode    sh       -          a shell pipeline over the lines, run on alt-e only (not as you type)           -
 action  result   -          print the filter's output and close                                            default,print
 action  command  alt-enter  print the command line (jq '.a' FILE) and close                                print
+ROWS

@@ -7,6 +7,11 @@ All notable changes to fzx are recorded here. The format follows
 ## [Unreleased]
 ### Fixed
 
+- repl: jq and yq paths quote keys that are not identifiers (`.["my-key"]`, `.["a.b"]`), so each one runs as a
+  filter, and are listed in linear time (20,000 keys in 0.1 s, 9 s before).
+- repl: sh's run key is alt-e (alt-r is fzx's soft reload, which it took over); a mode's past filters step on
+  alt-up and alt-down (ctrl-p and ctrl-n are fzx's reserved keys, so the history never moved); the yq mode is
+  left out where yq is not installed.
 - logs: the builtin colorizer scans each space-separated piece of a line on its own, so a line costs its length
   rather than its length squared: 200 JSON lines of 4.7 KB in 0.15 s (0.9 s before), one 24 KB line in 35 ms
   (12 s before).

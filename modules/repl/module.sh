@@ -24,8 +24,13 @@ repl::opts() {
     "--query=${FZX_REPL_QUERY[$mode]-}"
     --preview "$(fzx::cb preview '{q}' "$qin")"
   )
-  # each tool its own past filters (ctrl-p and ctrl-n step through them)
-  [[ "${FZX_HISTORY:-1}" == 1 ]] && FZX_OPTS+=("--history=$FZX_STATE_DIR/history/repl-$mode")
+  # each tool its own past filters: alt-up and alt-down step through them (ctrl-p and ctrl-n, fzf's own history
+  # keys, are fzx's reserved keys)
+  if [[ "${FZX_HISTORY:-1}" == 1 ]]; then
+    FZX_OPTS+=("--history=$FZX_STATE_DIR/history/repl-$mode")
+    fzx::bind "${FZX_KEYS[repl.history_prev]:-alt-up}" prev-history "the previous filter (this mode's history)"
+    fzx::bind "${FZX_KEYS[repl.history_next]:-alt-down}" next-history "the next filter"
+  fi
   # a list of paths or lines, not completion words
   FZX_WORD_NTH=none
   # jq and yq: typing narrows the paths; the others list the input for reference, and the query is the filter
@@ -36,7 +41,7 @@ repl::opts() {
         fzx::bind "${FZX_KEYS[repl.path]:-tab}" "transform:$(fzx::cb transform path '{1}')" "the focused path into the query"
         ;;
       sh)
-        fzx::bind "${FZX_KEYS[repl.run]:-alt-r}" "transform:$(fzx::cb transform run '{q}' "$qin")" \
+        fzx::bind "${FZX_KEYS[repl.run]:-alt-e}" "transform:$(fzx::cb transform run '{q}' "$qin")" \
           "run the pipeline over the input"
         ;;
     esac
