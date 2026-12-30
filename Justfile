@@ -55,6 +55,13 @@ lint:
     python3 -I test/lint-and.py
     echo "no && checks without || false"
 
+# write CHANGELOG.md's link references from its version headings (after opening a version's section;
+# test/usage.bats fails when they are out of date)
+changelog-links:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    docs/changelog-links.sh > CHANGELOG.md.new && mv CHANGELOG.md.new CHANGELOG.md
+
 # regenerate the colors module's base16 presets from a checkout of base16-fzf
 # (https://github.com/tinted-theming/base16-fzf)
 presets DIR:

@@ -1266,6 +1266,26 @@ resolved paths). Default keys, bound in viins, vicmd and emacs unless `FZX_ZSH_N
 | (none) | `fzx-snippets-widget` | insert a saved snippet's text as it is, not quoted (the snippets module) |
 | (none) | `fzx-menu-popup-widget` | the same in a tmux or Zellij popup (`fzx --popup`; inline elsewhere): fzf's popup hands the selection back to the calling terminal |
 
+Settings, set before sourcing (in the zshrc, above the `source` line):
+
+| Setting | Default | Does |
+|---|---|---|
+| `FZX_ZSH_BIN` | `fzx` | the fzx command the widgets and functions run (a checkout's `bin/fzx`) |
+| `FZX_ZSH_KEYS[name]` | as above | a widget's key; empty: unbound |
+| `FZX_ZSH_NO_BIND=1` | | binds no widget keys |
+| `FZX_ZSH_HISTORY_MODE` | `global` | the history widget's first mode: global, host, directory or session |
+| `FZX_ZSH_COMPLETE` | kill ssh docker systemctl git | the commands whose `**<TAB>` opens a module |
+| `FZX_ZSH_COMPLETE_WRAPPERS` | sudo doas env command nohup nice exec | commands whose `**<TAB>` completes for the command they run |
+| `FZX_ZSH_NO_COMPLETE=1` | | leaves `**<TAB>` to fzf |
+| `FZX_ZSH_NO_FZF=1` | | a plain `fzf` stays fzf (else, with no options and nothing piped in, the files module) |
+| `FZX_ZSH_NO_JUMP=1` | | no `g`, `gg` or `v` |
+| `FZX_ZSH_NO_GO=1` | | no `fzx` function (go: cd where fzx's go leaves) |
+| `FZX_ZSH_GO_KEY` | `\e[9271~` | the key the tmux popup's go sends to run `fzx-go-widget` |
+| `FZX_ZSH_NO_GITHUB=1` | | no `ghs`, `ghsc` or `ghfetch` |
+| `FZX_ZSH_NO_REPOS=1` | | no `clone` or `repos` |
+| `FZX_ZSH_NO_KEYS_DUMP=1` | | the key bindings are not dumped for the keybindings module |
+| `FZX_ZSH_NO_SHELL_DUMP=1` | | aliases, functions and parameters are not dumped for the shell module |
+
 `g` and `gg` are functions, not widgets (they cd the shell they run in), over `fzx jump` (lib/jump.sh),
 which prints the directory; `FZX_ZSH_NO_JUMP=1` leaves them undefined:
 

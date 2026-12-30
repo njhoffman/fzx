@@ -306,3 +306,15 @@ EOF
   run "$FZX" -m files --query needle --dry-run
   [[ "$output" == *"--query=needle"* ]]
 }
+
+@test "CHANGELOG.md's link references are its version headings' (just changelog-links)" {
+  diff <("$FZX_REPO/docs/changelog-links.sh") "$FZX_REPO/CHANGELOG.md"
+}
+
+@test "TODO.md's status line lists every module" {
+  local listed have
+  listed="$(sed -n '/^Status: /,/; zsh widgets/p' "$FZX_REPO/TODO.md" | tr '\n' ' ' | sed 's/.*Modules: //; s/; zsh widgets.*//' |
+    tr ',' '\n' | tr -d ' ' | sort)"
+  have="$(cd "$FZX_REPO/modules" && ls -d -- */ | tr -d / | sort)"
+  diff <(printf '%s\n' "$listed") <(printf '%s\n' "$have")
+}

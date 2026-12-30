@@ -287,3 +287,11 @@ DRIVE
   timeout 60 zsh -f "$d/drive.zsh" "$d"
   [ "$(cat "$d/buf")" = "[kill 4321 ]" ]
 }
+
+@test "every FZX_ZSH_ setting shell/fzx.zsh reads is in design.md's settings table" {
+  local v bad=""
+  for v in $(grep -o 'FZX_ZSH_[A-Z_]*' "$ZSH_INT" | sort -u); do
+    grep -q "^| \`$v" "$FZX_REPO/docs/design.md" || bad+="$v "
+  done
+  [ -z "$bad" ] || { echo "not in the table: $bad"; return 1; }
+}

@@ -1,7 +1,7 @@
 # fzx TODO
 
-Status (0.208.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, fzftab, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
+Status: the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
+docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
 todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -1135,12 +1135,12 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [ ] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
       Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,
       capture.bats:190. Bounded polls for the first; for the second, wait for a done marker or the pid to exit first.
-- [ ] **TODO.md status line stale** (p3) [docs] (added 2026-12-30): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list
+- [x] **TODO.md status line stale** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list
       with modules/ would keep it current; or drop the version from it.
-- [ ] **CHANGELOG link references stop at 0.3.0** (p3) [docs] (added 2026-12-30): CHANGELOG.md's link block defines 0.1.0-0.3.0 and `[Unreleased]` compares v0.3.0...HEAD: the other 291
+- [x] **CHANGELOG link references stop at 0.3.0** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): CHANGELOG.md's link block defines 0.1.0-0.3.0 and `[Unreleased]` compares v0.3.0...HEAD: the other 291
       headings are dangling reference links. Generate the block from the tags in the release step (and test it), or
       drop the links.
-- [ ] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
+- [x] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
       ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
       table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
 
