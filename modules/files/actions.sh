@@ -143,10 +143,11 @@ files::replace_apply() {
 }
 
 # files::replace_undo: put back the files the newest replacement changed, after a question naming it, each
-# only while it is as the replacement left it (else it is named and left alone); the backup goes once used
+# only while it is as the replacement left it (else it is named and left alone); the backup goes once every file
+# is back; files left alone (changed since, or a failed write) keep theirs, named in the backup's list
 files::replace_undo() {
-  local dir k sum p cur put=0 kept=0
-  local all=()
+  local dir k sum p cur put=0 kept=0 line
+  local all=() left=()
   shopt -s nullglob
   all=("${FZX_STATE_DIR}"/files/replace/*/)
   shopt -u nullglob
@@ -158,18 +159,29 @@ files::replace_undo() {
   n="$(wc -l < "$dir/files")"
   fzx::require builtin
   fzx::confirm "undo: replace ${term@Q} with ${repl@Q}" "put back $n files?" || return 0
-  while IFS=$'\t' read -r k sum p; do
+  while IFS= read -r line; do
+    IFS=$'\t' read -r k sum p <<< "$line"
     cur="$(sha256sum < "$p" 2> /dev/null | cut -d' ' -f1)"
     if [[ "$cur" != "$sum" ]]; then
       printf 'files: %s changed since the replacement: left as it is\n' "$p"
-      kept=$((kept + 1))
+    elif cat -- "$dir/$k" > "$p"; then
+      put=$((put + 1))
       continue
+    else
+      printf 'files: %s could not be written: left as it is\n' "$p"
     fi
-    cat -- "$dir/$k" > "$p" && put=$((put + 1))
+    kept=$((kept + 1))
+    left+=("$line")
   done < "$dir/files"
-  rm -rf -- "$dir"
-  printf 'put back %s files%s\n' "$put" "$( ((kept)) && printf ', %s changed since and left alone' "$kept")"
-  ((kept)) && fzx::pause
+  if ((kept)); then
+    # the copies of the files left alone stay: their only copy from before the replacement
+    printf '%s\n' "${left[@]}" > "$dir/files"
+    printf 'put back %s files, %s left alone; their copies from before are kept in %s\n' "$put" "$kept" "$dir"
+    fzx::pause
+  else
+    rm -rf -- "$dir"
+    printf 'put back %s files\n' "$put"
+  fi
   return 0
 }
 

@@ -353,9 +353,22 @@ replace_session() {
   echo edited >> "$B/top"
   printf 'y' > "$FZX_TTY"
   run "$FZX" _cb action undo
-  [[ "$output" == *"top changed since the replacement: left as it is"* && "$output" == *"put back 2 files, 1 changed since and left alone"* ]]
+  [[ "$output" == *"top changed since the replacement: left as it is"* && "$output" == *"put back 2 files, 1 left alone; their copies from before are kept in "* ]]
   [ "$(< "$B/a/x")" = "needle a/x" ]
   [ "$(head -1 "$B/top")" = "pin top" ]
+  # the backup stays, listing only the file left alone, with its copy from before the replacement
+  local dir
+  dir="$(ls -d "$FZX_STATE_DIR"/files/replace/*/ | tail -1)"
+  [ "$(wc -l < "$dir/files")" -eq 1 ]
+  [[ "$(cut -f3 "$dir/files")" == *"/top" ]]
+  [ "$(cat "$dir/$(cut -f1 "$dir/files")")" = "needle top" ]
+  # undone again once it is as the replacement left it: back, and the backup gone
+  sed -i '$d' "$B/top"
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action undo
+  [[ "$output" == *"put back 1 files"* ]]
+  [ "$(< "$B/top")" = "needle top" ]
+  [ ! -d "$dir" ]
   fzx::state_set mode files
   run env FZX_MODE=files "$FZX" _cb action apply pin x -- 1
   [ "$status" -eq 2 ]

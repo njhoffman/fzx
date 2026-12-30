@@ -474,7 +474,7 @@ Reviewed: 2026-12-29
       a window holds one modal pane and fzx's own float may be it. tmux module: mark floating and modal panes
       in panes mode (`#{pane_floating_flag}`, `#{pane_modal_flag}`), which are otherwise listed as ordinary
       panes. Syntax and findings: docs/tmux.md "Floating panes", ~/.shell/docs/reference/tmux/floating-panes.md.
-- [~] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29):
+- [x] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:42):
       `files::replace_undo` (modules/files/actions.sh:150-170) leaves files that changed since the replacement (or
       whose write fails), then `rm -rf "$dir"` anyway: their only pre-replacement copy is gone. Fix: remove the
       backup only when every file went back; otherwise rewrite `$dir/files` to the remaining entries and print its path.
