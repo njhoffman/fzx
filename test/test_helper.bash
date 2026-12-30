@@ -13,6 +13,9 @@ export HISTFILE='' SHELL_HISTORY=off
 # isolate every test from the user's runtime, state and config directories
 setup_fzx() {
   unset FZX_ROOT FZX_SESSION FZX_SESSION_DIR FZX_LOG_FILE FZX_KEEP FZX_STATS FZX_STATS_FILE FZX_HISTORY TMUX ZELLIJ FZF_TMUX FZF_TMUX_OPTS
+  # the user's fzf defaults (a --border in fzfrc makes views borderless, the prompt a column in): a test that
+  # wants some sets them itself
+  unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE FZX_BORDERLESS
   export FZX_RUNTIME_DIR="$BATS_TEST_TMPDIR/run"
   export FZX_STATE_DIR="$BATS_TEST_TMPDIR/state"
   export FZX_CONFIG_DIR="$BATS_TEST_TMPDIR/config"
