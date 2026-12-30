@@ -157,12 +157,16 @@ docker::action() {
         ${PAGER:-less -R}
       ;;
     run:images)
-      local opts cmd
+      local opts cmd here
       # runc's prompts: the run options (this directory mounted at /work by default), then the command
-      # (empty: the first shell the image has)
-      fzx::tty_read -r -e -p $'\e[1mdocker run options:\e[0m ' -i "-it --rm -v $PWD:/work -w /work" opts < /dev/tty || return 0
-      fzx::tty_read -r -e -p $'\e[1mcommand (empty: a shell):\e[0m ' cmd < /dev/tty || return 0
-      read -ra opts <<< "$opts"
+      # (empty: the first shell the image has). The directory is single-quoted (it may hold spaces), and the
+      # options are split as the shell would, quotes and backslashes honored, nothing evaluated (xargs)
+      here="'${PWD//\'/\'\\\'\'}'"
+      fzx::tty_read -r -e -p $'\e[1mdocker run options:\e[0m ' -i "-it --rm -v $here:/work -w /work" opts < "${FZX_TTY:-/dev/tty}" || return 0
+      fzx::tty_read -r -e -p $'\e[1mcommand (empty: a shell):\e[0m ' cmd < "${FZX_TTY:-/dev/tty}" || return 0
+      printf '%s' "$opts" | xargs -r printf '' 2> /dev/null ||
+        { printf 'docker: the options do not parse (an unmatched quote?)\n' >&2; fzx::pause; return 1; }
+      mapfile -d '' -t opts < <(printf '%s' "$opts" | xargs -r printf '%s\0')
       if [[ -n "$cmd" ]]; then
         command docker run "${opts[@]}" "$1" sh -c "$cmd" || fzx::pause
       else
@@ -185,7 +189,8 @@ docker::action() {
       ;;
     prune:containers) command docker container prune -f ;;
     prune:images) command docker image prune -f ;;
-    prune:volumes) command docker volume prune -f ;;
+    # -a: named volumes too (Docker 23 on prunes only anonymous ones by default); confirm says so first
+    prune:volumes) command docker volume prune -a -f ;;
     prune:networks) command docker network prune -f ;;
     start:* | stop:* | restart:* | kill:* | remove:* | exec:* | cmd:* | logs:* | inspect:* | run:* | pull:* | prune:*)
       docker::not_here "$action"

@@ -21,4 +21,4 @@ action  logs        ctrl-l  follow the logs, several merged (ctrl-c returns) / c
 action  inspect     alt-i   docker inspect in the pager                  foreground
 action  run         -       images: docker run (options and command asked; default a shell, this directory at /work)  foreground
 action  pull        -       images and compose projects: pull            foreground,reload
-action  prune       -       remove dangling images, unused volumes or networks, stopped containers  confirm,reload
+action  prune       -       containers: remove the stopped containers; images: the dangling images; volumes: every unused volume, named ones too; networks: the unused networks  confirm,reload

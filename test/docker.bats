@@ -74,6 +74,7 @@ act() { FZX_MODE="$1" "$DOCKER/actions.sh" "${@:2}"; }
   act images remove i1 i2
   act volumes remove spare
   act containers prune
+  act volumes prune
   grep -qx 'start c1 c2' "$CALLS"
   # ctrl-x stops a project's services; down is alt-x's, confirmed
   grep -qx 'compose -p site stop' "$CALLS"
@@ -81,6 +82,22 @@ act() { FZX_MODE="$1" "$DOCKER/actions.sh" "${@:2}"; }
   grep -qx 'rmi -f i1 i2' "$CALLS"
   grep -qx 'volume rm -f spare' "$CALLS"
   grep -qx 'container prune -f' "$CALLS"
+  # named volumes too (Docker 23 on prunes only anonymous ones without -a)
+  grep -qx 'volume prune -a -f' "$CALLS"
+}
+
+@test "run: the options split as the shell would (a directory with spaces and quotes mounts whole), nothing evaluated" {
+  local d="$BATS_TEST_TMPDIR/my dir's" opts
+  mkdir -p "$d"
+  # what is typed at the two prompts (one pipe: each prompt opens the tty anew): the prefill as quoted, no command
+  opts="-it --rm -v '${d//\'/\'\\\'\'}':/work -w /work -e X=\$(touch $BATS_TEST_TMPDIR/evaluated)"
+  (cd "$d" && FZX_TTY=/dev/fd/3 act images run img 3< <(printf '%s\n' "$opts" ""))
+  grep -qxF -- "run -it --rm -v $d:/work -w /work -e X=\$(touch $BATS_TEST_TMPDIR/evaluated) --entrypoint sh img -c for s in zsh bash ash sh; do command -v \$s > /dev/null && exec \$s; done" "$CALLS"
+  [ ! -e "$BATS_TEST_TMPDIR/evaluated" ]
+  # an unmatched quote: refused, docker not run
+  : > "$CALLS"
+  (cd "$d" && FZX_TTY=/dev/fd/3 FZX_PAUSE=0 act images run img 3< <(printf '%s\n' "-it -v 'open" "")) || :
+  ! grep -q '^run' "$CALLS"
 }
 
 @test "an action outside its modes does nothing and says so" {

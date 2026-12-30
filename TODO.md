@@ -510,10 +510,10 @@ Reviewed: 2026-12-29
       pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
       literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
       only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
-- [~] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29):
+- [x] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:27):
       the prefilled text is split again by `read -ra opts` (modules/docker/actions.sh:163-165). Prefill with
       `printf %q` and split quote-aware, or ask for the mount separately.
-- [~] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29): since Docker 23
+- [x] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:27): since Docker 23
       `docker volume prune` needs `-a` for named ones (actions.sh:188); the list dims every unused volume and the
       description says "unused volumes". Use `-a` (already behind confirm) and say so in the question, or fix the text.
 - [~] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
