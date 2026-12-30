@@ -270,6 +270,17 @@ EOF
   STUB_SNAP_INFO=b FZX_PACKAGES_SNAP_TTL=0s run "$MODS/packages/preview.sh" snap:yq
   [ "$(printf '%s\n' "$output" | plain)" = "name: yq a" ]
   timeout 10 bash -c "until grep -q 'yq b' '$FZX_CACHE_DIR/packages/snap-info/yq@7' 2> /dev/null; do sleep 0.1; done"
+  # a refresh under way (its lock held): none started beside it
+  local n
+  n="$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")"
+  touch -d '2 hours ago' "$FZX_CACHE_DIR/packages/snap-info/yq@7"
+  flock "$FZX_CACHE_DIR/packages/snap-info/.lock-yq" sleep 2 &
+  timeout 5 bash -c "while flock -n '$FZX_CACHE_DIR/packages/snap-info/.lock-yq' true; do sleep 0.05; done"
+  run "$MODS/packages/preview.sh" snap:yq
+  run "$MODS/packages/preview.sh" snap:yq
+  sleep 0.5
+  [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq "$n" ]
+  wait
   # another revision: asked at once
   STUB_SNAP_REV=8 STUB_SNAP_INFO=c run "$MODS/packages/preview.sh" snap:yq
   [ "$(printf '%s\n' "$output" | plain)" = "name: yq c" ]

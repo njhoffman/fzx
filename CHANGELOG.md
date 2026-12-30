@@ -14,6 +14,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- packages: a stale snap's background refresh runs one at a time per snap, so moving over it again does not
+  start another `snap info`.
 - The stderr of an action run in the background, and of a notify action, goes into the log capped as a
   source's is (`FZX_LOG_STDERR_KB`), rather than whole. Two footer notes at once each get an id of their own,
   so neither one's timer clears the other early.

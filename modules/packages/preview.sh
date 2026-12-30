@@ -167,10 +167,19 @@ packages::_snap() {
   if [[ -f "$file" ]]; then
     packages::_keys < "$file"
     fzx::file_fresh "$file" "${FZX_PACKAGES_SNAP_TTL:-1h}" ||
-      fzx::detach packages::_snap_fetch "$1" "$file"
+      fzx::detach packages::_snap_refresh "$1" "$file"
     return 0
   fi
   packages::_snap_fetch "$1" "$file" | packages::_keys
+}
+
+# packages::_snap_refresh <name> <file>: snap info into the kept file, in the background; one at a time per
+# snap (a lock its process holds), so moving back and forth over a stale one never starts several
+packages::_snap_refresh() {
+  # shellcheck disable=SC2034  # the lock's descriptor: held until this process ends
+  local fd
+  fzx::lock "${2%/*}/.lock-$1" fd || return 0
+  packages::_snap_fetch "$1" "$2" > /dev/null
 }
 
 # packages::_flatpak <installation> <app[@remote]>: flatpak info when installed; else the application's
