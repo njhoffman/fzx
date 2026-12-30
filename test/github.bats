@@ -395,6 +395,21 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   [[ "$output" == *"cannot fetch"* && "$output" == *"not a GitHub URL"* ]]
 }
 
+@test "fetch: --dest after the URLs, or as --dest=DIR; --dest without a directory is refused, not a hang" {
+  cd "$BATS_TEST_TMPDIR"
+  run timeout 10 "$GH_DIR/actions.sh" fetch https://github.com/o/r/blob/main/lib/a.sh --dest late
+  [ "$status" -eq 0 ]
+  [ "$(cat late/a.sh)" = "contents of lib/a.sh?ref=main" ]
+  [ ! -e "$BATS_TEST_TMPDIR/--dest" ]
+  run timeout 10 "$GH_DIR/actions.sh" fetch --dest=eq https://github.com/o/r/blob/main/lib/a.sh
+  [ -f eq/a.sh ]
+  run timeout 10 "$GH_DIR/actions.sh" fetch https://github.com/o/r/blob/main/lib/a.sh --dest
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--dest needs a directory"* ]]
+  run timeout 10 "$GH_DIR/actions.sh" fetch --dest
+  [ "$status" -eq 2 ]
+}
+
 @test "actions: rows without a URL are skipped; the browser opens urls; web opens the search" {
   load_libs log
   source "$GH_DIR/actions.sh" || :

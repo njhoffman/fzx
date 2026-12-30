@@ -486,7 +486,7 @@ Reviewed: 2026-12-29
       `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
       selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
       Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
-- [~] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29):
+- [x] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:45):
       `--dest) dest="${2:-}" && shift 2` (modules/github/actions.sh:100) loops forever when `--dest` is last
       (`timeout 3 ... fetch --dest` exits 124); options stop at the first URL, but usage says `ghfetch URL... [--dest DIR]`.
       Check the value, collect options anywhere (or change the usage), bats for both.

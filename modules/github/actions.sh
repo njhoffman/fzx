@@ -92,17 +92,25 @@ github::clone_missing() {
 
 # github::fetch [--dest DIR] [--] <url...>: a repository is cloned (ghq); a file is written into DIR, a
 # directory as DIR/<its name>/... (the repository's name for its top). Existing files are kept. Each fetch
-# is logged in $FZX_STATE_DIR/github/fetched.
+# is logged in $FZX_STATE_DIR/github/fetched. Options go anywhere before a "--" (ghfetch URL... --dest DIR)
 github::fetch() {
-  local dest="${FZX_GITHUB_FETCH_DIR:-$PWD}" url rc=0 sha tree target name n total path blob
+  local dest="${FZX_GITHUB_FETCH_DIR:-$PWD}" url rc=0 sha tree target name n total path blob urls=()
   while (($#)); do
     case "$1" in
-      --dest) dest="${2:-}" && shift 2 ;;
-      --) shift; break ;;
+      --dest | --dest=*)
+        if [[ "$1" == --dest=* ]]; then dest="${1#--dest=}"; shift; else
+          (($# >= 2)) || { printf 'github: --dest needs a directory\n' >&2; return 2; }
+          dest="$2"
+          shift 2
+        fi
+        [[ -n "$dest" ]] || { printf 'github: --dest needs a directory\n' >&2; return 2; }
+        ;;
+      --) shift; urls+=("$@"); break ;;
       -*) printf 'github: unknown option: %s\n' "$1" >&2; return 2 ;;
-      *) break ;;
+      *) urls+=("$1"); shift ;;
     esac
   done
+  set -- "${urls[@]}"
   (($#)) || { printf 'usage: ghfetch URL... [--dest DIR]\n' >&2; return 2; }
   dest="${dest/#\~/$HOME}"
   dest="$(realpath -m -- "$dest")"
