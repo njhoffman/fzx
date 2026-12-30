@@ -206,7 +206,9 @@ fzx::_rows_awk() {
 fzx::rows() {
   local target="${1:-}" out rc=0
   [[ -n "$target" ]] || {
-    printf 'usage: fzx rows MODULE[:MODE]\n' >&2
+    printf 'fzx: rows: no MODULE[:MODE]\n' >&2
+    fzx::require help
+    fzx::help_page "fzx rows" >&2
     return 2
   }
   fzx::_rows_load "$target" || return
@@ -259,7 +261,9 @@ fzx::_rows_kept() {
 fzx::preview_item() {
   local target="${1:-}" want="${2-}" row cmd
   [[ -n "$target" && $# -ge 2 ]] || {
-    printf 'usage: fzx preview-item MODULE[:MODE] WORD\n' >&2
+    printf 'fzx: preview-item: %s\n' "$([[ -z "$target" ]] && echo "no MODULE[:MODE] and WORD" || echo "no WORD")" >&2
+    fzx::require help
+    fzx::help_page "fzx preview-item" >&2
     return 2
   }
   fzx::_rows_load "$target" || return

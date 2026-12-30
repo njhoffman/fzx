@@ -181,7 +181,7 @@ u	fzx preview-item MODULE[:MODE] WORD
 d	The preview of the first row whose word is WORD, with the module's own preview command and placeholders.
 a	MODULE[:MODE]	The module, or one of its modes	_fzx_targets
 a	WORD	The word the completion inserts
-x	fzx preview-item ps 1	The preview of process 1
+x	fzx preview-item ps:all 1	The preview of process 1 (every user's processes: ps:all)
 
 @	fzx debug	Inspect and drive sessions, and follow the log
 u	fzx debug COMMAND [ARGS...]

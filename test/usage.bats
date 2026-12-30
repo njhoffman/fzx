@@ -274,3 +274,24 @@ EOF
   run "$FZX" _man
   [[ "$output" == *".SH COMMANDS"* && "$output" == *"fzx debug tail"* && "$output" == *"\\-\\-quiet"* ]]
 }
+
+@test "the examples of the commands that only read (config, keys, rows, preview, preview-item, help, stats) run and exit 0" {
+  local cmd n=0 bad=""
+  while IFS=$'\t' read -r _ cmd _; do
+    [[ "$cmd" =~ ^fzx\ (config|keys|rows|preview|preview-item|help|stats)( |$) ]] || continue
+    (( ++n ))
+    (cd "$FZX_REPO" && PATH="$FZX_REPO/bin:$PATH" bash -c "$cmd" > /dev/null 2>&1) || bad+="$cmd (exit $?)"$'\n'
+  done < <(grep $'^x\t' "$FZX_REPO/lib/help.sh")
+  [ "$n" -ge 8 ]
+  [ -z "$bad" ] || { printf 'examples that fail:\n%s' "$bad"; return 1; }
+}
+
+@test "a bad switch or a missing operand: an error naming it, the command's help on stderr, exit 2" {
+  local c
+  for c in "gc --bogus" "rows" "preview-item ps" "debug send" "stats --bogus"; do
+    run --separate-stderr bash -c "\"$FZX\" $c"
+    [ "$status" -eq 2 ]
+    [[ "${stderr_lines[0]}" == "fzx: ${c%% -*}"* || "${stderr_lines[0]}" == "fzx: ${c%% *}"* ]] || false
+    [[ "$stderr" == *$'\nUsage:\n'* && -z "$output" ]] || false
+  done
+}

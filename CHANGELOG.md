@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `fzx --help's preview-item example uses ps:all (process 1 is not yours); a test runs the examples of the
+  commands that only read. gc, rows, preview-item and debug send answer a bad switch or a missing operand
+  with an error and their help page, like stats, rather than an old `usage:` line.
+
 ## [0.209.0] - 2026-12-30
 
 ### Changed

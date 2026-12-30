@@ -10,7 +10,9 @@ fzx::gc() {
       --all) all=1 ;;
       --quiet) quiet=1 ;;
       *)
-        printf 'usage: fzx gc [--all]\n' >&2
+        printf 'fzx: gc: unknown switch or word: %s\n' "$1" >&2
+        fzx::require help
+        fzx::help_page "fzx gc" >&2
         return 2
         ;;
     esac

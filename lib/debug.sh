@@ -91,7 +91,12 @@ fzx::_debug_state() {
 }
 
 fzx::_debug_send() {
-  [[ -n "${1:-}" ]] || fzx::die 2 "usage: fzx debug send ACTION [SID]"
+  if [[ -z "${1:-}" ]]; then
+    printf 'fzx: debug send: no ACTION\n' >&2
+    fzx::require help
+    fzx::help_page "fzx debug send" >&2
+    return 2
+  fi
   local sock
   fzx::_debug_sock sock "${2:-}"
   fzx::_debug_post "$sock" "$1"

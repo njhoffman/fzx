@@ -49,10 +49,10 @@ Reviewed: 2026-12-30
 - [x] **repl:sh run key alt-r collides with the global soft reload** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:04): `fzx -m repl:sh FILE --dry-run` binds alt-r twice: `nav resume` (FZX_KEYS[reload_soft], config/defaults.sh:11)
       and repl's `transform run` (modules/repl/config.sh:15). design.md's keys convention makes run alt-enter, which
       repl gives to "command". Give run alt-enter and command a second-form key, or another free key.
-- [ ] **help example `fzx preview-item ps 1` fails** (p3) [bug] (added 2026-12-30): lib/help.sh:184: exits 1 "no item 1" (ps:user lists only your processes; pid 1 is root's). Use ps:all, and add
+- [x] **help example `fzx preview-item ps 1` fails** (p3) [bug] (added 2026-12-30) (done 2026-12-30 09:15): lib/help.sh:184: exits 1 "no item 1" (ps:user lists only your processes; pid 1 is root's). Use ps:all, and add
       a test that runs the side-effect-free examples (config, keys, rows, preview, preview-item, help, stats) and
       expects exit 0; test/usage.bats:219 checks only their layout.
-- [ ] **old-style `usage:` lines for gc, rows and preview-item** (p3) [chore] (added 2026-12-30): lib/gc.sh:13, lib/rows.sh:209 and :262 print `usage: fzx gc [--all]` (which also omits --quiet) on a bad
+- [x] **old-style `usage:` lines for gc, rows and preview-item** (p3) [chore] (added 2026-12-30) (done 2026-12-30 09:15): lib/gc.sh:13, lib/rows.sh:209 and :262 print `usage: fzx gc [--all]` (which also omits --quiet) on a bad
       switch, where stats and bench print an error and the help-format v1 page. Same treatment as stats.
 
 ## 4. Core features
