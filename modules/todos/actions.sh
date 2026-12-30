@@ -51,6 +51,59 @@ todos::done() {
   todos::_mark "$1" ' |~' '- [x] ' open "done ${FZX_TODOS_NOW:-$now}"
 }
 
+# todos::complete_sections <file> <date>: every "## " section whose items are all ticked moved to "## Completed"
+# (made at the end when missing) as "### <heading> (completed DATE)" with its body, after the blocks there
+# (TODO.md's format); the file replaced in one step. Headings inside a code block are not headings
+todos::complete_sections() {
+  local file tmp
+  file="$(readlink -f -- "$1")" || return
+  # nothing to move: the file left alone
+  awk '
+    /^ ? ? ?(```|~~~)/ { fence = !fence }
+    !fence && /^## / { if (h != "" && h !~ /^Completed[ \t]*$/ && done && !open) found = 1; h = substr($0, 4); done = open = 0; next }
+    fence || h == "" { next }
+    /^- \[[xX]\] / { done++ } /^- \[[ ~]\] / { open++ }
+    END { if (h != "" && h !~ /^Completed[ \t]*$/ && done && !open) found = 1; exit !found }' "$file" || return 0
+  tmp="$(mktemp "${file%/*}/.todos-done.XXXXXX")" || return
+  if ! awk -v date="$2" '
+    function emit(s) { out[++n] = s }
+    function trim() { while (n > 0 && out[n] ~ /^[ \t]*$/) n-- }
+    function blocks(   k, i, s, e) {
+      for (k = 1; k <= nh; k++) {
+        if (!move[k]) continue
+        trim(); emit(""); emit("### " name[k] " (completed " date ")"); emit("")
+        s = hl[k] + 1; e = hend[k]
+        while (s <= e && line[s] ~ /^[ \t]*$/) s++
+        while (e >= s && line[e] ~ /^[ \t]*$/) e--
+        for (i = s; i <= e; i++) emit(line[i])
+      }
+    }
+    { line[NR] = $0 }
+    /^ ? ? ?(```|~~~)/ { fence = !fence }
+    !fence && /^## / { hl[++nh] = NR; name[nh] = substr($0, 4); next }
+    fence || !nh { next }
+    /^- \[[xX]\] / { done[nh]++ } /^- \[[ ~]\] / { open[nh]++ }
+    END {
+      for (k = 1; k <= nh; k++) {
+        hend[k] = k < nh ? hl[k + 1] - 1 : NR
+        if (name[k] ~ /^Completed[ \t]*$/) comp = k
+        else move[k] = done[k] > 0 && !open[k]
+      }
+      for (i = 1; i <= NR; i++) {
+        for (k = 1; k <= nh; k++) if (move[k] && i >= hl[k] && i <= hend[k]) break
+        if (k <= nh) continue
+        emit(line[i])
+        if (comp && i == hend[comp]) { blocks(); if (i < NR) emit("") }
+      }
+      if (!comp) { trim(); emit(""); emit("## Completed"); blocks() }
+      trim()
+      for (i = 1; i <= n; i++) print out[i]
+    }' "$file" > "$tmp" || ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+}
+
 # todos::wip <id>: an open item marked as being worked on ("- [~] "), or one that is back to open
 todos::wip() {
   local file start _t line
@@ -78,10 +131,10 @@ todos::_insert() {
   if ! TODOS_ITEM="$3" awk -v at="$2" '
     { line[NR] = $0 }
     /^ ? ? ?(```|~~~)/ { fence = !fence }
-    # the section ends at the next heading
-    !fence && /^## / { head = NR; if (found && end == "") end = NR - 1 }
+    # the section ends at the next heading; with no line given, the first section with an item, never Completed
+    !fence && /^## / { head = NR; hd = $0; if (found && end == "") end = NR - 1 }
     !head || end != "" { next }
-    at + 0 == 0 ? /^- \[[ xX~]\] / : NR == at + 0 { found = 1 }
+    at + 0 == 0 ? /^- \[[ xX~]\] / && hd !~ /^## Completed[ \t]*$/ : NR == at + 0 { found = 1 }
     END {
       if (!found) exit 1
       last = end == "" ? NR : end
@@ -107,6 +160,8 @@ todos::add() {
     file="$(todos::here "${TODOS_DIR:-}")" || file=""
   fi
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: no TODO.md to add to\n' >&2; return 1; }
+  # focused on a finished item under Completed (the done toggle): the first open section instead
+  [[ "$(awk -v n="$start" 'NR > n { exit } /^## / { h = $0 } END { print h }' "$file")" =~ ^'## Completed'[[:space:]]*$ ]] && start=0
   read -ra more <<< "$(sed -n 's/^Categories: *//p;/^## /q' "$file")"
   cats+=("${more[@]}")
   exec {TODOS_FD}< "${FZX_TTY:-/dev/tty}" || return
@@ -151,7 +206,17 @@ todos::action() {
       "${editor[@]}" "+$start" -- "$file"
       ;;
     done)
-      for id in "$@"; do todos::done "$id" || return; done
+      # every box first (a section moved shifts the lines the other ids name), then each file's finished
+      # sections to Completed, once
+      local -A files=()
+      for id in "$@"; do
+        todos::done "$id" || return
+        files["${id%%$'\x1f'*}"]=1
+      done
+      local now
+      printf -v now '%(%F)T' -1
+      now="${FZX_TODOS_NOW:-$now}"
+      for file in "${!files[@]}"; do todos::complete_sections "$file" "${now%% *}" || return; done
       ;;
     add)
       if declare -F fzx::session_args > /dev/null && [[ -n "${FZX_SESSION_DIR:-}" ]]; then fzx::session_args; else FZX_ARGS=(); fi

@@ -915,6 +915,65 @@ just now" ]
   cmp "$Q/TODO.md" "$BATS_TEST_TMPDIR/before"
 }
 
+@test "done: a section whose items are all ticked moves to Completed, after its blocks; add never lands there" {
+  local d="$BATS_TEST_TMPDIR/sec" id1 id2
+  mkdir -p "$d"
+  cat > "$d/TODO.md" << 'EOF'
+# list
+
+## One
+
+- [ ] **First.** (p2) [bug] (added 2026-10-01)
+- [x] **Gone.** (p2) [bug] (added 2026-10-01) (done 2026-10-02 10:00)
+
+## Two
+
+- [ ] **Second.** (p2) [bug] (added 2026-10-01)
+- [ ] **Third.** (p2) [bug] (added 2026-10-01)
+
+## Completed
+
+### Zero (completed 2026-09-01)
+
+- [x] **Old.** (p2) [bug] (added 2026-08-01) (done 2026-09-01 10:00)
+EOF
+  id1="$d/TODO.md"$'\x1f5\x1fFirst'
+  # ticking the last open item of One: One moves, after Zero's block
+  FZX_TODOS_NOW='2026-10-26 09:15' run "$TODOS/actions.sh" done "$id1"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '^## One' "$d/TODO.md")" -eq 0 ]
+  [ "$(sed -n '/^## Completed/,$p' "$d/TODO.md")" = '## Completed
+
+### Zero (completed 2026-09-01)
+
+- [x] **Old.** (p2) [bug] (added 2026-08-01) (done 2026-09-01 10:00)
+
+### One (completed 2026-10-26)
+
+- [x] **First.** (p2) [bug] (added 2026-10-01) (done 2026-10-26 09:15)
+- [x] **Gone.** (p2) [bug] (added 2026-10-01) (done 2026-10-02 10:00)' ]
+  # two ids of one section at once: both ticked (the move waits for every box), Two moved once
+  id1="$d/TODO.md"$'\x1f5\x1fSecond' id2="$d/TODO.md"$'\x1f6\x1fThird'
+  FZX_TODOS_NOW='2026-10-27 08:00' run "$TODOS/actions.sh" done "$id1" "$id2"
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 1,3p "$d/TODO.md")" = $'# list\n\n## Completed' ]
+  [ "$(grep -c '^### Two (completed 2026-10-27)$' "$d/TODO.md")" -eq 1 ]
+  [ "$(grep -c '^- \[x\]' "$d/TODO.md")" -eq 5 ]
+  # an open section left: nothing moves, the file untouched beyond the tick
+  printf '\n## Three\n\n- [ ] **A.** (p2) [bug] (added 2026-10-01)\n- [ ] **B.** (p2) [bug] (added 2026-10-01)\n' >> "$d/TODO.md"
+  local n
+  n="$(grep -n 'A\.\*\*' "$d/TODO.md" | cut -d: -f1)"
+  FZX_TODOS_NOW='2026-10-28 08:00' run "$TODOS/actions.sh" done "$d/TODO.md"$'\x1f'"$n"$'\x1fA'
+  [ "$(tail -n 4 "$d/TODO.md" | head -1)" = '## Three' ]
+  # add, focused on a finished item under Completed: the first open section takes it
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'Newer\n2\nbug\n' > "$FZX_TTY"
+  n="$(grep -n 'Old\.\*\*' "$d/TODO.md" | cut -d: -f1)"
+  FZF_CURRENT_ITEM="$d/TODO.md"$'\x1f'"$n"$'\x1fOld\trest' run "$TODOS/actions.sh" add -- q
+  [ "$status" -eq 0 ]
+  [ "$(tail -n 1 "$d/TODO.md")" = '- [ ] **Newer** (p2) [bug] (added 2026-10-26)' ]
+}
+
 @test "done items dated from git blame: kept by commit, the same after another commit" {
   cd "$P"
   git config user.email t@t && git config user.name T

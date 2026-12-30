@@ -16,46 +16,6 @@ Categories: module
 
 Reviewed: 2026-12-29
 
-## 1. Next up
-
-- [x] **man: preview-item for bare names, fast, for fzf-tab's man previews** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:42):
-      asked by the fzf-tab session (fzf-tab-...-manpage-preview-map), to be told the version that adds 1, 2 and 4.
-      (1) `fzx preview-item man:commands NAME` with a bare name (`ls`, not `ls(1)`): the first section that has
-      the page (today "no item ls", which breaks fzf-tab's `man <tab>` previews). (2) `man:zsh NAME` bare: the
-      first page with the entry (`setopt` zshbuiltins, `accept-line` zshzle, `autocd`/`AUTO_CD` zshoptions,
-      case and underscores ignored as zsh does). (3) zshmisc's reserved words (if, for, while, case, select,
-      coproc, repeat, function, time, `[[`, precommand modifiers) in man:zsh. (4) Under 300 ms: commands takes
-      550-650 ms, zsh ~850, a miss 300-450, since the whole row list is built for one item; look it up directly.
-      (5) `fzx rows man:tldr` lists tealdeer's config lines as rows; fzftab's sources preview
-      (modules/fzftab/preview.sh, `read -r cmd group target note`) reads an optional 5th column KIND of
-      fzf-tab-sources.tsv (`preview`: preview only, fzx draws no list) as its own field and shows it.
-- [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
-      its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
-- [x] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12) (done 2026-12-12 05:42): ~/.claude/CLAUDE.md's "--help format":
-      line 1 `fzx - summary`, Usage, Commands, Switches, Examples; `fzx SUB --help` (and -h, `fzx help SUB`) for
-      every subcommand (rows, preview-item, bench, config, debug, ...), colored, width-aware, under 300 ms (timed in
-      the tests); help, man page, README usage and the zsh and bash completions from one spec. fzf-tab's previews
-      run `fzx SUB --help` and cut single switch entries out of it (~/.shell/scripts/fzf-tab-preview). Asked for by
-      the fzf-tab session; musicman is the model. A word after a subcommand (an action word, a literal value)
-      is previewed by its entry in Commands:, else Arguments:, so list those with the exact word in the first column.
-      When it lands, tell the fzf-tab session: it adds fzx to ftb_help_preview_commands.
-- [x] **fzftab: settings, global colors and a second color per group** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:36): asked for
-      by the user through the fzf-tab session. fzf-tab-colors.tsv gains `map PATTERN STYLE [STYLE2]`, `cycle STYLE
-      [STYLE2]`, `color ROLE STYLE` (roles from `fzf-tab-preview --roles`) and `set NAME VALUE` (fzf-tab zstyles; fzx
-      owns the catalog: modules/fzftab/settings.tsv). fzftab:colors and fzftab:settings modes (enter: the value
-      picker, or a values list / the query; alt-x removes; pending until alt-k), a second-color picker in groups and
-      cycle, rows of unknown kinds kept on save, never an empty middle column. Own version; tell the fzf-tab
-      session when committed.
-- [x] **fzftab: settings from fzf-tab's zstyle spec** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:46): asked for by the user
-      through the fzf-tab session (fzf-tab 1.3.0+nj.74). Read fzf-tab's lib/zstyles.tsv (NAME KIND VALUES DEFAULT
-      SUMMARY ORIGIN, # comments, "-" for none; all 55 zstyles) instead of modules/fzftab/settings.tsv: found at
-      $FZX_FZFTAB_SPEC, $FZF_TAB_HOME/lib/zstyles.tsv, ~/.zinit/plugins/njhoffman---fzf-tab/lib/zstyles.tsv,
-      ~/ghq/github.com/njhoffman/fzf-tab/lib/zstyles.tsv. Every lookup through fzftab::catalog (source.sh:46, 485,
-      module.sh:53, preview.sh:242), editable kinds only (one any text number numbers; bool shown as one with
-      "yes no"; key keys style styles list map command path skipped). settings.tsv removed; tests use a fixture via
-      FZX_FZFTAB_SPEC (fzftab.bats:305 counts its rows). ORIGIN fork: a dim "fork" tag on the row (no effect under
-      upstream fzf-tab; agreed with the fzf-tab session). Tell the fzf-tab session when committed.
-
 ## 3. Keys and help
 
 - [x] **Keys from i3, tmux and autokey** (p2) [feature] (added 2026-10-21) (done 2026-12-05 08:01): scan ~/.config/i3/config, tmux's root table (-n binds;
@@ -523,7 +483,7 @@ Reviewed: 2026-12-29
       `musicman player add --files -` (already "after the song playing"), insert always `mpc -q insert`
       (modules/music/actions.sh:111-118): during Spotify alt-i inserts into MPD's idle queue. Route insert through
       musicman too (or drop the row there) and fix the descriptions.
-- [ ] **todos: done never moves a finished section to Completed; add can land in Completed** (p3) [feature] (added 2026-12-29):
+- [x] **todos: done never moves a finished section to Completed; add can land in Completed** (p3) [feature] (added 2026-12-29) (done 2026-12-30 03:16):
       `todos::done` (modules/todos/actions.sh:44-49) only ticks, though TODO.md's own rule moves a fully ticked
       section to `## Completed` as `### <heading> (completed DATE)`; `todos::_insert` (:124) appends a new open item
       under Completed when the focus is there (done toggle on). Move the section in the same atomic replace; in
@@ -1826,3 +1786,43 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       converting packages, glyphs and transcript (0.187.1). Fix: fzx::mktemp then mv, module by module, and widen
       the list in test/lib.bats "temp files come from fzx::mktemp" until it covers lib and modules whole. Not a gc
       sweep of `*.<digits>`: real caches end that way (colors' fzx_table.0).
+
+### 1. Next up (completed 2026-12-30)
+
+- [x] **man: preview-item for bare names, fast, for fzf-tab's man previews** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:42):
+      asked by the fzf-tab session (fzf-tab-...-manpage-preview-map), to be told the version that adds 1, 2 and 4.
+      (1) `fzx preview-item man:commands NAME` with a bare name (`ls`, not `ls(1)`): the first section that has
+      the page (today "no item ls", which breaks fzf-tab's `man <tab>` previews). (2) `man:zsh NAME` bare: the
+      first page with the entry (`setopt` zshbuiltins, `accept-line` zshzle, `autocd`/`AUTO_CD` zshoptions,
+      case and underscores ignored as zsh does). (3) zshmisc's reserved words (if, for, while, case, select,
+      coproc, repeat, function, time, `[[`, precommand modifiers) in man:zsh. (4) Under 300 ms: commands takes
+      550-650 ms, zsh ~850, a miss 300-450, since the whole row list is built for one item; look it up directly.
+      (5) `fzx rows man:tldr` lists tealdeer's config lines as rows; fzftab's sources preview
+      (modules/fzftab/preview.sh, `read -r cmd group target note`) reads an optional 5th column KIND of
+      fzf-tab-sources.tsv (`preview`: preview only, fzx draws no list) as its own field and shows it.
+- [x] **capture: what tmux-fingers would hint** (p2) [feature] (added 2026-12-11) (done 2026-12-11 08:07): a mode of every match in the pane and
+      its scrollback, with how many lines up it is and its pattern; moving in the list shows the match in the pane.
+- [x] **fzx --help in help-format v1** (p2) [docs] (added 2026-12-12) (done 2026-12-12 05:42): ~/.claude/CLAUDE.md's "--help format":
+      line 1 `fzx - summary`, Usage, Commands, Switches, Examples; `fzx SUB --help` (and -h, `fzx help SUB`) for
+      every subcommand (rows, preview-item, bench, config, debug, ...), colored, width-aware, under 300 ms (timed in
+      the tests); help, man page, README usage and the zsh and bash completions from one spec. fzf-tab's previews
+      run `fzx SUB --help` and cut single switch entries out of it (~/.shell/scripts/fzf-tab-preview). Asked for by
+      the fzf-tab session; musicman is the model. A word after a subcommand (an action word, a literal value)
+      is previewed by its entry in Commands:, else Arguments:, so list those with the exact word in the first column.
+      When it lands, tell the fzf-tab session: it adds fzx to ftb_help_preview_commands.
+- [x] **fzftab: settings, global colors and a second color per group** (p2) [feature] (added 2026-12-12) (done 2026-12-12 05:36): asked for
+      by the user through the fzf-tab session. fzf-tab-colors.tsv gains `map PATTERN STYLE [STYLE2]`, `cycle STYLE
+      [STYLE2]`, `color ROLE STYLE` (roles from `fzf-tab-preview --roles`) and `set NAME VALUE` (fzf-tab zstyles; fzx
+      owns the catalog: modules/fzftab/settings.tsv). fzftab:colors and fzftab:settings modes (enter: the value
+      picker, or a values list / the query; alt-x removes; pending until alt-k), a second-color picker in groups and
+      cycle, rows of unknown kinds kept on save, never an empty middle column. Own version; tell the fzf-tab
+      session when committed.
+- [x] **fzftab: settings from fzf-tab's zstyle spec** (p2) [feature] (added 2026-12-12) (done 2026-12-12 13:46): asked for by the user
+      through the fzf-tab session (fzf-tab 1.3.0+nj.74). Read fzf-tab's lib/zstyles.tsv (NAME KIND VALUES DEFAULT
+      SUMMARY ORIGIN, # comments, "-" for none; all 55 zstyles) instead of modules/fzftab/settings.tsv: found at
+      $FZX_FZFTAB_SPEC, $FZF_TAB_HOME/lib/zstyles.tsv, ~/.zinit/plugins/njhoffman---fzf-tab/lib/zstyles.tsv,
+      ~/ghq/github.com/njhoffman/fzf-tab/lib/zstyles.tsv. Every lookup through fzftab::catalog (source.sh:46, 485,
+      module.sh:53, preview.sh:242), editable kinds only (one any text number numbers; bool shown as one with
+      "yes no"; key keys style styles list map command path skipped). settings.tsv removed; tests use a fixture via
+      FZX_FZFTAB_SPEC (fzftab.bats:305 counts its rows). ORIGIN fork: a dim "fork" tag on the row (no effect under
+      upstream fzf-tab; agreed with the fzf-tab session). Tell the fzf-tab session when committed.

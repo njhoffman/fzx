@@ -14,6 +14,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- todos: done moves a section whose items are now all ticked to `## Completed`, as `### <heading> (completed
+  DATE)` after the blocks there (made at the end when missing); add, focused on a completed item, adds to the
+  first open section instead.
 - Without XDG_RUNTIME_DIR, a runtime directory under /tmp that is already there and yours costs no process: mkdir
   and chmod run only for a missing, foreign or linked one (each callback, the preview on every move, loads it).
 - todos: the preview's section, status and item lines follow each other without blank lines.
