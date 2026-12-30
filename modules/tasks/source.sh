@@ -299,11 +299,17 @@ tasks::source() {
       if [[ -n "$out" ]]; then
         printf '%s\n' "$out"
       elif [[ "$mode" == repos ]]; then
-        fzx::note_row 2 'no projects chosen: choose them in the projects mode (enter or ctrl-t)'
+        local pk
+        fzx::require keys
+        fzx::action_hint action pick pk ctrl-t
+        fzx::note_row 2 "no projects chosen: choose them in the projects mode (enter or $pk)"
       elif [[ "$mode" == all ]]; then
         tasks::_none_scanned
       else
-        fzx::note_row 2 'no tasks here and none picked: pick them with ctrl-t in the repos or all mode'
+        local pk
+        fzx::require keys
+        fzx::action_hint action pick pk ctrl-t
+        fzx::note_row 2 "no tasks here and none picked: pick them with $pk in the repos or all mode"
       fi
       ;;
     projects)

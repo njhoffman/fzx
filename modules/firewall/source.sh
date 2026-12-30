@@ -57,7 +57,7 @@ firewall::header() {
   if [[ -z "$out" ]]; then
     local st
     st="$([[ "$(firewall::_conf_enabled)" == yes ]] && printf '%sactive%s' "$on" "$r" || printf '%sinactive%s' "$off" "$r")"
-    printf -- '-\t-\t%sufw%s  %s %s(ufw.conf)  rules need root: run sudo -v, then ctrl-r%s\n' "$b" "$r" "$st" "$d" "$r"
+    printf -- '-\t-\t%sufw%s  %s %s(ufw.conf)  rules need root: run sudo -v, then %s%s\n' "$b" "$r" "$st" "$d" "${FZX_KEYS[reload_hard]:-ctrl-r}" "$r"
     return
   fi
   awk -v b="$b" -v on="$on" -v off="$off" -v d="$d" -v r="$r" -v added="$added" '

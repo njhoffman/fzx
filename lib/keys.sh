@@ -80,6 +80,19 @@ fzx::key_hint() {
   fzx::key_label "${_k%%,*}" "$2"
 }
 
+# fzx::action_hint <kind> <name> <var> [default]: the key of one of the module's rows (an action's, a toggle's), as
+# key_label shows it: its first key, from the session's rows (else the module's own); the default when no row of
+# that name has a key (a module run on its own, a row a user turned off). Hints name a row's key through this
+fzx::action_hint() {
+  local _ah=""
+  if ! ((${#FZX_COMP[@]})) && [[ -n "${FZX_MODULE_DIR:-}${FZX_SESSION_DIR:-}" ]]; then
+    fzx::require components && fzx::comp_load_session 2> /dev/null
+  fi
+  declare -F fzx::comp_field > /dev/null && fzx::comp_field "$1" "$2" key _ah 2> /dev/null || :
+  [[ -n "$_ah" && "$_ah" != - ]] || _ah="${4:-}"
+  fzx::key_label "${_ah%%,*}" "$3"
+}
+
 # fzx::keys_label <key,key...> <var>: each key of a list as key_label shows it, joined with ", "
 fzx::keys_label() {
   local _ks _k _l _out=""

@@ -20,6 +20,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- Hints in previews, notes and errors name the keys as bound (a key moved in FZX_KEYS or a module's rows shows its
+  new name): pass, todos, cron, sandbox, tasks, github, files, firewall, docker, kdeconnect and fzftab wrote theirs
+  into the text.
 - help: a mode's page (`fzx help git:log`) gives its keys that mode's part of a scoped description and leaves out
   the keys of other modes.
 - help: a word that names no command of a command with commands (`fzx help debug nosuch`, `fzx debug nosuch

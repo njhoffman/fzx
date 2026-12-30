@@ -47,7 +47,13 @@ sandbox::set_option() {
   fi
   [[ "$kind" == optional ]] && hint=" (empty: the flag alone)"
   sandbox::_ask "--$o=$hint" "$cur" v || return 0
-  [[ "$kind" == value && -z "$v" ]] && { printf 'sandbox: --%s needs a value (alt-x unsets it)\n' "$o" >&2; return 1; }
+  if [[ "$kind" == value && -z "$v" ]]; then
+    local uk
+    fzx::require keys
+    fzx::action_hint action unset uk alt-x
+    printf 'sandbox: --%s needs a value (%s unsets it)\n' "$o" "$uk" >&2
+    return 1
+  fi
   if [[ "$kind" == optional && -z "$v" ]]; then sandbox::opt_set "$o" 0; else sandbox::opt_set "$o" 1 "$v"; fi
   if [[ "$live" == *$'\t'value ]]; then
     sandbox::send "$act:$v"

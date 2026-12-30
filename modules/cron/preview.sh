@@ -75,7 +75,12 @@ cron::preview() {
     fi
   fi
   case "$state" in
-    disabled | anacron-off:*) printf '\n%sdisabled: commented out (alt-d enables it)%s\n' "$d" "$r" ;;
+    disabled | anacron-off:*)
+      local dk
+      fzx::require keys
+      fzx::action_hint action disable dk alt-d
+      printf '\n%sdisabled: commented out (%s enables it)%s\n' "$d" "$dk" "$r"
+      ;;
     reboot) printf '\n%sruns when cron starts (at boot)%s\n' "$d" "$r" ;;
     invalid) printf '\n%scron rejects this schedule%s\n' "$x" "$r" ;;
     anacron:*) ;;

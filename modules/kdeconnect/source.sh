@@ -409,7 +409,7 @@ kdeconnect::_or_note() {
   done
   ((any)) && return 0
   if [[ -n "$(kdeconnect::connected)" ]]; then
-    fzx::note_row 1 "no conversations yet: the phone may still be syncing (ctrl-r reads again)"
+    fzx::note_row 1 "no conversations yet: the phone may still be syncing (${FZX_KEYS[reload_hard]:-ctrl-r} reads again)"
   else
     fzx::note_row 1 "no device connected"
   fi

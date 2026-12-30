@@ -37,7 +37,7 @@ firewall::preview() {
     if firewall::_status verbose out; then
       printf '%s\n' "$out"
     else
-      printf 'ufw answers only root: run sudo -v, then ctrl-r.\n\n%s%s%s\n' "$d" "${FZX_FIREWALL_CONF:-/etc/ufw/ufw.conf}" "$r"
+      printf 'ufw answers only root: run sudo -v, then %s.\n\n%s%s%s\n' "${FZX_KEYS[reload_hard]:-ctrl-r}" "$d" "${FZX_FIREWALL_CONF:-/etc/ufw/ufw.conf}" "$r"
       grep -v '^#' "${FZX_FIREWALL_CONF:-/etc/ufw/ufw.conf}" 2> /dev/null | grep .
     fi
     return 0

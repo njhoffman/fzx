@@ -286,7 +286,9 @@ files::_flag_nearest() {
 # that does it, or that alt-a does not know it (with the nearest name it knows)
 files::_flag_refusal() {
   local -n _rf_rows="FILES_FLAGS_OUT_${1^^}"
-  local _rf_row _rf_why _rf_near _rf_key=""
+  local _rf_row _rf_why _rf_near _rf_key="" _rf_fk=alt-a
+  # the key the message names (FZX_KEYS: undeclared where this runs without the config, as in a test)
+  declare -p FZX_KEYS &> /dev/null && _rf_fk="${FZX_KEYS[files.flags]:-alt-a}"
   for _rf_row in "${_rf_rows[@]}"; do
     [[ "|${_rf_row%%$'\t'*}|" == *"|$2|"* ]] || continue
     _rf_why="${_rf_row#*$'\t'}"
@@ -306,7 +308,7 @@ files::_flag_refusal() {
   done
   if [[ "$2" == --* ]]; then
     files::_flag_nearest "$1" "$2" _rf_near
-    printf -v "$3" 'not a flag alt-a takes: %s%s' "$2" "${_rf_near:+ (did you mean $_rf_near?)}"
+    printf -v "$3" 'not a flag %s takes: %s%s' "$_rf_fk" "$2" "${_rf_near:+ (did you mean $_rf_near?)}"
     return 0
   fi
   # one letter is an edit from any other: the same letter in the other case, else the short ones it takes
@@ -320,9 +322,9 @@ files::_flag_refusal() {
     _rf_short+=("$_rf_n")
   done
   if [[ -n "${_rf_near:-}" ]]; then
-    printf -v "$3" 'not a flag alt-a takes: %s (did you mean %s?)' "$2" "$_rf_near"
+    printf -v "$3" 'not a flag %s takes: %s (did you mean %s?)' "$_rf_fk" "$2" "$_rf_near"
   else
-    printf -v "$3" 'not a flag alt-a takes: %s (short ones: %s)' "$2" "${_rf_short[*]}"
+    printf -v "$3" 'not a flag %s takes: %s (short ones: %s)' "$_rf_fk" "$2" "${_rf_short[*]}"
   fi
 }
 

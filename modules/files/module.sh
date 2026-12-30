@@ -131,7 +131,7 @@ files::opts() {
 files::opts_dest() {
   local paths=() what parent="${FILES_BASE%/*}" same
   [[ -n "$FILES_OP" && -r "$FILES_FROM" ]] || {
-    printf 'files: dest needs --op move|copy and --from FILE (alt-M and alt-C open it)\n' >&2
+    printf 'files: dest needs --op move|copy and --from FILE (%s and %s open it)\n' "${FZX_KEYS[files.move]:-alt-M}" "${FZX_KEYS[files.copy]:-alt-C}" >&2
     return 2
   }
   mapfile -d '' -t paths < "$FILES_FROM"

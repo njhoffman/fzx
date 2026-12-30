@@ -224,7 +224,10 @@ github::item_action() {
         # (workdir parses the remote here, which sets GH_REPO)
         repo="$GH_REPO"
         if ! github::workdir "$repo" dir; then
-          printf 'github: %s is not cloned here (alt-c clones it)\n' "$repo"
+          local ck
+          fzx::require keys
+          fzx::action_hint action clone ck alt-c
+          printf 'github: %s is not cloned here (%s clones it)\n' "$repo" "$ck"
           fzx::pause 1
           return
         fi
@@ -424,7 +427,7 @@ github::_arg() {
 #           its URL). While filtering, and in mine, starred and tree, it accepts
 #   into:   ctrl-o. A repository opens its hub (repo) as a child session, a hub row its list (tree, issues,
 #           prs or runs), a code hit the repository's files (tree) at the commit GitHub found it in
-#   narrow: alt-p. In code, the search again within the repository under the cursor (its repo: qualifier
+#   narrow: FZX_KEYS[github.narrow] (alt-H). In code, the search again within the repository under the cursor (its repo: qualifier
 #           replacing any other); elsewhere, code mode searching that repository
 #   filter: ctrl-t. In repos and code, fzf filters the results instead of the query searching, and back
 #           (the searched query returns). Filtering is per mode; switching modes in place keeps fzf's

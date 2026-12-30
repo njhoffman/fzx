@@ -161,7 +161,13 @@ pass::action() {
       new="${new#"${new%%[![:space:]]*}"}" new="${new%"${new##*[![:space:]]}"}"
       [[ -n "$new" ]] || { printf 'pass: type the new entry'\''s name first (the query)\n' >&2; return 1; }
       pass::_name_ok "$new" || return
-      pass::_exists "$new" && { printf 'pass: %s exists (ctrl-e edits it)\n' "$new" >&2; return 1; }
+      if pass::_exists "$new"; then
+        local ek
+        fzx::require keys
+        fzx::action_hint action edit ek ctrl-e
+        printf 'pass: %s exists (%s edits it)\n' "$new" "$ek" >&2
+        return 1
+      fi
       # --clip: the password goes to the clipboard, never to the terminal
       "$cmd" generate --clip -- "$new" "${FZX_PASS_LENGTH:-25}"
       ;;
@@ -177,7 +183,10 @@ pass::action() {
       for id; do
         # a field's row: pass removes entries, and this would take the whole one
         if [[ "$id" == *$'\x1f'* ]]; then
-          printf 'pass: a field is not removed here (ctrl-e edits the entry)\n' >&2
+          local ek
+          fzx::require keys
+          fzx::action_hint action edit ek ctrl-e
+          printf 'pass: a field is not removed here (%s edits the entry)\n' "$ek" >&2
           return 1
         fi
         entry="$id"

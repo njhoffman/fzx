@@ -19,7 +19,7 @@ docker::_read() {
   if ((_rc)); then
     __dr="${__dr%%$'\n'*}"
     # a row as well as the footer's note: the note goes after a few seconds, and an empty list says nothing
-    fzx::note_row 1 "docker: ${__dr:-exit $_rc} (ctrl-r tries again)"
+    fzx::note_row 1 "docker: ${__dr:-exit $_rc} (${FZX_KEYS[reload_hard]:-ctrl-r} tries again)"
     return 1
   fi
   [[ -n "$__dr" ]] && return 0

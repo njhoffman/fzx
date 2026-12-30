@@ -87,12 +87,12 @@ Reviewed: 2026-12-29
       `fzx help debug nosuch`, `fzx debug nosuch --help` print the parent page (lib/help.sh:448-451); help-format v1
       wants an error on stderr and non-zero. Also debug.sh:15-22, stats.sh:58 and bench.sh:61 print hand-written
       usage blocks beside the spec: print `fzx::help CMD` to stderr instead.
-- [~] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29): design.md: a hint
+- [x] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29) (done 2026-12-30 00:10): design.md: a hint
       names a key through `fzx::key_hint`. pass preview.sh:30,32,52, actions.sh:143,159, source.sh:76; todos
       preview.sh:19,37; kdeconnect source.sh:412; tasks source.sh:302,306; sandbox actions.sh:50, source.sh:261,316;
       github actions.sh:514 and runs.sh:184 (key hints in `--header`), preview.sh `github::_gone` (ctrl-r), the
       stale "narrow: alt-p" comment at actions.sh:369 (bound to alt-H); fzftab's values header (module.sh:59-61).
-- [~] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
+- [x] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29) (done 2026-12-30 00:10): test/components.bats
       checks only components.tsv; add a convention test grepping printf/`_keys`/footer_note/`--header` strings in
       modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
 - [x] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29) (done 2026-12-30 00:03): docs/design.md:287, two lines

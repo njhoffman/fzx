@@ -412,7 +412,7 @@ files::action() {
     rename:*) files::rename "$@" ;;
     new:*) files::new ;;
     put:dest) files::put "$@" ;;
-    put:*) printf 'files: put is the dest screen'"'"'s (alt-M, alt-C)\n' >&2; return 2 ;;
+    put:*) printf 'files: put is the dest screen'"'"'s (%s, %s)\n' "${FZX_KEYS[files.move]:-alt-M}" "${FZX_KEYS[files.copy]:-alt-C}" >&2; return 2 ;;
     edit:grep | edit:replace)
       local editor=()
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
@@ -421,7 +421,7 @@ files::action() {
       "${editor[@]}" "+${2:-1}" -- "$1"
       ;;
     apply:replace) files::replace_apply "$@" ;;
-    apply:*) printf 'files: apply is the replace screen'"'"'s (alt-s in grep)\n' >&2; return 2 ;;
+    apply:*) printf 'files: apply is the replace screen'"'"'s (%s in grep)\n' "${FZX_KEYS[files.replace]:-alt-s}" >&2; return 2 ;;
     undo:grep | undo:replace) files::replace_undo ;;
     undo:*) printf 'files: undo puts back a replacement: from grep or its replace screen\n' >&2; return 2 ;;
     edit:*)

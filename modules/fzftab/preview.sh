@@ -228,7 +228,7 @@ fzftab::_cycle_takers() {
 
 # fzftab::_second <style2> <sgr> <sgr2>: the second color, and a multi-word name in both colors as fzf-tab draws it
 fzftab::_second() {
-  printf '%ssecond%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${1:-(none: the whole name in the first color; alt-e sets one)}"
+  printf '%ssecond%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${1:-(none: the whole name in the first color; ${FZX_KEYS[fzftab.edit2]:-alt-e} sets one)}"
   [[ -n "$1" ]] && printf '  \e[%sm%s\e[0m \e[%sm%s\e[0m %s-- a name of several words%s\n' "${2:-39}" recommend "${3:-39}" add \
     "$FZFTAB_D" "$FZFTAB_R"
   printf '\n'

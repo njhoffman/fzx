@@ -217,3 +217,36 @@ load_own() {
   FZX_TOGGLES="" FZX_SORT=name "$FZX" --keep -m files "$BATS_TEST_TMPDIR"
   [[ " $(cat "$FZX_RUNTIME_DIR"/sessions/*/state/toggles) " == *" hidden "* ]]
 }
+
+@test "hints name keys through FZX_KEYS or the rows (key_hint, action_hint), never a key written into the text" {
+  # user-facing strings (printf, note rows, footer notes, headers) in the modules with a literal alt-/ctrl- key;
+  # ${...} expansions (a FZX_KEYS default) and the binding lines themselves are fine. Allowed: the terminal's
+  # ctrl-c, nvim's ctrl-z state, and music's edit picker (an fzf of its own, its binds beside its header)
+  local f bad
+  bad="$(for f in "$FZX_REPO"/modules/*/*.sh; do
+    awk -v f="${f#"$FZX_REPO"/}" '
+      /^[[:space:]]*#/ { next }
+      /fzx::bind|key_hint|action_hint|--bind|bind[(]|FZX_KEYS\[[^]]*\]=/ { next }
+      /printf|note_row|footer_note|--header|_keys|echo/ {
+        l = $0; gsub(/\$\{[^}]*\}/, "", l)
+        if (l !~ /["\047][^"\047]*(alt|ctrl)-[A-Za-z0-9]/) next
+        if (l ~ /ctrl-c returns|suspended \(ctrl-z\)/ || f == "modules/music/edit.sh") next
+        print f ":" FNR ": " $0
+      }' "$f"
+  done)"
+  [ -z "$bad" ] || { printf 'a key written into hint text:\n%s\n' "$bad"; return 1; }
+}
+
+@test "action_hint: a row's first key as shown (a user's rebind too); the default without such a row" {
+  load_libs log keys components
+  FZX_COMP=($'action\tedit\talt-q,ctrl-e\tedit it\t-' $'action\tgo\t-\tgo\tdefault')
+  local k
+  fzx::action_hint action edit k ctrl-e
+  [ "$k" = alt-q ]
+  FZX_KEY_STYLE=short fzx::action_hint action edit k ctrl-e
+  [ "$k" = M-q ]
+  fzx::action_hint action go k enter
+  [ "$k" = enter ]
+  fzx::action_hint action nosuch k alt-z
+  [ "$k" = alt-z ]
+}

@@ -73,7 +73,7 @@ pass::source() {
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" n="" k=""
   pass::args "$@" || return
   if [[ "${FZX_MODE:-entries}" == fields ]]; then
-    [[ -n "$PASS_ENTRY" ]] || { printf 'pass: fields needs --entry NAME (ctrl-o on an entry)\n' >&2; return 2; }
+    [[ -n "$PASS_ENTRY" ]] || { printf 'pass: fields needs --entry NAME (%s on an entry)\n' "${FZX_KEYS[pass.fields]:-ctrl-o}" >&2; return 2; }
     cmd="$(pass::cmd)" || return
     # only the line numbers and keys leave awk; the values stay masked
     "$cmd" show -- "$PASS_ENTRY" | LC_ALL=C awk -v e="$PASS_ENTRY" -v k="$k" -v r="$r" -v d="$d" "$PASS_AWK_FIELD"'

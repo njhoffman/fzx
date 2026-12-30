@@ -258,7 +258,10 @@ EOF
 
     printf '{ %s; } | fzf --listen=%q' "$input" "$dir/t.sock"
     printf ' %q' "${binds[@]}" "${merged[@]}"
-    printf '\nprintf '"'"'\\n(fzf exited %%s: alt-l in the sandbox starts it again)\\n'"'"' "$?"\nread -r _\n'
+    local lk
+    fzx::require keys
+    fzx::action_hint action relaunch lk alt-l
+    printf '\nprintf '"'"'\\n(fzf exited %%s: %s in the sandbox starts it again)\\n'"'"' "$?"\nread -r _\n' "$lk"
   } > "$dir/target.sh"
 }
 
@@ -313,7 +316,13 @@ sandbox::relaunch() {
 sandbox::send() {
   local sock
   sock="$(sandbox::dir)/t.sock"
-  [[ -S "$sock" ]] || { printf 'sandbox: the target is not running (alt-l starts it)\n' >&2; return 1; }
+  if [[ ! -S "$sock" ]]; then
+    local lk
+    fzx::require keys
+    fzx::action_hint action relaunch lk alt-l
+    printf 'sandbox: the target is not running (%s starts it)\n' "$lk" >&2
+    return 1
+  fi
   sandbox::log sent "$1"
   command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$1" > /dev/null
 }

@@ -16,7 +16,7 @@ todos::preview() {
   # the done toggle on: completed items parse too
   # \x1f-separated: read merges runs of tabs, which drops empty fields (an item without a due date)
   row="$(FZX_TOGGLES="done" todos::parse "$file" | awk -F'\t' -v OFS=$'\x1f' -v n="$start" '$1 == n { $1 = $1; print }')"
-  [[ -n "$row" ]] || { printf 'the item at %s:%s is gone (reload with ctrl-r)\n' "$file" "$start"; return 0; }
+  [[ -n "$row" ]] || { printf 'the item at %s:%s is gone (reload with %s)\n' "$file" "$start" "${FZX_KEYS[reload_hard]:-ctrl-r}"; return 0; }
   IFS=$'\x1f' read -r start end section title due over prio cat isdone wip added doneat <<< "$row"
   width="${FZF_PREVIEW_COLUMNS:-80}"
   local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' CYAN=$'\e[36m' RED=$'\e[1;31m' WHT=$'\e[38;5;255m' GREEN=$'\e[32m' mark
@@ -37,8 +37,11 @@ todos::preview() {
       [[ "$epoch" =~ ^[0-9]+$ ]] && who+=", since $(date -d "@$epoch" '+%b %-d %H:%M')"
     fi
     if [[ "$state" == stale ]]; then
-      printf '\e[%sm%s%s left behind%s (the session is gone: alt-s gives it back)\n\n' \
-        "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who"
+      local wk
+      fzx::require keys
+      fzx::action_hint action wip wk alt-s
+      printf '\e[%sm%s%s left behind%s (the session is gone: %s gives it back)\n\n' \
+        "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who" "$wk"
     elif [[ "$now" == active ]]; then
       printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_active]:-1;38;5;214}" "${FZX_TODOS_ACTIVE_ICON:-▶}" "$R" "$who"
     elif [[ -n "$claim" ]]; then

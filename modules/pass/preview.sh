@@ -29,7 +29,10 @@ pass::preview() {
     printf '%s%s%s  %sline %s%s\n\n' "$b" "$entry" "$r" "$d" "$line" "$r"
     printf 'enter copies the value (an otpauth line: the current code); the clipboard is given back after %ss\n' \
       "${FZX_PASS_CLIP_TIME:-45}"
-    printf 'alt-t types it into the window the focus goes back to\n'
+    local tk
+    fzx::require keys
+    fzx::action_hint action type tk alt-t
+    printf '%s types it into the window the focus goes back to\n' "$tk"
     printf '%sthe values are never shown here%s\n' "$d" "$r"
     return 0
   fi
@@ -49,7 +52,7 @@ pass::preview() {
   if command git -C "$dir" rev-parse --git-dir > /dev/null 2>&1; then
     printf '%scommit%s   %s\n' "$d" "$r" "$(command git -C "$dir" log -1 --format='%cr  %s' -- "$entry.gpg" 2> /dev/null)"
   fi
-  printf '\n%senter copies the password, ctrl-o lists its fields; nothing is decrypted to draw this%s\n' "$d" "$r"
+  printf '\n%senter copies the password, %s lists its fields; nothing is decrypted to draw this%s\n' "$d" "${FZX_KEYS[pass.fields]:-ctrl-o}" "$r"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
