@@ -321,7 +321,28 @@ _fzx_words() {
   esac
 }
 
+# _fzx: readline splits words at COMP_WORDBREAKS (: and = among them: fzx git:br is three words), so the words are
+# taken again from the line, split at blanks only; a reply then replaces just the part of the word after its last
+# such break (__ltrim_colon_completions, for = too)
 _fzx() {
+  local COMP_WORDS=() COMP_CWORD line="${COMP_LINE:0:COMP_POINT}" w brk="" pre
+  read -ra COMP_WORDS <<< "$line"
+  [[ -z "$line" || "$line" == *[[:blank:]] ]] && COMP_WORDS+=("")
+  COMP_CWORD=$((${#COMP_WORDS[@]} - 1))
+  # (before _fzx_main, which writes a switch's value over the word)
+  w="${COMP_WORDS[COMP_CWORD]}"
+  _fzx_main
+  [[ "$COMP_WORDBREAKS" == *:* ]] && brk+=":"
+  [[ "$COMP_WORDBREAKS" == *=* ]] && brk+="="
+  if [[ -n "$brk" && "$w" == *["$brk"]* ]]; then
+    pre="${w%["$brk"]*}"
+    pre="${w:0:${#pre}+1}"
+    COMPREPLY=("${COMPREPLY[@]#"$pre"}")
+  fi
+  return 0
+}
+
+_fzx_main() {
   local cur="${COMP_WORDS[COMP_CWORD]}" prev="${COMP_WORDS[COMP_CWORD - 1]}" page="fzx" i=1 w n=0 comp
   local -A kids=() switches=() swcomp=() opcomp=() oprest=()
 BASH

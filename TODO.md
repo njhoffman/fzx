@@ -997,7 +997,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       `_arguments:465: command not found: mode]:_fzx_targets` (also preview-item, bench, help's second operand).
       Escape `:` as `zd()` does. test/complete.bats:46 drives only top-level words: add `fzx rows files:<TAB>` and
       `fzx debug tail <TAB>`.
-- [~] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29): `_fzx` in the bash
+- [x] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:59): `_fzx` in the bash
       completion reads COMP_WORDS raw, so `fzx git:br<TAB>` offers nothing and `fzx --to=<TAB>` offers commands.
       Use `_get_comp_words_by_ref -n =: ...` plus `__ltrim_colon_completions` (or rebuild from COMP_LINE/COMP_POINT);
       test/usage.bats:206 passes unsplit words, so make it feed readline's split.

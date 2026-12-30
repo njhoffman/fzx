@@ -26,6 +26,7 @@ All notable changes to fzx are recorded here. The format follows
 - zsh completion: a command's operands complete again (`fzx debug tail <TAB>` its sessions, `fzx config -m <TAB>`
   the modules, `fzx rows files:<TAB>` the modes, without an `_arguments` error), and bare `fzx <TAB>` lists the
   module:mode targets beside the commands as intended.
+- bash completion: words with `:` or `=` complete (`fzx git:br<TAB>`, `fzx --to=<TAB>` its panes, not the commands).
 
 ## [0.204.0] - 2026-12-29
 

@@ -206,11 +206,24 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
 @test "completion bash: commands and modules, a command's commands, switches, their values and operands" {
   "$FZX" completion bash > "$BATS_TEST_TMPDIR/fzx.bash"
   bash -n "$BATS_TEST_TMPDIR/fzx.bash"
-  # comp <words...>: what the completion offers for the last word
+  # comp <words...>: what the completion offers for the last word, the line split as readline splits it (blanks,
+  # and a run of COMP_WORDBREAKS characters such as : and = a word of its own); a reply replaces the text after
+  # the last break
   cat > "$BATS_TEST_TMPDIR/comp.sh" << 'EOF'
 source "$1"
 shift
-COMP_WORDS=("$@")
+COMP_WORDBREAKS=$' \t\n"\'><=;|&(:'
+COMP_LINE="$*"
+COMP_POINT=${#COMP_LINE}
+COMP_WORDS=()
+for w in "$@"; do
+  while [[ "$w" =~ ^([^:=]*)([:=]+)(.*)$ ]]; do
+    [[ -n "${BASH_REMATCH[1]}" ]] && COMP_WORDS+=("${BASH_REMATCH[1]}")
+    COMP_WORDS+=("${BASH_REMATCH[2]}")
+    w="${BASH_REMATCH[3]}"
+  done
+  [[ -n "$w" || "${#COMP_WORDS[@]}" -eq 0 || "$*" == *" " ]] && COMP_WORDS+=("$w")
+done
 COMP_CWORD=$((${#COMP_WORDS[@]} - 1))
 _fzx
 printf '%s\n' "${COMPREPLY[@]}" | sort | tr '\n' ' '
@@ -218,15 +231,19 @@ EOF
   comp() { PATH="$FZX_REPO/bin:$PATH" bash "$BATS_TEST_TMPDIR/comp.sh" "$BATS_TEST_TMPDIR/fzx.bash" "$@"; }
   [[ "$(comp fzx de)" == "debug " ]]
   [[ " $(comp fzx gi) " == *" git "* ]]
-  [[ " $(comp fzx git:) " == *" git:branches "* ]]
+  # after a : or = readline replaces only what follows it
+  [[ " $(comp fzx git:) " == *" branches "* ]]
+  [ "$(comp fzx git:bran)" = "branches " ]
   [ "$(comp fzx debug t)" = "tail " ]
   [[ " $(comp fzx --sp) " == *" --split= "* ]]
-  [ "$(comp fzx --split=l)" = "--split=left " ]
+  [ "$(comp fzx --split=l)" = "left " ]
+  [[ " $(comp fzx --to=) " == *" left "* && " $(comp fzx --to=) " != *" debug "* ]]
   [[ " $(comp fzx stats --module g) " == *" git "* ]]
   [[ " $(comp fzx stats --) " == *" --since= "* && " $(comp fzx stats --) " == *" --module= "* ]]
   [ "$(comp fzx completion "")" = "bash zsh " ]
   [[ " $(comp fzx help "") " == *" debug "* ]]
   [[ " $(comp fzx rows fi) " == *" files:grep "* ]]
+  [ "$(comp fzx rows files:gr)" = "grep " ]
 }
 
 @test "README: its usage block is fzx --help (just readme); the man page from the same spec" {
