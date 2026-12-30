@@ -488,13 +488,18 @@ Reviewed: 2026-12-29
       section to `## Completed` as `### <heading> (completed DATE)`; `todos::_insert` (:124) appends a new open item
       under Completed when the focus is there (done toggle on). Move the section in the same atomic replace; in
       add, refuse a Completed anchor or fall back to the first open section.
-- [ ] **bench 2026-12-12: the slowest lists and previews left** (p3) [perf] (added 2026-12-12): `fzx bench --runs=1` at
+- [x] **bench 2026-12-12: the slowest lists and previews left** (p3) [perf] (added 2026-12-12) (done 2026-12-30 03:58): `fzx bench --runs=1` at
       0.193.1+ (load ~4, 143 targets; previews now timed without a second listing): median rows 308ms, preview 266ms,
       no preview failing. Slowest rows: packages:available 4.8s (apt), dirs 2.0s, glyphs:unicode 1.9s, colors:theme
       1.3s, browser 1.1s, logs 1.1s, colors:fzx 1.0s (systemd:system 0.26s and transcript:sessions ~1s once warm:
       claude-log, in ~/.shell, takes 0.85-3.3s). Slowest previews: packages:available 1.1s, logs 1.0s (ccze takes
       0.75s for 200 lines), packages:snap 0.9s, repos:changed 0.9s, nvim 0.7s. Pick off what can be cached.
 
+- [ ] **bench 2026-12-30: previews still over 300 ms** (p3) [perf] (added 2026-12-30): after 0.205.1's rows work
+      (`fzx bench --runs=3`, load ~4): packages:snap preview 0.5-1.1s (`snap info`), logs preview 0.45-0.65s (ccze
+      over 200 lines), glyphs:unicode rows 0.6-1.2s (40,000 rows), browser rows 0.4-1.0s (9,000 rows from the
+      history database). Each is its tool's own time: cache snap info per package and version, colour logs with
+      a cheaper awk pass than ccze, keep the glyph list built per font set.
 ## 6. New modules
 
 - [x] **fzx:history and resume** (p2) [feature] (added 2026-12-11) (done 2026-12-11 22:11): one snapshot per session tree, of its last non-menu

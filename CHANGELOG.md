@@ -5,11 +5,15 @@ All notable changes to fzx are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.205.1] - 2026-12-30
+
 ### Changed
 
 - fzx rows: a large list is several times faster (dirs: 230,000 rows in 2.6s, was 19.5s): its awk runs in the C
   locale, splits each row once and reads tab fields directly, and the rows go through a file instead of a shell
   variable.
+
 ### Fixed
 
 - fzx rows dirs and repos:changed/unsynced/todos with nothing cached: the walk or scan runs detached
