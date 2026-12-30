@@ -24,7 +24,8 @@ stub_tmux() {
 printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/tmux.calls"
 case "$1" in
   list-commands) [[ -n "${STUB_TMUX_OLD:-}" ]] || echo "new-pane (newp) [-${STUB_TMUX_NO_A-A}bCDdEfhIkKLMOPvWZ]" ;;
-  display-message) echo "${STUB_TMUX_SIZE:-200 50}" ;;
+  # the window's size, or a pane's floating flag: $STUB_TMUX_FLOATING (1: a tmux popup). One line: a test seds it
+  display-message) echo "$([[ "$*" == *pane_floating_flag* ]] && echo "${STUB_TMUX_FLOATING:-0}" || echo "${STUB_TMUX_SIZE:-200 50}")" ;;
   split-window | new-pane)
     sh -c "${!#}" > /dev/null 2>&1 < /dev/null &
     echo "$!" > "$BATS_TEST_TMPDIR/pane.pid"
@@ -192,6 +193,25 @@ kept() {
   TMUX="" run "$FZX" -m counter --split
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *" --height="* ]]
+}
+
+@test "inline in a tmux popup (display-popup around fzx) asks fzf for the whole popup; inline in a pane does not" {
+  printf '%s\n' '--height=-1' > "$BATS_TEST_TMPDIR/fzfrc"
+  export FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" TMUX_PANE=%5
+  STUB_TMUX_FLOATING=1 run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --height=100% "* ]]
+  grep -qxF 'display-message -p -t %5 #{pane_floating_flag}' "$BATS_TEST_TMPDIR/tmux.calls"
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
+  STUB_TMUX_FLOATING=0 run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --height="* ]]
+  # outside tmux: no question asked
+  rm -f "$BATS_TEST_TMPDIR/fzf.args" "$BATS_TEST_TMPDIR/tmux.calls"
+  TMUX="" run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --height="* ]]
+  ! grep -q pane_floating_flag "$BATS_TEST_TMPDIR/tmux.calls" 2> /dev/null || false
 }
 
 @test "--split and --popup set the starting placement" {

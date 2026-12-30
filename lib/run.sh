@@ -298,6 +298,12 @@ fzx::placement_ok() {
 
 # fzx::placement_pane <placement>: it runs in a tmux pane the owner makes (moving into or out of one needs a
 # relaunch, become() cannot do it)
+# fzx::_in_tmux_popup: this terminal is a tmux popup's (display-popup makes a floating pane of it)
+fzx::_in_tmux_popup() {
+  [[ -n "${TMUX:-}" && -n "${TMUX_PANE:-}" ]] || return 1
+  [[ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_floating_flag}' 2> /dev/null)" == 1 ]]
+}
+
 fzx::placement_pane() {
   [[ "$1" == split:* || "$1" == float || "$1" == float:* ]]
 }
@@ -345,11 +351,14 @@ fzx::placement_from_fzf_tmux() {
 # launch records its geometry (fzx::popup_geometry) and, in tmux, makes sure the window's resize hook is
 # set (fzx::_resize_hook_set), so the popup follows the window. In a split or float pane fzf has the whole
 # pane, so it is asked for all of it: a --height from the user's FZF_DEFAULT_OPTS(_FILE) (-1 keeps a shell
-# line visible inline) would leave rows empty under its border. fzf's --popup sizes its own fzf already.
+# line visible inline) would leave rows empty under its border. So is fzf inline in a tmux popup a binding opens
+# around fzx (display-popup -E "fzx ..."): no shell line there to keep. fzf's --popup sizes its own fzf already.
 fzx::_placement() {
   local dry_run="${1:-0}" p spec geo fit=0
   fzx::placement p
-  fzx::placement_pane "$p" && FZX_OPTS+=(--height=100%)
+  if fzx::placement_pane "$p" || { [[ "$p" == inline ]] && fzx::_in_tmux_popup; }; then
+    FZX_OPTS+=(--height=100%)
+  fi
   # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
   [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1
   if fzx::in_session; then
