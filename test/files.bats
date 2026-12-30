@@ -140,9 +140,12 @@ STUB
   run env FZX_TOGGLES="everywhere" FZX_MODE=locate FZF_QUERY=x "$FILES/source.sh" "$B"
   [[ "$(cut -f1 <<< "$output" | tr '\n' ' ')" == *"$BATS_TEST_TMPDIR/elsewhere/deep/far "* ]]
   [[ "$(tail -1 "$BATS_TEST_TMPDIR/plocate.calls")" == "-i -- x" ]]
-  # no query: nothing asked
-  run env FZX_MODE=locate FZF_QUERY="" "$FILES/source.sh" "$B"
-  [ -z "$output" ]
+  # no query: nothing asked, a note row says to type
+  local calls
+  calls="$(wc -l < "$BATS_TEST_TMPDIR/plocate.calls")"
+  run env NO_COLOR=1 FZX_MODE=locate FZF_QUERY="" "$FILES/source.sh" "$B"
+  [ "$output" = $'\ttype a name: the locate database is searched as you type' ]
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/plocate.calls")" -eq "$calls" ]
   FZX_FILES_LOCATE_LIMIT=1 run env FZX_TOGGLES="" FZX_MODE=locate FZF_QUERY=x "$FILES/source.sh" "$B"
   [ "${#lines[@]}" -eq 1 ]
 }

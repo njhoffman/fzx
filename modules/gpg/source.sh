@@ -65,7 +65,8 @@ gpg::source() {
       cell=""
       ((secret)) && cell="${ok}secret$r"
       printf '%s\t%s%s%s %s%-48.48s%s %-9s %s %-10s %s\n' "$fpr" "$c" "$mark" "$r" "$c" "$uid" "$r" "$alg" "$day" "$exp" "$cell"
-    done
+    done | fzx::or_note 1 "$(if [[ "${FZX_MODE:-keys}" == secret ]]; then echo "no secret keys in the keyring (gpg --list-secret-keys)"
+      else echo "no keys in the keyring (${GNUPGHOME:-~/.gnupg})"; fi)"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

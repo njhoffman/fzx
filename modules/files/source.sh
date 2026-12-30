@@ -649,7 +649,7 @@ files::source() {
       files::replace_rows "$FILES_TERM"
       ;;
     locate)
-      [[ -n "${FZF_QUERY:-}" ]] || return 0
+      [[ -n "${FZF_QUERY:-}" ]] || { fzx::note_row 1 "type a name: the locate database is searched as you type"; return 0; }
       files::locate "$FZF_QUERY" |
         awk -v base="$FILES_BASE/" -v home="$HOME/" -v dim="$dim" -v rst="$rst" '
           { path = $0
@@ -657,7 +657,7 @@ files::source() {
             else if (substr(path, 1, length(home)) == home) rel = "~/" substr(path, length(home) + 1)
             else rel = path
             n = split(rel, parts, "/"); dir = substr(rel, 1, length(rel) - length(parts[n]))
-            printf "%s\t%s%s%s%s\n", path, dim, dir, rst, parts[n] }'
+            printf "%s\t%s%s%s%s\n", path, dim, dir, rst, parts[n] }' | fzx::or_note 1 "nothing in the locate database matches $FZF_QUERY"
       return 0
       ;;
     grep)

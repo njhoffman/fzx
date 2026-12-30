@@ -373,7 +373,10 @@ capture::follow_end() {
 capture::source() {
   local mode="${FZX_MODE:-lines}" vis off rst=$'\e[0m'
   case "$mode" in
-    fingers) capture::fingers "$@"; return ;;
+    fingers)
+      capture::fingers "$@" | fzx::or_note 1 "$(capture::_empty fingers)"
+      return "${PIPESTATUS[0]}"
+      ;;
     lines | urls | paths | words | hashes | ips | quoted | commands | emails | remotes) ;;
     *) [[ -n "${FZX_CAPTURE_PATTERNS[$mode]:-}" ]] || { printf 'capture: unknown mode: %s\n' "$mode" >&2; return 2; } ;;
   esac
@@ -393,7 +396,19 @@ capture::source() {
         l = $5 == "" ? "" : sprintf("  %-12.12s", $5)
         printf "%s\t%s%" (pad ? pad : "") "s%s%s%s  %s\t%s\t%s\n", $1, ($2 == "vis" ? vis : off), "", w, l, rst, $1, $3, $4 }' |
     # what fzf counts and the terminal draws differently goes from the shown value only: the value copied is the pane's
-    fzx::glyphs_plain 2
+    fzx::glyphs_plain 2 | fzx::or_note 1 "$(capture::_empty "$mode")"
+}
+
+# capture::_empty <mode>: why the mode found nothing (outside tmux there are no panes to read)
+capture::_empty() {
+  local scope
+  if [[ -z "${TMUX:-}${CAPTURE_PANE:-}" ]]; then
+    printf 'not in tmux: capture reads the panes of the tmux window (or session) it was opened from\n'
+    return
+  fi
+  capture::scope scope
+  printf 'no %s in the %s\n' "$([[ "$1" == fingers ]] && echo hints || echo "$1")" \
+    "$([[ "$scope" == pane ]] && echo "pane's scrollback" || echo "${scope}'s panes")"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

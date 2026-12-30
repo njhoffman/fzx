@@ -34,6 +34,8 @@ i3::source() {
   local id ws out cls title flags num n mark c
   local cur=$'\e['"${FZX_COLORS[i3_focused]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[i3_dim]:-38;5;244}m" urg=$'\e['"${FZX_COLORS[i3_urgent]:-38;5;203}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && cur="" dim="" urg="" r=""
+  # no i3 to ask is a failure that says so, not an empty list
+  command i3-msg -t get_version > /dev/null 2>&1 || { printf 'i3: i3-msg reaches no running i3\n' >&2; return 1; }
   case "${FZX_MODE:-windows}" in
     windows | scratchpad)
       # titles are other people's text (fzx::glyphs_plain, whole lines: the ids have none)
@@ -47,7 +49,8 @@ i3::source() {
         [[ "$flags" == *u* ]] && mark="!" c="$urg"
         [[ "$ws" == __i3_scratch ]] && ws=scratch out=""
         printf '%s\t%s%s %-8s%s %s%-6s%s %-16.16s %s\n' "$id" "$c" "$mark" "$ws" "$r" "$dim" "$out" "$r" "$cls" "$title"
-      done | fzx::glyphs_plain
+      done | fzx::glyphs_plain |
+        fzx::or_note 1 "$([[ "${FZX_MODE:-windows}" == scratchpad ]] && echo "the scratchpad is empty" || echo "no windows open")"
       ;;
     workspaces)
       i3::workspaces | while IFS=$'\x1f' read -r ws out num flags n; do

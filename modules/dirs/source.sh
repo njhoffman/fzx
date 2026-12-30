@@ -149,7 +149,8 @@ dirs::all() {
   return "${PIPESTATUS[0]}"
 }
 
-# dirs::format: "name<TAB>path" lines -> "path<TAB>display" (missing directories dropped); the column
+# dirs::format [note]: "name<TAB>path" lines -> "path<TAB>display" (missing directories dropped; none: the
+# note row, after the header); the column
 # FZX_SORT orders by (bookmarks: name or path) is drawn in FZX_COLORS[sorted] as well; a header row
 # (FZX_SORT_HEADER, lib/header.sh) names the columns first. Names are right-aligned to the widest (7 to 24
 # characters; a longer one is cut with an ellipsis)
@@ -161,7 +162,10 @@ dirs::format() {
   w="$(LC_ALL=C.UTF-8 awk -F'\t' '{ if (length($1) > w) w = length($1) } END { print (w < 7 ? 7 : w > 24 ? 24 : w) }' <<< "$input")"
   fzx::require pretty header
   fzx::header_print 1 "$([[ "${FZX_SORT:-}" == path ]] && echo PATH || echo NAME)" NAME "$w" 1 "" 0 0 PATH 0 0
-  [[ -n "$input" ]] || return 0
+  if [[ -z "$input" ]]; then
+    [[ -z "${1:-}" ]] || fzx::note_row 1 "$1"
+    return 0
+  fi
   if fzx::pretty_on; then
     # prettypath's display of each path, appended as a third column (fzx::pretty_field)
     fzx::pretty_field 2 --dirs <<< "$input" |
@@ -231,10 +235,10 @@ dirs::source() {
     all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all_kept; fi ;;
     bookmarks | named)
       "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
-        dirs::words_filter | dirs::format | fzx::or_note 1 "$(dirs::_empty "$FZX_MODE")"
+        dirs::words_filter | dirs::format "$(dirs::_empty "$FZX_MODE")"
       ;;
     # in an order of their own: no sort marks a column
-    parents | stack) "dirs::$FZX_MODE" | dirs::words_filter | FZX_SORT="" dirs::format | fzx::or_note 1 "$(dirs::_empty "$FZX_MODE")" ;;
+    parents | stack) "dirs::$FZX_MODE" | dirs::words_filter | FZX_SORT="" dirs::format "$(dirs::_empty "$FZX_MODE")" ;;
     *)
       printf 'dirs: unknown mode: %s (frecent directories are in the recent module)\n' "$FZX_MODE" >&2
       return 2
