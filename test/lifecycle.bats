@@ -168,6 +168,16 @@ run_with_load() {
   run env -u XDG_RUNTIME_DIR -u FZX_RUNTIME_DIR TMPDIR="$BATS_TEST_TMPDIR/t" "$FZX" --version
   [ "$status" -eq 0 ]
   [ "$(stat -c %a "$BATS_TEST_TMPDIR/t/fzx-$UID")" = 700 ]
+  # there and ours: taken as it is, no mkdir or chmod (every callback loads core)
+  mkdir -p "$BATS_TEST_TMPDIR/logbin"
+  local t
+  for t in mkdir chmod; do
+    printf '#!/bin/sh\necho %s >> %q\nexec %q "$@"\n' "$t" "$BATS_TEST_TMPDIR/forks" "$(type -P "$t")" > "$BATS_TEST_TMPDIR/logbin/$t"
+    chmod +x "$BATS_TEST_TMPDIR/logbin/$t"
+  done
+  env -u XDG_RUNTIME_DIR -u FZX_RUNTIME_DIR TMPDIR="$BATS_TEST_TMPDIR/t" PATH="$BATS_TEST_TMPDIR/logbin:$PATH" \
+    bash -c 'source "$1/lib/core.sh"' _ "$FZX_REPO"
+  [ ! -e "$BATS_TEST_TMPDIR/forks" ]
   rmdir "$BATS_TEST_TMPDIR/t/fzx-$UID" && ln -s "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/t/fzx-$UID"
   run env -u XDG_RUNTIME_DIR -u FZX_RUNTIME_DIR TMPDIR="$BATS_TEST_TMPDIR/t" "$FZX" --version
   [ "$status" -eq 1 ]

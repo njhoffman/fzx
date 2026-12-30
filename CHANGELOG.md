@@ -14,6 +14,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- Without XDG_RUNTIME_DIR, a runtime directory under /tmp that is already there and yours costs no process: mkdir
+  and chmod run only for a missing, foreign or linked one (each callback, the preview on every move, loads it).
 - todos: the preview's section, status and item lines follow each other without blank lines.
 - ps: term (ctrl-x) and kill signal only your own processes; others are no longer signalled through a cached
   sudo without asking: sudo-term and sudo-kill ask for the password.

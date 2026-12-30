@@ -10,7 +10,10 @@ FZX_BIN="$FZX_ROOT/bin/fzx"
 FZX_RUNTIME_DIR="${FZX_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}/fzx-$UID}/fzx}"
 # without XDG_RUNTIME_DIR it is under /tmp, where another user could have made it first, with sessions naming scripts of
 # theirs to source: only one that is ours, and closed to others
-if [[ "$FZX_RUNTIME_DIR" == "${TMPDIR:-/tmp}/fzx-$UID/fzx" ]]; then
+# (one already there and ours is taken as it is, with no process started: every callback loads this, and fzx made
+# it closed; only a missing, foreign or linked one runs mkdir and chmod)
+if [[ "$FZX_RUNTIME_DIR" == "${TMPDIR:-/tmp}/fzx-$UID/fzx" ]] &&
+  [[ ! -d "${FZX_RUNTIME_DIR%/*}" || -L "${FZX_RUNTIME_DIR%/*}" || ! -O "${FZX_RUNTIME_DIR%/*}" ]]; then
   mkdir -m 700 -- "${FZX_RUNTIME_DIR%/*}" 2> /dev/null
   if [[ ! -d "${FZX_RUNTIME_DIR%/*}" || -L "${FZX_RUNTIME_DIR%/*}" || ! -O "${FZX_RUNTIME_DIR%/*}" ]] ||
     ! chmod 700 -- "${FZX_RUNTIME_DIR%/*}"; then

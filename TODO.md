@@ -973,7 +973,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       events are excluded from the help scan only through `FZX_TRACE_EVENTS` (lib/opts.sh:126, :326-336), which
       lacks them; the files dry run passes `k:files\tclick-header\t` to `fzx keys`, shown undescribed and counted as
       taken. Use a separate non-key event list (the trace events plus click-header, click-footer).
-- [ ] **core: without XDG_RUNTIME_DIR every fzx process runs mkdir and chmod** (p3) [perf] (added 2026-12-29):
+- [x] **core: without XDG_RUNTIME_DIR every fzx process runs mkdir and chmod** (p3) [perf] (added 2026-12-29) (done 2026-12-30 03:06):
       the /tmp ownership check (lib/core.sh:13-21) reruns whenever FZX_RUNTIME_DIR is the /tmp default, and it is
       exported, so `_cb preview` pays 2 forks per cursor move (macOS, containers, ssh without pam_systemd). Test
       `[[ -d && -O && ! -L ]]` first and only mkdir/chmod when that fails.
