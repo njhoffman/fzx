@@ -478,7 +478,7 @@ Reviewed: 2026-12-29
       `files::replace_undo` (modules/files/actions.sh:150-170) leaves files that changed since the replacement (or
       whose write fails), then `rm -rf "$dir"` anyway: their only pre-replacement copy is gone. Fix: remove the
       backup only when every file went back; otherwise rewrite `$dir/files` to the remaining entries and print its path.
-- [~] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29): `ufw deny PROFILE`
+- [x] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:43): `ufw deny PROFILE`
       updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
       alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
       a selected profile covers the current SSH port.

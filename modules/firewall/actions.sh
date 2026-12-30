@@ -10,6 +10,61 @@ firewall::_as_root() {
   if ((EUID == 0)); then command ufw "$@"; else command sudo ufw "$@"; fi
 }
 
+# firewall::_profile_ports <profile>: the ports= value of an application profile (FZX_FIREWALL_APPS_DIR,
+# default /etc/ufw/applications.d: readable without root, unlike ufw app info), e.g. "22/tcp" or "80,443/tcp|53"
+firewall::_profile_ports() {
+  local f
+  for f in "${FZX_FIREWALL_APPS_DIR:-/etc/ufw/applications.d}"/*; do
+    [[ -f "$f" && -r "$f" ]] || continue
+    command awk -v want="$1" '
+      /^\[/ { sec = substr($0, 2, length($0) - 2); next }
+      sec == want && /^ports=/ { print substr($0, 7); found = 1; exit }
+      END { exit !found }' "$f" && return 0
+  done
+  return 1
+}
+
+# firewall::_covers <ports> <port>: whether a profile's ports value (lists, ranges a:b, "|"-separated) has the port
+firewall::_covers() {
+  local part p a b
+  local IFS='|'
+  for part in $1; do
+    part="${part%%/*}"
+    IFS=','
+    for p in $part; do
+      if [[ "$p" == *:* ]]; then
+        a="${p%%:*}" b="${p#*:}"
+        [[ "$a" =~ ^[0-9]+$ && "$b" =~ ^[0-9]+$ ]] && (($2 >= a && $2 <= b)) && return 0
+      elif [[ "$p" =~ ^[0-9]+$ ]] && (($2 == p)); then
+        return 0
+      fi
+    done
+    IFS='|'
+  done
+  return 1
+}
+
+# firewall::_deny_confirm <profiles...>: ask before denying them, warning when one covers the port this ssh
+# session came in on (SSH_CONNECTION's fourth field)
+firewall::_deny_confirm() {
+  local id ports port="" warn=()
+  [[ -n "${SSH_CONNECTION:-}" ]] && read -r _ _ _ port <<< "$SSH_CONNECTION"
+  if [[ "$port" =~ ^[0-9]+$ ]]; then
+    for id; do
+      ports="$(firewall::_profile_ports "$id")" || continue
+      firewall::_covers "$ports" "$port" && warn+=("$id")
+    done
+  fi
+  fzx::require builtin
+  if ((${#warn[@]})); then
+    local red=$'\e[1;31m' r=$'\e[0m'
+    [[ -n "${NO_COLOR:+x}" ]] && red="" r=""
+    printf '\n%swarning:%s %s covers port %s, which this ssh session uses: denying it can cut the session off\n' \
+      "$red" "$r" "${warn[*]}" "$port" >> "${FZX_TTY:-/dev/tty}"
+  fi
+  fzx::confirm "deny the profiles" "$@"
+}
+
 # firewall::_words <spec> [keep]: FIREWALL_WORDS, a rule as `ufw show added` prints it, split into words as
 # the shell would ('Postfix SMTPS' is one); a comment is left out (delete matches the rule without it)
 # unless keep is given
@@ -112,6 +167,10 @@ firewall::action() {
       for id in "${ids[@]}"; do firewall::_as_root --force delete "$id" || rc=$?; done
       ;;
     allow:apps | deny:apps)
+      # deny turns an allow of the profile in place: asked first, warned when it covers this ssh session's port
+      if [[ "$action" == deny ]] && ! firewall::_deny_confirm "${ids[@]}"; then
+        return 0
+      fi
       for id in "${ids[@]}"; do firewall::_as_root "$action" "$id" || rc=$?; done
       ;;
     add:*) firewall::_ask_add "" || rc=$? ;;

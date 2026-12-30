@@ -151,7 +151,34 @@ src() { FZX_MODE="$1" "$FW/source.sh"; }
   [ "$output" = "needs root: run sudo -v" ]
 }
 
+@test "actions: deny on a profile asks first, and warns when it covers this ssh session's port" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_FIREWALL_APPS_DIR="$BATS_TEST_TMPDIR/apps"
+  mkdir -p "$FZX_FIREWALL_APPS_DIR"
+  printf '[OpenSSH]\ntitle=ssh\nports=22/tcp\n' > "$FZX_FIREWALL_APPS_DIR/openssh-server"
+  printf '[CUPS]\ntitle=cups\nports=631\n\n[Range]\nports=60000:61000/udp|8000,8080/tcp\n' > "$FZX_FIREWALL_APPS_DIR/more"
+  # no: nothing runs
+  printf 'n' > "$FZX_TTY"
+  FZX_MODE=apps run "$FW/actions.sh" deny CUPS
+  [ "$status" -eq 0 ]
+  ! grep -q '^ufw deny' "$BATS_TEST_TMPDIR/calls"
+  [[ "$(cat "$FZX_TTY")" == *'deny the profiles'*CUPS* && "$(cat "$FZX_TTY")" != *warning* ]]
+  # over ssh on port 22: OpenSSH warned about, CUPS not
+  printf 'y' > "$FZX_TTY"
+  SSH_CONNECTION="10.0.0.2 51234 10.0.0.1 22" FZX_MODE=apps run "$FW/actions.sh" deny OpenSSH CUPS
+  [[ "$(cat "$FZX_TTY")" == *'warning: OpenSSH covers port 22'* ]]
+  grep -qx 'ufw deny OpenSSH' "$BATS_TEST_TMPDIR/calls"
+  # ranges and lists
+  printf 'y' > "$FZX_TTY"
+  SSH_CONNECTION="10.0.0.2 51234 10.0.0.1 60100" FZX_MODE=apps run "$FW/actions.sh" deny Range
+  [[ "$(cat "$FZX_TTY")" == *'warning: Range covers port 60100'* ]]
+  printf 'y' > "$FZX_TTY"
+  SSH_CONNECTION="10.0.0.2 51234 10.0.0.1 8080" FZX_MODE=apps run "$FW/actions.sh" deny Range
+  [[ "$(cat "$FZX_TTY")" == *'warning: Range covers port 8080'* ]]
+}
+
 @test "actions: delete highest first, allow and deny profiles, enable and disable; through sudo" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'y' > "$FZX_TTY"
   FZX_MODE=rules "$FW/actions.sh" delete - 2 10 4
   FZX_MODE=apps "$FW/actions.sh" allow OpenSSH "Postfix SMTPS"
   FZX_MODE=apps "$FW/actions.sh" deny CUPS

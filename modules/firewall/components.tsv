@@ -5,7 +5,7 @@ mode    rules    -       ufw's rules, numbered (needs a cached sudo)            
 mode    apps     -       application profiles, with the rule that names each (root)  -
 action  delete   alt-x   rules: delete the rules (highest number first)              foreground,confirm,reload
 action  allow    alt-a   apps: allow the profiles                                     foreground,reload
-action  deny     alt-D   apps: deny the profiles                                      foreground,reload
+action  deny     alt-D   apps: deny the profiles (asks; warns when one covers the ssh session's port)  foreground,reload
 action  add      alt-N   type a rule (readline, up and down: earlier ones), checked with --dry-run, then added  foreground,reload
 action  insert   alt-I   rules: type a rule to insert above the focused one (ufw insert N)  foreground,reload
 action  enable   alt-e   turn ufw on (and on at boot)                                 foreground,confirm,reload
