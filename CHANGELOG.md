@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.210.0] - 2026-12-30
+
 ### Added
 
 - CHANGELOG.md links every version to its comparison on GitHub (`just changelog-links` writes them from the
@@ -3863,7 +3865,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.209.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.210.0...HEAD
+[0.210.0]: https://github.com/njhoffman/fzx/compare/v0.209.0...v0.210.0
 [0.209.0]: https://github.com/njhoffman/fzx/compare/v0.208.0...v0.209.0
 [0.208.0]: https://github.com/njhoffman/fzx/compare/v0.207.0...v0.208.0
 [0.207.0]: https://github.com/njhoffman/fzx/compare/v0.206.0...v0.207.0
