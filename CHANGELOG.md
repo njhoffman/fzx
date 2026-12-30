@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.204.0] - 2026-12-29
+
 ### Added
 
 - audit: a module for the audit CLI (0.79 or newer), with a mode per list: tasks, findings of every scan, repos,
