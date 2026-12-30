@@ -71,7 +71,7 @@ case "$1" in
     case "${2:-}" in
       '%songpos% %state%') echo "2 ${MPC_STATE:-playing}" ;;
       '%state%'*) printf 'playing\t1:02\t3:17\t2\t2\ton\toff\toff\toff\t 80%%\n' ;;
-      *) echo "volume: 80%" ;;
+      *) [[ "${MPC_STATE:-playing}" == stopped ]] || echo "[${MPC_STATE:-playing}] #2/2"; echo "volume: 80%" ;;
     esac
     ;;
   albumart | readpicture) exit 1 ;;
@@ -85,11 +85,87 @@ STUB
 echo "$*" >> "$BATS_TEST_TMPDIR/musicman.calls"
 printf '[{"path":"%s","rating":"4.5","grouping":"Downbeat","mood":"Mellow","context":"","copyright":"x"}]\n' "$2"
 STUB
+  # no Spotify player unless a test says (SP_STATUS: "spotify Playing"); the system's playerctl never answers
+  cat > "$STUBS/playerctl" << 'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$BATS_TEST_TMPDIR/playerctl.calls"
+case "$*" in
+  *' status '*) [[ -n "${SP_STATUS:-}" ]] && echo "$SP_STATUS" ;;
+  *' metadata '*) printf 'Air\tLa femme d'"'"'argent\tMoon Safari\t7:11\n' ;;
+  *' position') echo "${SP_POS:-$RANDOM}" ;;
+esac
+exit 0
+STUB
   chmod +x "$STUBS"/*
   export PATH="$STUBS:$PATH"
 }
 
 src() { FZX_MODE="$1" "$MUSIC/source.sh" "${@:2}"; }
+
+# a musicman that also lists Spotify's queue (player spotify queue N --format=json)
+spotify_musicman() {
+  cat > "$STUBS/musicman" << 'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$BATS_TEST_TMPDIR/musicman.calls"
+[[ "$*" == "player spotify queue "* ]] &&
+  printf '{"source":"spotify","tracks":[{"title":"Teardrop","artist":"Massive Attack","duration":330.5},{"title":"Roads","artist":"Portishead","duration":305}]}\n'
+exit 0
+STUB
+  chmod +x "$STUBS/musicman"
+}
+
+@test "queue: while Spotify plays, its queue: the song playing first, then the songs ahead; MPD's otherwise" {
+  spotify_musicman
+  SP_STATUS="spotify Playing" MPC_STATE=paused run src queue
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 3 ]
+  [ "${lines[0]}" = $'sp:0\tspotify\tAir - La femme d\'argent\t>   0  Air - La femme d\'argent  7:11  Moon Safari' ]
+  [ "${lines[1]}" = $'sp:1\tspotify\tMassive Attack - Teardrop\t    1  Massive Attack - Teardrop  5:30' ]
+  [ "${lines[2]}" = $'sp:2\tspotify\tPortishead - Roads\t    2  Portishead - Roads  5:05' ]
+  grep -qx 'player spotify queue 50 --format=json' "$BATS_TEST_TMPDIR/musicman.calls"
+  # paused (or none): MPD's
+  SP_STATUS="spotify Paused" run src queue
+  [ "${lines[0]}" = $'1\tsong\tz7/garden/04.mp3\t    1  Zero 7 - The Pageant of the Bizarre  4:25  The Garden' ]
+  # the app says playing while MPD plays and its position stands still: stalled, MPD's
+  SP_STATUS="spotify Playing" SP_POS=12.5 FZX_MUSIC_STALL_WAIT=0 run src queue
+  [ "${lines[0]}" = $'1\tsong\tz7/garden/04.mp3\t    1  Zero 7 - The Pageant of the Bizarre  4:25  The Garden' ]
+  # Soloist before the app
+  SP_STATUS=$'spotify Playing\nsoloist Playing' MPC_STATE=paused run src queue
+  [[ "${lines[0]}" == sp:0* ]]
+  grep -q -- '-p soloist metadata' "$BATS_TEST_TMPDIR/playerctl.calls"
+}
+
+@test "queue: on Spotify's queue enter skips ahead to the row's song; remove and clear refuse; the keys go to the player" {
+  spotify_musicman
+  export SP_STATUS="spotify Playing" FZX_MUSIC_SKIP_WAIT=0
+  local sess="$BATS_TEST_TMPDIR/sess"
+  mkdir -p "$sess/state"
+  export FZX_SESSION_DIR="$sess"
+  MPC_STATE=paused run src queue
+  [ "$(cat "$sess/state/music_player")" = spotify:spotify ]
+  : > "$BATS_TEST_TMPDIR/playerctl.calls"
+  FZX_MODE=queue run "$MUSIC/actions.sh" play -- sp:2 -- 'Portishead - Roads'
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '-p spotify next' "$BATS_TEST_TMPDIR/playerctl.calls")" -eq 2 ]
+  FZX_MODE=queue run "$MUSIC/actions.sh" remove -- sp:1 -- 'Massive Attack - Teardrop'
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"cannot be changed"* ]]
+  FZX_MODE=queue run "$MUSIC/actions.sh" clear --
+  [ "$status" -ne 0 ]
+  [ ! -s "$BATS_TEST_TMPDIR/mpc.calls" ] || ! grep -qx clear "$BATS_TEST_TMPDIR/mpc.calls"
+  FZX_MODE=queue run "$MUSIC/actions.sh" pause --
+  grep -q -- '-p spotify play-pause' "$BATS_TEST_TMPDIR/playerctl.calls"
+  # the header says whose queue; the preview what the row is
+  run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config; source '$MUSIC/source.sh'; music::args; FZX_MODE=queue music::header h; echo \"\$h\""
+  [[ "$output" == "Spotify's queue (spotify)"* ]]
+  FZX_MODE=queue run "$MUSIC/preview.sh" -- sp:2 spotify 'Portishead - Roads'
+  [[ "$output" == *'Portishead - Roads'*'2 songs ahead'* ]]
+  # components: no remove or clear while Spotify plays
+  run "$MUSIC/components.tsv"
+  [[ "$output" != *$'\tremove\t'* && "$output" != *$'\tclear\t'* ]]
+  SP_STATUS="" run "$MUSIC/components.tsv"
+  [[ "$output" == *$'\tremove\t'* ]]
+}
 
 @test "queue: position, artist - title, time, album; the current song marked, not when stopped" {
   run src queue

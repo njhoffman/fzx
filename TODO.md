@@ -274,7 +274,7 @@ Reviewed: 2026-12-29
 
 ## 5. Module improvements
 
-- [~] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12): `fzx -m music` lists only MPD's
+- [x] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12) (done 2026-12-29 22:41): `fzx -m music` lists only MPD's
       queue (`music::queue`, `mpc playlist`), so while Spotify plays it shows MPD's leftovers (2026-12-12: 2 MPD
       songs). Show Spotify's queue when Spotify is the player playing, MPD's otherwise, chosen as `i3_music.sh`
       does (Soloist, the app, spotifyd; a stalled app counts as not playing). Source: `musicman player spotify

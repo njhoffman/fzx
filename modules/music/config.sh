@@ -45,6 +45,15 @@ FZX_MUSIC_DIR="${FZX_MUSIC_DIR:-}"
 # the cover's height in the preview, in rows at most (it also keeps to half the preview's width)
 FZX_MUSIC_COVER_ROWS="${FZX_MUSIC_COVER_ROWS:-14}"
 
+# Spotify's players, first found first: while one plays (and has not stalled while MPD plays too) the queue mode
+# lists Spotify's queue (musicman player spotify queue, this many songs ahead at most; the Web API gives about
+# 20); enter on a row skips ahead to it, next that many times, this many seconds apart
+FZX_MUSIC_SPOTIFY_PLAYERS="${FZX_MUSIC_SPOTIFY_PLAYERS:-soloist spotify spotifyd}"
+FZX_MUSIC_SPOTIFY_QUEUE="${FZX_MUSIC_SPOTIFY_QUEUE:-50}"
+FZX_MUSIC_SKIP_WAIT="${FZX_MUSIC_SKIP_WAIT:-0.15}"
+# how long the Spotify app's position is watched for moving when it says playing while MPD plays too
+FZX_MUSIC_STALL_WAIT="${FZX_MUSIC_STALL_WAIT:-0.3}"
+
 # the queue and the player change under you: read the lists again on every load (the whole library's reads are
 # kept by the source until MPD's database changes)
 FZX_PERSIST=none

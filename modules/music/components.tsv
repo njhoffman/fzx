@@ -16,9 +16,12 @@ source "$dir/source.sh"
 row() { local IFS=$'\t'; printf '%s\n' "$*"; }
 mm=0
 { fzx::comp_all || music::mm_on; } && mm=1
+# Spotify playing at launch: the queue mode lists its queue, which nothing here can change (remove, clear)
+sp=0
+fzx::comp_all || ! music::mm_on || ! music::spotify_player _ || sp=1
 lib="songs, artists, albums, playlists, artist, tracks"
 
-row mode queue - "the play queue, the current song marked" default
+row mode queue - "the play queue, the current song marked: Spotify's while it plays (enter skips ahead), else MPD's" default
 row mode songs - "every song of the library, to search and play" -
 row mode artists - "album artists (the byartist toggle: by artist), with album and song counts" -
 row mode albums - "every album, by artist then year" -
@@ -40,13 +43,13 @@ else
   row action add alt-a "$lib: add the selection to the end of the queue" notify
   row action insert alt-i "$lib: play the selection next" notify
 fi
-row action remove alt-x 'queue: remove the selected songs' notify,reload
+((sp)) || row action remove alt-x 'queue: remove the selected songs' notify,reload
 if ((mm)); then
   row action delete alt-X "playlists: delete the selected playlists; smart: delete the selected smart playlists" confirm,reload
 else
   row action delete alt-X 'playlists: delete the selected playlists' confirm,reload
 fi
-row action clear alt-c 'clear the queue' confirm,reload
+((sp)) || row action clear alt-c 'clear the queue (MPD)' confirm,reload
 if ((mm)); then
   row action save alt-s "queue, $lib: save the queue as a playlist (asks for its name, and MPD, Spotify or both); smart: save the query as a smart playlist (asks for its name)" foreground,reload
   row action terms alt-e "smart: edit its search terms (asks on the terminal)" foreground,reload

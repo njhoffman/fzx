@@ -298,6 +298,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_MUSIC_EDIT_FIELDS` = `(context mood picks)`: the multi value fields the tags action edits (musicman edit field=+a,-b), in this order
 - `FZX_MUSIC_DIR` = `""`: MPD's music_directory, for musicman's paths; empty: read from ~/.config/mpd/mpd.conf or ~/.mpdconf
 - `FZX_MUSIC_COVER_ROWS` = `14`: the cover's height in the preview, in rows at most (it also keeps to half the preview's width)
+- `FZX_MUSIC_SPOTIFY_PLAYERS` = `soloist spotify spotifyd`: Spotify's players, first found first: while one plays (and has not stalled while MPD plays too) the queue mode lists Spotify's queue (musicman player spotify queue, this many songs ahead at most; the Web API gives about 20); enter on a row skips ahead to it, next that many times, this many seconds apart
+- `FZX_MUSIC_SPOTIFY_QUEUE` = `50` (as above)
+- `FZX_MUSIC_SKIP_WAIT` = `0.15` (as above)
+- `FZX_MUSIC_STALL_WAIT` = `0.3`: how long the Spotify app's position is watched for moving when it says playing while MPD plays too
 
 ## network
 

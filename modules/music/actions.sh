@@ -78,6 +78,12 @@ music::action() {
   while (($#)) && [[ "$1" != -- ]]; do ids+=("$1"); shift; done
   (($#)) && shift && rows=("$@")
   set -- "${ids[@]}"
+  # the queue mode showing Spotify's queue: the Web API cannot remove, reorder or jump within it
+  if [[ "${FZX_MODE:-queue}" == queue ]]; then
+    local player
+    music::shown_player player
+    [[ "$player" == spotify:* || "${1:-}" == sp:* ]] && { music::spotify_action "$action" "${player#spotify:}" "$@"; return; }
+  fi
   case "$action" in
     play)
       if [[ "${FZX_MODE:-queue}" == queue ]]; then
@@ -155,6 +161,33 @@ music::action() {
     previous) command mpc -q prev ;;
     *) printf 'music: unknown action: %s\n' "$action" >&2; return 2 ;;
   esac
+}
+
+# music::spotify_action <action> <player> <ids...>: the actions on Spotify's queue: play skips ahead to the row's
+# song, pause, next and previous go to the player; the rest change or read MPD's queue, and refuse
+music::spotify_action() {
+  local action="$1" player="$2"
+  shift 2
+  [[ "$player" == mpd || -z "$player" ]] && player="${FZX_MUSIC_SPOTIFY_PLAYERS%% *}" player="${player:-spotify}"
+  case "$action" in
+    play) music::spotify_skip "$player" "${1:-}" ;;
+    pause) command playerctl -p "$player" play-pause ;;
+    next) command playerctl -p "$player" next ;;
+    previous) command playerctl -p "$player" previous ;;
+    remove | clear) printf "music: Spotify's queue cannot be changed from here (the Web API has no %s)\n" "$action" >&2; return 1 ;;
+    *) printf "music: %s works on MPD's queue, not Spotify's\n" "$action" >&2; return 1 ;;
+  esac
+}
+
+# music::spotify_skip <player> <id>: on to the song of a Spotify queue row (sp:N, N songs ahead): next N times
+music::spotify_skip() {
+  local n="${2#sp:}" i
+  [[ "$n" =~ ^[0-9]+$ ]] || { printf 'music: not a Spotify queue row: %s\n' "$2" >&2; return 1; }
+  for ((i = 0; i < n; i++)); do
+    command playerctl -p "$1" next || return
+    ((i + 1 < n)) && command sleep "${FZX_MUSIC_SKIP_WAIT:-0.15}"
+  done
+  return 0
 }
 
 # music::shown <command...>: run it and keep its output on the terminal until a key is pressed (fzf draws over it)
@@ -341,7 +374,13 @@ music::transform() {
       printf '%s' "$reload"
       ;;
     queue)
-      music::queue_at "$id" "${3:-}" id && command mpc -q play "$id" || return 0
+      if [[ "$id" == sp:* ]]; then
+        local player
+        music::shown_player player
+        music::spotify_action play "${player#spotify:}" "$id" >&2 || return 0
+      else
+        music::queue_at "$id" "${3:-}" id && command mpc -q play "$id" || return 0
+      fi
       fzx::require opts
       local reload
       fzx::reload_action "$(fzx::cb source)" reload

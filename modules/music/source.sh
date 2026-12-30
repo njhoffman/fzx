@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # music source, through mpc (MPD). Lines are "id<TAB>kind<TAB>label<TAB>display":
-#   queue      id: the queue position; label: the file
+#   queue      id: the queue position; label: the file. While Spotify plays, its queue: id sp:N (N songs
+#              ahead, 0 the one playing), kind spotify, label "artist - title"
 #   songs      id: the file; label: the file (every song of the library)
 #   artists    id: the artist; label: the artist
 #   albums     id: "artist<US>album" (US: \x1f); label: "artist - album"
@@ -204,9 +205,83 @@ music::songs() {
       }'
 }
 
-# music::queue: the queue in order, the current song marked
+# music::spotify_player <var>: the Spotify player playing (playerctl's name), as i3_music.sh picks it: the first of
+# FZX_MUSIC_SPOTIFY_PLAYERS (Soloist, the app, spotifyd) whose status is Playing, unless MPD plays too and its
+# position stands still (the app can say playing while stuck); fails when none plays, or without playerctl
+music::spotify_player() {
+  local _sp_rows _sp_name _sp_row _sp_status _sp_found="" _sp_a _sp_b
+  local _sp_all=()
+  read -r -a _sp_all <<< "${FZX_MUSIC_SPOTIFY_PLAYERS:-soloist spotify spotifyd}"
+  command -v playerctl > /dev/null || return 1
+  _sp_rows="$(IFS=,; command playerctl -a -p "${_sp_all[*]}" status --format '{{playerName}} {{status}}' 2> /dev/null)"
+  for _sp_name in "${_sp_all[@]}"; do
+    while read -r _sp_row _sp_status; do
+      [[ "$_sp_row" == "$_sp_name" && "$_sp_status" == Playing ]] && { _sp_found="$_sp_name"; break 2; }
+    done <<< "$_sp_rows"
+  done
+  [[ -n "$_sp_found" ]] || return 1
+  if command mpc status 2> /dev/null | command grep -q '^\[playing\]'; then
+    _sp_a="$(command playerctl -p "$_sp_found" position 2> /dev/null)" &&
+      command sleep "${FZX_MUSIC_STALL_WAIT:-0.3}" &&
+      _sp_b="$(command playerctl -p "$_sp_found" position 2> /dev/null)" &&
+      command awk -v a="$_sp_a" -v b="$_sp_b" 'BEGIN { d = b - a; exit !(d < 0.05 && d > -0.05) }' && return 1
+  fi
+  printf -v "$1" '%s' "$_sp_found"
+}
+
+# music::queue_player <var>: whose queue the queue mode lists: "spotify:NAME" when a Spotify player plays (and
+# musicman and jq can list its queue), else "mpd". Kept in the session's state, so that the actions and the
+# header go by what the list shows
+music::queue_player() {
+  local _qp="mpd" _qp_name
+  if music::mm_on && music::spotify_player _qp_name; then _qp="spotify:$_qp_name"; fi
+  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && printf '%s\n' "$_qp" > "$FZX_SESSION_DIR/state/music_player"
+  printf -v "$1" '%s' "$_qp"
+}
+
+# music::shown_player <var>: the player the list last showed the queue of (music::queue_player's state); asked
+# now when none is kept (the header at launch, before the first load)
+music::shown_player() {
+  local _sh=""
+  [[ -n "${FZX_SESSION_DIR:-}" && -f "$FZX_SESSION_DIR/state/music_player" ]] && IFS= read -r _sh < "$FZX_SESSION_DIR/state/music_player"
+  [[ -n "$_sh" ]] || music::queue_player _sh
+  printf -v "$1" '%s' "${_sh:-mpd}"
+}
+
+# music::spotify_queue <player>: Spotify's queue: the song playing (MPRIS, from the player), then the next ones
+# (musicman player spotify queue: the Web API's, about 20). Rows "sp:N<TAB>spotify<TAB>artist - title<TAB>display",
+# N 0 for the song playing, else how many songs ahead it is
+music::spotify_queue() {
+  local i_play now
+  music::colors
+  fzx::require icons
+  fzx::icon running i_play
+  now="$(command playerctl -p "$1" metadata --format $'{{xesam:artist}}\t{{xesam:title}}\t{{xesam:album}}\t{{duration(mpris:length)}}' 2> /dev/null)"
+  {
+    [[ -n "$now" ]] && printf '0\t%s\n' "$now"
+    command musicman player spotify queue "${FZX_MUSIC_SPOTIFY_QUEUE:-50}" --format=json 2> /dev/null |
+      command jq -r '.tracks // [] | to_entries[] | [(.key + 1), .value.artist, .value.title, "",
+        ((.value.duration // 0) | floor | "\(. / 60 | floor):\(. % 60 | tostring | if length < 2 then "0" + . else . end)")] | @tsv' 2> /dev/null
+  } | command awk -F'\t' -v play="${i_play:->}" -v d="$MC_D" -v r="$MC_R" -v ca="$MC_A" -v cal="$MC_AL" -v cc="$MC_C" '
+      {
+        gsub(/[\t\r]/, " ", $2); gsub(/[\t\r]/, " ", $3)
+        on = $1 == 0
+        line = sprintf("%s%3d  %s%s%s - %s%s%s", (on ? play " " : "  "), $1, ca, $2, r, (on ? cc : ""), $3, r)
+        if ($5 != "" && $5 != "0:00") line = line "  " d $5 r
+        if ($4 != "") line = line "  " cal $4 r
+        printf "sp:%d\tspotify\t%s - %s\t%s\n", $1, $2, $3, line
+      }'
+}
+
+# music::queue: the queue of the player playing (music::queue_player): Spotify's, else MPD's in order with the
+# current song marked
 music::queue() {
-  local cur i_play i_pause
+  local cur i_play i_pause player
+  music::queue_player player
+  if [[ "$player" == spotify:* ]]; then
+    music::spotify_queue "${player#spotify:}"
+    return
+  fi
   music::colors
   fzx::require icons
   fzx::icon running i_play
@@ -243,6 +318,11 @@ music::header() {
   local -n _hd_out="$1"
   _hd_out=""
   case "${FZX_MODE:-queue}" in
+    queue)
+      local _hd_p
+      music::shown_player _hd_p
+      [[ "$_hd_p" == spotify:* ]] && _hd_out="Spotify's queue (${_hd_p#spotify:}): enter skips ahead to the song"
+      ;;
     artist) _hd_out="albums of $MUSIC_ARTIST" ;;
     tracks)
       if [[ -n "$MUSIC_PLAYLIST" ]]; then

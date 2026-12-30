@@ -208,6 +208,16 @@ music::preview() {
   declare -g MP_RT=$'\e['"${FZX_COLORS[music_rating]:-38;5;179}m"
   [[ -n "${NO_COLOR:+x}" ]] && MP_B="" MP_D="" MP_R="" MP_A="" MP_AL="" MP_RT=""
   case "$kind" in
+    spotify)
+      # a row of Spotify's queue: what the Web API gives, no file to read tags or a cover from
+      local n="${id#sp:}"
+      printf '%s%s%s\n\n' "$MP_B" "$label" "$MP_R"
+      if [[ "$n" == 0 ]]; then
+        printf "%splaying now on Spotify%s\n" "$MP_D" "$MP_R"
+      else
+        printf "%s%s song%s ahead in Spotify's queue: enter skips to it%s\n" "$MP_D" "$n" "$( ((n == 1)) || echo s)" "$MP_R"
+      fi
+      ;;
     song)
       [[ "${FZX_MODE:-queue}" == queue ]] && music::status
       music::song "$label"
