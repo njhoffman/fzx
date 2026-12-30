@@ -23,6 +23,7 @@ the list, `modules/ps/module.sh` opens it in plain fzf), so a module can be test
 just install                          # symlinks bin/fzx into ~/.local/bin (or $XDG_BIN_HOME), man/fzx.1 into
                                       # ~/.local/share/man/man1 (or $XDG_DATA_HOME/man/man1)
 source /path/to/fzx/shell/fzx.zsh     # in your zshrc: the widgets below
+source /path/to/fzx/shell/fzx.bash    # or in your bashrc, after eval "$(fzf --bash)"
 fzx completion zsh > "${fpath[1]}/_fzx"
 mkdir -p ~/.local/share/bash-completion/completions &&
   fzx completion bash > ~/.local/share/bash-completion/completions/fzx   # bash-completion loads it on demand
@@ -38,7 +39,9 @@ adds `g`/`gg` (cd to a frecent directory) and `v` (open a frecent file), and mak
 that enter on a directory changes the shell's directory. With fzf's completion loaded, `**<TAB>` after
 `kill`, `ssh`, `docker`, `systemctl` and `git` opens the module for what the command takes (`git checkout
 **`: branches, `docker rmi **`: images) instead of a plain fzf list. The top of the file lists the
-settings that change or turn off each part (`FZX_ZSH_KEYS`, `FZX_ZSH_NO_BIND`, ...).
+settings that change or turn off each part (`FZX_ZSH_KEYS`, `FZX_ZSH_NO_BIND`, ...). `shell/fzx.bash` does the
+same for bash (alt-f, alt-d, alt-j, alt-g, alt-p, alt-m, alt-r, ctrl-r, `g`/`gg`/`v` and `**<TAB>`; settings
+`FZX_BASH_*`), with the same `**<TAB>` mapping (`shell/complete-target.sh`).
 
 Shell completion lists can look like fzx's: `fzx rows MODULE[:MODE]` prints a module's rows as
 `WORD<TAB>ROW` (WORD is what the completion inserts: a pid, a unit, a container or session name), and

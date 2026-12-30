@@ -16,7 +16,8 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 - `bin/fzx doctor`: fzf, tmux and the optional tools; whether the installed man page and completions are current
 - `bin/fzx preview <path>[:line]`: a file as previews draw it (`FZX_PREVIEW_DEBUG=1`: which detector and renderer)
 - `just install`: symlink `bin/fzx` into ~/.local/bin and `man/fzx.1` into ~/.local/share/man/man1;
-  `shell/fzx.zsh`: zsh widgets (source from zshrc)
+  `shell/fzx.zsh`: zsh widgets (source from zshrc); `shell/fzx.bash`: bash's (bashrc); both source
+  `shell/complete-target.sh`, the `**<TAB>` mapping
 - `just man`: regenerate `man/fzx.1` from the help's spec (`lib/help.sh`) and the modules (after changing either;
   test/manpage.bats checks it); `just readme`: the README's `fzx --help` block (test/usage.bats checks it)
 - `lib/help.sh`: the one spec behind `fzx --help`, `fzx COMMAND --help`, `fzx help TOPIC`, the man page, the README

@@ -112,3 +112,4 @@ install:
     ln -sfn "$man_src" "$man_dest"
     echo "$man_dest -> $man_src"
     echo "zsh widgets: add 'source $(pwd -P)/shell/fzx.zsh' to your zshrc"
+    echo "bash widgets: add 'source $(pwd -P)/shell/fzx.bash' to your bashrc (after fzf's)"

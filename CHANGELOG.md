@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- bash integration, `shell/fzx.bash` (source it from bashrc after fzf's): alt-f, alt-g, alt-p, alt-m and ctrl-r
+  insert what the module picks; alt-d, alt-j and alt-r cd into a directory (run as a command, so it is in
+  history, and the typed line put back); `g`, `gg` and `v`; and `**<TAB>` after kill, ssh, docker, systemctl
+  and git opening the same modules as in zsh, the command's own completion kept without the trigger. Settings
+  `FZX_BASH_*` (docs/design.md). The `**<TAB>` mapping is one file both shells source
+  (`shell/complete-target.sh`, no process per completion), also `fzx _complete target CMD WORDS...`.
+
 ## [0.210.0] - 2026-12-30
 
 ### Added

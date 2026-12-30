@@ -308,7 +308,7 @@ fi
 
 # **<TAB> completion (fzf's completion.zsh, FZF_COMPLETION_TRIGGER) backed by fzx modules, unless
 # FZX_ZSH_NO_COMPLETE=1: for the commands in FZX_ZSH_COMPLETE, `kill **<TAB>` opens the ps module, `ssh` the
-# ssh hosts, `docker`, `systemctl` and `git` the mode their subcommand takes (fzx-complete-target), and the
+# ssh hosts, `docker`, `systemctl` and `git` the mode their subcommand takes (shell/complete-target.sh), and the
 # picks replace the trigger, shell-quoted. A subcommand with no mode keeps fzf's path completion; after a
 # wrapper in FZX_ZSH_COMPLETE_WRAPPERS (sudo kill **, env A=1 git add **), the command it runs. fzf
 # defines its own _fzf_complete_kill and _ssh when it loads (often later, deferred by a plugin manager), so
@@ -316,50 +316,8 @@ fi
 typeset -ga FZX_ZSH_COMPLETE
 (( ${#FZX_ZSH_COMPLETE} )) || FZX_ZSH_COMPLETE=(kill ssh docker systemctl git)
 
-# fzx-complete-target <command> <words...>: the fzx target for completing after the command's words, or nothing
-fzx-complete-target() {
-  emulate -L zsh
-  local cmd="$1" w sub="" sub2=""
-  shift
-  # the first two words that are not switches: the subcommand (docker image rm: image, rm)
-  for w in "$@"; do
-    [[ "$w" == -* ]] && continue
-    if [[ -z "$sub" ]]; then sub="$w"; else sub2="$w"; break; fi
-  done
-  case "$cmd" in
-    kill) print -r -- ps:user ;;
-    ssh) print -r -- ssh:hosts ;;
-    systemctl)
-      [[ " $* " == *" --user "* ]] && print -r -- systemd:user || print -r -- systemd:system
-      ;;
-    docker)
-      case "$sub" in
-        rmi | history | save | push | tag) print -r -- docker:images ;;
-        image) [[ "$sub2" == (rm|inspect|history|push|save|tag) ]] && print -r -- docker:images ;;
-        volume) [[ "$sub2" == (rm|inspect) ]] && print -r -- docker:volumes ;;
-        network) [[ "$sub2" == (rm|inspect|connect|disconnect) ]] && print -r -- docker:networks ;;
-        exec | logs | stop | start | restart | rm | kill | inspect | attach | top | stats | port | pause | unpause | \
-          wait | rename | commit | diff | export | update | container)
-          print -r -- docker:containers
-          ;;
-      esac
-      ;;
-    git)
-      case "$sub" in
-        add | restore | rm | mv | diff | checkout-index | difftool | mergetool | blame) print -r -- git:status ;;
-        checkout | switch | merge | rebase | branch | range-diff) print -r -- git:branches ;;
-        # the first operand is a remote (no mode lists them: fzf's own then); the branches after it
-        push | pull | fetch) [[ -n "$sub2" ]] && print -r -- git:branches ;;
-        show | cherry-pick | revert | reset | log | format-patch | bisect) print -r -- git:log ;;
-        # commit takes paths; a commit only after the switches that name one
-        commit) [[ "${@[-1]}" == (--fixup|--squash|-c|-C|--reuse-message|--reedit-message) ]] && print -r -- git:log ;;
-        tag | describe) print -r -- git:tags ;;
-        stash) [[ "$sub2" == (apply|pop|drop|show|branch) ]] && print -r -- git:stash ;;
-        worktree) [[ "$sub2" == (remove|move|lock|unlock|repair) ]] && print -r -- git:worktrees ;;
-      esac
-      ;;
-  esac
-}
+# fzx-complete-target <command> <words...>: the mapping, shared with shell/fzx.bash and `fzx _complete target`
+source "${${(%):-%x}:A:h}/complete-target.sh"
 
 # fzx-complete <command> <lbuf>: fzf's _fzf_complete_<command> contract: lbuf is the line before the word
 # being completed, $prefix that word without the trigger. Runs the target's module as a picker with the

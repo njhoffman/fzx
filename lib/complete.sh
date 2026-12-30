@@ -81,6 +81,14 @@ fzx::complete() {
       done < <(fzx::_complete_dirs)
       ;;
     modules) fzx::_complete_dirs | cut -f1 ;;
+    # the target `CMD WORDS... **<TAB>` opens (shell/complete-target.sh, which the shell integrations source)
+    target)
+      shift
+      ((${#})) || { printf 'usage: fzx _complete target CMD [WORDS...]\n' >&2; return 2; }
+      # shellcheck source=../shell/complete-target.sh
+      source "$FZX_ROOT/shell/complete-target.sh"
+      fzx-complete-target "$@"
+      ;;
     sessions)
       for dir in "$FZX_RUNTIME_DIR"/sessions/*/; do
         [[ -f "$dir/meta/module" ]] || continue
@@ -88,7 +96,7 @@ fzx::complete() {
       done
       ;;
     *)
-      printf 'usage: fzx _complete targets|modules|sessions\n' >&2
+      printf 'usage: fzx _complete targets|modules|sessions|target\n' >&2
       return 2
       ;;
   esac

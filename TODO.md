@@ -268,7 +268,7 @@ Reviewed: 2026-12-30
 - [x] **FZX_STDIN_PLACEMENT from the environment is ignored** (p3) [bug] (added 2026-12-30) (done 2026-12-30 09:18): config/defaults.sh:88 sets `FZX_STDIN_PLACEMENT=fit` outright, overriding the environment
       (`FZX_STDIN_PLACEMENT=inline cmd | fzx` still opens a popup); found testing repl. `${FZX_STDIN_PLACEMENT-fit}`,
       and check defaults.sh for others set the same way.
-- [ ] **bash shell integration** (p3) [feature] (added 2026-12-30): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract
+- [x] **bash shell integration** (p3) [feature] (added 2026-12-30) (done 2026-12-30 10:26): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract
       (`_fzf_setup_completion`), and fzx-complete-target's mapping is shell-independent: move it into
       `fzx _complete target CMD WORDS...` and add a small shell/fzx.bash with `**<TAB>` and a few `bind -x` widgets.
 

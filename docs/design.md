@@ -1327,7 +1327,8 @@ Repositories and GitHub (they replace ~/.shell's repoman and gitman):
 
 `**<TAB>` completion, unless `FZX_ZSH_NO_COMPLETE=1`: fzf's completion.zsh runs `_fzf_complete_CMD LBUF`
 (with `$prefix`, the word before the trigger) when such a function exists. fzx.zsh defines one for each
-command in `FZX_ZSH_COMPLETE` (kill, ssh, docker, systemctl, git): `fzx-complete-target` maps the command
+command in `FZX_ZSH_COMPLETE` (kill, ssh, docker, systemctl, git): `fzx-complete-target` (shell/complete-target.sh,
+shared with fzx.bash and `fzx _complete target CMD WORDS...`: sourced, so no process per completion) maps the command
 and its subcommand to a mode (kill: ps:user; ssh: ssh:hosts; systemctl: systemd:user with `--user`, else
 systemd:system; docker exec/logs/stop/...: containers, rmi/image rm: images, volume rm: volumes, network
 rm/connect: networks; git add/restore/diff: status, checkout/switch/merge/rebase: branches, push/pull/fetch
@@ -1340,6 +1341,26 @@ it runs past its switches and assignments (`fzx-complete-inner`) and completes f
 functions when it loads, often after fzx.zsh (a plugin manager's deferred load), so a precmd hook puts
 fzx's back at each prompt until fzf's `fzf-completion` widget exists, then removes itself; a line-pre-redraw
 hook does the same while a line is typed, for fzf loaded after the first prompt (zsh-defer).
+
+`shell/fzx.bash` (source it from bashrc, after `eval "$(fzf --bash)"`) is the bash counterpart: the same keys
+(`FZX_BASH_KEYS`, readline notation) bound with `bind -x` in emacs and both vi keymaps for files, git, ps, the
+menu and history (ctrl-r replaces the line; enter runs it), and alt-d, alt-j and alt-r cd through a macro, as
+fzf's alt-c does (the line is set aside, `builtin cd -- DIR` typed and run, so it is in history and the prompt
+redrawn, and the line put back); `g`, `gg` and `v`; and `**<TAB>` for `FZX_BASH_COMPLETE`, registered through
+fzf's own `__fzf_defc` so the command's original completion still runs without the trigger (a command with no
+target gets fzf's path completion). sudo and the like need nothing: bash-completion's `_command_offset` hands
+the line to the command's completion. fzf's completion loaded after fzx.bash is picked up at the next prompt
+(a PROMPT_COMMAND hook that removes itself). Sourcing it runs no process. Its settings:
+
+| Setting | Default | Does |
+|---|---|---|
+| `FZX_BASH_BIN` | `fzx` | the fzx command the widgets and functions run |
+| `FZX_BASH_KEYS[name]` | as in zsh | a widget's key (files, dirs, jump, git, ps, menu, history, repos); empty: unbound |
+| `FZX_BASH_NO_BIND=1` | | binds no widget keys |
+| `FZX_BASH_HISTORY_MODE` | `global` | the history widget's first mode: global, host, directory or session |
+| `FZX_BASH_COMPLETE` | kill ssh docker systemctl git | the commands whose `**<TAB>` opens a module |
+| `FZX_BASH_NO_COMPLETE=1` | | leaves `**<TAB>` to fzf |
+| `FZX_BASH_NO_JUMP=1` | | no `g`, `gg` or `v` |
 
 The links (lib/links.sh): `FZX_REPOS_LINKS_DIR` (default `~/git` when it exists, else none) holds one
 link per ghq repository named after it (`~/git/fzx -> ~/ghq/github.com/njhoffman/fzx`). A name two
