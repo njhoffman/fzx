@@ -201,7 +201,7 @@ Reviewed: 2026-12-29
       preview by FZF_LINES - FZF_MATCH_COUNT, clamped, skipped when unchanged; menu groups, todos:here and
       narrow popups show a few rows over half a screen of empty list. lib/layout.sh sizes by width only
       (start/resize). From resources/fzf/core/actions.sh:37-46.
-- [ ] **Quick modules from config** (p3) [feature] (added 2026-12-02): FZX_QUICK[name]="source=CMD;preview=CMD;enter=CMD;
+- [x] **Quick modules from config** (p3) [feature] (added 2026-12-02) (done 2026-12-30 04:30): FZX_QUICK[name]="source=CMD;preview=CMD;enter=CMD;
       desc=TEXT" in config.sh, turned by a built-in `quick` module into `quick:name` entries with the session
       cache, f1, stats and --to/--loop; one-off lists (a project's logs, a host group) are not worth a module
       directory. From resources/fzfg/README.md:121,241 (profiles) and resources/fzfmenu/menu.zsh:35-50.

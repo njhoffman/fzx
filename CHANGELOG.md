@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A `quick` module: one-off lists defined in config, `FZX_QUICK[NAME]` with `FZX_QUICK_SOURCE`, `_PREVIEW`, `_RUN`,
+  `_ACCEPT`, `_DELIM`, `_HEADER_LINES` and `_NEEDS`, each a mode `quick:NAME` with its menu entry, f1, stats and
+  --to/--loop. `{}` and `{N}` in the preview and run commands are filled in shell-quoted. Shipped: path (the
+  $PATH directories and their command counts), mounts, disks and usb.
+
 ## [0.205.1] - 2026-12-30
 
 ### Changed

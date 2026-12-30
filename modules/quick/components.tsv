@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# quick components, computed: a mode per list in FZX_QUICK (config.sh), described by it; the first is the default
+# (see lib/components.sh for the table format)
+here="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
+# shellcheck source=../../lib/core.sh
+source "$here/../../lib/core.sh"
+fzx::require log config
+fzx::config_load "$here" quick
+# shellcheck source=./source.sh
+source "$here/source.sh"
+printf '# kind  name  key  description  flags\n'
+first=1
+while IFS= read -r name; do
+  # a list whose tools are missing stays a mode (named, it says why), out of the menu (manifest.sh)
+  desc="${FZX_QUICK[$name]//$'\t'/ }"
+  printf 'mode    %s  -  %s  %s\n' "$name" "${desc:-$name}" "$( ((first)) && echo default || echo -)"
+  first=0
+done < <(quick::names)
+((first)) && printf 'mode    none  -  no quick lists defined (FZX_QUICK in config.sh)  default\n'
+command cat << 'ROWS'
+action  run    alt-enter  run the list's FZX_QUICK_RUN command on each selected row, on the terminal  foreground,reload
+action  copy   ctrl-y     copy the selected rows                                    silent,builtin
+ROWS

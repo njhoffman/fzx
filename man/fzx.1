@@ -944,6 +944,23 @@ all processes, refreshed every few seconds
 process tree (input order: sorting off)
 .RE
 .TP
+\fBquick\fR
+one\-off lists from config
+.RS
+.TP
+\fB:disks\fR
+block devices and partitions: size, type, filesystem, mount point, model
+.TP
+\fB:mounts\fR
+mounted filesystems: where, from what, type, size and use
+.TP
+\fB:path\fR
+the directories in $PATH, in order, with how many commands each holds
+.TP
+\fB:usb\fR
+USB devices: bus, device, vendor:product and name
+.RE
+.TP
 \fBrecent\fR
 frecent files and directories, best first
 .RS

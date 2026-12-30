@@ -339,6 +339,31 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_PS_TOP_INTERVAL` = `2`: seconds between refreshes in top mode (fractions work: 0.5)
 
+## quick
+
+- `FZX_QUICK[path]` = `'the directories in $PATH, in order, with how many commands each holds'`: the directories in $PATH, in order, with how many commands each holds; enter prints the directory
+- `FZX_QUICK_SOURCE[path]` = `'IFS=: read -ra ds <<< "$PATH"; for d in "${ds[@]}"; do` (as above)
+- `FZX_QUICK_PREVIEW[path]` = `'ls -1 --color=always -- {1} 2> /dev/null | column -c "${FZF_PREVIEW_COLUMNS:-80}"'` (as above)
+- `FZX_QUICK_ACCEPT[path]` = `1` (as above)
+- `FZX_QUICK_DELIM[path]` = `tab` (as above)
+- `FZX_QUICK[mounts]` = `'mounted filesystems: where, from what, type, size and use'`: mounted filesystems, snap's squashfs images and tmpfs left out; enter prints the mount point
+- `FZX_QUICK_SOURCE[mounts]` = `'findmnt --real -l -t nosquashfs,notmpfs,nodevtmpfs -o TARGET,SOURCE,FSTYPE,SIZE,USE%'` (as above)
+- `FZX_QUICK_PREVIEW[mounts]` = `'findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS -T {1}; echo; df -h --output=size,used,avail,pcent,itotal,iused -- {1}'` (as above)
+- `FZX_QUICK_ACCEPT[mounts]` = `1` (as above)
+- `FZX_QUICK_HEADER_LINES[mounts]` = `1` (as above)
+- `FZX_QUICK_NEEDS[mounts]` = `findmnt` (as above)
+- `FZX_QUICK[disks]` = `'block devices and partitions: size, type, filesystem, mount point, model'`: block devices and partitions (loop devices left out); enter prints the device
+- `FZX_QUICK_SOURCE[disks]` = `'lsblk -lp -e 7 -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT,MODEL'` (as above)
+- `FZX_QUICK_PREVIEW[disks]` = `'lsblk -p -o NAME,SIZE,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS -- {1}; echo` (as above)
+- `FZX_QUICK_ACCEPT[disks]` = `1` (as above)
+- `FZX_QUICK_HEADER_LINES[disks]` = `1` (as above)
+- `FZX_QUICK_NEEDS[disks]` = `lsblk` (as above)
+- `FZX_QUICK[usb]` = `'USB devices: bus, device, vendor:product and name'`: USB devices; the preview is the device's descriptors (some fields only as root); enter prints vendor:product
+- `FZX_QUICK_SOURCE[usb]` = `'lsusb | sort'` (as above)
+- `FZX_QUICK_PREVIEW[usb]` = `'lsusb -v -d {6} 2> /dev/null | grep -E "^ *(idVendor|idProduct|bcdUSB|iManufacturer|iProduct|iSerial|bMaxPower|bInterfaceClass) " | sed "s/^ *//"'` (as above)
+- `FZX_QUICK_ACCEPT[usb]` = `6` (as above)
+- `FZX_QUICK_NEEDS[usb]` = `lsusb` (as above)
+
 ## recent
 
 - `FZX_RECENT_NVIM_DB` = `$HOME/.local/share/nvim/file_frecency.sqlite3`: telescope-frecency's database (nvim), for the nvim mode (the default when it exists)

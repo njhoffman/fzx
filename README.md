@@ -226,6 +226,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | pass | password-store entries: copy the password, a field or the one-time code, type it, edit, generate |
 | packages | apt, snap, flatpak, uv, cargo, pnpm and gem packages; every manager's updates (from audit); registry search |
 | ps | processes: user, all, top and tree |
+| quick | one-off lists defined in config (FZX_QUICK): the shipped path, mounts, disks and usb, and your own |
 | recent | frecent files and directories |
 | repos | git repositories with their branch, changes, ahead/behind and open TODOs |
 | sandbox | try fzf's options and actions on a live fzf in a split beside it, and watch the events it fires |
