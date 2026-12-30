@@ -145,3 +145,54 @@ zsh_run() {
   run script -qec "zsh -f -i -c \"FZX_ZSH_NO_FZF=1; $pre; whence -w fzf\"" /dev/null
   [[ "$output" == *"fzf: command"* ]]
 }
+
+@test "** completion: each command and subcommand opens its module's mode; others have none" {
+  run zsh_run 'for l in "kill -9" "ssh -v" "systemctl --user restart" "systemctl status" "docker exec -it" \
+    "docker rmi" "docker image rm" "docker volume rm" "docker network connect" "docker compose up" \
+    "git add" "git checkout" "git cherry-pick" "git tag -d" "git stash pop" "git worktree remove" "git clone"; do
+    print -r -- "$l: $(fzx-complete-target ${(z)l})"; done'
+  [ "$output" = "kill -9: ps:user
+ssh -v: ssh:hosts
+systemctl --user restart: systemd:user
+systemctl status: systemd:system
+docker exec -it: docker:containers
+docker rmi: docker:images
+docker image rm: docker:images
+docker volume rm: docker:volumes
+docker network connect: docker:networks
+docker compose up: 
+git add: git:status
+git checkout: git:branches
+git cherry-pick: git:log
+git tag -d: git:tags
+git stash pop: git:stash
+git worktree remove: git:worktrees
+git clone: " ]
+}
+
+@test "** completion: the picks replace the trigger, shell-quoted, the prefix as the query; no mode: fzf's paths" {
+  printf '%s\n' "source '$ZSH_INT'" 'zle() { :; }' \
+    'fzx-run() { print -r -- "args: $*" >> '"'$BATS_TEST_TMPDIR/args'"'; print -r -- "1234"; print -r -- "my file"; }' \
+    '_fzf_path_completion() { print -r -- "paths: $1 [$2]"; }' \
+    'prefix=12 _fzf_complete_kill "kill -9 "; print -r -- "[$LBUFFER]"' \
+    'prefix=x _fzf_complete_git "git clone "' 'prefix= _fzf_complete_git "sudo git add "' > "$BATS_TEST_TMPDIR/w.zsh"
+  run script -qec "zsh -f -i '$BATS_TEST_TMPDIR/w.zsh'" /dev/null
+  [[ "$output" == *"[kill -9 1234 'my file' ]"* ]]
+  [[ "$output" == *'paths: x [git clone ]'* ]]
+  [ "$(cat "$BATS_TEST_TMPDIR/args")" = $'args: -m ps:user --query=12\nargs: -m git:status --query=' ]
+}
+
+@test "** completion: fzx's functions replace fzf's, loaded before or after; the hook leaves once fzf is there" {
+  # fzf loaded after fzx: its kill and kill_post come back until the next prompt's hook
+  run zsh_run '_fzf_complete_kill() { print fzf; }; _fzf_complete_kill_post() { :; }; fzf-completion() { :; }
+    fzx-complete-install; print -r -- "${functions[_fzf_complete_kill]}" ${+functions[_fzf_complete_kill_post]}
+    print -r -- "${precmd_functions[(r)fzx-complete-install]:-gone}"'
+  [[ "${lines[0]}" == *"fzx-complete kill"* ]]
+  [ "${lines[1]}" = "0" ] || [[ "${lines[0]}" == *" 0" ]]
+  [ "${lines[-1]}" = gone ]
+  # without fzf yet the hook stays; FZX_ZSH_NO_COMPLETE=1 defines nothing
+  run zsh_run 'print -r -- "${precmd_functions[(r)fzx-complete-install]:-gone}"'
+  [ "$output" = fzx-complete-install ]
+  run zsh -f -i -c "FZX_ZSH_NO_COMPLETE=1; source '$ZSH_INT'; print \${+functions[_fzf_complete_kill]}" 2> /dev/null
+  [ "$output" = 0 ]
+}

@@ -1304,6 +1304,18 @@ Repositories and GitHub (they replace ~/.shell's repoman and gitman):
   the dead links there; with `--clone-missing` (`-u`) first clone your GitHub repositories that are not
   here yet (`FZX_ZSH_NO_REPOS=1` leaves both out).
 
+`**<TAB>` completion, unless `FZX_ZSH_NO_COMPLETE=1`: fzf's completion.zsh runs `_fzf_complete_CMD LBUF`
+(with `$prefix`, the word before the trigger) when such a function exists. fzx.zsh defines one for each
+command in `FZX_ZSH_COMPLETE` (kill, ssh, docker, systemctl, git): `fzx-complete-target` maps the command
+and its subcommand to a mode (kill: ps:user; ssh: ssh:hosts; systemctl: systemd:user with `--user`, else
+systemd:system; docker exec/logs/stop/...: containers, rmi/image rm: images, volume rm: volumes, network
+rm/connect: networks; git add/restore/diff: status, checkout/switch/merge/rebase/push: branches,
+show/cherry-pick/revert/reset: log, tag: tags, stash apply/pop/drop: stash, worktree remove: worktrees),
+runs it as a picker with the prefix as the query, and puts the picks in place of the word, shell-quoted
+(fzx-format). A subcommand with no mode keeps fzf's path completion. fzf defines its own kill and ssh
+functions when it loads, often after fzx.zsh (a plugin manager's deferred load), so a precmd hook puts
+fzx's back at each prompt until fzf's `fzf-completion` widget exists, then removes itself.
+
 The links (lib/links.sh): `FZX_REPOS_LINKS_DIR` (default `~/git` when it exists, else none) holds one
 link per ghq repository named after it (`~/git/fzx -> ~/ghq/github.com/njhoffman/fzx`). A name two
 repositories share keeps the link it has, and the other is reported as taken. Every clone fzx makes (the

@@ -9,6 +9,7 @@
 # The shell's key bindings are dumped for the keybindings module unless FZX_ZSH_NO_KEYS_DUMP=1.
 # Its aliases, functions and parameters are dumped for the shell module unless FZX_ZSH_NO_SHELL_DUMP=1.
 # ghs and ghsc search GitHub, ghfetch downloads from a github.com URL, unless FZX_ZSH_NO_GITHUB=1.
+# **<TAB> after kill, ssh, docker, systemctl and git opens an fzx module, unless FZX_ZSH_NO_COMPLETE=1.
 # clone and repos clone repositories and keep their ~/git links, unless FZX_ZSH_NO_REPOS=1.
 
 typeset -gA FZX_ZSH_KEYS
@@ -303,6 +304,97 @@ if [[ "${FZX_ZSH_NO_REPOS:-0}" != 1 ]]; then
     fi
     "$_FZX_REPOS_ACTIONS" links "${dry[@]}"
   }
+fi
+
+# **<TAB> completion (fzf's completion.zsh, FZF_COMPLETION_TRIGGER) backed by fzx modules, unless
+# FZX_ZSH_NO_COMPLETE=1: for the commands in FZX_ZSH_COMPLETE, `kill **<TAB>` opens the ps module, `ssh` the
+# ssh hosts, `docker`, `systemctl` and `git` the mode their subcommand takes (fzx-complete-target), and the
+# picks replace the trigger, shell-quoted. A subcommand with no mode keeps fzf's path completion. fzf
+# defines its own _fzf_complete_kill and _ssh when it loads (often later, deferred by a plugin manager), so
+# the functions are put back at each prompt until fzf's widget is there, then the hook removes itself.
+typeset -ga FZX_ZSH_COMPLETE
+(( ${#FZX_ZSH_COMPLETE} )) || FZX_ZSH_COMPLETE=(kill ssh docker systemctl git)
+
+# fzx-complete-target <command> <words...>: the fzx target for completing after the command's words, or nothing
+fzx-complete-target() {
+  emulate -L zsh
+  local cmd="$1" w sub="" sub2=""
+  shift
+  # the first two words that are not switches: the subcommand (docker image rm: image, rm)
+  for w in "$@"; do
+    [[ "$w" == -* ]] && continue
+    if [[ -z "$sub" ]]; then sub="$w"; else sub2="$w"; break; fi
+  done
+  case "$cmd" in
+    kill) print -r -- ps:user ;;
+    ssh) print -r -- ssh:hosts ;;
+    systemctl)
+      [[ " $* " == *" --user "* ]] && print -r -- systemd:user || print -r -- systemd:system
+      ;;
+    docker)
+      case "$sub" in
+        rmi | history | save | push | tag) print -r -- docker:images ;;
+        image) [[ "$sub2" == (rm|inspect|history|push|save|tag) ]] && print -r -- docker:images ;;
+        volume) [[ "$sub2" == (rm|inspect) ]] && print -r -- docker:volumes ;;
+        network) [[ "$sub2" == (rm|inspect|connect|disconnect) ]] && print -r -- docker:networks ;;
+        exec | logs | stop | start | restart | rm | kill | inspect | attach | top | stats | port | pause | unpause | \
+          wait | rename | commit | diff | export | update | container)
+          print -r -- docker:containers
+          ;;
+      esac
+      ;;
+    git)
+      case "$sub" in
+        add | restore | rm | mv | diff | checkout-index | difftool | mergetool | blame) print -r -- git:status ;;
+        checkout | switch | merge | rebase | branch | push | pull | fetch | range-diff) print -r -- git:branches ;;
+        show | cherry-pick | revert | reset | commit | log | format-patch | bisect) print -r -- git:log ;;
+        tag | describe) print -r -- git:tags ;;
+        stash) [[ "$sub2" == (apply|pop|drop|show|branch) ]] && print -r -- git:stash ;;
+        worktree) [[ "$sub2" == (remove|move|lock|unlock|repair) ]] && print -r -- git:worktrees ;;
+      esac
+      ;;
+  esac
+}
+
+# fzx-complete <command> <lbuf>: fzf's _fzf_complete_<command> contract: lbuf is the line before the word
+# being completed, $prefix that word without the trigger. Runs the target's module as a picker with the
+# prefix as its query; without a target, fzf's path completion
+fzx-complete() {
+  emulate -L zsh
+  setopt pipefail no_aliases
+  local cmd="$1" lbuf="$2" target words args
+  args=(${(z)lbuf})
+  # the words after the command (sudo, env assignments and the like come before it)
+  args=("${(@)args[${args[(i)$cmd]}+1,-1]}")
+  target="$(fzx-complete-target "$cmd" "${args[@]}")"
+  if [[ -z "$target" ]]; then
+    (( $+functions[_fzf_path_completion] )) && _fzf_path_completion "$prefix" "$lbuf"
+    return
+  fi
+  fzx-keys-refresh
+  words="$(fzx-run -m "$target" --query="${(Q)prefix}" < /dev/tty | fzx-format)"
+  [[ -n "$words" ]] && LBUFFER="$lbuf$words "
+  zle reset-prompt
+}
+
+# fzx-complete-install: _fzf_complete_<command> for each command in FZX_ZSH_COMPLETE (fzx's own, replacing
+# fzf's); at each prompt until fzf's completion widget has loaded, then no more
+fzx-complete-install() {
+  local c
+  for c in "${FZX_ZSH_COMPLETE[@]}"; do
+    functions[_fzf_complete_$c]="fzx-complete ${(q)c} \"\$@\""
+    # fzf's _post filter (kill's: the pid column) would cut fzx's words
+    unfunction "_fzf_complete_${c}_post" 2> /dev/null
+  done
+  if (( $+functions[fzf-completion] )); then
+    add-zsh-hook -d precmd fzx-complete-install
+  fi
+  return 0
+}
+if [[ "${FZX_ZSH_NO_COMPLETE:-0}" != 1 ]]; then
+  autoload -Uz add-zsh-hook
+  fzx-complete-install
+  add-zsh-hook precmd fzx-complete-install
 fi
 
 # go (lib/go.sh: enter on a screen of paths), unless FZX_ZSH_NO_GO=1. A process cannot change its shell's

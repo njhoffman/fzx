@@ -35,7 +35,9 @@ bashrc does the same.
 `shell/fzx.zsh` binds alt-f (files), alt-d (dirs), alt-j (jump), alt-g (git), alt-p (ps), alt-m (the menu),
 alt-r (repos), alt-s (shell) and ctrl-r (history), each putting its result on the command line. It also
 adds `g`/`gg` (cd to a frecent directory) and `v` (open a frecent file), and makes `fzx` a function so
-that enter on a directory changes the shell's directory. The top of the file lists the
+that enter on a directory changes the shell's directory. With fzf's completion loaded, `**<TAB>` after
+`kill`, `ssh`, `docker`, `systemctl` and `git` opens the module for what the command takes (`git checkout
+**`: branches, `docker rmi **`: images) instead of a plain fzf list. The top of the file lists the
 settings that change or turn off each part (`FZX_ZSH_KEYS`, `FZX_ZSH_NO_BIND`, ...).
 
 Shell completion lists can look like fzx's: `fzx rows MODULE[:MODE]` prints a module's rows as

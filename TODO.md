@@ -115,7 +115,7 @@ Reviewed: 2026-12-29
 - [x] **f1: how old the version is** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:37): next to `fzx X.Y.Z` at the top of the f1 page,
       highlighted, how long ago that version was released (`fzx 0.167.0 (4 days ago)`).
       Done (0.169.0): fzx::version_age (lib/core.sh), the tag's date, else the CHANGELOG section's day.
-- [~] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
+- [x] **Completion integration** (p3) [feature] (added 2026-10-20) (done 2026-12-30 04:43): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
 - [x] **fzf sandbox** (p3) [feature] (done 2026-12-02 17:21): a mode for trying fzf options live: a target fzf started with `--listen`,
       the sandbox picks options to change and actions to send (POST to the socket), and reads the target's

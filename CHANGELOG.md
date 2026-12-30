@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `**<TAB>` completion backed by fzx modules (shell/fzx.zsh, with fzf's completion.zsh): after `kill` the ps
+  module, `ssh` its hosts, and `docker`, `systemctl` and `git` the mode their subcommand takes (`git checkout
+  **` branches, `git add **` changed files, `docker rmi **` images, `systemctl --user restart **` user units),
+  the word typed so far as the query. `FZX_ZSH_COMPLETE` lists the commands; `FZX_ZSH_NO_COMPLETE=1` leaves
+  fzf's own.
+
 ## [0.206.0] - 2026-12-30
 
 ### Added
