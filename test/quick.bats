@@ -94,3 +94,36 @@ EOF
   PATH="$BATS_TEST_TMPDIR/p1:$PATH" FZX_MODE=path run "$QUICK/source.sh"
   [[ "${lines[0]}" == "$BATS_TEST_TMPDIR/p1"$'\t'*'0 commands, missing' ]]
 }
+
+@test "fill: placeholders inside double and single quotes, \\{ a literal brace, other braces as written; nothing in a row runs" {
+  source "$QUICK/source.sh" || true
+  local cmd t
+  for t in 'echo "<{1}>" x' "echo '<{1}>' x" 'echo {1}' 'printf "%s|" {1} {-1} {9}' 'echo "[0-9]\{2}"' 'awk "{print \$2}" <<< {}'; do
+    quick::fill "$t" "it's \$(touch pwned) \"q\"" cmd
+    run quick::exec "$cmd"
+    echo "$t -> $output"
+  done > "$BATS_TEST_TMPDIR/out"
+  [ "$(cat "$BATS_TEST_TMPDIR/out")" = "$(cat << 'OUT'
+echo "<{1}>" x -> <it's> x
+echo '<{1}>' x -> <it's> x
+echo {1} -> it's
+printf "%s|" {1} {-1} {9} -> it's|"q"||
+echo "[0-9]\{2}" -> [0-9]{2}
+awk "{print \$2}" <<< {} -> $(touch
+OUT
+)" ]
+  [ ! -e pwned ] || false
+}
+
+@test "shipped lists: usb named by bus and device, mounts' raw paths one field each" {
+  source "$FZX_REPO/lib/core.sh"; source "$FZX_REPO/config/defaults.sh"; source "$QUICK/source.sh" || true
+  source "$QUICK/config.sh"
+  [ "${FZX_QUICK_ID[usb]}" = 2,4 ]
+  local cmd
+  quick::fill "${FZX_QUICK_PREVIEW[usb]}" 'Bus 002 Device 003: ID 1d6b:0003 Linux hub' cmd
+  [[ "$cmd" == *'d="${4}"; lsusb -v -s "${2}":${d%:}'* ]]
+  [[ "${FZX_QUICK_SOURCE[mounts]}" == *"findmnt "*" -r "*"| column -t" ]]
+  quick::fill 't=$(printf %b {1}); echo "$t"' '/mnt/my\x20disk  /dev/sdb1' cmd
+  run quick::exec "$cmd"
+  [ "$output" = "/mnt/my disk" ]
+}

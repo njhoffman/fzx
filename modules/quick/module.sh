@@ -8,7 +8,7 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 # shellcheck source=./source.sh
 source "$FZX_MODULE_DIR/source.sh"
 
-# shellcheck disable=SC2034  # FZX_ACTION_ARGS, FZX_WORD_NTH: read by lib/actions.sh and lib/rows.sh
+# shellcheck disable=SC2034  # FZX_ACTION_ARGS, FZX_WORD_NTH, FZX_ID_NTHS: read by lib/actions.sh, lib/rows.sh, lib/opts.sh
 quick::opts() {
   local name="${FZX_MODE:-}"
   [[ "${FZX_QUICK_DELIM[$name]:-}" == tab ]] && FZX_OPTS+=(--delimiter=$'\t')
@@ -18,6 +18,9 @@ quick::opts() {
   else
     FZX_WORD_NTH=1..
   fi
+  # the fields naming a row, so the cursor and the marks stay on it across screens (default the accept field)
+  local id="${FZX_QUICK_ID[$name]:-${FZX_QUICK_ACCEPT[$name]:-}}"
+  [[ "$id" =~ ^-?[0-9]+(\.\.-?[0-9]*)?(,-?[0-9]+(\.\.-?[0-9]*)?)*$ ]] && FZX_ID_NTHS["$name"]="$id"
   [[ "${FZX_QUICK_HEADER_LINES[$name]:-}" =~ ^[1-9][0-9]*$ ]] && FZX_OPTS+=("--header-lines=${FZX_QUICK_HEADER_LINES[$name]}")
   FZX_OPTS+=(--tiebreak=index)
   [[ -n "${FZX_QUICK_PREVIEW[$name]:-}" ]] && FZX_OPTS+=(--preview "$(fzx::cb preview '{}')")

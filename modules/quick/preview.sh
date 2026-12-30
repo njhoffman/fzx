@@ -9,7 +9,7 @@ quick::preview() {
   local cmd
   [[ -n "${FZX_QUICK_PREVIEW[${FZX_MODE:-}]:-}" ]] || return 0
   quick::fill "${FZX_QUICK_PREVIEW[$FZX_MODE]}" "${1-}" cmd
-  bash -c "$cmd" < /dev/null 2>&1
+  quick::exec "$cmd" < /dev/null 2>&1
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

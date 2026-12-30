@@ -15,37 +15,67 @@ quick::usable() {
   for c in ${FZX_QUICK_NEEDS[$1]:-}; do command -v "$c" > /dev/null || return 1; done
 }
 
-# quick::fill <template> <row> <var>: the template with {} the whole row and {N} its Nth field (tab fields with
-# FZX_QUICK_DELIM tab, else runs of blanks; {-N} counts from the end), each shell-quoted; a field past the
-# row's end is empty ('')
+# quick::fill <template> <row> <var>: the template made into a command that takes the row's fields as its
+# arguments (quick::exec runs it): {N} becomes a reference to the Nth field ({-N} counts from the end), {} to
+# the whole row, written for where it stands (outside quotes "${N}", inside "..." ${N}, inside '...' '"${N}"'),
+# so nothing in a row is ever evaluated. \{ is a literal brace ([0-9]\{2} for a regex's {2}). Fields are tab-
+# separated with FZX_QUICK_DELIM tab, else runs of blanks; the fields go into _QUICK_ARGS
 quick::fill() {
-  local _t="$1" _row="$2" _f=() _out="" _n _q
-  if [[ "${FZX_QUICK_DELIM[${FZX_MODE:-}]:-}" == tab ]]; then
+  local _t="$1" _row="$2" _f=() _out="" _n _ref _pre _rest _c _i _st=0
+  if [[ "${FZX_QUICK_DELIM[${FZX_MODE:-none}]:-}" == tab ]]; then
     IFS=$'\t' read -r -a _f <<< "$_row"
   else
     read -r -a _f <<< "$_row"
   fi
-  local _pre _rest
+  _QUICK_ARGS=("${_f[@]}")
+  _QUICK_ROW="$_row"
   while [[ "$_t" == *"{"* ]]; do
     _pre="${_t%%"{"*}" _rest="${_t#*"{"}"
-    # a brace that starts no placeholder ({print} in awk, ${x} in the shell): as it is
+    # the quoting the text before the brace leaves open: 0 none, 1 '...', 2 "..."
+    for ((_i = 0; _i < ${#_pre}; _i++)); do
+      _c="${_pre:_i:1}"
+      case "$_st$_c" in
+        "0'") _st=1 ;;
+        "1'") _st=0 ;;
+        '0"') _st=2 ;;
+        '2"') _st=0 ;;
+        0\\ | 2\\) ((_i + 1 < ${#_pre})) && ((_i++)) ;;
+      esac
+    done
+    # an escaped brace, or one that starts no placeholder ({print} in awk, ${x} in the shell): as it is
+    if [[ "$_pre" == *\\ && "$_st" != 1 ]]; then
+      _out+="${_pre%\\}{" _t="$_rest"
+      continue
+    fi
     if [[ ! "$_rest" =~ ^(-?[0-9]*)\}(.*)$ ]]; then
       _out+="$_pre{" _t="$_rest"
       continue
     fi
     _n="${BASH_REMATCH[1]}" _t="${BASH_REMATCH[2]}"
     if [[ -z "$_n" ]]; then
-      printf -v _q '%q' "$_row"
+      _ref='FZX_QUICK_ROW'
     elif ((_n < 0 && -_n <= ${#_f[@]})); then
-      printf -v _q '%q' "${_f[${#_f[@]} + _n]}"
-    elif ((_n > 0 && _n <= ${#_f[@]})); then
-      printf -v _q '%q' "${_f[_n - 1]}"
+      _ref=$((${#_f[@]} + _n + 1))
+    elif ((_n > 0)); then
+      _ref="$_n"
     else
-      _q="''"
+      # {0}, or {-N} past the start: empty
+      _ref='FZX_QUICK_NONE'
     fi
-    _out+="$_pre$_q"
+    case "$_st" in
+      0) _out+="$_pre\"\${$_ref}\"" ;;
+      2) _out+="$_pre\${$_ref}" ;;
+      1) _out+="$_pre'\"\${$_ref}\"'" ;;
+    esac
   done
   printf -v "$3" '%s' "$_out$_t"
+}
+
+# quick::exec <command> [bash args...]: a command quick::fill made, with the fields it read as arguments
+quick::exec() {
+  local cmd="$1"
+  shift
+  FZX_QUICK_ROW="$_QUICK_ROW" FZX_QUICK_NONE="" bash "$@" -c "$cmd" quick "${_QUICK_ARGS[@]}"
 }
 
 # quick::source: the list's rows (FZX_MODE: its name)

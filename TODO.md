@@ -553,10 +553,10 @@ Reviewed: 2026-12-30
       keys with "." unquoted: `node_modules/foo`, `my-key`, `0x` give jq errors and `a.b` names another value, and tab
       puts these into the query. Build each part in jq (number: `[]`, identifier: `.key`, else `["..."]` via
       tojson) and dedup with `awk '!seen[$0]++'`.
-- [ ] **quick: `{N}` filling breaks regex braces and double-quoted placeholders** (p2) [bug] (added 2026-12-30): quick::fill (modules/quick/source.sh:22-49) replaces every `{N}`: `grep -E "[0-9]{2}"` becomes
+- [x] **quick: `{N}` filling breaks regex braces and double-quoted placeholders** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:08): quick::fill (modules/quick/source.sh:22-49) replaces every `{N}`: `grep -E "[0-9]{2}"` becomes
       `grep -E "[0-9]b"`; and values are %q-quoted, so `ls "{1}"` on "my file" runs `ls "my\ file"`. Add an
       escape (`{{`), and document (or warn) that placeholders go unquoted.
-- [ ] **quick: shipped lists mis-pick rows** (p3) [bug] (added 2026-12-30): usb previews `lsusb -v -d {6}` (vendor:product, not unique: the root hubs show two devices); use the
+- [x] **quick: shipped lists mis-pick rows** (p3) [bug] (added 2026-12-30) (done 2026-12-30 07:08): usb previews `lsusb -v -d {6}` (vendor:product, not unique: the root hubs show two devices); use the
       bus:device (`-s`). mounts and disks split on blanks, so a mount point with a space breaks {1}. path's preview
       runs `ls --color=always | column`, which counts escape bytes (3 columns where 5 fit): `ls -C -w`. quick has no
       FZX_ID_NTH: default it to the FZX_QUICK_ACCEPT field.

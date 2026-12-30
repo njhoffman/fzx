@@ -17,7 +17,7 @@ quick::action() {
       }
       for row in "$@"; do
         quick::fill "${FZX_QUICK_RUN[$FZX_MODE]}" "$row" cmd
-        bash -c "$cmd" || rc=$?
+        quick::exec "$cmd" || rc=$?
       done
       fzx::pause "$rc"
       return "$rc"

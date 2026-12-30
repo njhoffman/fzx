@@ -5,8 +5,16 @@ All notable changes to fzx are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
 ### Fixed
 
+- quick: the usb preview shows the focused device (bus and device, not vendor:product, which alike devices
+  share); mounts lists raw paths, so a mount point with a blank is one field; path's preview fits its columns
+  to the width. `FZX_QUICK_ID[NAME]` names the fields unique to a row (default the accepted field), keeping the
+  cursor on it.
+- quick: `{N}` and `{}` are passed to the command as arguments rather than pasted in quoted, so a placeholder
+  works bare or inside "..." and '...' alike; `\{` is a literal brace (`[0-9]\{2}`), and braces that are no
+  placeholder (`{print}`, `${x}`) stay as written.
 - repl: jq and yq paths quote keys that are not identifiers (`.["my-key"]`, `.["a.b"]`), so each one runs as a
   filter, and are listed in linear time (20,000 keys in 0.1 s, 9 s before).
 - repl: sh's run key is alt-e (alt-r is fzx's soft reload, which it took over); a mode's past filters step on
