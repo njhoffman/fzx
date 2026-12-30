@@ -46,7 +46,10 @@ lint:
     done < <(git ls-files -z --cached --others --exclude-standard)
     # batches across every core: one shellcheck over all of them took two minutes, each file re-reading what it
     # sources (xargs exits 123 when any batch finds something, so CI still fails)
+    # the step's command line and a closing line, so the log is never empty (test-progress names the step by it)
+    echo "shellcheck ${#files[@]} files, 8 at a time on $(nproc) cores"
     printf '%s\0' "${files[@]}" | xargs -0 -P "$(nproc)" -n 8 shellcheck
+    echo "no findings in ${#files[@]} files"
 
 # regenerate the colors module's base16 presets from a checkout of base16-fzf
 # (https://github.com/tinted-theming/base16-fzf)

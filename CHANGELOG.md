@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.199.2] - 2026-12-29
+
+### Changed
+
+- `just lint` prints the shellcheck run before it starts (files, batch size, cores) and a closing line when
+  nothing was found, so its output says what ran: test-progress names the step, and a clean lint is no longer an empty log.
+
 ## [0.199.1] - 2026-12-12
 
 ### Fixed
