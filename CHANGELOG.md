@@ -14,6 +14,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- The stderr of an action run in the background, and of a notify action, goes into the log capped as a
+  source's is (`FZX_LOG_STDERR_KB`), rather than whole. Two footer notes at once each get an id of their own,
+  so neither one's timer clears the other early.
 - `--query` with no value of its own (`--query --dry-run`) is an error rather than a query of `--dry-run`;
   `fzx stats --since` and `--module` need their value. `FZX_STDIN_PLACEMENT` in the environment sets where piped
   input opens for that run. `fzx preview` outside fzx (a plain fzf's preview) spools into fzx's temp

@@ -42,8 +42,8 @@ fzx::callback() {
       ;;
     action)
       # with the terminal (foreground, become), errors belong there: the log hid why an action failed, and
-      # would take all a follower like strace prints
-      if [[ -t 1 ]]; then fzx::_cb_action "$@" 2>&1; else fzx::_cb_action "$@" 2>> "$FZX_LOG_FILE"; fi
+      # would take all a follower like strace prints. Else the log, capped as a source's (FZX_LOG_STDERR_KB)
+      if [[ -t 1 ]]; then fzx::_cb_action "$@" 2>&1; else fzx::_cb_action "$@" 2> >(fzx::_cb_stderr); fi
       rc=$?
       # a failure on the terminal is read before fzf comes back over it (once: not if the action paused)
       [[ -e "$FZX_SESSION_DIR/paused.$$" ]] || fzx::pause "$rc"
@@ -650,7 +650,8 @@ fzx::_cb_notify() {
     IFS= read -r line < "$err" || :
     msg="✗ $name failed${line:+: $line}"
   fi
-  cat -- "$err" >> "$FZX_LOG_FILE" 2> /dev/null || :
+  # into the log capped as a source's stderr (FZX_LOG_STDERR_KB); a subshell: the reader rebinds its descriptors
+  (fzx::_cb_stderr < "$err") 2> /dev/null || :
   rm -f -- "$err"
   fzx::log_args "$msg"
   fzx::log info "notify $name rc=$_FZX_NOTIFY_RC: $FZX_LOGGED"
@@ -671,8 +672,9 @@ fzx::_cb_notify() {
 
 # fzx::footer_note <message> <color> <var>: the fzf actions that show MESSAGE in the footer for
 # FZX_NOTIFY_SECONDS, then put the component line back (`fzx _cb footer SEQ`, from the state then). Each note
-# takes the next number in meta/footer_seq, and only the latest note's timer restores the line, so a second
-# note within the time stays its full time. No bg-cancel: it would also drop every other pending background
+# writes an id of its own to meta/footer_seq (the time and its process: two notes at once never share one, as a
+# counter read and written back could), and only the latest note's timer restores the line, so a second note
+# within the time stays its full time. No bg-cancel: it would also drop every other pending background
 # result (a module's refresh reload).
 fzx::footer_note() {
   local _msg="$1" _color="$2" _act _seq=""
@@ -683,9 +685,7 @@ fzx::footer_note() {
   fzx::require opts
   fzx::action_arg change-footer "$_msg" _act || _act="change-footer(${_msg//[()]/})"
   if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/meta" ]]; then
-    fzx::meta_get footer_seq _seq || _seq=0
-    [[ "$_seq" =~ ^[0-9]+$ ]] || _seq=0
-    _seq=$((_seq + 1))
+    _seq="${EPOCHREALTIME/[.,]/}-$BASHPID"
     fzx::meta_set footer_seq "$_seq"
   fi
   printf -v "$3" '%s+bg-transform(sleep %s; %s)' "$_act" "${FZX_NOTIFY_SECONDS:-2}" "$(fzx::cb footer ${_seq:+"$_seq"})"

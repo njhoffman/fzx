@@ -164,7 +164,7 @@ fake_clipboard() {
   [ "$status" -eq 0 ]
   [ "$(< "$BATS_TEST_TMPDIR/clip")" = 'a (b)' ]
   # the clipboard icon and "copied" bold in notify_ok's color, then what was copied as it is
-  [[ "$output" == "change-footer["$'\e[1;38;5;116m'"$(printf '\U000F014E') copied"$'\e[0m'"  a (b)]+bg-transform(sleep 0.5; $FZX _cb footer 1)" ]]
+  [[ "$output" == "change-footer["$'\e[1;38;5;116m'"$(printf '\U000F014E') copied"$'\e[0m'"  a (b)]+bg-transform(sleep 0.5; $FZX _cb footer "[0-9]*-[0-9]*")" ]]
   FZX_SESSION="$SID" run "$FZX" _cb notify copy x y z
   [[ "$output" == "change-footer("*"copied"$'\e[0m'"  3 items)+"* ]]
   # NO_COLOR: no escapes; FZX_ICONS=none: no icon
@@ -210,22 +210,42 @@ fake_clipboard() {
   ! grep -rn 'footer_note .*notify_\(ok\|fail\)' "$FZX_REPO/lib" "$FZX_REPO/modules" | grep -v 'fzx::note_\(ok\|fail\)()'
 }
 
-@test "footer notes: numbered; only the latest note's timer puts the line back, an older one does nothing" {
+@test "footer notes: an id each (time and process); only the latest note's timer puts the line back, an older one does nothing" {
   printf '%s\n' 'toggle  hidden  -  hidden  -' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   fake_clipboard
   kept
   FZX_SESSION="$SID" "$FZX" _cb toggle hidden > /dev/null
+  local one two
   FZX_SESSION="$SID" run "$FZX" _cb notify copy a
-  [[ "$output" == *"_cb footer 1)" ]]
+  [[ "$output" =~ _cb\ footer\ ([0-9]+-[0-9]+)\)$ ]]
+  one="${BASH_REMATCH[1]}"
   FZX_SESSION="$SID" run "$FZX" _cb notify copy b
-  [[ "$output" == *"_cb footer 2)" ]]
+  [[ "$output" =~ _cb\ footer\ ([0-9]+-[0-9]+)\)$ ]]
+  two="${BASH_REMATCH[1]}"
+  [ "$one" != "$two" ]
   # the first note's timer: replaced, so nothing
-  FZX_SESSION="$SID" run "$FZX" _cb footer 1
+  FZX_SESSION="$SID" run "$FZX" _cb footer "$one"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
   # the latest: the component line, as an action
-  FZX_SESSION="$SID" run "$FZX" _cb footer 2
+  FZX_SESSION="$SID" run "$FZX" _cb footer "$two"
   [[ "$output" == change-footer?*hidden* ]]
+}
+
+@test "stderr of an action in the background and of a notify goes into the log capped (FZX_LOG_STDERR_KB)" {
+  kept
+  echo 'FZX_LOG_STDERR_KB=1' > "$FZX_CONFIG_DIR/config.sh"
+  FZX_SESSION="$SID" COUNTER_NOISE=5000 run "$FZX" _cb notify noisy
+  local i
+  for ((i = 0; i < 50; i++)); do grep -q 'more lines left out' "$LOG" 2> /dev/null && break; sleep 0.1; done
+  grep -q 'more lines left out' "$LOG"
+  [ "$(grep -c '^noise ' "$LOG")" -lt 200 ]
+  : > "$LOG"
+  # (an action's stderr is read before the config loads: the default cap, 64 KB)
+  FZX_SESSION="$SID" COUNTER_NOISE=12000 run "$FZX" _cb action noisy < /dev/null
+  for ((i = 0; i < 50; i++)); do grep -q 'more lines left out' "$LOG" 2> /dev/null && break; sleep 0.1; done
+  grep -q 'more lines left out' "$LOG"
+  [ "$(grep -c '^noise ' "$LOG")" -lt 7000 ]
 }
 
 @test "callback: view pages the module's preview" {
