@@ -1,7 +1,7 @@
 # fzx TODO
 
-Status (0.199.1): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
-docker, files, firewall, fonts, fzftab, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, recent, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
+Status (0.208.0): the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
+docker, files, firewall, fonts, fzftab, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
 todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -14,7 +14,7 @@ category: `[bug]` `[feature]` `[refactor]` `[docs]` `[test]` `[chore]` `[perf]`,
 
 Categories: module
 
-Reviewed: 2026-12-29
+Reviewed: 2026-12-30
 
 ## 3. Keys and help
 
@@ -46,6 +46,14 @@ Reviewed: 2026-12-29
       modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
 - [x] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29) (done 2026-12-30 00:03): docs/design.md:287, two lines
       above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
+- [ ] **repl:sh run key alt-r collides with the global soft reload** (p2) [bug] (added 2026-12-30): `fzx -m repl:sh FILE --dry-run` binds alt-r twice: `nav resume` (FZX_KEYS[reload_soft], config/defaults.sh:11)
+      and repl's `transform run` (modules/repl/config.sh:15). design.md's keys convention makes run alt-enter, which
+      repl gives to "command". Give run alt-enter and command a second-form key, or another free key.
+- [ ] **help example `fzx preview-item ps 1` fails** (p3) [bug] (added 2026-12-30): lib/help.sh:184: exits 1 "no item 1" (ps:user lists only your processes; pid 1 is root's). Use ps:all, and add
+      a test that runs the side-effect-free examples (config, keys, rows, preview, preview-item, help, stats) and
+      expects exit 0; test/usage.bats:219 checks only their layout.
+- [ ] **old-style `usage:` lines for gc, rows and preview-item** (p3) [chore] (added 2026-12-30): lib/gc.sh:13, lib/rows.sh:209 and :262 print `usage: fzx gc [--all]` (which also omits --quiet) on a bad
+      switch, where stats and bench print an error and the help-format v1 page. Same treatment as stats.
 
 ## 4. Core features
 
@@ -220,6 +228,49 @@ Reviewed: 2026-12-29
       (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
       note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
       `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
+- [ ] **Borderless previews pipe every preview through `sed -u`** (p2) [perf] (added 2026-12-30): lib/callback.sh:31,33 indent each preview line with `sed -u 's/^/ /'` while FZX_BORDERLESS=1: GNU sed -u
+      reads a byte per syscall (the 8s history load, fixed only in fzx::glyphs_plain). 76 KB colored preview: 25 ms vs
+      4.6 ms with `stdbuf -oL sed`; 200 KB from a file 225 ms vs 7 ms. On every focus change. Also lib/stdin.sh:117
+      (`fzx::stdin_rows_plain`, 1M piped lines 2.24s vs 0.43s) and modules/docker/actions.sh:68.
+- [ ] **`**<TAB>` after sudo never reaches fzx** (p2) [bug] (added 2026-12-30): fzf picks `_fzf_complete_${words[1]}`: for `sudo systemctl restart **` that is sudo, so path completion
+      runs; fzx-complete's skip-past-sudo (shell/fzx.zsh:366-368) and test/zsh.bats:178 cover a call fzf never
+      makes. Define `_fzf_complete_sudo` (and env, command, nohup) handing off to the inner command when it is in
+      FZX_ZSH_COMPLETE; add a zpty test driving the real fzf-completion widget.
+- [ ] **`**<TAB>` mappings that insert the wrong kind of word** (p3) [bug] (added 2026-12-30): fzx-complete-target (shell/fzx.zsh:347-349): `git push|pull|fetch **` opens branches where git's first
+      operand is a remote (`git push origin/main` fails); `git commit **` opens the log where git wants paths
+      (hashes only after --fixup, --squash, -c, -C). Use the previous words to pick the mode.
+- [ ] **`**<TAB>` first-prompt gap with a deferred fzf load** (p3) [bug] (added 2026-12-30): fzx-complete-install (shell/fzx.zsh:382-396) re-applies fzx's functions only in precmd; when fzf's
+      completion loads after the first prompt (zinit wait, zsh-defer), `kill **` and `ssh **` get fzf's own for the
+      first command line. Also check from a line-pre-redraw zle hook (cheap: compare
+      `$functions[_fzf_complete_kill]`), or wrap the fzf-completion widget.
+- [ ] **`fzx _complete targets` ignores the user's components.tsv overrides** (p2) [bug] (added 2026-12-30): lib/complete.sh:64-72 reads only the module's own components.tsv, not
+      $FZX_CONFIG_DIR/modules/M/components.tsv (fzx::comp_load, lib/components.sh:55): added modes never
+      complete, modes turned off still do, and the cache's staleness check ignores the override file.
+- [ ] **Killed searches and reloads leave count.PID, source_err.PID and data/VIEW.PID files** (p2) [bug] (added 2026-12-30): lib/callback.sh:463,474-485,494: the redirect creates the file when the pipeline starts, the rm runs only
+      when the callback finishes, and fzf kills the previous `_cb search` on every keystroke. Reproduced: three
+      killed searches left three count.PID files. Open-and-unlink as fzx::_cb_actions does, or have gc sweep them by
+      dead pid as _render_spool does.
+- [ ] **`fzx preview` outside a session leaks render spools into $TMPDIR** (p3) [bug] (added 2026-12-30): lib/render.sh:62-70 sweeps dead render.PID.* only with FZX_SESSION_DIR set; otherwise the spool goes to
+      ${TMPDIR:-/tmp} without fzx::mktemp, so gc never sees it. Plain fzf previews (fzf-preview) are killed on each
+      cursor move: three killed `fzx preview big.md` runs left three spools. Use fzx::mktemp there too.
+- [ ] **Common code extensions miss the preview's extension table** (p3) [perf] (added 2026-12-30): lib/preview.sh:84 lists .tsx but not .ts, .mts, .cjs, .scss, .php, .kt, .swift, .hs, .ex, .json5, .jsonc,
+      .mk, nor Makefile, Dockerfile, *.lock: each forks `file --mime` (`FZX_PREVIEW_DEBUG=1 fzx preview a.ts`:
+      mime:text -> nvcat:typescript).
+- [ ] **Action and notify stderr go into the log uncapped** (p3) [bug] (added 2026-12-30): lib/callback.sh:46 appends a non-terminal action's stderr to FZX_LOG_FILE, and _cb_notify (593, 637) the
+      whole notify.PID file; FZX_LOG_STDERR_KB caps only sources. A chatty background action (docker pull) can flood
+      the log between log-guard checks. Route both through fzx::_cb_stderr. (From reading the code.)
+- [ ] **meta/footer_seq is read-modify-write without a lock** (p3) [bug] (added 2026-12-30): lib/callback.sh:670-673: two notes at once (a background notify and a source failure note) can both read N
+      and write N+1, so the first note's restore timer clears the second early. flock, or a unique id
+      ($EPOCHREALTIME-$BASHPID) compared for equality. (From reading the code.)
+- [ ] **`--query` takes the next switch as its value** (p3) [bug] (added 2026-12-30): bin/fzx:236-238: `fzx -m files --query --dry-run` uses `--dry-run` as the query and launches fzf. Refuse a
+      separate value starting with `-` (`--query=-x` still works); `fzx stats --since` with no value silently means
+      no filter: require it.
+- [ ] **FZX_STDIN_PLACEMENT from the environment is ignored** (p3) [bug] (added 2026-12-30): config/defaults.sh:88 sets `FZX_STDIN_PLACEMENT=fit` outright, overriding the environment
+      (`FZX_STDIN_PLACEMENT=inline cmd | fzx` still opens a popup); found testing repl. `${FZX_STDIN_PLACEMENT-fit}`,
+      and check defaults.sh for others set the same way.
+- [ ] **bash shell integration** (p3) [feature] (added 2026-12-30): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract
+      (`_fzf_setup_completion`), and fzx-complete-target's mapping is shell-independent: move it into
+      `fzx _complete target CMD WORDS...` and add a small shell/fzx.bash with `**<TAB>` and a few `bind -x` widgets.
 
 ## 5. Module improvements
 
@@ -492,7 +543,41 @@ Reviewed: 2026-12-29
       Done: at load 1-2, packages:snap preview 0.14s (snap info kept per revision, refreshed in the background),
       logs preview 0.12s (modules/logs/colorize.awk, the default colorizer), glyphs:unicode rows 0.38s from 0.42
       (LC_ALL=C formatting; the rest is the 40,000 rows themselves), browser rows' formatting 0.19s from up to 0.5
-      (cell_pad's ASCII fast path). fzx rows' own start is about 0.18s of every rows figure.
+      (cell_pad's ASCII fast path). fzx rows' own start is about 0.18s of every rows figure.- [ ] **logs colorizer is quadratic on long lines** (p1) [perf] (added 2026-12-30): modules/logs/colorize.awk:56-77 runs six match() calls over the rest of the line per token: 200 JSON
+      container lines of 3.7 KB take 10s, one 24 KB line 4.4s (0.88s under LC_ALL=C); 50 lines of 3.6 KB 0.3s here.
+      Remember each kind's next match and match again only once passed, run under LC_ALL=C (the patterns are ASCII),
+      and leave the message of lines over ~2000 bytes plain. config.sh's "about 60 ms for 200 lines" holds only for
+      short lines.
+- [ ] **repl: jq/yq paths are quadratic and not always valid jq** (p2) [bug] (added 2026-12-30): repl::_paths (modules/repl/source.sh:80-83) dedups with `reduce ... index([$p])` (20k keys: 9.4s) and joins
+      keys with "." unquoted: `node_modules/foo`, `my-key`, `0x` give jq errors and `a.b` names another value, and tab
+      puts these into the query. Build each part in jq (number: `[]`, identifier: `.key`, else `["..."]` via
+      tojson) and dedup with `awk '!seen[$0]++'`.
+- [ ] **quick: `{N}` filling breaks regex braces and double-quoted placeholders** (p2) [bug] (added 2026-12-30): quick::fill (modules/quick/source.sh:22-49) replaces every `{N}`: `grep -E "[0-9]{2}"` becomes
+      `grep -E "[0-9]b"`; and values are %q-quoted, so `ls "{1}"` on "my file" runs `ls "my\ file"`. Add an
+      escape (`{{`), and document (or warn) that placeholders go unquoted.
+- [ ] **quick: shipped lists mis-pick rows** (p3) [bug] (added 2026-12-30): usb previews `lsusb -v -d {6}` (vendor:product, not unique: the root hubs show two devices); use the
+      bus:device (`-s`). mounts and disks split on blanks, so a mount point with a space breaks {1}. path's preview
+      runs `ls --color=always | column`, which counts escape bytes (3 columns where 5 fit): `ls -C -w`. quick has no
+      FZX_ID_NTH: default it to the FZX_QUICK_ACCEPT field.
+- [ ] **network:services always times out under `fzx rows`** (p2) [bug] (added 2026-12-30): network::services_cache (modules/network/source.sh:217-250) runs avahi-browse for up to 8s
+      (FZX_NETWORK_SERVICES_TIMEOUT), more than FZX_ROWS_TIMEOUT (5s): every completion waits 5s and fails (124) before
+      the cache is written. Show the kept cache or a note and refresh it detached (fzx::detach, under a lock).
+- [ ] **Empty lists still blank in many modules** (p2) [module] (added 2026-12-30): 33 module directories never call fzx::note_row/fzx::or_note; blank output, exit 0, reproduced for gpg (empty
+      GNUPGHOME), claude (no ~/.claude) and browser (no profile); to audit: applications, audio, bluetooth, capture,
+      colors, dirs, firewall, fonts, glyphs, history, i3, keybindings, logs, music, nvim, packages, ps, recent, repos,
+      sandbox, sessions, shell, systemd, torrents, workspaces, youtube. A test running each source with an empty
+      HOME/XDG could require a note row or a non-zero exit with a reason.
+- [ ] **packages:snap background refreshes can stack** (p3) [perf] (added 2026-12-30): packages::_snap (modules/packages/preview.sh:166-171) detaches a fetch on every focus while the kept info is
+      over an hour old; nothing marks one running, so moving over stale snaps starts several `snap info` for the same
+      snap. fzx::lock per name, or a `.refreshing` marker.
+- [ ] **todos and repl previews hard-code colors** (p3) [refactor] (added 2026-12-30): modules/todos/preview.sh:23-25 (priority 1;31, category 38;5;255, due 36, done 32) and repl's error red
+      (modules/repl/preview.sh:10) bypass FZX_COLORS: add todos_* and repl_error to the configs.
+- [ ] **repl: yq mode listed where yq is not installed** (p3) [module] (added 2026-12-30): The mode bar shows yq everywhere; choosing it says "yq is not installed". A computed components.tsv
+      (as quick's) could leave a mode out when its tool is missing.
+- [ ] **Standalone module scripts that do not load config** (p3) [chore] (added 2026-12-30): About 38 preview.sh/actions.sh guards (todos, git, files, packages, ps, tmux, ...) source lib/core.sh but
+      never fzx::config_load, so `modules/X/preview.sh` run directly ignores config (callbacks are fine). logs was
+      fixed in 0.207.0; do the rest the same way.
+
 ## 6. New modules
 
 - [x] **fzx:history and resume** (p2) [feature] (added 2026-12-11) (done 2026-12-11 22:11): one snapshot per session tree, of its last non-menu
@@ -1036,6 +1121,27 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       (a float with an attached client) and the rest to fzf-tmux v0.75.0, vendored in its scripts/tools, since
       no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
       is unchanged (test/placement.bats "FZF_TMUX").
+
+## Tests, docs and CI
+
+- [ ] **165 test assertions cannot fail: `[ a ] && [ b ]` before a test's last line** (p1) [test] (added 2026-12-30): errexit ignores a failure in an && list except its last command, so a false first check lets the test go on
+      (the ticked "77 assertions cannot fail" item covered `! cmd` only). 165 such lines in 38 files (files 16,
+      output 13, git 13, music 11, lib 10, ...); with `|| false` added, 14 files ran clean but one: test/claude.bats:124
+      "no claude-projects" (modules/claude/source.sh exits 1 where the test expects 0). Fix them, and have `just lint`
+      grep for the pattern (.bats files are not linted).
+- [ ] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
+      `bats_require_minimum_version 1.5.0`. Put it once in test/test_helper.bash and drop the per-file copies.
+- [ ] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
+      Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,
+      capture.bats:190. Bounded polls for the first; for the second, wait for a done marker or the pid to exit first.
+- [ ] **TODO.md status line stale** (p3) [docs] (added 2026-12-30): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list
+      with modules/ would keep it current; or drop the version from it.
+- [ ] **CHANGELOG link references stop at 0.3.0** (p3) [docs] (added 2026-12-30): CHANGELOG.md's link block defines 0.1.0-0.3.0 and `[Unreleased]` compares v0.3.0...HEAD: the other 291
+      headings are dangling reference links. Generate the block from the tags in the release step (and test it), or
+      drop the links.
+- [ ] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
+      ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
+      table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
 
 ## Completed
 
