@@ -284,7 +284,7 @@ What a module ships with, beyond the scripts above:
 - **Keys**: the same verb takes the same key in every module. alt-x removes or deletes (forget, uninstall, drop);
   ctrl-x stops or kills what is running (a container, a unit, a process, a run, a window). A kill, or the quit of
   an editor that may be someone's in another window, asks first (`confirm`, or `asks` when it asks itself).
-  rename is alt-R, edit ctrl-e, run and rerun alt-enter, new and add alt-n, follow a log ctrl-l, save alt-s and reset
+  rename is alt-R, edit ctrl-e, run and rerun alt-enter, new and add alt-N (shift: alt-n marks), follow a log ctrl-l, save alt-s and reset
   alt-X (test/components.bats checks them); next and previous (a song, a track) alt-. and alt-,. alt-R is free for
   another verb in a module with no rename (git's revert, displays' rotate). alt-n and alt-p mark items (moving
   down and up) on every screen: they are in FZX_RESERVED_KEYS, and no module takes them.

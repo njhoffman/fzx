@@ -95,7 +95,7 @@ Reviewed: 2026-12-29
 - [~] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
       checks only components.tsv; add a convention test grepping printf/`_keys`/footer_note/`--header` strings in
       modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
-- [~] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29): docs/design.md:287, two lines
+- [x] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29) (done 2026-12-30 00:03): docs/design.md:287, two lines
       above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
 
 ## 4. Core features
