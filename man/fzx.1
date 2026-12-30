@@ -1146,6 +1146,9 @@ open items of TODO
 \fB:here\fR
 the nearest TODO.md, here or a parent up to ~
 .TP
+\fB:tree\fR
+the nearest TODO.md and every one below its project (git ls\-files; else FZX_TODOS_TREE_DEPTH deep)
+.TP
 \fB:all\fR
 every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl\-r rescans)
 .RE

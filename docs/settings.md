@@ -433,6 +433,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TODOS_ACTIVE_ICON` = `▶`: the [~] item a running Claude Code session works on now (todo-claims: the one it started, else the first it claimed), as against its others, queued behind it (FZX_TODOS_WIP_ICON)
 - `FZX_TODOS_UNPUSHED_ICON` = `●`: an item ticked but not pushed yet (its repository's upstream, or dotbare's for the files it tracks, has it open or not at all; ticked in the file or in a commit not pushed): listed first, with the open items whatever the done toggle, as this icon in this color. A push (or fetch) of the upstream makes it done; without an upstream a ticked item is done
 - `FZX_TODOS_ROOTS` = `()`: directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
+- `FZX_TODOS_TREE_DEPTH` = `4`: the tree mode outside a git repository walks this many directories down for TODO.md files (fd's walk, else find's; hidden directories and node_modules skipped)
 - `FZX_TODOS_FILES` = `()` (as above)
 - `FZX_TODOS_DOTBARE_DIR` = `${DOTBARE_DIR:-$HOME/.cfg}`: the all mode also reads the TODO.md files the dotbare repository tracks (~/.config/tmux/TODO.md ...): its git directory ("" leaves them out; default $DOTBARE_DIR, else ~/.cfg) and work tree ($DOTBARE_TREE, else ~)
 - `FZX_TODOS_DOTBARE_TREE` = `${DOTBARE_TREE:-$HOME}` (as above)

@@ -76,6 +76,9 @@ FZX_COLORS[todos_updated]="38;5;180"
 
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()
+# the tree mode outside a git repository walks this many directories down for TODO.md files (fd's walk, else
+# find's; hidden directories and node_modules skipped)
+FZX_TODOS_TREE_DEPTH=4
 FZX_TODOS_FILES=()
 
 # the all mode also reads the TODO.md files the dotbare repository tracks (~/.config/tmux/TODO.md ...):

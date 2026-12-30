@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- todos: a `tree` mode between `here` and `all`: the project's TODO.md and every one below it (git ls-files in a
+  repository; outside one, fd's or find's walk `FZX_TODOS_TREE_DEPTH` deep).
+
 ### Changed
 
 - f1 cycles the keys list, the key grid and then the regular preview again; f2 pressed again also turns the debug

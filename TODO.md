@@ -80,22 +80,22 @@ Reviewed: 2026-12-29
       csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
       while fzf has the pane is possible but fragile (popups report the pane underneath). Upstream issues to
       watch: junegunn/fzf#3208 (Kitty keyboard protocol) and #4916 (shift-space as CSI 32;2u), both open.
-- [ ] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29):
+- [~] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29):
       `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
       and status-only keys. Pass each through `fzx::mode_desc` for the asked mode, dropping rows that do not apply.
-- [ ] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29):
+- [~] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29):
       `fzx help debug nosuch`, `fzx debug nosuch --help` print the parent page (lib/help.sh:448-451); help-format v1
       wants an error on stderr and non-zero. Also debug.sh:15-22, stats.sh:58 and bench.sh:61 print hand-written
       usage blocks beside the spec: print `fzx::help CMD` to stderr instead.
-- [ ] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29): design.md: a hint
+- [~] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29): design.md: a hint
       names a key through `fzx::key_hint`. pass preview.sh:30,32,52, actions.sh:143,159, source.sh:76; todos
       preview.sh:19,37; kdeconnect source.sh:412; tasks source.sh:302,306; sandbox actions.sh:50, source.sh:261,316;
       github actions.sh:514 and runs.sh:184 (key hints in `--header`), preview.sh `github::_gone` (ctrl-r), the
       stale "narrow: alt-p" comment at actions.sh:369 (bound to alt-H); fzftab's values header (module.sh:59-61).
-- [ ] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
+- [~] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
       checks only components.tsv; add a convention test grepping printf/`_keys`/footer_note/`--header` strings in
       modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
-- [ ] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29): docs/design.md:287, two lines
+- [~] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29): docs/design.md:287, two lines
       above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
 
 ## 4. Core features
