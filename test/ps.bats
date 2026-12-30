@@ -154,16 +154,16 @@ stub() {
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 }
 
-@test "actions: term on a process that is not yours goes through sudo -n; failing that, a message" {
+@test "actions: term and kill on a process that is not yours never use sudo, even a cached one; a message instead" {
   [[ "$EUID" -ne 0 ]] || skip "root signals every process"
   stub sudo 'exit 0'
-  run "$PS_DIR/actions.sh" term 1
-  [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/calls")" = "sudo -n kill -TERM -- 1" ]
-  stub sudo 'exit 1'
-  run --separate-stderr "$PS_DIR/actions.sh" term 1
-  [ "$status" -eq 1 ]
-  [ "$stderr" = "ps: 1: not yours (sudo-term or sudo-kill ask for the password)" ]
+  local a
+  for a in term kill; do
+    run --separate-stderr "$PS_DIR/actions.sh" "$a" 1
+    [ "$status" -eq 1 ]
+    [ "$stderr" = "ps: 1: not yours (sudo-term or sudo-kill ask for the password)" ]
+  done
+  [ ! -s "$BATS_TEST_TMPDIR/calls" ]
 }
 
 @test "actions: a pid that has exited fails without sudo" {

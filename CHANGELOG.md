@@ -13,6 +13,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- ps: term (ctrl-x) and kill signal only your own processes; others are no longer signalled through a cached
+  sudo without asking: sudo-term and sudo-kill ask for the password.
 - todos: the item in progress and the queued ones come right after the finished-but-not-pushed items in every
   sort, whatever their priority.
 - f1 cycles the keys list, the key grid and then the regular preview again; f2 pressed again also turns the debug

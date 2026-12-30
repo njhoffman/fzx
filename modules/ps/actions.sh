@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 # ps actions: signal processes, trace one with strace.
 
-# ps::_signal <SIG> <pid...>: signal each pid; one that is not yours goes through `sudo -n` (a cached sudo,
-# so it never prompts: term and kill do not get the terminal). A pid neither reaches fails the action with
-# a message for the footer.
+# ps::_signal <SIG> <pid...>: signal each pid as you. One that is not yours is left alone, never escalated
+# through a cached sudo: sudo-term and sudo-kill ask for the password (and kill to confirm). A pid it cannot
+# signal fails the action with a message for the footer.
 ps::_signal() {
   local sig="$1" pid rc=0
   shift
   for pid in "$@"; do
     kill "-$sig" -- "$pid" 2> /dev/null && continue
-    if [[ -d "/proc/$pid" && ! -O "/proc/$pid" ]] && command sudo -n kill "-$sig" -- "$pid" 2> /dev/null; then
-      continue
-    fi
     if [[ -d "/proc/$pid" ]]; then
       printf 'ps: %s: not yours (sudo-term or sudo-kill ask for the password)\n' "$pid" >&2
     else

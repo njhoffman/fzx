@@ -482,7 +482,7 @@ Reviewed: 2026-12-29
       updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
       alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
       a selected profile covers the current SSH port.
-- [~] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29):
+- [x] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:23):
       `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
       selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
       Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
