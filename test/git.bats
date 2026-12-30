@@ -3,7 +3,6 @@
 
 load test_helper
 
-bats_require_minimum_version 1.5.0
 
 GIT_DIR_MOD="$(readlink -f "$BATS_TEST_DIRNAME/../modules/git")"
 

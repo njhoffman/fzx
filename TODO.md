@@ -228,7 +228,7 @@ Reviewed: 2026-12-30
       (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
       note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:
       `fzx::note_ok` / `fzx::note_fail` in lib/callback.sh; `notify` on those actions.
-- [ ] **Borderless previews pipe every preview through `sed -u`** (p2) [perf] (added 2026-12-30): lib/callback.sh:31,33 indent each preview line with `sed -u 's/^/ /'` while FZX_BORDERLESS=1: GNU sed -u
+- [x] **Borderless previews pipe every preview through `sed -u`** (p2) [perf] (added 2026-12-30) (done 2026-12-30 07:09): lib/callback.sh:31,33 indent each preview line with `sed -u 's/^/ /'` while FZX_BORDERLESS=1: GNU sed -u
       reads a byte per syscall (the 8s history load, fixed only in fzx::glyphs_plain). 76 KB colored preview: 25 ms vs
       4.6 ms with `stdbuf -oL sed`; 200 KB from a file 225 ms vs 7 ms. On every focus change. Also lib/stdin.sh:117
       (`fzx::stdin_rows_plain`, 1M piped lines 2.24s vs 0.43s) and modules/docker/actions.sh:68.
@@ -1130,7 +1130,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       output 13, git 13, music 11, lib 10, ...); with `|| false` added, 14 files ran clean but one: test/claude.bats:124
       "no claude-projects" (modules/claude/source.sh exits 1 where the test expects 0). Fix them, and have `just lint`
       grep for the pattern (.bats files are not linted).
-- [ ] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
+- [x] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30) (done 2026-12-30 07:09): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
       `bats_require_minimum_version 1.5.0`. Put it once in test/test_helper.bash and drop the per-file copies.
 - [ ] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
       Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,

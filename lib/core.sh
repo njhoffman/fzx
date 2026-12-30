@@ -252,6 +252,16 @@ fzx::pause() {
   return "$rc"
 }
 
+# fzx::sed_lines <sed args...>: sed writing each line as it is done (a preview drawing as it comes, a log
+# followed). stdbuf -oL, not sed -u: -u also reads a byte per syscall, 5 to 30 times slower on a long input
+fzx::sed_lines() {
+  if command -v stdbuf > /dev/null; then
+    stdbuf -oL sed "$@"
+  else
+    command sed -u "$@"
+  fi
+}
+
 # fzx::glyphs_plain [-z | FIELD...]: stdin without the codepoints that make fzf and the terminal (tmux, with
 # variation-selector-always-wide on) disagree on a row's width, so a row holding them pushes or pulls the border:
 # the emoji and text variation selectors (U+FE0F, U+FE0E: a heart then draws as text), skin tones (U+1F3FB-U+1F3FF),

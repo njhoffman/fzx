@@ -3,7 +3,6 @@
 
 load test_helper
 
-bats_require_minimum_version 1.5.0
 
 YT_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/youtube")"
 

@@ -3,7 +3,6 @@
 
 load test_helper
 
-bats_require_minimum_version 1.5.0
 
 GH_DIR="$(readlink -f "$BATS_TEST_DIRNAME/../modules/github")"
 SHA=0123456789abcdef0123456789abcdef01234567

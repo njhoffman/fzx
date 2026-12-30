@@ -2,6 +2,8 @@
 
 # shellcheck disable=SC2034  # FZX, LOG and the helpers below are used by the .bats files
 FZX_REPO="$(readlink -f "$BATS_TEST_DIRNAME/..")"
+# run's flags (--separate-stderr, -N, !) need bats 1.5; said once here, every file loads this
+bats_require_minimum_version 1.5.0
 FZX="$FZX_REPO/bin/fzx"
 
 # Shells the tests start and type into (capture.bats' `bash --norc` panes, the zsh tests) must not record into

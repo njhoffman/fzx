@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Borderless previews, piped-input rows and docker's followed logs write line by line through
+  `stdbuf -oL sed` rather than `sed -u`, which read a byte at a time: a 223 KB preview takes 10 ms, 52 ms before.
+
 ### Fixed
 
 - quick: the usb preview shows the focused device (bus and device, not vendor:product, which alike devices

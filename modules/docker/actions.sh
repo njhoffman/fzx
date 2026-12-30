@@ -65,7 +65,7 @@ docker::logs_merged() {
     name="$(command docker inspect --format '{{.Name}}' "$id" 2> /dev/null)"
     name="${name#/}"
     command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$id" 2>&1 |
-      sed -u "s/^/$(printf '\e[38;5;%sm' "${colors[i % 6]}")[${name//\//_}]$(printf '\e[0m') /" &
+      fzx::sed_lines "s/^/$(printf '\e[38;5;%sm' "${colors[i % 6]}")[${name//\//_}]$(printf '\e[0m') /" &
     i=$((i + 1))
   done
   printf '\e[2mfollowing %s containers (ctrl-c returns)\e[0m\n' "$#"

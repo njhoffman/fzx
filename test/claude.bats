@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 # the claude module over a stubbed claude-projects, claude and tmux
 
-bats_require_minimum_version 1.5.0
 
 load test_helper
 

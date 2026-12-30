@@ -28,9 +28,9 @@ fzx::callback() {
         local _pcols="${FZF_PREVIEW_COLUMNS:-}"
         [[ "$_pcols" =~ ^[0-9]+$ ]] && ((_pcols > 4)) && export FZF_PREVIEW_COLUMNS=$((_pcols - 2))
         if fzx::no_color; then
-          fzx::_cb_call preview preview "$@" | fzx::sgr_strip | command sed -u 's/^/ /'
+          fzx::_cb_call preview preview "$@" | fzx::sgr_strip | fzx::sed_lines 's/^/ /'
         else
-          fzx::_cb_call preview preview "$@" | command sed -u 's/^/ /'
+          fzx::_cb_call preview preview "$@" | fzx::sed_lines 's/^/ /'
         fi
         (exit "${PIPESTATUS[0]}")
       elif fzx::no_color; then
