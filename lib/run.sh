@@ -377,7 +377,8 @@ fzx::placement_from_fzf_tmux() {
 # line visible inline) would leave rows empty under its border. So is fzf inline in a tmux popup a binding opens
 # around fzx (display-popup -E "fzx ..."): no shell line there to keep. fzf's --popup sizes its own fzf already.
 # Only a popup (fzf's, a fit, or a tmux popup around fzx, which draws no border of its own) keeps the user's
-# border all round; anywhere else a full border is cut to its top line, which carries the label.
+# border all round; anywhere else a full border is cut to its top line, which carries the label, with a
+# column of padding left and right in place of the side borders.
 fzx::_placement() {
   local dry_run="${1:-0}" p spec geo fit=0 tmux_popup=0
   fzx::placement p
@@ -387,7 +388,8 @@ fzx::_placement() {
   fi
   case "$p" in
     popup | popup:* | fit) ;;
-    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top) ;;
+    # the side borders gone, a column of padding each side keeps the content off the window's edges
+    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top --padding=0,1) ;;
   esac
   # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
   [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1

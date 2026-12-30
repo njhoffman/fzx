@@ -219,22 +219,22 @@ kept() {
   export FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" TMUX_PANE=%5
   run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   run "$FZX" -m counter --popup
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   STUB_TMUX_FLOATING=1 run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
   # a split's pane runs fzf: cut there too
   kept
   printf '%s' split:down,40% > "$DIR/state/placement"
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   run "$FZX" --resume "$SID"
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
   rm -rf "$FZX_RUNTIME_DIR/sessions"
   # FZF_DEFAULT_OPTS has the last word; no border, or a partial one, is left alone
   local b
@@ -242,12 +242,12 @@ kept() {
     rm -f "$BATS_TEST_TMPDIR/fzf.args"
     FZF_DEFAULT_OPTS="$b" run "$FZX" -m counter
     read_fzf_args
-    [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+    [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
   done
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   FZF_DEFAULT_OPTS="--border" FZF_DEFAULT_OPTS_FILE="" run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
 }
 
 @test "--split and --popup set the starting placement" {
