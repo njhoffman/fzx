@@ -88,7 +88,7 @@ fzx::doctor() {
   else
     fzx::_doctor_row ✗ "on PATH: ${on_path/#$HOME/\~} is another fzx ($(readlink -f -- "$on_path" | sed "s|^$HOME|~|"))"
   fi
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/fzx-doctor.XXXXXX")" || return
+  fzx::mktemp tmp -d || return
   # shellcheck disable=SC2064  # the directory now
   trap "rm -rf -- '$tmp'" RETURN
   # the man page man finds
