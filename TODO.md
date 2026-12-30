@@ -222,7 +222,7 @@ Reviewed: 2026-12-29
       (`fzx::debug_preview`, lib/debug.sh) is plain text; color its section headings, keys and values (and
       errors or warnings) as the other previews do, from the module's theme colors.
       Done (0.173.0): FZX_COLORS[debug_*]; values by kind, a module debug line reporting a failure in debug_bad.
-- [ ] **fzx doctor: check the environment and the installed completions/man page** (p3) [feature] (added 2026-12-29):
+- [x] **fzx doctor: check the environment and the installed completions/man page** (p3) [feature] (added 2026-12-29) (done 2026-12-30 03:26):
       fzf version (0.75: --popup, --footer, --listen), tmux new-pane, prettypath, curl, jq, and whether the installed
       `_fzx`, bash completion and man page match what `fzx completion zsh|bash` and `fzx _man` print now; the
       completion bugs above went unnoticed because a stale or broken installed completion is silent. From the help spec.

@@ -64,7 +64,7 @@ main() {
       fzx::help "$@"
       return
       ;;
-    debug | jump | keys | builtin | rows | preview-item | preview | bench | stats | config | completion | gc)
+    debug | jump | keys | builtin | rows | preview-item | preview | bench | stats | config | completion | doctor | gc)
       if { fzx::require help; fzx::help_wanted "${@:2}"; }; then
         fzx::help "$@"
         return
@@ -179,6 +179,12 @@ main() {
       # the README's usage block (just readme)
       fzx::require help
       fzx::help_readme
+      return
+      ;;
+    doctor)
+      shift
+      fzx::require doctor
+      fzx::doctor "$@"
       return
       ;;
     gc)

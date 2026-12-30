@@ -89,6 +89,7 @@ Commands:
   preview-item  Show the module's preview of a completion's item (fzf-tab)
   debug         Inspect and drive sessions, and follow the log
   completion    Print a shell completion script
+  doctor        Check fzf, tmux and the tools fzx uses, and its installed files
   help          Show the help of fzx, one of its commands or a module
 
 Switches:

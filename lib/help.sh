@@ -230,11 +230,19 @@ x	fzx completion zsh > "${fpath[1]}/_fzx"	Install it (before compinit)
 u	fzx completion bash
 x	fzx completion bash > ~/.local/share/bash-completion/completions/fzx	Install it
 
+@	fzx doctor	Check fzf, tmux and the tools fzx uses, and its installed files
+u	fzx doctor
+d	A row each, marked fine, missing but optional (with what goes without it), or broken. bash 5 and fzf 0.75
+d	are needed; tmux, jq, curl, python3 and prettypath are optional. The installed man page and the zsh and bash
+d	completions are compared with what this fzx prints now (fzx _man, fzx completion zsh|bash): a stale copy
+d	documents and completes what was. Exits 1 when a row is broken.
+x	fzx doctor	Check this installation
+
 @	fzx help	Show the help of fzx, one of its commands or a module
 u	fzx help [COMMAND [SUBCOMMAND] | MODULE[:MODE]]
 d	The same text as COMMAND --help (or MODULE --help). A module's page lists its modes, its keys and where its
 d	settings are.
-a	COMMAND	A command: gc, stats, debug, ...	(gc stats bench config jump keys builtin preview rows preview-item debug completion help)
+a	COMMAND	A command: gc, stats, debug, ...	(gc stats bench config jump keys builtin preview rows preview-item debug completion doctor help)
 a	MODULE[:MODE]	A module, or one of its modes	_fzx_targets
 x	fzx help debug tail	The help of fzx debug tail
 x	fzx help git:branches	The git module's page, its branches mode first

@@ -13,6 +13,7 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 - `just lint`: shellcheck over every bash file (keep it clean; CI runs it); `.bats` files are not linted
 - `bin/fzx -m <module> --dry-run`: the resolved fzf command
 - `bin/fzx config -m <module>`: resolved config layers, keys, colors, settings
+- `bin/fzx doctor`: fzf, tmux and the optional tools; whether the installed man page and completions are current
 - `bin/fzx preview <path>[:line]`: a file as previews draw it (`FZX_PREVIEW_DEBUG=1`: which detector and renderer)
 - `just install`: symlink `bin/fzx` into ~/.local/bin and `man/fzx.1` into ~/.local/share/man/man1;
   `shell/fzx.zsh`: zsh widgets (source from zshrc)

@@ -269,6 +269,11 @@ Print the zsh completion function.
 \fBfzx completion bash\fR
 Print the bash completion function.
 .TP
+\fBfzx doctor\fR
+Check fzf, tmux and the tools fzx uses, and its installed files.
+.IP
+A row each, marked fine, missing but optional (with what goes without it), or broken. bash 5 and fzf 0.75 are needed; tmux, jq, curl, python3 and prettypath are optional. The installed man page and the zsh and bash completions are compared with what this fzx prints now (fzx _man, fzx completion zsh|bash): a stale copy documents and completes what was. Exits 1 when a row is broken.
+.TP
 \fBfzx help [\fICOMMAND\fB [\fISUBCOMMAND\fB] | \fIMODULE\fB[:\fIMODE\fB]]\fR
 Show the help of fzx, one of its commands or a module.
 .IP

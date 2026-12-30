@@ -8,6 +8,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Added
 
+- `fzx doctor`: checks bash and fzf (needed), tmux, jq, curl, python3 and prettypath (optional), that the fzx on
+  PATH is this one, and that the installed man page and zsh and bash completions match what this fzx prints now
+  (a stale `_fzx` is otherwise silent). Exits 1 when something is broken.
 - todos: a mode per TODO.md below the project, between `here` and `all`, named for its directory (in ~/.shell,
   `test-progress`): git ls-files in a repository; outside one, fd's or find's walk `FZX_TODOS_TREE_DEPTH` deep.
 - A module's computed components.tsv gets the module's arguments (`FZX_ARGS_Q`, shell-quoted).
