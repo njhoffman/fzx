@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.212.0] - 2026-12-30
+
 ### Added
 
 - colors:custom, colors of your own, kept in `~/.config/fzx/colors.tsv` (`FZX_COLORS_CUSTOM_FILE`). Type
@@ -3887,7 +3889,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.211.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.212.0...HEAD
+[0.212.0]: https://github.com/njhoffman/fzx/compare/v0.211.0...v0.212.0
 [0.211.0]: https://github.com/njhoffman/fzx/compare/v0.210.0...v0.211.0
 [0.210.0]: https://github.com/njhoffman/fzx/compare/v0.209.0...v0.210.0
 [0.209.0]: https://github.com/njhoffman/fzx/compare/v0.208.0...v0.209.0
