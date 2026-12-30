@@ -347,8 +347,12 @@ fzx-complete-target() {
     git)
       case "$sub" in
         add | restore | rm | mv | diff | checkout-index | difftool | mergetool | blame) print -r -- git:status ;;
-        checkout | switch | merge | rebase | branch | push | pull | fetch | range-diff) print -r -- git:branches ;;
-        show | cherry-pick | revert | reset | commit | log | format-patch | bisect) print -r -- git:log ;;
+        checkout | switch | merge | rebase | branch | range-diff) print -r -- git:branches ;;
+        # the first operand is a remote (no mode lists them: fzf's own then); the branches after it
+        push | pull | fetch) [[ -n "$sub2" ]] && print -r -- git:branches ;;
+        show | cherry-pick | revert | reset | log | format-patch | bisect) print -r -- git:log ;;
+        # commit takes paths; a commit only after the switches that name one
+        commit) [[ "${@[-1]}" == (--fixup|--squash|-c|-C|--reuse-message|--reedit-message) ]] && print -r -- git:log ;;
         tag | describe) print -r -- git:tags ;;
         stash) [[ "$sub2" == (apply|pop|drop|show|branch) ]] && print -r -- git:stash ;;
         worktree) [[ "$sub2" == (remove|move|lock|unlock|repair) ]] && print -r -- git:worktrees ;;
@@ -440,10 +444,22 @@ fzx-complete-install() {
   fi
   return 0
 }
+# fzx-complete-install-redraw: fzf loaded while a line is typed (zsh-defer, zinit wait: after the first
+# prompt) would keep its kill and ssh completion for that line; at each redraw until fzf's widget exists, then
+# the functions once more and no more
+fzx-complete-install-redraw() {
+  (( $+functions[fzf-completion] )) || return 0
+  fzx-complete-install
+  add-zle-hook-widget -d line-pre-redraw fzx-complete-install-redraw
+}
 if [[ "${FZX_ZSH_NO_COMPLETE:-0}" != 1 ]]; then
   autoload -Uz add-zsh-hook
   fzx-complete-install
   add-zsh-hook precmd fzx-complete-install
+  if (( ! $+functions[fzf-completion] )); then
+    autoload -Uz add-zle-hook-widget
+    add-zle-hook-widget line-pre-redraw fzx-complete-install-redraw
+  fi
 fi
 
 # go (lib/go.sh: enter on a screen of paths), unless FZX_ZSH_NO_GO=1. A process cannot change its shell's

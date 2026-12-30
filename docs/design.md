@@ -1310,15 +1310,16 @@ Repositories and GitHub (they replace ~/.shell's repoman and gitman):
 command in `FZX_ZSH_COMPLETE` (kill, ssh, docker, systemctl, git): `fzx-complete-target` maps the command
 and its subcommand to a mode (kill: ps:user; ssh: ssh:hosts; systemctl: systemd:user with `--user`, else
 systemd:system; docker exec/logs/stop/...: containers, rmi/image rm: images, volume rm: volumes, network
-rm/connect: networks; git add/restore/diff: status, checkout/switch/merge/rebase/push: branches,
-show/cherry-pick/revert/reset: log, tag: tags, stash apply/pop/drop: stash, worktree remove: worktrees),
+rm/connect: networks; git add/restore/diff: status, checkout/switch/merge/rebase: branches, push/pull/fetch
+after the remote: branches, show/cherry-pick/revert/reset and commit --fixup/--squash/-c/-C: log, tag: tags, stash apply/pop/drop: stash, worktree remove: worktrees),
 runs it as a picker with the prefix as the query, and puts the picks in place of the word, shell-quoted
 (fzx-format). A subcommand with no mode keeps fzf's path completion. fzf picks the function by the line's
 first word, so `sudo kill **` would ask for sudo's: each command in `FZX_ZSH_COMPLETE_WRAPPERS` (sudo, doas, env,
 command, nohup, nice, exec) without a completion of its own gets `fzx-complete-wrapped`, which finds the command
 it runs past its switches and assignments (`fzx-complete-inner`) and completes for that one. fzf defines its own kill and ssh
 functions when it loads, often after fzx.zsh (a plugin manager's deferred load), so a precmd hook puts
-fzx's back at each prompt until fzf's `fzf-completion` widget exists, then removes itself.
+fzx's back at each prompt until fzf's `fzf-completion` widget exists, then removes itself; a line-pre-redraw
+hook does the same while a line is typed, for fzf loaded after the first prompt (zsh-defer).
 
 The links (lib/links.sh): `FZX_REPOS_LINKS_DIR` (default `~/git` when it exists, else none) holds one
 link per ghq repository named after it (`~/git/fzx -> ~/ghq/github.com/njhoffman/fzx`). A name two

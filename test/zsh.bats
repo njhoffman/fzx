@@ -149,7 +149,8 @@ zsh_run() {
 @test "** completion: each command and subcommand opens its module's mode; others have none" {
   run zsh_run 'for l in "kill -9" "ssh -v" "systemctl --user restart" "systemctl status" "docker exec -it" \
     "docker rmi" "docker image rm" "docker volume rm" "docker network connect" "docker compose up" \
-    "git add" "git checkout" "git cherry-pick" "git tag -d" "git stash pop" "git worktree remove" "git clone"; do
+    "git add" "git checkout" "git cherry-pick" "git tag -d" "git stash pop" "git worktree remove" "git clone" \
+    "git push" "git push -u origin" "git commit" "git commit --fixup"; do
     print -r -- "$l: $(fzx-complete-target ${(z)l})"; done'
   [ "$output" = "kill -9: ps:user
 ssh -v: ssh:hosts
@@ -167,7 +168,11 @@ git cherry-pick: git:log
 git tag -d: git:tags
 git stash pop: git:stash
 git worktree remove: git:worktrees
-git clone: " ]
+git clone: 
+git push: 
+git push -u origin: git:branches
+git commit: 
+git commit --fixup: git:log" ]
 }
 
 @test "** completion: the picks replace the trigger, shell-quoted, the prefix as the query; no mode: fzf's paths" {
@@ -244,4 +249,41 @@ env -C /tmp ssh: ssh
 nice -n 5 git add: git
 sudo: 
 sudo -i: " ]
+}
+
+@test "** completion: fzf loaded while the first line is typed (a deferred load) still gets fzx's, on that line" {
+  command -v fzf > /dev/null && fzf --zsh > /dev/null 2>&1 || skip "fzf without --zsh"
+  local d="$BATS_TEST_TMPDIR"
+  mkdir -p "$d/bin"
+  fzf --zsh > "$d/fzf.zsh"
+  # fzf's own kill completion would run fzf: a stub that picks nothing
+  printf '#!/bin/sh\ncat > /dev/null\n' > "$d/bin/fzf"
+  chmod +x "$d/bin/fzf"
+  cat > "$d/init.zsh" << INIT
+PATH='$d/bin':\$PATH
+source '$ZSH_INT'
+fzx-run() { print -r -- 4321; }
+fzx-keys-refresh() { :; }
+late() { source '$d/fzf.zsh'; }
+zle -N late
+bindkey '^X^L' late
+dump() { print -r -- "[\$BUFFER]" >> '$d/buf'; BUFFER=; }
+zle -N dump
+bindkey '^X^P' dump
+print READY
+INIT
+  cat > "$d/drive.zsh" << 'DRIVE'
+zmodload zsh/zpty
+d=$1
+zpty -b z "HISTFILE= SHELL_HISTORY=off zsh -f -i"
+zpty -w z "source $d/init.zsh"
+zpty -r -m z out '*READY*' || exit 1
+zpty -w -n z $'\C-x\C-l'
+zpty -w -n z $'kill **\t\C-x\C-p'
+for i in {1..100}; do [[ -s $d/buf ]] && break; sleep 0.05; done
+zpty -d z
+DRIVE
+  : > "$d/buf"
+  timeout 60 zsh -f "$d/drive.zsh" "$d"
+  [ "$(cat "$d/buf")" = "[kill 4321 ]" ]
 }

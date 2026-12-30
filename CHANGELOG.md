@@ -18,6 +18,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- zsh `**<TAB>`: `git push`, `pull` and `fetch` open branches only after the remote (the first operand is a
+  remote), and `git commit` opens the log only after `--fixup`, `--squash`, `-c` or `-C` (else paths). fzf loaded
+  while the first line is typed (zsh-defer, zinit wait) gets fzx's completion on that line, not the next.
 - Every module script run on its own (`modules/git/preview.sh ...`) loads the config, as callbacks do, so your
   settings apply there too; a test keeps new ones doing it.
 - packages: a stale snap's background refresh runs one at a time per snap, so moving over it again does not
