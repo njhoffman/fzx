@@ -1160,6 +1160,14 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
 - [x] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
       ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
       table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
+- [ ] **CI: the leafo actions target Node 20** (p3) [chore] (added 2026-12-30) GitHub deprecated Node 20 and forces `leafo/gh-actions-lua@v10` and `leafo/gh-actions-luarocks@v4` onto Node 24.
+      They still work, with a warning on every run (.github/workflows/ci.yml), and v10 logs a failed cache restore
+      and save too ("Cache service responded with 400"), so Lua is built each time. Newer majors of both are out:
+      move to them and check that prettypath still installs under Lua 5.1.
+- [ ] **Four tests fail when the machine is busy** (p3) [test] (added 2026-12-30) In a full run beside another project's suite (load 28 on 8 cores) these failed; each passed on its own.
+      test/network.bats:182 (its first run must end within the stub's 2.5s sleep), test/shell.bats:263 (the second
+      run must land inside a 1s refresh), test/complete.bats:46 and the test after it (zpty listings with time
+      limits). Have the stubs wait for a file the test creates instead of sleeping.
 
 ## Completed
 

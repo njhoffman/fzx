@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.213.1] - 2026-12-30
+
+### Fixed
+
+- The test suite passes on bash 5.2 and older, whose `bind -X` prints a colon after the key; shell/fzx.bash
+  itself bound its keys there all along.
+
 ## [0.213.0] - 2026-12-30
 
 ### Added
@@ -3908,7 +3915,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.213.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.213.1...HEAD
+[0.213.1]: https://github.com/njhoffman/fzx/compare/v0.213.0...v0.213.1
 [0.213.0]: https://github.com/njhoffman/fzx/compare/v0.212.0...v0.213.0
 [0.212.0]: https://github.com/njhoffman/fzx/compare/v0.211.0...v0.212.0
 [0.211.0]: https://github.com/njhoffman/fzx/compare/v0.210.0...v0.211.0

@@ -73,6 +73,8 @@ MAPPING=(
   # with no PATH (fzf loaded before) nothing could be run, and sourcing still succeeds and binds
   run env -i HOME="$HOME" PATH="$PATH" TERM=dumb INPUTRC=/dev/null bash --norc -i -c \
     'eval "$(fzf --bash)"; PATH=/nonexistent; source "$1" && bind -X && complete -p git' _ "$BASH_INT"
+  # bash before 5.3 prints a colon after the key ("\ef": "fzx-files-widget")
+  output="${output//'": "'/'" "'}"
   [[ "$output" == *'"\ef" "fzx-files-widget"'* ]]
   [[ "$output" == *'"\C-r" "fzx-history-widget"'* ]]
   [[ "$output" == *"complete -o bashdefault -o default -F _fzf_complete_fzx git"* ]]
