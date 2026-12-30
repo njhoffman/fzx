@@ -6,6 +6,41 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- music: while Spotify plays, the queue mode lists Spotify's queue (the song playing, then the songs ahead,
+  through musicman), chosen as i3_music.sh chooses the player (Soloist, the app, spotifyd; a stalled app
+  counts as not playing). Enter skips ahead to the song, the header says whose queue it is, and remove and
+  clear are left out. New settings `FZX_MUSIC_SPOTIFY_PLAYERS`, `FZX_MUSIC_SPOTIFY_QUEUE`, `FZX_MUSIC_SKIP_WAIT`,
+  `FZX_MUSIC_STALL_WAIT`.
+- firewall: deny on an application profile asks first, and warns when the profile covers the port of the ssh
+  session it runs in.
+
+### Changed
+
+- Outside popups, where only the border's top line is drawn, the prompt starts a column in and previews keep a
+  column off each side (FZX_BORDERLESS); the list runs to the edges.
+- todos: of a Claude Code session's `[~]` items, the one it works on now is in progress (▶,
+  `FZX_TODOS_ACTIVE_ICON`, `FZX_COLORS[todos_active]`) and the others queued (◐), from todo-claims' new active
+  column.
+- todos: completed items under `## Completed` show their `###` section's topic, not "Completed".
+- fzftab: previews and notes name the keys as they are bound (new alt-N, save alt-s), set through
+  `FZX_KEYS[fzftab.new]` and `FZX_KEYS[fzftab.edit2]`.
+- tests: a lint run is rerun as a lint (`test-progress lint`), and the projects and failures modes keep each
+  project's newest lint apart from its newest test run; flaky leaves lint runs out.
+
+### Fixed
+
+- preview: private keys (id_rsa, server.key, PuTTY keys, any name) are named, never drawn; a DER certificate
+  without openssl shows as binary.
+- files: undo keeps the backup of files it left alone (changed since, or not written).
+- github: `ghfetch` takes `--dest` anywhere (and `--dest=DIR`); `--dest` with no directory is refused instead
+  of hanging.
+- ssh: fetching selected files no longer asks for a remote path afterwards.
+- pass: the password and one-time codes are copied through tmux when there is no display.
+- aws: inspect shows AWS's own error and returns its status, colors only valid JSON, and keeps showing the
+  other ids when one fails.
+
 ## [0.203.0] - 2026-12-29
 
 ### Added

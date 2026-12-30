@@ -58,6 +58,11 @@ FZX_COLORS[todos_category_perf]="38;5;214"
 FZX_COLORS[todos_category_module]="38;5;80"
 FZX_COLORS[todos_category]="36"
 
+# the [~] item a running Claude Code session works on now (todo-claims: the one it started, else the first it
+# claimed), as against its others, queued behind it (FZX_TODOS_WIP_ICON)
+FZX_TODOS_ACTIVE_ICON="${FZX_TODOS_ACTIVE_ICON:-▶}"
+FZX_COLORS[todos_active]="1;38;5;214"
+
 # an item ticked but not pushed yet (its repository's upstream, or dotbare's for the files it tracks, has it open
 # or not at all; ticked in the file or in a commit not pushed): listed first, with the open items whatever the done
 # toggle, as this icon in this color. A push (or fetch) of the upstream makes it done; without an upstream a

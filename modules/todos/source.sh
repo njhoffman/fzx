@@ -327,7 +327,8 @@ todos::mode_titles() {
   [[ -z "$_d" ]] || FZX_MODE_TITLES['here']="$_d"
 }
 
-# todos::claims [FILE]: the claims on items (FZX_TODOS_CLAIMS list: file, title, session, pid, epoch, live|stale)
+# todos::claims [FILE]: the claims on items (FZX_TODOS_CLAIMS list: file, title, session, pid, epoch, live|stale,
+# active|queued: the item its session works on now, or one it has still to come to)
 todos::claims() {
   [[ -n "${FZX_TODOS_CLAIMS:-}" ]] && command -v "$FZX_TODOS_CLAIMS" > /dev/null || return 0
   "$FZX_TODOS_CLAIMS" list ${1:+"$1"} 2> /dev/null
@@ -396,19 +397,25 @@ todos::_source() {
         # (from the environment: -v would read the backslashes in titles and paths)
         n = split(ENVIRON["TODOS_META"], a, "\n")
         for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 3) { label[m[1]] = m[2]; real[m[1]] = m[3] }
-        # the titles of items whose claiming session is gone, by resolved file: wip 2 (left behind)
+        # the titles of items whose claiming session is gone, by resolved file: wip 2 (left behind); the one a
+        # running session works on now: wip 3 (in progress; its other [~] items are queued)
         n = split(ENVIRON["TODOS_CLAIMS"], a, "\n")
-        for (i = 1; i <= n; i++) if (split(a[i], c, "\t") >= 6 && c[6] == "stale") gone[c[1] "\037" c[2]] = 1
+        for (i = 1; i <= n; i++) if (split(a[i], c, "\t") >= 6) {
+          if (c[6] == "stale") gone[c[1] "\037" c[2]] = 1
+          else if (c[7] == "active") now[c[1] "\037" c[2]] = 1
+        }
       }
       {
         file = $1
         if ($11 == 1 && ((real[file] "\037" $5) in gone)) $11 = 2
+        else if ($11 == 1 && ((real[file] "\037" $5) in now)) $11 = 3
         $1 = file OFS label[file]
         print
       }' | TODOS_PUSHED="$pushed" awk -F'\t' -v showdone="$showdone" -v order="${FZX_SORT:-urgency}" -v mode="${FZX_MODE:-here}" -v nocolor="${NO_COLOR:+x}" \
     -v doneicon="$doneicon" -v freshicon="$freshicon" -v freshcolor="${FZX_COLORS[todos_fresh]:-38;5;36}" -v donecolor="${FZX_COLORS[todos_done]:-2;32}" \
     -v wipicon="${FZX_TODOS_WIP_ICON:-◐}" -v wipcolor="${FZX_COLORS[todos_wip]:-38;5;221}" \
     -v staleicon="${FZX_TODOS_STALE_ICON:-◌}" -v stalecolor="${FZX_COLORS[todos_stale]:-2;38;5;221}" -v times="$times" \
+    -v nowicon="${FZX_TODOS_ACTIVE_ICON:-▶}" -v nowcolor="${FZX_COLORS[todos_active]:-1;38;5;214}" \
     -v upicon="${FZX_TODOS_UNPUSHED_ICON:-●}" -v upcolor="${FZX_COLORS[todos_unpushed]:-38;5;78}" \
     -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" '
     BEGIN {
@@ -420,8 +427,8 @@ todos::_source() {
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) cache[m[1]] = m[2]
       R = "\033[0m"; RED = "\033[1;31m"; DIM = "\033[2m"; WHT = "\033[38;5;255m"; CYAN = "\033[36m"; BLUE = "\033[34m"; GREEN = "\033[32m"; WHITE = "\033[2;37m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
-      UP = "\033[" upcolor "m"
-      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = UP = ""
+      UP = "\033[" upcolor "m"; NOW = "\033[" nowcolor "m"
+      if (nocolor != "") R = RED = DIM = WHT = CYAN = BLUE = GREEN = WHITE = WIP = STALE = FRESH = DONE = UP = NOW = ""
       # per file with an upstream, the cache of the titles ticked there (todos::pushed)
       n = split(ENVIRON["TODOS_PUSHED"], a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) pcache[m[1]] = m[2]
@@ -470,7 +477,7 @@ todos::_source() {
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is
       # gone (FZX_TODOS_STALE_ICON), or open
       glyph = (done || up) ? "☑" : wip == 2 ? staleicon : wip ? wipicon : "☐"
-      box = up ? UP upicon R : fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
+      box = up ? UP upicon R : fresh ? FRESH freshicon R : old ? DONE doneicon R : wip == 3 ? NOW nowicon R : wip == 2 ? STALE glyph R : wip ? WIP glyph R : WHITE glyph R
       tag = due == "" ? "" : (over ? "  " RED "[due " due ", OVERDUE]" R : "  " (old ? DIM : WHT) "[due " due "]" R)
       # a left-behind item is always "◌" here: pasted into Claude Code, the submit hook takes it over for the session
       line = label ":" start " " (wip == 2 ? "◌" : glyph) "  (P" prio ")" (cat == "" ? "" : " [" cat "]") " " title (due == "" ? "" : " [due " due "]")

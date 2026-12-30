@@ -656,8 +656,8 @@ posts_reach() {
   sed -i 's/^- \[ \] \*\*Urgent bug/- [~] **Urgent bug/' "$P/TODO.md"
   local real stub="$BATS_TEST_TMPDIR/claims"
   real="$(realpath "$P/TODO.md")"
-  # todo-claims list [FILE]: file, title, session, pid, epoch, state
-  printf '#!/usr/bin/env bash\nprintf "%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" "%s" "Urgent bug" "abcdef0123456789" 1 1796212800 "$STATE"\n' "$real" > "$stub"
+  # todo-claims list [FILE]: file, title, session, pid, epoch, state, active|queued
+  printf '#!/usr/bin/env bash\nprintf "%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" "%s" "Urgent bug" "abcdef0123456789" 1 1796212800 "$STATE" "${NOW:-queued}"\n' "$real" > "$stub"
   chmod +x "$stub"
   export FZX_TODOS_CLAIMS="$stub"
   STATE=stale run lines_of "$P"
@@ -671,7 +671,19 @@ posts_reach() {
   STATE=live run lines_of "$P"
   [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
   STATE=live run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"◐ in progress by Claude session abcdef01, since "* ]]
+  [[ "$output" == *"◐ queued by Claude session abcdef01, since "* ]]
+  # the item the session works on now: in progress, its own mark (the line stays ◐: a paste is a [~] item)
+  STATE=live NOW=active run lines_of "$P"
+  [ "${lines[1]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
+  [[ "$(cd "$P" && STATE=live NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "▶  P1  bug"* ]]
+  [[ "$(cd "$P" && STATE=live NOW=active FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == $'\e[1;38;5;214m▶\e[0m'* ]]
+  STATE=live NOW=active run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "$output" == *"▶ in progress by Claude session abcdef01, since "* ]]
+  # a gone session's active item is left behind all the same
+  [[ "$(cd "$P" && STATE=stale NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◌  P1  bug"* ]]
+  # no claim at all: marked, by no session
+  FZX_TODOS_CLAIMS="" run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "$output" == *"◐ in progress"* && "$output" != *queued* ]]
 }
 
 @test "updated sort: open, then finished this session, then done; each by its newest line, tags and moves no change" {

@@ -29,16 +29,21 @@ todos::preview() {
     printf '%s☑%s completed%s\n\n' "$GREEN" "$R" "${doneat:+ $doneat}"
   elif ((wip)); then
     # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
-    local claim session epoch state who=""
+    local claim session epoch state now="" who=""
     claim="$(todos::claims "$file" | TODOS_TITLE="$title" awk -F'\t' '$2 == ENVIRON["TODOS_TITLE"] { print; exit }')"
     if [[ -n "$claim" ]]; then
-      IFS=$'\t' read -r _ _ session _ epoch state <<< "$claim"
+      IFS=$'\t' read -r _ _ session _ epoch state now <<< "$claim"
       who=" by Claude session ${session:0:8}"
       [[ "$epoch" =~ ^[0-9]+$ ]] && who+=", since $(date -d "@$epoch" '+%b %-d %H:%M')"
     fi
     if [[ "$state" == stale ]]; then
       printf '\e[%sm%s%s left behind%s (the session is gone: alt-s gives it back)\n\n' \
         "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who"
+    elif [[ "$now" == active ]]; then
+      printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_active]:-1;38;5;214}" "${FZX_TODOS_ACTIVE_ICON:-▶}" "$R" "$who"
+    elif [[ -n "$claim" ]]; then
+      printf '\e[%sm%s%s queued%s (its session is on another item first)\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" \
+        "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
     else
       printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
     fi
