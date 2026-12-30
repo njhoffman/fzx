@@ -80,12 +80,13 @@ FZX_FLOAT_OPTS=""
 # piping (cmd | fzx): the modules asked first whether they recognise the input's first lines
 # (FZX_STDIN_DETECT_LINES of them, waited for at most FZX_STDIN_WAIT_MS), then every other module with a detect
 # hook; the first that does runs on the lines, none: the stdin module, the lines alone. Where it opens: a
-# placement as in FZX_PLACEMENTS (inline: in the terminal), unless --popup/--fit/--split/--float says;
-# FZX_STDIN_OFF=1 (in the environment) leaves stdin alone
+# placement as in FZX_PLACEMENTS (inline: in the terminal), unless --popup/--fit/--split/--float says; the
+# environment's wins for one run (FZX_STDIN_PLACEMENT=inline cmd | fzx). FZX_STDIN_OFF=1 (in the environment)
+# leaves stdin alone
 FZX_STDIN_DETECT=(git docker ps files)
 FZX_STDIN_DETECT_LINES=20
 FZX_STDIN_WAIT_MS=1000
-FZX_STDIN_PLACEMENT=fit
+FZX_STDIN_PLACEMENT="${FZX_STDIN_PLACEMENT:-fit}"
 
 # fit: a popup sized to its rows (the "fit" placement): as many rows as the list has and as wide as its widest,
 # plus fzf's chrome (FZX_POPUP_FIT_COLS columns; FZX_PREVIEW_FIT_ROWS rows) and the preview's share when it stands

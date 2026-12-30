@@ -288,10 +288,21 @@ EOF
 
 @test "a bad switch or a missing operand: an error naming it, the command's help on stderr, exit 2" {
   local c
-  for c in "gc --bogus" "rows" "preview-item ps" "debug send" "stats --bogus"; do
+  for c in "gc --bogus" "rows" "preview-item ps" "debug send" "stats --bogus" "stats --since" "stats --module --raw"; do
     run --separate-stderr bash -c "\"$FZX\" $c"
     [ "$status" -eq 2 ]
     [[ "${stderr_lines[0]}" == "fzx: ${c%% -*}"* || "${stderr_lines[0]}" == "fzx: ${c%% *}"* ]] || false
     [[ "$stderr" == *$'\nUsage:\n'* && -z "$output" ]] || false
   done
+}
+
+@test "--query needs its value: never the next switch; one starting with - goes in --query=" {
+  run --separate-stderr "$FZX" -m files --query --dry-run
+  [ "$status" -eq 2 ]
+  [[ "$stderr" == *"--query requires a value"* ]]
+  run "$FZX" -m files --query=-x --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"--query=-x"* ]]
+  run "$FZX" -m files --query needle --dry-run
+  [[ "$output" == *"--query=needle"* ]]
 }

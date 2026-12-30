@@ -67,7 +67,12 @@ fzx::_render_spool() {
   fi
   # not in the $( ), where it is that subshell's
   _pid="$BASHPID"
-  _tmp="$(mktemp --suffix="$1" "${FZX_SESSION_DIR:-${TMPDIR:-/tmp}}/render.$_pid.XXXXXX")" || return
+  if [[ -n "${FZX_SESSION_DIR:-}" ]]; then
+    _tmp="$(mktemp --suffix="$1" "$FZX_SESSION_DIR/render.$_pid.XXXXXX")" || return
+  else
+    # outside a session (fzx preview as a plain fzf's --preview): where gc sweeps what killed previews left
+    fzx::mktemp _tmp --suffix="$1" || return
+  fi
   cat > "$_tmp"
   printf -v "$2" '%s' "$_tmp"
 }

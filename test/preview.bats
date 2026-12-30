@@ -422,7 +422,7 @@ render() {
   run render fzx::render_text --name src/a.py -- "$D/a.py"
   [ "$output" = "viewer $D/a.py" ]
   run render fzx::render_text --name a.py <<< 'print(1)'
-  [[ "$output" =~ ^viewer\ .*/render\.[0-9]+\.[A-Za-z0-9]+\.py$ ]]
+  [[ "$output" =~ ^viewer\ .*/(render\.)?[0-9]+\.[A-Za-z0-9]+\.py$ ]]
   # a snippet with only a language: bat, whatever the viewers say
   FZX_PREVIEW_TEXT='echo text-setting' run render fzx::render_text --language python <<< 'print(1)'
   [[ "$output" == bat* ]]
@@ -461,7 +461,7 @@ render() {
   stub bat
   stub nvcat 'IFS= read -r x && echo "stdin: $x"; printf "nvcat %s\n" "$*"'
   run render fzx::render_markdown --width 50 <<< '# t'
-  [[ "$output" =~ ^nvcat\ --columns\ 50\ .*--filetype\ markdown\ --\ .*/render\.[0-9]+\.[A-Za-z0-9]+\.md$ ]]
+  [[ "$output" =~ ^nvcat\ --columns\ 50\ .*--filetype\ markdown\ --\ .*/(render\.)?[0-9]+\.[A-Za-z0-9]+\.md$ ]]
   [ -z "$(ls -A "$TMPDIR")" ]
   stub nvcat
   printf '# t\n' > "$D/r.md"
@@ -647,4 +647,20 @@ render() {
   printf '{"first": 1}\n{"second": \n' > "$D/broken.json"
   run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/broken.json' | sed 's/\x1b\[[0-9;:]*m//g'"
   [ "$(grep -c first <<< "$output")" -eq 1 ]
+}
+
+@test "detect: common code extensions and extensionless build files are text by name, without file(1)" {
+  local f
+  for f in c.cjs d.scss e.php f.kt g.swift h.hs i.ex j.jsonc k.mk Makefile Dockerfile Cargo.lock justfile; do
+    printf 'x = 1\n' > "$D/$f"
+    [ "$(detect "$D/$f")" = "ext text" ] || { echo "$f: $(detect "$D/$f")"; return 1; }
+  done
+}
+
+@test "render spool outside a session: in fzx's temp directory (gc sweeps what a killed preview left), suffix kept" {
+  unset FZX_SESSION_DIR
+  fzx::require render
+  fzx::_render_spool .md t < <(printf 'hi\n')
+  [[ "$t" == "$FZX_CACHE_DIR/tmp/"*.md ]]
+  [ "$(cat "$t")" = hi ]
 }

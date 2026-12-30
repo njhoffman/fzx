@@ -250,10 +250,10 @@ Reviewed: 2026-12-30
       when the callback finishes, and fzf kills the previous `_cb search` on every keystroke. Reproduced: three
       killed searches left three count.PID files. Open-and-unlink as fzx::_cb_actions does, or have gc sweep them by
       dead pid as _render_spool does.
-- [ ] **`fzx preview` outside a session leaks render spools into $TMPDIR** (p3) [bug] (added 2026-12-30): lib/render.sh:62-70 sweeps dead render.PID.* only with FZX_SESSION_DIR set; otherwise the spool goes to
+- [x] **`fzx preview` outside a session leaks render spools into $TMPDIR** (p3) [bug] (added 2026-12-30) (done 2026-12-30 09:18): lib/render.sh:62-70 sweeps dead render.PID.* only with FZX_SESSION_DIR set; otherwise the spool goes to
       ${TMPDIR:-/tmp} without fzx::mktemp, so gc never sees it. Plain fzf previews (fzf-preview) are killed on each
       cursor move: three killed `fzx preview big.md` runs left three spools. Use fzx::mktemp there too.
-- [ ] **Common code extensions miss the preview's extension table** (p3) [perf] (added 2026-12-30): lib/preview.sh:84 lists .tsx but not .ts, .mts, .cjs, .scss, .php, .kt, .swift, .hs, .ex, .json5, .jsonc,
+- [x] **Common code extensions miss the preview's extension table** (p3) [perf] (added 2026-12-30) (done 2026-12-30 09:18): lib/preview.sh:84 lists .tsx but not .ts, .mts, .cjs, .scss, .php, .kt, .swift, .hs, .ex, .json5, .jsonc,
       .mk, nor Makefile, Dockerfile, *.lock: each forks `file --mime` (`FZX_PREVIEW_DEBUG=1 fzx preview a.ts`:
       mime:text -> nvcat:typescript).
 - [ ] **Action and notify stderr go into the log uncapped** (p3) [bug] (added 2026-12-30): lib/callback.sh:46 appends a non-terminal action's stderr to FZX_LOG_FILE, and _cb_notify (593, 637) the
@@ -262,10 +262,10 @@ Reviewed: 2026-12-30
 - [ ] **meta/footer_seq is read-modify-write without a lock** (p3) [bug] (added 2026-12-30): lib/callback.sh:670-673: two notes at once (a background notify and a source failure note) can both read N
       and write N+1, so the first note's restore timer clears the second early. flock, or a unique id
       ($EPOCHREALTIME-$BASHPID) compared for equality. (From reading the code.)
-- [ ] **`--query` takes the next switch as its value** (p3) [bug] (added 2026-12-30): bin/fzx:236-238: `fzx -m files --query --dry-run` uses `--dry-run` as the query and launches fzf. Refuse a
+- [x] **`--query` takes the next switch as its value** (p3) [bug] (added 2026-12-30) (done 2026-12-30 09:18): bin/fzx:236-238: `fzx -m files --query --dry-run` uses `--dry-run` as the query and launches fzf. Refuse a
       separate value starting with `-` (`--query=-x` still works); `fzx stats --since` with no value silently means
       no filter: require it.
-- [ ] **FZX_STDIN_PLACEMENT from the environment is ignored** (p3) [bug] (added 2026-12-30): config/defaults.sh:88 sets `FZX_STDIN_PLACEMENT=fit` outright, overriding the environment
+- [x] **FZX_STDIN_PLACEMENT from the environment is ignored** (p3) [bug] (added 2026-12-30) (done 2026-12-30 09:18): config/defaults.sh:88 sets `FZX_STDIN_PLACEMENT=fit` outright, overriding the environment
       (`FZX_STDIN_PLACEMENT=inline cmd | fzx` still opens a popup); found testing repl. `${FZX_STDIN_PLACEMENT-fit}`,
       and check defaults.sh for others set the same way.
 - [ ] **bash shell integration** (p3) [feature] (added 2026-12-30): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract

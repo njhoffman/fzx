@@ -6,8 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Previews know more code and build files by name (.cjs, .scss, .php, .kt, .swift, .hs, .ex, .jsonc, .mk,
+  .lock, Makefile, Dockerfile, justfile and more), skipping a file(1) call per focus; .ts stays with file(1),
+  since MPEG transport streams share it.
+
 ### Fixed
 
+- `--query` with no value of its own (`--query --dry-run`) is an error rather than a query of `--dry-run`;
+  `fzx stats --since` and `--module` need their value. `FZX_STDIN_PLACEMENT` in the environment sets where piped
+  input opens for that run. `fzx preview` outside fzx (a plain fzf's preview) spools into fzx's temp
+  directory, which gc sweeps, rather than leaving killed previews' files in /tmp.
 - `fzx --help`'s preview-item example uses ps:all (process 1 is not yours); a test runs the examples of the
   commands that only read. gc, rows, preview-item and debug send answer a bad switch or a missing operand
   with an error and their help page, like stats, rather than an old `usage:` line.

@@ -83,6 +83,11 @@ fzx::preview_detect() {
       *.sh | *.bash | *.zsh | *.py | *.js | *.mjs | *.tsx | *.jsx | *.lua | *.go | *.rs | *.c | *.h | *.cpp | *.hpp | *.java | *.rb | *.pl | *.vim | *.txt | *.yaml | *.yml | *.toml | *.ini | *.conf | *.cfg | *.css | *.html | *.xml | *.csv | *.tsv | *.log | *.diff | *.patch | *.bats | *.nix | *.sql)
         _type=text
         ;;
+      # more code, and names with no extension: text without asking file(1) (a fork per focus); .ts and .mts
+      # stay with file(1): MPEG transport streams and AVCHD video share them
+      *.cjs | *.scss | *.sass | *.less | *.php | *.kt | *.kts | *.swift | *.hs | *.ex | *.exs | *.erl | *.scala | *.cs | *.dart | *.r | *.jl | *.zig | *.vue | *.svelte | *.json5 | *.jsonc | *.mk | *.cmake | *.gradle | *.tf | *.proto | *.graphql | *.lock | *.properties | *.env.example | makefile | gnumakefile | dockerfile | containerfile | justfile | .justfile | vagrantfile | gemfile | rakefile | procfile)
+        _type=text
+        ;;
     esac
     # a .db that is not SQLite (Berkeley DB, anything else) is left to file(1)
     if [[ "$_type" == sqlite && "$_name" == *.db ]]; then

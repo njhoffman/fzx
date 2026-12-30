@@ -217,7 +217,7 @@ fzf_has() {
   [ "$(< "$BATS_TEST_TMPDIR/fzf.mode")" != main ] || [ ! -f "$BATS_TEST_TMPDIR/rows" ] || [ "$(< "$BATS_TEST_TMPDIR/rows")" != $'\tx' ]
 }
 
-@test "fzx: in tmux the lines open in a popup sized to them; FZX_STDIN_PLACEMENT, a placement flag, outside tmux" {
+@test "fzx: in tmux the lines open in a popup sized to them; FZX_STDIN_PLACEMENT (config or environment), a placement flag, outside tmux" {
   export TMUX=fake
   cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
 #!/usr/bin/env bash
@@ -235,6 +235,10 @@ STUB
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *" --popup="* ]]
   rm "$FZX_CONFIG_DIR/config.sh"
+  # the environment, for one run
+  FZX_STDIN_PLACEMENT=inline fed $'alpha\n'
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --popup="* ]]
   TMUX="" fed $'alpha\n'
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *" --popup="* ]]

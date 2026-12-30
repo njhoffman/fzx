@@ -49,16 +49,24 @@ fzx::stats() {
   local since="" since_s=0 module="" raw=0 cutoff=0 when
   while (($#)); do
     case "$1" in
-      --since)
-        since="${2:-}"
-        shift
+      --since | --since=*)
+        if [[ "$1" == *=* ]]; then since="${1#*=}"; else since="${2:-}" && shift; fi
+        if [[ -z "$since" || "$since" == -* ]]; then
+          printf 'fzx: stats: --since requires a DURATION\n' >&2
+          fzx::require help
+          fzx::help_page "fzx stats" >&2
+          return 2
+        fi
         ;;
-      --since=*) since="${1#*=}" ;;
-      --module)
-        module="${2:-}"
-        shift
+      --module | --module=*)
+        if [[ "$1" == *=* ]]; then module="${1#*=}"; else module="${2:-}" && shift; fi
+        if [[ -z "$module" || "$module" == -* ]]; then
+          printf 'fzx: stats: --module requires a NAME\n' >&2
+          fzx::require help
+          fzx::help_page "fzx stats" >&2
+          return 2
+        fi
         ;;
-      --module=*) module="${1#*=}" ;;
       --raw) raw=1 ;;
       *)
         printf 'fzx: stats: unknown switch or word: %s\n' "$1" >&2
