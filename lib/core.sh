@@ -155,6 +155,13 @@ fzx::parse_duration() {
   printf -v "$2" '%s' "$_n"
 }
 
+# fzx::detach <command...>: run a function or command in the background, orphaned at once (its parent subshell
+# exits), so it outlives whatever started it: fzx rows' timeout (fzx::kill_tree follows parents) and fzf's kill of
+# a source. Its output goes nowhere; nothing waits for it
+fzx::detach() {
+  ("$@" < /dev/null > /dev/null 2>&1 &)
+}
+
 # fzx::file_fresh <file> <ttl>: the file exists and is younger than the duration
 fzx::file_fresh() {
   local _ttl _mtime

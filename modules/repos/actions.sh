@@ -89,6 +89,8 @@ repos::transform() {
 repos::action() {
   local action="${1:-}" dir failed=0 url
   shift
+  # not on the selection: the scan into the cache when it is stale (repos::source outside fzf starts it)
+  [[ "$action" == scan ]] && { repos::refresh || :; return 0; }
   # not on the selection: every ghq repository's link in FZX_REPOS_LINKS_DIR (lib/links.sh)
   if [[ "$action" == links ]]; then
     fzx::require links

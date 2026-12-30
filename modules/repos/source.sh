@@ -54,8 +54,21 @@ repos::owners() {
 }
 
 repos::source() {
-  local cache owners=""
+  local cache owners="" i
   cache="$(repos::cache_file)"
+  # outside fzf (fzx rows, a completion: no start bind runs the scan) a missing or stale scan is renewed in the
+  # background; the modes that read it wait for a missing one (at most 2 minutes; fzx rows' timeout may stop the
+  # wait first, not the scan)
+  if [[ -z "${FZX_SESSION_DIR:-}" ]] && ! fzx::file_fresh "$cache" "${FZX_REPOS_TTL:-120}"; then
+    # (actions.sh as a command: sourcing it here would loop, as it sources this file)
+    fzx::detach "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/actions.sh" scan
+    if [[ ! -f "$cache" && " changed unsynced todos " == *" ${FZX_MODE:-all} "* ]]; then
+      for ((i = 0; i < 1200; i++)); do
+        [[ -f "$cache" ]] && break
+        sleep 0.1
+      done
+    fi
+  fi
   [[ -f "$cache" ]] || cache=/dev/null
   [[ "${FZX_MODE:-all}" == mine ]] && owners="$(repos::owners)"
   fzx::require icons header

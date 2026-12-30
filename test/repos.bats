@@ -122,6 +122,19 @@ repos_fn() {
   [[ "$output" == *delta* ]]
 }
 
+@test "standalone (fzx rows): no scan yet, one is started; changed waits for it, and it outlives the rows timeout" {
+  [ ! -e "$FZX_CACHE_DIR/repos/status" ]
+  run "$FZX" rows repos:changed
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "$A"$'\t'* ]]
+  # stopped by the timeout: the scan still lands
+  rm -rf "$FZX_CACHE_DIR/repos"
+  FZX_REPOS_JOBS=1 FZX_ROWS_TIMEOUT=0.01 run "$FZX" rows repos:unsynced
+  local i
+  for ((i = 0; i < 100; i++)); do [[ -s "$FZX_CACHE_DIR/repos/status" ]] && break; sleep 0.1; done
+  [ "$(wc -l < "$FZX_CACHE_DIR/repos/status")" -eq 3 ]
+}
+
 @test "rescan replaces only the given repositories' rows" {
   repos_fn repos::refresh
   rm "$A/new.txt"

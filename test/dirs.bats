@@ -227,6 +227,24 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   [ -z "$(compgen -G "$file.walk.*")" ]
 }
 
+@test "all, standalone, nothing kept: one walk, detached, kept even when fzx rows' timeout stops the first call" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  # a walk slower than the rows timeout
+  printf '#!/bin/sh\necho walk >> "%s"\nsleep 3\nprintf "%%s\\n" "%s/beta/"\n' "$BATS_TEST_TMPDIR/walks" "$T" > "$BATS_TEST_TMPDIR/bin/fd"
+  chmod +x "$BATS_TEST_TMPDIR/bin/fd"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_PRETTY=0
+  rm -rf "$FZX_CACHE_DIR/dirs"
+  FZX_ROWS_TIMEOUT=1 run "$FZX" rows dirs
+  [ "$status" -eq 124 ]
+  # the walk goes on, and the next call has its list at once
+  local i
+  for ((i = 0; i < 100; i++)); do compgen -G "$FZX_CACHE_DIR/dirs/all.*[0-9]" > /dev/null && break; sleep 0.1; done
+  run "$FZX" rows dirs
+  [ "$status" -eq 0 ]
+  [[ "$output" == "$T/beta"$'\t'* ]]
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/walks")" -eq 1 ]
+}
+
 @test "bookmarks: names longer than 7 widen the column for every row; past 24 they are cut" {
   mkdir -p "$FZX_CONFIG_DIR/modules/dirs"
   echo "FZX_DIRS_BOOKMARKS=([b]='$T/beta' [projects]='$T/alpha' [an-extremely-long-bookmark-name]='$T/beta/deep')" > "$FZX_CONFIG_DIR/modules/dirs/config.sh"

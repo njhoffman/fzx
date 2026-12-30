@@ -101,21 +101,36 @@ dirs::all_listed() {
 # dirs::all_kept: dirs::all outside a session (fzx rows, a shell completion): the list kept from the last walk
 # when there is one, at once, renewed behind it by a walk of its own once older than FZX_DIRS_ALL_TTL; else a walk
 dirs::all_kept() {
-  local file
+  local file i
   dirs::all_file file
-  if [[ ! -s "$file" ]]; then
-    dirs::all
-    return
+  if [[ -s "$file" ]]; then
+    command cat -- "$file"
+    fzx::file_fresh "$file" "${FZX_DIRS_ALL_TTL:-60}" && return 0
+    dirs::_walk_kept "$file"
+    return 0
   fi
-  command cat -- "$file"
-  fzx::file_fresh "$file" "${FZX_DIRS_ALL_TTL:-60}" && return 0
-  # once: a walk already under way keeps its temp file
-  compgen -G "$file.walk.*" > /dev/null && return 0
-  (
-    trap 'rm -f -- "$file.walk.$BASHPID"' EXIT
-    dirs::all > "$file.walk.$BASHPID" && [[ -s "$file.walk.$BASHPID" ]] && mv -f -- "$file.walk.$BASHPID" "$file"
-  ) < /dev/null > /dev/null 2>&1 &
-  disown
+  # none kept yet: one walk, detached, so it is kept even when fzx rows' timeout stops this first call (a walk of
+  # ~ can take longer); the list once it is there (at most 10 minutes, a walk that died: nothing)
+  dirs::_walk_kept "$file"
+  for ((i = 0; i < 6000; i++)); do
+    [[ -s "$file" ]] && { command cat -- "$file"; return 0; }
+    compgen -G "$file.walk.*" > /dev/null || ((i < 20)) || return 1
+    sleep 0.1
+  done
+  return 1
+}
+
+# dirs::_walk_kept <file>: a walk into the kept list, detached (fzx::detach), unless one is under way (its temp file)
+dirs::_walk_kept() {
+  compgen -G "$1.walk.*" > /dev/null && return 0
+  fzx::detach dirs::_walk_into "$1"
+}
+
+# dirs::_walk_into <file>: dirs::all into the file, through a temp file beside it (removed however it ends)
+dirs::_walk_into() {
+  mkdir -p -- "${1%/*}" || return
+  trap 'rm -f -- "$1.walk.$BASHPID"' EXIT
+  dirs::all > "$1.walk.$BASHPID" && [[ -s "$1.walk.$BASHPID" ]] && mv -f -- "$1.walk.$BASHPID" "$1"
 }
 
 # dirs::all: every directory under ~ as "path<TAB>display", streamed (fd found them: no existence check)
