@@ -948,13 +948,13 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       before the text/mime fallback, read the first line with `read` (no fork) and send `-----BEGIN * PRIVATE KEY-----`
       and `PuTTY-User-Key-File` to the hidden renderer. Same function: `form` is declared only inside the openssl
       branch (:329), so without openssl a DER cert falls to `_pv_text` rather than `_pv_binary`. Test both.
-- [ ] **nav: actions that stay on the screen still stop its background job** (p2) [bug] (added 2026-12-29):
+- [x] **nav: actions that stay on the screen still stop its background job** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:39):
       lib/nav.sh:403 runs `fzx::bg_stop` for every action but relayout, before knowing whether the screen is left;
       `back` at a root (bell), `placement` with nowhere to go (bell; common outside tmux), `entry` on a menu `@group`
       header and goto/entry errors all stay. In `fzx -m tests` during a run, alt-left at the root kills
       `tests::watch` until ctrl-r; capture, sandbox, kdeconnect watchers and the menu's summary refresh the same.
       Fix: stop the job only on the leaving paths (`_nav_become`, placement's abort, `_nav_back abort`).
-- [ ] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29):
+- [~] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29):
       `nopersist` modes (files:grep, files:locate, git:grep, man:content) fall to `session` persistence
       (lib/callback.sh:217-248, :470-494; lib/nav.sh:43-50); the view key has no query. (a) grep `foo`, alt-9 away,
       change the query to `bar`, alt-0 back: load serves the `foo` hits under `bar` (also alt-r mid-search). (b) every
@@ -987,21 +987,21 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       modules/files/actions.sh:54,107 and modules/shell/actions.sh:43 remove their file only on the normal path; test/lib.bats
       exempts them on purpose (editors open a named file), but on SIGHUP the file, which can hold pane or buffer
       text, stays in /tmp where gc never looks. Keep the names, add a RETURN/EXIT trap.
-- [ ] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29): `_fzx_targets`,
+- [~] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29): `_fzx_targets`,
       `_fzx_modules`, `_fzx_sessions` (lib/complete.sh:112,120,127) run `"${words[1]}" _complete`, but `_fzx` has
       done `shift words` by then, so they call the subcommand. `fzx debug tail <TAB>`, `fzx stats --module <TAB>`,
       `fzx config -m <TAB>`, `fzx help <TAB>` list nothing. Save the command word before shifting
       (`local _fzx_cmd=${words[1]}`, dynamically scoped) and use it in the helpers.
-- [ ] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29):
+- [~] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29):
       `zargs()` (lib/complete.sh ~190) emits `'1::module[:mode]:_fzx_targets'` unescaped; `fzx rows files:<TAB>` prints
       `_arguments:465: command not found: mode]:_fzx_targets` (also preview-item, bench, help's second operand).
       Escape `:` as `zd()` does. test/complete.bats:46 drives only top-level words: add `fzx rows files:<TAB>` and
       `fzx debug tail <TAB>`.
-- [ ] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29): `_fzx` in the bash
+- [~] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29): `_fzx` in the bash
       completion reads COMP_WORDS raw, so `fzx git:br<TAB>` offers nothing and `fzx --to=<TAB>` offers commands.
       Use `_get_comp_words_by_ref -n =: ...` plus `__ltrim_colon_completions` (or rebuild from COMP_LINE/COMP_POINT);
       test/usage.bats:206 passes unsplit words, so make it feed readline's split.
-- [ ] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29): with no args on a tty,
+- [~] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29): with no args on a tty,
       shell/fzx.zsh:256 runs `fzx -m files` without `FZX_PRINT=1`, so enter runs files' go action: `vim $(fzf)` opens
       the file in $EDITOR inside the substitution, then vim starts empty. Use `FZX_PRINT=1`; assert it in
       test/zsh.bats:132.

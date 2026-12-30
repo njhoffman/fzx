@@ -171,6 +171,27 @@ EOF2
   [ ! -e "$FZX_SESSION_DIR/state/bg_pgid" ]
 }
 
+@test "refresh: a nav action that stays on the screen (back at the root: a bell) leaves the refresh running" {
+  fixture_modules
+  menu_session
+  COUNTER_SUMMARY_SLEEP=60 FZX_SUMMARY_TIMEOUT=90 "$FZX" _cb transform refresh > /dev/null &
+  local job=$! i pgid
+  for i in $(seq 50); do [[ -s "$COUNTER_FILE.summaries" ]] && break; sleep 0.1; done
+  [ -s "$FZX_SESSION_DIR/state/bg_pgid" ]
+  pgid="$(cat "$FZX_SESSION_DIR/state/bg_pgid")"
+  run "$FZX" _cb nav back
+  [ "$output" = bell ]
+  # still there, and still running
+  [ "$(cat "$FZX_SESSION_DIR/state/bg_pgid")" = "$pgid" ]
+  kill -0 -- "-${pgid%% *}" 2> /dev/null
+  ! grep -q "background job .* stopped" "$LOG"
+  # then leaving stops it
+  run "$FZX" _cb nav escape
+  [ "$output" = abort ]
+  wait "$job" || :
+  [ ! -e "$FZX_SESSION_DIR/state/bg_pgid" ]
+}
+
 @test "refresh: leaving the menu stops a refresh still running; a pid that is not the session's is left alone" {
   fixture_modules
   menu_session

@@ -399,8 +399,6 @@ fzx::nav() {
   fzx::state_set query "${FZF_QUERY:-}"
   fzx::state_set pos "${FZF_POS:-1}"
   fzx::require layout && fzx::layout_save
-  # this screen is being left (or started again): its background job would only slow the next one
-  [[ "$action" == relayout ]] || fzx::bg_stop
 
   case "$action" in
     resume)
@@ -430,9 +428,11 @@ fzx::nav() {
   esac
 }
 
-# fzx::_nav_become <sid> [mode]
+# fzx::_nav_become <sid> [mode]: become() into the session. This screen is left (or started again): its background
+# job would only slow the next one. Actions that stay (a bell, nowhere to go) leave it running
 fzx::_nav_become() {
   local cmd
+  fzx::bg_stop
   printf -v cmd '%q --resume %q' "$FZX_BIN" "$1"
   [[ -n "${2:-}" ]] && printf -v cmd '%s -m %q' "$cmd" ":$2"
   printf 'become:%s' "$cmd"
@@ -451,6 +451,8 @@ fzx::_nav_back() {
     else
       _FZX_STAT=(nav - back:none)
     fi
+    # escape at a root ends the tree
+    [[ "${1:-bell}" == abort ]] && fzx::bg_stop
     printf '%s' "${1:-bell}"
   fi
 }
@@ -521,6 +523,7 @@ fzx::_nav_placement() {
   _FZX_STAT=(nav - "placement:$next")
   if fzx::placement_pane "$current" || fzx::placement_pane "$next"; then
     fzx::_kv_set "$root_dir/state/relaunch" 1
+    fzx::bg_stop
     printf 'abort'
   else
     fzx::_nav_become "$FZX_SESSION"
