@@ -4,8 +4,8 @@
 # Rows are "id<TAB>display<TAB>line<TAB>title": id is "file\x1fstart line\x1ftitle" (the done action checks
 # the title is still on that line), line the printable "TODO.md:LINE ☐  (Pn) [category] Title" and title
 # the plain title.
-# Modes: here (the nearest TODO.md in this format, up through the parents to ~), tree (that one and every
-# TODO.md below its directory: todos::tree), all (the TODO.md
+# Modes: here (the nearest TODO.md in this format, up through the parents to ~), one per TODO.md below its
+# project, named for its directory (todos::children: ~/.shell's scripts/tools/test-progress), all (the TODO.md
 # at the top of every repository under ghq, under FZX_TODOS_ROOTS and directly under ~, the ones the
 # dotbare repository tracks, plus FZX_TODOS_FILES). Toggle done: completed
 # items too. Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
@@ -54,7 +54,7 @@ todos::home_repos() {
   return 0
 }
 
-# todos::tree_root [dir]: the directory the tree mode lists from: the here mode's TODO.md's, else the top of the
+# todos::tree_root [dir]: the directory the child modes are found below: the here mode's TODO.md's, else the top of the
 # git repository <dir> is in, else <dir> itself
 todos::tree_root() {
   local f dir
@@ -66,7 +66,7 @@ todos::tree_root() {
   command git -C "$dir" rev-parse --show-toplevel 2> /dev/null || printf '%s\n' "$dir"
 }
 
-# todos::tree [dir]: every TODO.md under the tree mode's directory, its own first: in a git repository the ones
+# todos::tree [dir]: every TODO.md under that directory, its own first: in a git repository the ones
 # it tracks or would (git ls-files: .gitignore'd trees such as node_modules skipped, no walk), else a walk
 # FZX_TODOS_TREE_DEPTH directories deep (default 4) past hidden directories and node_modules: fd's (parallel,
 # .gitignore'd trees skipped; from ~ a tenth of find's time) when installed
@@ -86,12 +86,35 @@ todos::tree() {
   fi
 }
 
+# todos::children [dir]: "mode<TAB>file" for each TODO.md below the project (todos::tree, its own left out): the mode
+# is named for the file's directory (spaces, colons and commas as -); a name taken (here, all, an earlier one) gets
+# its parent directory's name in front, then a number
+todos::children() {
+  local root f d name base n
+  local -A taken=([here]=1 [all]=1)
+  root="$(todos::tree_root "${1:-}")" || return 0
+  while IFS= read -r f; do
+    d="${f%/TODO.md}"
+    [[ "$d" == "$root" || -z "$d" ]] && continue
+    base="${d##*/}"
+    name="${base//[ :,]/-}"
+    if [[ -n "${taken[$name]:-}" ]]; then
+      d="${d%/*}"
+      name="${d##*/}-$name"
+      name="${name//[ :,]/-}"
+    fi
+    base="$name" n=2
+    while [[ -n "${taken[$name]:-}" ]]; do name="$base-$((n++))"; done
+    taken[$name]=1
+    printf '%s\t%s\n' "$name" "$f"
+  done < <(todos::tree "${1:-}" | awk 'NF && !seen[$0]++')
+}
+
 # todos::files: every TODO.md the mode covers, resolved and deduplicated
 todos::files() {
   local root dir
   case "${FZX_MODE:-here}" in
     here) todos::here "${TODOS_DIR:-}" ;;
-    tree) todos::tree "${TODOS_DIR:-}" | awk 'NF' | xargs -r -d '\n' realpath -e -- 2> /dev/null | awk '!seen[$0]++' ;;
     all)
       {
         command -v ghq > /dev/null && command ghq list -p 2> /dev/null | while IFS= read -r dir; do
@@ -106,7 +129,8 @@ todos::files() {
         # no empty lines for realpath: uutils' (Ubuntu's coreutils) refuses the whole call over one
       } | awk 'NF' | xargs -r -d '\n' realpath -e -- 2> /dev/null | awk '!seen[$0]++'
       ;;
-    *) return 1 ;;
+    # a child mode: its own TODO.md
+    *) todos::children "${TODOS_DIR:-}" | awk -F'\t' -v m="${FZX_MODE}" '$1 == m { print $2; exit }' ;;
   esac
 }
 
@@ -314,7 +338,8 @@ todos::unpushed() {
 # outside a repository, the file's own directory)
 todos::label() {
   local _top="" _dir="${1%/*}"
-  if [[ "${FZX_MODE:-here}" == here ]]; then
+  # one file (here, a child mode): TODO.md
+  if [[ "${FZX_MODE:-here}" != all ]]; then
     printf -v "$2" 'TODO.md'
     return
   fi
@@ -358,7 +383,7 @@ todos::mode_titles() {
   if [[ -n "$_d" && "$_d" == "$(cd -- "$HOME" 2> /dev/null && pwd -P)" ]]; then _d="~"; fi
   _d="${_d##*/}"
   # shellcheck disable=SC2034  # read by lib/opts.sh
-  [[ -z "$_d" ]] || FZX_MODE_TITLES['here']="$_d" FZX_MODE_TITLES['tree']="$_d/**"
+  [[ -z "$_d" ]] || FZX_MODE_TITLES['here']="$_d"
 }
 
 # todos::claims [FILE]: the claims on items (FZX_TODOS_CLAIMS list: file, title, session, pid, epoch, live|stale,
@@ -405,8 +430,6 @@ todos::_source() {
   if ((!${#files[@]})); then
     if [[ "${FZX_MODE:-here}" == all ]]; then
       fzx::note_row 1 "no TODO.md in ghq's repositories or FZX_TODOS_ROOTS"
-    elif [[ "${FZX_MODE:-here}" == tree ]]; then
-      fzx::note_row 1 "no TODO.md in this project or below it"
     else
       fzx::note_row 1 "no TODO.md here or in a directory above"
     fi
@@ -507,7 +530,7 @@ todos::_source() {
       fresh = done == 2; old = done == 1
       # the project column: the section heading up to its colon (without its number) in here mode, the
       # repository in all mode
-      proj = (mode == "here") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
+      proj = (mode != "all") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
       if (length(proj) > 28) proj = substr(proj, 1, 27) "~"
       mark = old ? DIM "P" prio R : prio == 1 ? RED "P1" R : prio == 3 ? DIM "P3" R : WHT "P2" R
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is

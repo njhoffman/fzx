@@ -1,6 +1,24 @@
+#!/usr/bin/env bash
+# todos components, computed: here, then a mode per TODO.md below the project, named for its directory
+# (todos::children, from the directory --dir names, else the current one), then all (see lib/components.sh
+# for the table format)
+here="${BASH_SOURCE[0]%/*}"
+command cat << 'ROWS'
 # kind  name  key  description  flags
 mode    here     -  the nearest TODO.md, here or a parent up to ~           default
-mode    tree     -  the nearest TODO.md and every one below its project (git ls-files; else FZX_TODOS_TREE_DEPTH deep)  -
+ROWS
+# the child modes, unless the table is read for every row (fzx::comp_all: the man page, completion)
+if [[ -z "${FZX_COMPONENTS_ALL:-}" ]]; then
+  # shellcheck source=./source.sh
+  source "$here/source.sh"
+  TODOS_DIR=""
+  eval "set -- ${FZX_ARGS_Q:-}"
+  todos::args "$@"
+  todos::children "${TODOS_DIR:-}" | while IFS=$'\t' read -r name file; do
+    printf 'mode    %s  -  %s  -\n' "$name" "${file/#$HOME/\~}"
+  done
+fi
+command cat << 'ROWS'
 mode    all      -  every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl-r rescans)  -
 toggle  done     alt-d  completed items too                               -
 toggle  icons    alt-i  category icons in place of their names (Nerd Font)  on
@@ -16,3 +34,4 @@ action  send     -       with --paste or --to: paste the items' lines (marked as
 action  paste    -       paste the lines into the tmux pane given by --paste  print
 action  copy       ctrl-y  copy the titles                              silent,builtin
 action  copy-line  alt-y   copy the lines (TODO.md:LINE ☐  (Pn) [category] Title)  silent,builtin
+ROWS

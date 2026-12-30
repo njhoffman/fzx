@@ -8,8 +8,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Added
 
-- todos: a `tree` mode between `here` and `all`: the project's TODO.md and every one below it (git ls-files in a
-  repository; outside one, fd's or find's walk `FZX_TODOS_TREE_DEPTH` deep).
+- todos: a mode per TODO.md below the project, between `here` and `all`, named for its directory (in ~/.shell,
+  `test-progress`): git ls-files in a repository; outside one, fd's or find's walk `FZX_TODOS_TREE_DEPTH` deep.
+- A module's computed components.tsv gets the module's arguments (`FZX_ARGS_Q`, shell-quoted).
 
 ### Changed
 

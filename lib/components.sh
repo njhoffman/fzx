@@ -32,7 +32,11 @@ fzx::_comp_read() {
   local file="$1"
   [[ -f "$file" ]] || return 0
   if [[ -x "$file" ]]; then
-    FZX_MODULE_DIR="$FZX_MODULE_DIR" FZX_MODULE="$FZX_MODULE" FZX_FREEZE_LEFT="${FZX_FREEZE_LEFT:-1}" "$file" | fzx::_comp_parse "$file"
+    # a computed table gets the module's arguments too, shell-quoted (FZX_ARGS_Q: eval "set -- $FZX_ARGS_Q")
+    local args_q=""
+    ((${#FZX_ARGS[@]})) && printf -v args_q '%q ' "${FZX_ARGS[@]}"
+    FZX_MODULE_DIR="$FZX_MODULE_DIR" FZX_MODULE="$FZX_MODULE" FZX_FREEZE_LEFT="${FZX_FREEZE_LEFT:-1}" FZX_ARGS_Q="$args_q" "$file" |
+      fzx::_comp_parse "$file"
   else
     # shellcheck disable=SC2094  # the name is only used in error messages
     fzx::_comp_parse "$file" < "$file"

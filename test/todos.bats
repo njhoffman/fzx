@@ -82,46 +82,45 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'proj/TODO.md:8 ☐  (P1) [bug] Urgent bug'* ]]
 }
 
-@test "tree: the project's TODO.md and every one below it (tracked or not, .gitignore'd left out), from a subdirectory" {
-  mkdir -p "$P/sub/deep" "$P/vendor/x"
+# the computed table's mode rows, from a directory: "name description" per mode
+modes_of() { (cd "$1" && FZX_MODULE_DIR="$TODOS" FZX_ARGS_Q="${2:-}" "$TODOS/components.tsv") | awk '$1 == "mode" { print $2 }' | tr '\n' ' '; }
+
+@test "child modes: one per TODO.md below the project, named for its directory, between here and all; each its own file" {
+  mkdir -p "$P/sub/deep" "$P/vendor/x" "$P/a/docs" "$P/b/docs" "$P/c/all"
   printf '## Sub\n\n- [ ] **Sub item.** (p2) [bug] x\n' > "$P/sub/deep/TODO.md"
   printf '## Vendored\n\n- [ ] **Vendored item.** (p1) [bug] x\n' > "$P/vendor/x/TODO.md"
+  local d
+  for d in a/docs b/docs c/all; do printf '## D\n\n- [ ] **In %s.** (p2) [bug] x\n' "$d" > "$P/$d/TODO.md"; done
   printf 'vendor/\n' > "$P/.gitignore"
   git -C "$P" add sub/deep/TODO.md
-  run lines_of "$P/sub" tree
-  [ "${#lines[@]}" -eq 6 ]
-  [[ "$output" == *'proj/sub/deep/TODO.md:3 ☐  (P2) [bug] Sub item'* ]]
-  [[ "$output" == *'proj/TODO.md:8 ☐  (P1) [bug] Urgent bug'* ]]
-  [[ "$output" != *"Vendored"* && "$output" != *"Other repo item"* ]]
-  # untracked counts too
-  git -C "$P" rm -q --cached sub/deep/TODO.md
-  run lines_of "$P" tree
-  [[ "$output" == *'Sub item'* ]]
-  # the border title: the project, and below it
-  run bash -c "cd '$P/sub'; FZX_ARGS=(); source '$TODOS/source.sh'; declare -A FZX_MODE_TITLES; todos::mode_titles; echo \"\${FZX_MODE_TITLES[tree]}\""
-  [ "$output" = 'proj/**' ]
+  # tracked or not; .gitignore'd left out; a taken name gets its parent's in front
+  [ "$(modes_of "$P/sub")" = "here docs b-docs c-all deep all " ]
+  # a child mode is that file alone, shown as here shows its file
+  run bash -c "cd '$P/sub' && FZX_MODE=deep '$TODOS/source.sh' | cut -f3"
+  [ "$output" = 'TODO.md:3 ☐  (P2) [bug] Sub item' ]
+  # --dir: the children of that directory's project (the module's arguments, FZX_ARGS_Q)
+  [ "$(modes_of "$Q" "--dir $(printf %q "$P")")" = "here docs b-docs c-all deep all " ]
+  [ "$(modes_of "$Q")" = "here all " ]
+  # every row for the man page: none of a directory's
+  [ "$(cd "$P" && FZX_COMPONENTS_ALL=1 FZX_MODULE_DIR="$TODOS" "$TODOS/components.tsv" | awk '$1 == "mode" { print $2 }' | tr '\n' ' ')" = "here all " ]
 }
 
-@test "tree: outside a repository, a walk below the directory (fd or find), hidden directories and depth limited" {
+@test "child modes: outside a repository, a walk below the directory (fd or find), hidden directories and depth limited" {
   local D="$BATS_TEST_TMPDIR/plain"
   mkdir -p "$D/a" "$D/.hidden" "$D/1/2/3/4/5"
   printf '## A\n\n- [ ] **A item.** (p2) [bug] x\n' > "$D/a/TODO.md"
   printf '## H\n\n- [ ] **Hidden item.** (p2) [bug] x\n' > "$D/.hidden/TODO.md"
   printf '## Deep\n\n- [ ] **Too deep.** (p2) [bug] x\n' > "$D/1/2/3/4/5/TODO.md"
-  run lines_of "$D" tree
-  [ "$output" = 'a/TODO.md:3 ☐  (P2) [bug] A item' ]
+  [ "$(modes_of "$D")" = "here a all " ]
   # find's walk, without fd
   mkdir -p "$BATS_TEST_TMPDIR/nofd"
   local t
   for t in bash awk sed cut sort realpath xargs find git cat date wc tr head mkdir rm grep stat dirname basename readlink env; do
     ln -sf "$(type -P "$t")" "$BATS_TEST_TMPDIR/nofd/$t"
   done
-  PATH="$BATS_TEST_TMPDIR/nofd" run lines_of "$D" tree
-  [ "$output" = 'a/TODO.md:3 ☐  (P2) [bug] A item' ]
-  # none: the note
-  mkdir -p "$BATS_TEST_TMPDIR/empty"
-  run bash -c "cd '$BATS_TEST_TMPDIR/empty' && FZX_MODE=tree '$TODOS/source.sh' | cut -f2"
-  [[ "$output" == *"no TODO.md in this project or below it"* ]]
+  [ "$(PATH="$BATS_TEST_TMPDIR/nofd" modes_of "$D")" = "here a all " ]
+  run bash -c "cd '$D' && FZX_MODE=a '$TODOS/source.sh' | cut -f3"
+  [ "$output" = 'TODO.md:3 ☐  (P2) [bug] A item' ]
 }
 
 @test "row columns: category and project as wide as their longest entry, a project cut at 28" {
