@@ -80,6 +80,23 @@ Reviewed: 2026-12-29
       csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
       while fzf has the pane is possible but fragile (popups report the pane underneath). Upstream issues to
       watch: junegunn/fzf#3208 (Kitty keyboard protocol) and #4916 (shift-space as CSI 32;2u), both open.
+- [ ] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29):
+      `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
+      and status-only keys. Pass each through `fzx::mode_desc` for the asked mode, dropping rows that do not apply.
+- [ ] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29):
+      `fzx help debug nosuch`, `fzx debug nosuch --help` print the parent page (lib/help.sh:448-451); help-format v1
+      wants an error on stderr and non-zero. Also debug.sh:15-22, stats.sh:58 and bench.sh:61 print hand-written
+      usage blocks beside the spec: print `fzx::help CMD` to stderr instead.
+- [ ] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29): design.md: a hint
+      names a key through `fzx::key_hint`. pass preview.sh:30,32,52, actions.sh:143,159, source.sh:76; todos
+      preview.sh:19,37; kdeconnect source.sh:412; tasks source.sh:302,306; sandbox actions.sh:50, source.sh:261,316;
+      github actions.sh:514 and runs.sh:184 (key hints in `--header`), preview.sh `github::_gone` (ctrl-r), the
+      stale "narrow: alt-p" comment at actions.sh:369 (bound to alt-H); fzftab's values header (module.sh:59-61).
+- [ ] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
+      checks only components.tsv; add a convention test grepping printf/`_keys`/footer_note/`--header` strings in
+      modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
+- [ ] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29): docs/design.md:287, two lines
+      above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
 
 ## 4. Core features
 
@@ -245,6 +262,10 @@ Reviewed: 2026-12-29
       (`fzx::debug_preview`, lib/debug.sh) is plain text; color its section headings, keys and values (and
       errors or warnings) as the other previews do, from the module's theme colors.
       Done (0.173.0): FZX_COLORS[debug_*]; values by kind, a module debug line reporting a failure in debug_bad.
+- [ ] **fzx doctor: check the environment and the installed completions/man page** (p3) [feature] (added 2026-12-29):
+      fzf version (0.75: --popup, --footer, --listen), tmux new-pane, prettypath, curl, jq, and whether the installed
+      `_fzx`, bash completion and man page match what `fzx completion zsh|bash` and `fzx _man` print now; the
+      completion bugs above went unnoticed because a stale or broken installed completion is silent. From the help spec.
 
 ## 5. Module improvements
 
@@ -448,6 +469,60 @@ Reviewed: 2026-12-29
       a window holds one modal pane and fzx's own float may be it. tmux module: mark floating and modal panes
       in panes mode (`#{pane_floating_flag}`, `#{pane_modal_flag}`), which are otherwise listed as ordinary
       panes. Syntax and findings: docs/tmux.md "Floating panes", ~/.shell/docs/reference/tmux/floating-panes.md.
+- [ ] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29):
+      `files::replace_undo` (modules/files/actions.sh:150-170) leaves files that changed since the replacement (or
+      whose write fails), then `rm -rf "$dir"` anyway: their only pre-replacement copy is gone. Fix: remove the
+      backup only when every file went back; otherwise rewrite `$dir/files` to the remaining entries and print its path.
+- [ ] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29): `ufw deny PROFILE`
+      updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
+      alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
+      a selected profile covers the current SSH port.
+- [ ] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29):
+      `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
+      selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
+      Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
+- [ ] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29):
+      `--dest) dest="${2:-}" && shift 2` (modules/github/actions.sh:100) loops forever when `--dest` is last
+      (`timeout 3 ... fetch --dest` exits 124); options stop at the first URL, but usage says `ghfetch URL... [--dest DIR]`.
+      Check the value, collect options anywhere (or change the usage), bats for both.
+- [ ] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29):
+      the `(($# > 1))` branch of `ssh::fetch` (modules/ssh/actions.sh:105-118) pauses but never returns, so alt-F on
+      two files asks "fetch from /x/a, remote path:" and would rsync `/x/a:PATH`; the rc 2 refusal too. Add
+      `return "$rc"`; test/ssh.bats:261 covers only the ctrl-d path.
+- [ ] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29): `pass show
+      --clip` and `pass otp code --clip` (modules/pass/actions.sh:113,119,126) die with "No X11 or Wayland display"
+      over ssh; fields already fall back to tmux through `pass::clip_secret`. Without a display tool, pipe
+      `pass::value "$entry" 1` (and `pass otp code`) to `pass::clip_secret`; test with `DISPLAY= WAYLAND_DISPLAY=`.
+- [ ] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29): `test-progress list --tsv` carries
+      kind=lint, but rerun always runs the tests (modules/tests/actions.sh:100: alt-enter on a failed lint starts the
+      ~4 minute suite), and failures/projects keep only each project's newest run (source.sh:136-140, :190), so a
+      clean lint hides failing tests; flaky mixes both. Rerun lint as `test-progress lint`, key the newest run by
+      (project, kind), add a lint fixture to test/tests.bats.
+- [ ] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29): new is alt-N
+      and save alt-s, but modules/fzftab/preview.sh:307-336 and actions.sh:201 hard-code "alt-n new pattern ... alt-k
+      save" through `fzftab::_keys`; alt-n now marks, alt-k does nothing. Build them with `fzx::key_hint`.
+- [ ] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch
+      pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
+      literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
+      only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
+- [ ] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29):
+      the prefilled text is split again by `read -ra opts` (modules/docker/actions.sh:163-165). Prefill with
+      `printf %q` and split quote-aware, or ask for the mount separately.
+- [ ] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29): since Docker 23
+      `docker volume prune` needs `-a` for named ones (actions.sh:188); the list dims every unused volume and the
+      description says "unused volumes". Use `-a` (already behind confirm) and say so in the question, or fix the text.
+- [ ] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
+      modules/github/actions.sh:281-285 reads status only to pick `--failed`; skip runs whose status is not
+      completed with "still running (alt-l watches it)".
+- [ ] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through
+      `musicman player add --files -` (already "after the song playing"), insert always `mpc -q insert`
+      (modules/music/actions.sh:111-118): during Spotify alt-i inserts into MPD's idle queue. Route insert through
+      musicman too (or drop the row there) and fix the descriptions.
+- [ ] **todos: done never moves a finished section to Completed; add can land in Completed** (p3) [feature] (added 2026-12-29):
+      `todos::done` (modules/todos/actions.sh:44-49) only ticks, though TODO.md's own rule moves a fully ticked
+      section to `## Completed` as `### <heading> (completed DATE)`; `todos::_insert` (:124) appends a new open item
+      under Completed when the focus is there (done toggle on). Move the section in the same atomic replace; in
+      add, refuse a Completed anchor or fall back to the first open section.
 
 ## 6. New modules
 
@@ -854,6 +929,76 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       Two fzx started at once (a tmux layout's panes) can hit the window. Build it in sessions/.new.XXXX and
       rename it into place, or have gc skip dirs a few seconds old without owner_pid. Found by reading
       lib/session.sh and lib/gc.sh; not reproduced.
+- [ ] **preview: private keys are drawn unless the file is .pem/.crt/.cer/.der** (p1) [bug] (added 2026-12-29):
+      `id_ed25519`, `id_rsa`, `server.key` are text to file(1) and go to bat; `_pv_cert` hides
+      `-----BEGIN ... PRIVATE KEY-----` but only type `cert` reaches it (lib/preview.sh:81, :320-336). Reproduced:
+      `fzx preview ~/x/id_test` prints the key body. Browsing ~/.ssh in the files module (or plain fzf through
+      ~/.shell's fzf-preview) puts keys on screen and in scrollback. Fix: `*.key` to cert, and in preview_detect,
+      before the text/mime fallback, read the first line with `read` (no fork) and send `-----BEGIN * PRIVATE KEY-----`
+      and `PuTTY-User-Key-File` to the hidden renderer. Same function: `form` is declared only inside the openssl
+      branch (:329), so without openssl a DER cert falls to `_pv_text` rather than `_pv_binary`. Test both.
+- [ ] **nav: actions that stay on the screen still stop its background job** (p2) [bug] (added 2026-12-29):
+      lib/nav.sh:403 runs `fzx::bg_stop` for every action but relayout, before knowing whether the screen is left;
+      `back` at a root (bell), `placement` with nowhere to go (bell; common outside tmux), `entry` on a menu `@group`
+      header and goto/entry errors all stay. In `fzx -m tests` during a run, alt-left at the root kills
+      `tests::watch` until ctrl-r; capture, sandbox, kdeconnect watchers and the menu's summary refresh the same.
+      Fix: stop the job only on the leaving paths (`_nav_become`, placement's abort, `_nav_back abort`).
+- [ ] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29):
+      `nopersist` modes (files:grep, files:locate, git:grep, man:content) fall to `session` persistence
+      (lib/callback.sh:217-248, :470-494; lib/nav.sh:43-50); the view key has no query. (a) grep `foo`, alt-9 away,
+      change the query to `bar`, alt-0 back: load serves the `foo` hits under `bar` (also alt-r mid-search). (b) every
+      reload fzf kills mid-stream leaves `data/<view>.<pid>` (tee's partial copy) on tmpfs until the session ends,
+      kept with `--keep`; MBs per keystroke for a short rg query over a big tree. Fix: treat nopersist as
+      persist=none in `fzx::_cb_persist` (or store the query with the cache and call a mismatch a miss).
+- [ ] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29):
+      `fzx::_help_bind` (lib/opts.sh:344) passes the key list to `--bind` raw; `FZX_KEYS[help]=""` gives
+      `--bind ':transform:...'` and fzf exits 2 ("key name required"); `alt-,` breaks the key list the same way.
+      Bind once per entry of help_keys (already split at :668), skipping empty ones.
+- [ ] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29):
+      `_layout_binds` (lib/opts.sh:144-148) reads only `$FZF_DEFAULT_OPTS` and FZX_OPTS for `meta/preview_wrap`;
+      lib/keys.sh:152 reads the file. With `--preview-window=wrap` in fzfrc, toggling wrap then resizing re-applies
+      the inverted wrap (lib/layout.sh:82-88). Read the file first, as `fzx::user_binds` does.
+- [ ] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29):
+      events are excluded from the help scan only through `FZX_TRACE_EVENTS` (lib/opts.sh:126, :326-336), which
+      lacks them; the files dry run passes `k:files\tclick-header\t` to `fzx keys`, shown undescribed and counted as
+      taken. Use a separate non-key event list (the trace events plus click-header, click-footer).
+- [ ] **core: without XDG_RUNTIME_DIR every fzx process runs mkdir and chmod** (p3) [perf] (added 2026-12-29):
+      the /tmp ownership check (lib/core.sh:13-21) reruns whenever FZX_RUNTIME_DIR is the /tmp default, and it is
+      exported, so `_cb preview` pays 2 forks per cursor move (macOS, containers, ssh without pam_systemd). Test
+      `[[ -d && -O && ! -L ]]` first and only mkdir/chmod when that fails.
+- [ ] **bin/fzx: `fzx config --mode=MODULE` fails** (p3) [bug] (added 2026-12-29): bin/fzx:152 strips only
+      `-m`/`--mode`, while help and the zsh completion advertise `--mode=MODULE`: "module not found: --mode=git".
+- [ ] **bench: `--report` shows a stale preview rc** (p3) [bug] (added 2026-12-29): `fzx::bench_table`'s reset clause
+      (lib/bench.sh:178) clears rows, prev, rc and cnt but not `prc[$5]`; a run with no preview attempt shows an
+      older run's "rc N". Add `prc[$5] = ""`.
+- [ ] **action temp files leak when the popup is killed mid-edit** (p3) [chore] (added 2026-12-29):
+      `fzx::edit_text` (lib/builtin.sh:74, `$TMPDIR/fzx-edit.XXXXXX`), modules/tmux/actions.sh:99,
+      modules/files/actions.sh:54,107 and modules/shell/actions.sh:43 remove their file only on the normal path; test/lib.bats
+      exempts them on purpose (editors open a named file), but on SIGHUP the file, which can hold pane or buffer
+      text, stays in /tmp where gc never looks. Keep the names, add a RETURN/EXIT trap.
+- [ ] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29): `_fzx_targets`,
+      `_fzx_modules`, `_fzx_sessions` (lib/complete.sh:112,120,127) run `"${words[1]}" _complete`, but `_fzx` has
+      done `shift words` by then, so they call the subcommand. `fzx debug tail <TAB>`, `fzx stats --module <TAB>`,
+      `fzx config -m <TAB>`, `fzx help <TAB>` list nothing. Save the command word before shifting
+      (`local _fzx_cmd=${words[1]}`, dynamically scoped) and use it in the helpers.
+- [ ] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29):
+      `zargs()` (lib/complete.sh ~190) emits `'1::module[:mode]:_fzx_targets'` unescaped; `fzx rows files:<TAB>` prints
+      `_arguments:465: command not found: mode]:_fzx_targets` (also preview-item, bench, help's second operand).
+      Escape `:` as `zd()` does. test/complete.bats:46 drives only top-level words: add `fzx rows files:<TAB>` and
+      `fzx debug tail <TAB>`.
+- [ ] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29): `_fzx` in the bash
+      completion reads COMP_WORDS raw, so `fzx git:br<TAB>` offers nothing and `fzx --to=<TAB>` offers commands.
+      Use `_get_comp_words_by_ref -n =: ...` plus `__ltrim_colon_completions` (or rebuild from COMP_LINE/COMP_POINT);
+      test/usage.bats:206 passes unsplit words, so make it feed readline's split.
+- [ ] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29): with no args on a tty,
+      shell/fzx.zsh:256 runs `fzx -m files` without `FZX_PRINT=1`, so enter runs files' go action: `vim $(fzf)` opens
+      the file in $EDITOR inside the substitution, then vim starts empty. Use `FZX_PRINT=1`; assert it in
+      test/zsh.bats:132.
+- [ ] **test: fixed sleeps before positive tmux assertions** (p3) [test] (added 2026-12-29): test/tmux.bats:345,
+      test/capture.bats:162,185 `sleep 0.2` then expect capture-pane to show the pasted text; intermittent under the
+      parallel suite. Poll with a bound, like `wait_log`.
+- [ ] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29):
+      `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 
 ## 8. Upstream fzf
 
@@ -1374,172 +1519,6 @@ docs/design.md's new-module checklist.
       converting packages, glyphs and transcript (0.187.1). Fix: fzx::mktemp then mv, module by module, and widen
       the list in test/lib.bats "temp files come from fzx::mktemp" until it covers lib and modules whole. Not a gc
       sweep of `*.<digits>`: real caches end that way (colors' fzx_table.0).
-
-## 11. Deep scan (2026-12-29)
-
-Four reviewers over lib (core and the rest), docs and tests, and modules a-g and h-z; the main findings were
-checked against the code (the private key preview, ghfetch, files undo, ssh fetch, the fzf override, the zsh
-completion helpers and `config --mode=` reproduced). Load was 30-45 during the scan, so no timing findings.
-
-### Security and data loss
-
-- [ ] **preview: private keys are drawn unless the file is .pem/.crt/.cer/.der** (p1) [bug] (added 2026-12-29):
-      `id_ed25519`, `id_rsa`, `server.key` are text to file(1) and go to bat; `_pv_cert` hides
-      `-----BEGIN ... PRIVATE KEY-----` but only type `cert` reaches it (lib/preview.sh:81, :320-336). Reproduced:
-      `fzx preview ~/x/id_test` prints the key body. Browsing ~/.ssh in the files module (or plain fzf through
-      ~/.shell's fzf-preview) puts keys on screen and in scrollback. Fix: `*.key` to cert, and in preview_detect,
-      before the text/mime fallback, read the first line with `read` (no fork) and send `-----BEGIN * PRIVATE KEY-----`
-      and `PuTTY-User-Key-File` to the hidden renderer. Same function: `form` is declared only inside the openssl
-      branch (:329), so without openssl a DER cert falls to `_pv_text` rather than `_pv_binary`. Test both.
-- [ ] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29):
-      `files::replace_undo` (modules/files/actions.sh:150-170) leaves files that changed since the replacement (or
-      whose write fails), then `rm -rf "$dir"` anyway: their only pre-replacement copy is gone. Fix: remove the
-      backup only when every file went back; otherwise rewrite `$dir/files` to the remaining entries and print its path.
-- [ ] **firewall: deny on an app profile runs unconfirmed** (p2) [bug] (added 2026-12-29): `ufw deny PROFILE`
-      updates an existing allow in place (modules/firewall/actions.sh:114-116, components.tsv `deny alt-D`), so one
-      alt-D on OpenSSH cuts a remote session; enable, disable and delete already confirm. Add `confirm`, and warn when
-      a selected profile covers the current SSH port.
-- [ ] **ps: ctrl-x on other users' processes escalates through a cached sudo, unasked** (p3) [bug] (added 2026-12-29):
-      `ps::_signal` falls back to `sudo -n kill` (modules/ps/actions.sh:12); within the sudo timestamp a mistaken
-      selection of root daemons is terminated silently. The 2026-12-12 confirm decision covered ps:kill, not this.
-      Fix: confirm only when a pid is not ours and would go through `sudo -n`, or leave root processes to sudo-term.
-
-### Core
-
-- [ ] **nav: actions that stay on the screen still stop its background job** (p2) [bug] (added 2026-12-29):
-      lib/nav.sh:403 runs `fzx::bg_stop` for every action but relayout, before knowing whether the screen is left;
-      `back` at a root (bell), `placement` with nowhere to go (bell; common outside tmux), `entry` on a menu `@group`
-      header and goto/entry errors all stay. In `fzx -m tests` during a run, alt-left at the root kills
-      `tests::watch` until ctrl-r; capture, sandbox, kdeconnect watchers and the menu's summary refresh the same.
-      Fix: stop the job only on the leaving paths (`_nav_become`, placement's abort, `_nav_back abort`).
-- [ ] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29):
-      `nopersist` modes (files:grep, files:locate, git:grep, man:content) fall to `session` persistence
-      (lib/callback.sh:217-248, :470-494; lib/nav.sh:43-50); the view key has no query. (a) grep `foo`, alt-9 away,
-      change the query to `bar`, alt-0 back: load serves the `foo` hits under `bar` (also alt-r mid-search). (b) every
-      reload fzf kills mid-stream leaves `data/<view>.<pid>` (tee's partial copy) on tmpfs until the session ends,
-      kept with `--keep`; MBs per keystroke for a short rg query over a big tree. Fix: treat nopersist as
-      persist=none in `fzx::_cb_persist` (or store the query with the cache and call a mismatch a miss).
-- [ ] **opts: an empty or comma `FZX_KEYS[help]` stops every screen from starting** (p3) [bug] (added 2026-12-29):
-      `fzx::_help_bind` (lib/opts.sh:344) passes the key list to `--bind` raw; `FZX_KEYS[help]=""` gives
-      `--bind ':transform:...'` and fzf exits 2 ("key name required"); `alt-,` breaks the key list the same way.
-      Bind once per entry of help_keys (already split at :668), skipping empty ones.
-- [ ] **opts: the preview-wrap state ignores FZF_DEFAULT_OPTS_FILE** (p3) [bug] (added 2026-12-29):
-      `_layout_binds` (lib/opts.sh:144-148) reads only `$FZF_DEFAULT_OPTS` and FZX_OPTS for `meta/preview_wrap`;
-      lib/keys.sh:152 reads the file. With `--preview-window=wrap` in fzfrc, toggling wrap then resizing re-applies
-      the inverted wrap (lib/layout.sh:82-88). Read the file first, as `fzx::user_binds` does.
-- [ ] **opts: click-header and click-footer listed as module keys on the f1 page** (p3) [bug] (added 2026-12-29):
-      events are excluded from the help scan only through `FZX_TRACE_EVENTS` (lib/opts.sh:126, :326-336), which
-      lacks them; the files dry run passes `k:files\tclick-header\t` to `fzx keys`, shown undescribed and counted as
-      taken. Use a separate non-key event list (the trace events plus click-header, click-footer).
-- [ ] **core: without XDG_RUNTIME_DIR every fzx process runs mkdir and chmod** (p3) [perf] (added 2026-12-29):
-      the /tmp ownership check (lib/core.sh:13-21) reruns whenever FZX_RUNTIME_DIR is the /tmp default, and it is
-      exported, so `_cb preview` pays 2 forks per cursor move (macOS, containers, ssh without pam_systemd). Test
-      `[[ -d && -O && ! -L ]]` first and only mkdir/chmod when that fails.
-- [ ] **bin/fzx: `fzx config --mode=MODULE` fails** (p3) [bug] (added 2026-12-29): bin/fzx:152 strips only
-      `-m`/`--mode`, while help and the zsh completion advertise `--mode=MODULE`: "module not found: --mode=git".
-- [ ] **bench: `--report` shows a stale preview rc** (p3) [bug] (added 2026-12-29): `fzx::bench_table`'s reset clause
-      (lib/bench.sh:178) clears rows, prev, rc and cnt but not `prc[$5]`; a run with no preview attempt shows an
-      older run's "rc N". Add `prc[$5] = ""`.
-- [ ] **action temp files leak when the popup is killed mid-edit** (p3) [chore] (added 2026-12-29):
-      `fzx::edit_text` (lib/builtin.sh:74, `$TMPDIR/fzx-edit.XXXXXX`), modules/tmux/actions.sh:99,
-      modules/files/actions.sh:54,107 and modules/shell/actions.sh:43 remove their file only on the normal path; test/lib.bats
-      exempts them on purpose (editors open a named file), but on SIGHUP the file, which can hold pane or buffer
-      text, stays in /tmp where gc never looks. Keep the names, add a RETURN/EXIT trap.
-
-### Completion, help and shell
-
-- [ ] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29): `_fzx_targets`,
-      `_fzx_modules`, `_fzx_sessions` (lib/complete.sh:112,120,127) run `"${words[1]}" _complete`, but `_fzx` has
-      done `shift words` by then, so they call the subcommand. `fzx debug tail <TAB>`, `fzx stats --module <TAB>`,
-      `fzx config -m <TAB>`, `fzx help <TAB>` list nothing. Save the command word before shifting
-      (`local _fzx_cmd=${words[1]}`, dynamically scoped) and use it in the helpers.
-- [ ] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29):
-      `zargs()` (lib/complete.sh ~190) emits `'1::module[:mode]:_fzx_targets'` unescaped; `fzx rows files:<TAB>` prints
-      `_arguments:465: command not found: mode]:_fzx_targets` (also preview-item, bench, help's second operand).
-      Escape `:` as `zd()` does. test/complete.bats:46 drives only top-level words: add `fzx rows files:<TAB>` and
-      `fzx debug tail <TAB>`.
-- [ ] **bash completion ignores COMP_WORDBREAKS (`:` and `=`)** (p2) [bug] (added 2026-12-29): `_fzx` in the bash
-      completion reads COMP_WORDS raw, so `fzx git:br<TAB>` offers nothing and `fzx --to=<TAB>` offers commands.
-      Use `_get_comp_words_by_ref -n =: ...` plus `__ltrim_colon_completions` (or rebuild from COMP_LINE/COMP_POINT);
-      test/usage.bats:206 passes unsplit words, so make it feed readline's split.
-- [ ] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29): with no args on a tty,
-      shell/fzx.zsh:256 runs `fzx -m files` without `FZX_PRINT=1`, so enter runs files' go action: `vim $(fzf)` opens
-      the file in $EDITOR inside the substitution, then vim starts empty. Use `FZX_PRINT=1`; assert it in
-      test/zsh.bats:132.
-- [ ] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29):
-      `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
-      and status-only keys. Pass each through `fzx::mode_desc` for the asked mode, dropping rows that do not apply.
-- [ ] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29):
-      `fzx help debug nosuch`, `fzx debug nosuch --help` print the parent page (lib/help.sh:448-451); help-format v1
-      wants an error on stderr and non-zero. Also debug.sh:15-22, stats.sh:58 and bench.sh:61 print hand-written
-      usage blocks beside the spec: print `fzx::help CMD` to stderr instead.
-- [ ] **fzx doctor: check the environment and the installed completions/man page** (p3) [feature] (added 2026-12-29):
-      fzf version (0.75: --popup, --footer, --listen), tmux new-pane, prettypath, curl, jq, and whether the installed
-      `_fzx`, bash completion and man page match what `fzx completion zsh|bash` and `fzx _man` print now; the
-      completion bugs above went unnoticed because a stale or broken installed completion is silent. From the help spec.
-
-### Modules
-
-- [ ] **github: `ghfetch --dest` hangs, and `--dest` after the URLs is read as a URL** (p2) [bug] (added 2026-12-29):
-      `--dest) dest="${2:-}" && shift 2` (modules/github/actions.sh:100) loops forever when `--dest` is last
-      (`timeout 3 ... fetch --dest` exits 124); options stop at the first URL, but usage says `ghfetch URL... [--dest DIR]`.
-      Check the value, collect options anywhere (or change the usage), bats for both.
-- [ ] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29):
-      the `(($# > 1))` branch of `ssh::fetch` (modules/ssh/actions.sh:105-118) pauses but never returns, so alt-F on
-      two files asks "fetch from /x/a, remote path:" and would rsync `/x/a:PATH`; the rc 2 refusal too. Add
-      `return "$rc"`; test/ssh.bats:261 covers only the ctrl-d path.
-- [ ] **pass: enter (copy the password) and otp fail without a display** (p2) [bug] (added 2026-12-29): `pass show
-      --clip` and `pass otp code --clip` (modules/pass/actions.sh:113,119,126) die with "No X11 or Wayland display"
-      over ssh; fields already fall back to tmux through `pass::clip_secret`. Without a display tool, pipe
-      `pass::value "$entry" 1` (and `pass otp code`) to `pass::clip_secret`; test with `DISPLAY= WAYLAND_DISPLAY=`.
-- [ ] **tests: lint runs are treated as test runs** (p2) [bug] (added 2026-12-29): `test-progress list --tsv` carries
-      kind=lint, but rerun always runs the tests (modules/tests/actions.sh:100: alt-enter on a failed lint starts the
-      ~4 minute suite), and failures/projects keep only each project's newest run (source.sh:136-140, :190), so a
-      clean lint hides failing tests; flaky mixes both. Rerun lint as `test-progress lint`, key the newest run by
-      (project, kind), add a lint fixture to test/tests.bats.
-- [ ] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29): new is alt-N
-      and save alt-s, but modules/fzftab/preview.sh:307-336 and actions.sh:201 hard-code "alt-n new pattern ... alt-k
-      save" through `fzftab::_keys`; alt-n now marks, alt-k does nothing. Build them with `fzx::key_hint`.
-- [ ] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch
-      pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
-      literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
-      only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
-- [ ] **docker: run's default `-v $PWD:/work` breaks in a directory with spaces** (p3) [bug] (added 2026-12-29):
-      the prefilled text is split again by `read -ra opts` (modules/docker/actions.sh:163-165). Prefill with
-      `printf %q` and split quote-aware, or ask for the mount separately.
-- [ ] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29): since Docker 23
-      `docker volume prune` needs `-a` for named ones (actions.sh:188); the list dims every unused volume and the
-      description says "unused volumes". Use `-a` (already behind confirm) and say so in the question, or fix the text.
-- [ ] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
-      modules/github/actions.sh:281-285 reads status only to pick `--failed`; skip runs whose status is not
-      completed with "still running (alt-l watches it)".
-- [ ] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through
-      `musicman player add --files -` (already "after the song playing"), insert always `mpc -q insert`
-      (modules/music/actions.sh:111-118): during Spotify alt-i inserts into MPD's idle queue. Route insert through
-      musicman too (or drop the row there) and fix the descriptions.
-- [ ] **todos: done never moves a finished section to Completed; add can land in Completed** (p3) [feature] (added 2026-12-29):
-      `todos::done` (modules/todos/actions.sh:44-49) only ticks, though TODO.md's own rule moves a fully ticked
-      section to `## Completed` as `### <heading> (completed DATE)`; `todos::_insert` (:124) appends a new open item
-      under Completed when the focus is there (done toggle on). Move the section in the same atomic replace; in
-      add, refuse a Completed anchor or fall back to the first open section.
-
-### Keys, docs and tests
-
-- [ ] **key names hard-coded in previews, notes and headers** (p3) [refactor] (added 2026-12-29): design.md: a hint
-      names a key through `fzx::key_hint`. pass preview.sh:30,32,52, actions.sh:143,159, source.sh:76; todos
-      preview.sh:19,37; kdeconnect source.sh:412; tasks source.sh:302,306; sandbox actions.sh:50, source.sh:261,316;
-      github actions.sh:514 and runs.sh:184 (key hints in `--header`), preview.sh `github::_gone` (ctrl-r), the
-      stale "narrow: alt-p" comment at actions.sh:369 (bound to alt-H); fzftab's values header (module.sh:59-61).
-- [ ] **test: nothing catches stale key names in hint text** (p3) [test] (added 2026-12-29): test/components.bats
-      checks only components.tsv; add a convention test grepping printf/`_keys`/footer_note/`--header` strings in
-      modules for literal `alt-x`/`ctrl-x` names, with a small allowlist (states such as nvim's "ctrl-z").
-- [ ] **docs: design.md says "new and add alt-n"** (p3) [docs] (added 2026-12-29): docs/design.md:287, two lines
-      above the alt-n/alt-p reservation; test/components.bats:183 enforces alt-N. Likely where fzftab's stale hints came from.
-- [ ] **test: fixed sleeps before positive tmux assertions** (p3) [test] (added 2026-12-29): test/tmux.bats:345,
-      test/capture.bats:162,185 `sleep 0.2` then expect capture-pane to show the pasted text; intermittent under the
-      parallel suite. Poll with a bound, like `wait_log`.
-- [ ] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29):
-      `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 
 ## Completed
 
