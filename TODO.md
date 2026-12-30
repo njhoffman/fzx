@@ -1008,6 +1008,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **test: fixed sleeps before positive tmux assertions** (p3) [test] (added 2026-12-29): test/tmux.bats:345,
       test/capture.bats:162,185 `sleep 0.2` then expect capture-pane to show the pasted text; intermittent under the
       parallel suite. Poll with a bound, like `wait_log`.
+- [ ] **test: three tests fail under load and pass alone** (p3) [test] (added 2026-12-29): in the 2026-12-29 parallel
+      run at a load of 40-45 (other work on the machine): music.bats "preview: a song not seen yet shows MPD's tags
+      before musicman answers" (`grep -q Halah` on the preview output), placement.bats "split: the pane's exit status
+      is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
+      an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
+      fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
 - [ ] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 
