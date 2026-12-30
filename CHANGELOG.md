@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.209.0] - 2026-12-30
+
 ### Changed
 
 - Tests: 197 assertion lines joining checks with && (where only the last part could fail the test) end in
