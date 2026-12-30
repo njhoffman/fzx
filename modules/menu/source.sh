@@ -8,4 +8,8 @@ menu::source() {
   fzx::menu_lines
 }
 
-[[ "${BASH_SOURCE[0]}" == "$0" ]] && menu::source "$@"
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  fzx::require config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" menu
+  menu::source "$@"
+}

@@ -94,5 +94,7 @@ actions::preview() {
   declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   # (the parent screen is read through the session: outside one, its message, not a missing function)
   fzx::require session
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" actions
   actions::preview "$@"
 }

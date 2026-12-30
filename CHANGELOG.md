@@ -18,6 +18,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- Every module script run on its own (`modules/git/preview.sh ...`) loads the config, as callbacks do, so your
+  settings apply there too; a test keeps new ones doing it.
 - packages: a stale snap's background refresh runs one at a time per snap, so moving over it again does not
   start another `snap info`.
 - The stderr of an action run in the background, and of a notify action, goes into the log capped as a

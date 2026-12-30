@@ -575,7 +575,7 @@ Reviewed: 2026-12-30
       (modules/repl/preview.sh:10) bypass FZX_COLORS: add todos_* and repl_error to the configs.
 - [x] **repl: yq mode listed where yq is not installed** (p3) [module] (added 2026-12-30) (done 2026-12-30 07:04): The mode bar shows yq everywhere; choosing it says "yq is not installed". A computed components.tsv
       (as quick's) could leave a mode out when its tool is missing.
-- [ ] **Standalone module scripts that do not load config** (p3) [chore] (added 2026-12-30): About 38 preview.sh/actions.sh guards (todos, git, files, packages, ps, tmux, ...) source lib/core.sh but
+- [x] **Standalone module scripts that do not load config** (p3) [chore] (added 2026-12-30) (done 2026-12-30 09:25): About 38 preview.sh/actions.sh guards (todos, git, files, packages, ps, tmux, ...) source lib/core.sh but
       never fzx::config_load, so `modules/X/preview.sh` run directly ignores config (callbacks are fine). logs was
       fixed in 0.207.0; do the rest the same way.
 

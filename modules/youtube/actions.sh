@@ -179,5 +179,7 @@ youtube::transform() {
 # run directly: core for the formats cache (FZX_CACHE_DIR, fzx::parse_duration)
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" youtube
   youtube::action "$@"
 }

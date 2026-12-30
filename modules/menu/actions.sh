@@ -42,5 +42,7 @@ menu::transform() {
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
   # shellcheck source=../../lib/core.sh
   declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" menu
   menu::transform "$@"
 }

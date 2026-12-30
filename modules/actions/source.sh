@@ -164,5 +164,7 @@ actions::source() {
   source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   fzx::require log session
   FZX_STANDALONE=1
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" actions
   actions::source "$@"
 }

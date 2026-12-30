@@ -250,3 +250,12 @@ load_own() {
   fzx::action_hint action nosuch k alt-z
   [ "$k" = alt-z ]
 }
+
+@test "a module script run on its own loads the config (its guard calls fzx::config_load), as the callbacks do" {
+  local f g bad=""
+  for f in "$FZX_REPO"/modules/*/{source,preview,actions}.sh; do
+    g="$(awk '/^\[\[ "\$\{BASH_SOURCE\[0\]\}" == "\$0" \]\]/ { f = 1 } f' "$f")"
+    [[ -z "$g" || "$g" == *fzx::config_load* ]] || bad+="${f#"$FZX_REPO"/}"$'\n'
+  done
+  [ -z "$bad" ] || { printf 'guards without fzx::config_load:\n%s' "$bad"; return 1; }
+}
