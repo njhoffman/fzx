@@ -214,6 +214,42 @@ kept() {
   ! grep -q pane_floating_flag "$BATS_TEST_TMPDIR/tmux.calls" 2> /dev/null || false
 }
 
+@test "border: a full one is cut to its top line outside popups; popups, tmux popups and other styles keep theirs" {
+  printf '%s\n' '--height=-1' '--border=rounded # boxed' > "$BATS_TEST_TMPDIR/fzfrc"
+  export FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" TMUX_PANE=%5
+  run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
+  run "$FZX" -m counter --popup
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
+  STUB_TMUX_FLOATING=1 run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  # a split's pane runs fzf: cut there too
+  kept
+  printf '%s' split:down,40% > "$DIR/state/placement"
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
+  run "$FZX" --resume "$SID"
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+  rm -rf "$FZX_RUNTIME_DIR/sessions"
+  # FZF_DEFAULT_OPTS has the last word; no border, or a partial one, is left alone
+  local b
+  for b in --no-border --border=none --border=horizontal --border=left; do
+    rm -f "$BATS_TEST_TMPDIR/fzf.args"
+    FZF_DEFAULT_OPTS="$b" run "$FZX" -m counter
+    read_fzf_args
+    [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  done
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
+  FZF_DEFAULT_OPTS="--border" FZF_DEFAULT_OPTS_FILE="" run "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* ]]
+}
+
 @test "--split and --popup set the starting placement" {
   kept --split
   [ "$(< "$DIR/state/placement")" = split:down,40% ]

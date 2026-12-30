@@ -304,6 +304,29 @@ fzx::_in_tmux_popup() {
   [[ "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_floating_flag}' 2> /dev/null)" == 1 ]]
 }
 
+# fzx::_border_full: the border fzf will draw is a full box (rounded, sharp, bold, double, block, thinblock), going
+# by the last --border / --no-border in FZF_DEFAULT_OPTS_FILE, FZF_DEFAULT_OPTS and FZX_OPTS
+fzx::_border_full() {
+  local _b="" _o _line _ws=()
+  if [[ -n "${FZF_DEFAULT_OPTS_FILE:-}" && -r "$FZF_DEFAULT_OPTS_FILE" ]]; then
+    while IFS= read -r _line || [[ -n "$_line" ]]; do
+      [[ "$_line" == *--*border* ]] || continue
+      read -ra _o <<< "${_line%%#*}"
+      _ws+=("${_o[@]}")
+    done < "$FZF_DEFAULT_OPTS_FILE"
+  fi
+  read -ra _o <<< "${FZF_DEFAULT_OPTS:-}"
+  _ws+=("${_o[@]}" "${FZX_OPTS[@]}")
+  for _o in "${_ws[@]}"; do
+    case "$_o" in
+      --border) _b=rounded ;;
+      --border=*) _b="${_o#--border=}" ;;
+      --no-border) _b=none ;;
+    esac
+  done
+  [[ "$_b" == @(rounded|sharp|bold|double|block|thinblock) ]]
+}
+
 fzx::placement_pane() {
   [[ "$1" == split:* || "$1" == float || "$1" == float:* ]]
 }
@@ -353,12 +376,19 @@ fzx::placement_from_fzf_tmux() {
 # pane, so it is asked for all of it: a --height from the user's FZF_DEFAULT_OPTS(_FILE) (-1 keeps a shell
 # line visible inline) would leave rows empty under its border. So is fzf inline in a tmux popup a binding opens
 # around fzx (display-popup -E "fzx ..."): no shell line there to keep. fzf's --popup sizes its own fzf already.
+# Only a popup (fzf's, a fit, or a tmux popup around fzx, which draws no border of its own) keeps the user's
+# border all round; anywhere else a full border is cut to its top line, which carries the label.
 fzx::_placement() {
-  local dry_run="${1:-0}" p spec geo fit=0
+  local dry_run="${1:-0}" p spec geo fit=0 tmux_popup=0
   fzx::placement p
-  if fzx::placement_pane "$p" || { [[ "$p" == inline ]] && fzx::_in_tmux_popup; }; then
+  [[ "$p" == inline ]] && fzx::_in_tmux_popup && tmux_popup=1
+  if fzx::placement_pane "$p" || ((tmux_popup)); then
     FZX_OPTS+=(--height=100%)
   fi
+  case "$p" in
+    popup | popup:* | fit) ;;
+    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top) ;;
+  esac
   # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
   [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1
   if fzx::in_session; then
