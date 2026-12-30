@@ -13,6 +13,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- todos: the preview's section, status and item lines follow each other without blank lines.
 - ps: term (ctrl-x) and kill signal only your own processes; others are no longer signalled through a cached
   sudo without asking: sudo-term and sudo-kill ask for the password.
 - todos: the item in progress and the queued ones come right after the finished-but-not-pushed items in every

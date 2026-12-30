@@ -21,12 +21,12 @@ todos::preview() {
   width="${FZF_PREVIEW_COLUMNS:-80}"
   local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' CYAN=$'\e[36m' RED=$'\e[1;31m' WHT=$'\e[38;5;255m' GREEN=$'\e[32m' mark
   case "$prio" in 1) mark="${RED}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${WHT}● P2 normal${R}" ;; esac
-  printf '%s%s%s\n\n' "$DIM" "$section" "$R"
+  printf '%s%s%s\n' "$DIM" "$section" "$R"
   if ((isdone)) && todos::unpushed "$file" "$title"; then
-    printf '\e[%sm%s%s finished, not pushed%s\n\n' "${FZX_COLORS[todos_unpushed]:-38;5;78}" "${FZX_TODOS_UNPUSHED_ICON:-●}" "$R" \
+    printf '\e[%sm%s%s finished, not pushed%s\n' "${FZX_COLORS[todos_unpushed]:-38;5;78}" "${FZX_TODOS_UNPUSHED_ICON:-●}" "$R" \
       "${doneat:+ ($doneat)}"
   elif ((isdone)); then
-    printf '%s☑%s completed%s\n\n' "$GREEN" "$R" "${doneat:+ $doneat}"
+    printf '%s☑%s completed%s\n' "$GREEN" "$R" "${doneat:+ $doneat}"
   elif ((wip)); then
     # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
     local claim session epoch state now="" who=""
@@ -40,18 +40,18 @@ todos::preview() {
       local wk
       fzx::require keys
       fzx::action_hint action wip wk alt-s
-      printf '\e[%sm%s%s left behind%s (the session is gone: %s gives it back)\n\n' \
+      printf '\e[%sm%s%s left behind%s (the session is gone: %s gives it back)\n' \
         "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who" "$wk"
     elif [[ "$now" == active ]]; then
-      printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_active]:-1;38;5;214}" "${FZX_TODOS_ACTIVE_ICON:-▶}" "$R" "$who"
+      printf '\e[%sm%s%s in progress%s\n' "${FZX_COLORS[todos_active]:-1;38;5;214}" "${FZX_TODOS_ACTIVE_ICON:-▶}" "$R" "$who"
     elif [[ -n "$claim" ]]; then
-      printf '\e[%sm%s%s queued%s (its session is on another item first)\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" \
+      printf '\e[%sm%s%s queued%s (its session is on another item first)\n' "${FZX_COLORS[todos_wip]:-38;5;221}" \
         "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
     else
-      printf '\e[%sm%s%s in progress%s\n\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
+      printf '\e[%sm%s%s in progress%s\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
     fi
   else
-    printf '☐ incomplete\n\n'
+    printf '☐ incomplete\n'
   fi
   printf '%s   %s%s%s' "$mark" "$CYAN" "${cat:-uncategorized}" "$R"
   if [[ -n "$due" ]]; then
