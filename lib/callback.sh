@@ -457,6 +457,20 @@ fzx::_cb_source_note() {
   ) &
 }
 
+# fzx::_cb_sweep <path prefix>...: remove PREFIX.PID files whose process is gone. fzf kills the previous search
+# or reload (every keystroke, with live search) before it removes its count, error and cache files
+fzx::_cb_sweep() {
+  local _p _f _pid
+  [[ -d /proc/self ]] || return 0
+  for _p in "$@"; do
+    for _f in "$_p".*; do
+      _pid="${_f##*.}"
+      [[ "$_pid" =~ ^[0-9]+$ && ! -d "/proc/$_pid" ]] && rm -f -- "$_f"
+    done
+  done
+  return 0
+}
+
 # fzx::_cb_source <miss|reload|search>: run the module source, streaming to fzf while writing the cache;
 # the cache is only replaced on success. A search's row is its own event, so the source stats count loads.
 fzx::_cb_source() {
@@ -466,6 +480,7 @@ fzx::_cb_source() {
   fzx::_cb_mode
   fzx::_cb_persist persist
   fzx::session_args
+  fzx::_cb_sweep "$FZX_SESSION_DIR/source_err" "$FZX_SESSION_DIR/count"
 
   if [[ "$persist" == none ]]; then
     # output streams straight to fzf (fd 3); tee hands a copy to wc for the stats row's line count. The source
@@ -491,6 +506,7 @@ fzx::_cb_source() {
 
   fzx::data_key view
   fzx::data_path data "$view"
+  fzx::_cb_sweep "$data"
   tmp="$data.$BASHPID"
   fzx::require fit
   if fzx::fit_on; then

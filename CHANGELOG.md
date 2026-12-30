@@ -13,6 +13,10 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- The count, error and cache files of a search or reload fzf killed (with live search, one per keystroke) are
+  removed by the next one, rather than left in the session until it ends.
+- Completion lists your own components.tsv overrides: modes you add complete, modes you turn off do not
+  (the man page still lists only the shipped modes), and the kept list is redone when an override changes.
 - quick: the usb preview shows the focused device (bus and device, not vendor:product, which alike devices
   share); mounts lists raw paths, so a mount point with a blank is one field; path's preview fits its columns
   to the width. `FZX_QUICK_ID[NAME]` names the fields unique to a row (default the accepted field), keeping the

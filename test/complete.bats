@@ -187,3 +187,18 @@ EOF
   FZX_MODULE_PATH="$FZX_REPO/modules" run "$FZX" _complete targets
   [[ "$output" != *$'\n'counter$'\t'* ]]
 }
+
+@test "_complete targets: the user's components.tsv overrides apply (a mode added, one turned off), not in the man page's list" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/ps"
+  printf 'mode  mine  -  my own mode  -\nmode  tree  =  =  off\n' > "$FZX_CONFIG_DIR/modules/ps/components.tsv"
+  run "$FZX" _complete targets
+  [[ "$output" == *$'\nps:mine\tmy own mode\n'* ]]
+  [[ "$output" != *$'\nps:tree\t'* ]]
+  # the cache goes stale when an override changes
+  printf 'mode  other  -  another  -\n' > "$FZX_CONFIG_DIR/modules/ps/components.tsv"
+  touch -d '+2 seconds' "$FZX_CONFIG_DIR/modules/ps/components.tsv"
+  run "$FZX" _complete targets
+  [[ "$output" == *$'\nps:other\t'* && "$output" == *$'\nps:tree\t'* && "$output" != *ps:mine* ]] || false
+  FZX_COMPONENTS_ALL=1 run "$FZX" _complete targets
+  [[ "$output" != *ps:other* ]]
+}

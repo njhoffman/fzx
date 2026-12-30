@@ -39,7 +39,10 @@ fzx::_complete_cached() {
     printf -v now '%(%s)T' -1
     if ! [[ "$made" =~ ^[0-9]+$ && "$path" == "$FZX_ROOT:$FZX_MODULE_PATH" ]] || ((now - made >= 86400)); then stale=1; fi
     while [[ -z "$stale" ]] && IFS=$'\t' read -r name dir; do
-      for f in "${dir%/*}" "$dir" "$dir/module.sh" "$dir/components.tsv"; do [[ "$f" -nt "$cache" ]] && stale=1; done
+      for f in "${dir%/*}" "$dir" "$dir/module.sh" "$dir/components.tsv" "$FZX_CONFIG_DIR/modules/$name" \
+        "$FZX_CONFIG_DIR/modules/$name/components.tsv"; do
+        [[ "$f" -nt "$cache" ]] && stale=1
+      done
     done < <(fzx::_complete_dirs)
     if [[ -z "$stale" ]]; then
       list="$(< "$cache")"
@@ -62,13 +65,19 @@ fzx::complete() {
     targets) if [[ -n "${FZX_COMPONENTS_ALL:-}" ]]; then fzx::complete _targets; else fzx::_complete_cached; fi ;;
     _targets)
       fzx::require components
+      # each module's table as a launch resolves it, the user's components.tsv overrides included (modes added,
+      # turned off); every mode, without them, for the man page (FZX_COMPONENTS_ALL)
+      local cfg="$FZX_CONFIG_DIR" row
+      [[ -n "${FZX_COMPONENTS_ALL:-}" ]] && cfg=/nonexistent
       while IFS=$'\t' read -r name dir; do
         printf '%s\t%s\n' "$name" "$(fzx::_complete_desc "$dir/module.sh")"
-        while IFS=$'\t' read -r kind mode _ desc flags; do
+        FZX_MODULE_DIR="$dir" FZX_MODULE="$name" FZX_CONFIG_DIR="$cfg" fzx::comp_load "$dir" "$name" 2> /dev/null
+        for row in "${FZX_COMP[@]}"; do
+          IFS=$'\t' read -r kind mode _ desc flags <<< "$row"
           [[ "$kind" == mode && ",$flags," != *,hidden,* ]] || continue
           [[ "$desc" == - ]] && desc=""
           printf '%s:%s\t%s\n' "$name" "$mode" "$desc"
-        done < <(FZX_MODULE_DIR="$dir" FZX_MODULE="$name" fzx::_comp_read "$dir/components.tsv" 2> /dev/null)
+        done
       done < <(fzx::_complete_dirs)
       ;;
     modules) fzx::_complete_dirs | cut -f1 ;;

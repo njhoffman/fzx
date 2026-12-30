@@ -347,3 +347,20 @@ set_modes() {
   NO_COLOR=1 run "$FZX" rows counter
   [[ "$output" != *$'\e['* && "$output" == *"item-"* ]]
 }
+
+@test "source: the files of searches and reloads fzf killed (their process gone) are removed, a running one's kept" {
+  local dead
+  true & dead=$!
+  wait "$dead"
+  mkdir -p "$FZX_SESSION_DIR/data"
+  for f in count source_err data/main; do
+    : > "$FZX_SESSION_DIR/$f.$dead"
+    : > "$FZX_SESSION_DIR/$f.$$"
+  done
+  run "$FZX" _cb source
+  [ "$status" -eq 0 ]
+  for f in count source_err data/main; do
+    [ ! -e "$FZX_SESSION_DIR/$f.$dead" ]
+    [ -e "$FZX_SESSION_DIR/$f.$$" ]
+  done
+}

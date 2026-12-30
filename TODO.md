@@ -243,10 +243,10 @@ Reviewed: 2026-12-30
       completion loads after the first prompt (zinit wait, zsh-defer), `kill **` and `ssh **` get fzf's own for the
       first command line. Also check from a line-pre-redraw zle hook (cheap: compare
       `$functions[_fzf_complete_kill]`), or wrap the fzf-completion widget.
-- [ ] **`fzx _complete targets` ignores the user's components.tsv overrides** (p2) [bug] (added 2026-12-30): lib/complete.sh:64-72 reads only the module's own components.tsv, not
+- [x] **`fzx _complete targets` ignores the user's components.tsv overrides** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:11): lib/complete.sh:64-72 reads only the module's own components.tsv, not
       $FZX_CONFIG_DIR/modules/M/components.tsv (fzx::comp_load, lib/components.sh:55): added modes never
       complete, modes turned off still do, and the cache's staleness check ignores the override file.
-- [ ] **Killed searches and reloads leave count.PID, source_err.PID and data/VIEW.PID files** (p2) [bug] (added 2026-12-30): lib/callback.sh:463,474-485,494: the redirect creates the file when the pipeline starts, the rm runs only
+- [x] **Killed searches and reloads leave count.PID, source_err.PID and data/VIEW.PID files** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:11): lib/callback.sh:463,474-485,494: the redirect creates the file when the pipeline starts, the rm runs only
       when the callback finishes, and fzf kills the previous `_cb search` on every keystroke. Reproduced: three
       killed searches left three count.PID files. Open-and-unlink as fzx::_cb_actions does, or have gc sweep them by
       dead pid as _render_spool does.
