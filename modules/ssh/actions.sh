@@ -116,6 +116,7 @@ ssh::fetch() {
       ((rc == 2)) || return 0
     fi
     fzx::pause "$rc"
+    return "$rc"
   fi
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-paths" "fetch from $1, remote path:" path || return 0
   fzx::ask "$FZX_STATE_DIR/ssh/fetch-dests" "into the local directory (empty: $PWD):" dest ||

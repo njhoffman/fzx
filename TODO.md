@@ -490,7 +490,7 @@ Reviewed: 2026-12-29
       `--dest) dest="${2:-}" && shift 2` (modules/github/actions.sh:100) loops forever when `--dest` is last
       (`timeout 3 ... fetch --dest` exits 124); options stop at the first URL, but usage says `ghfetch URL... [--dest DIR]`.
       Check the value, collect options anywhere (or change the usage), bats for both.
-- [~] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29):
+- [x] **ssh: fetch with selected files falls through and asks for a remote path again** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:46):
       the `(($# > 1))` branch of `ssh::fetch` (modules/ssh/actions.sh:105-118) pauses but never returns, so alt-F on
       two files asks "fetch from /x/a, remote path:" and would rsync `/x/a:PATH`; the rc 2 refusal too. Add
       `return "$rc"`; test/ssh.bats:261 covers only the ctrl-d path.

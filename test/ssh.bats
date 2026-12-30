@@ -263,6 +263,30 @@ STUB
   ! grep -q rsync "$CALLS"
 }
 
+@test "fetch: with files selected it fetches them and returns, without asking for a remote path; a refusal too" {
+  load_libs log ask builtin
+  source "$SSHM/actions.sh" || :
+  local got="$BATS_TEST_TMPDIR/got" asked="$BATS_TEST_TMPDIR/asked"
+  mkdir -p "$got"
+  # the questions answered: the directory for every one
+  fzx::ask() { printf '%s\n' "$2" >> "$asked"; printf -v "$3" '%s' "$got"; }
+  fzx::pause() { :; }
+  : > "$CALLS"
+  run ssh::fetch desk /x/a /y/b
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$asked")" -eq 1 ]
+  ! grep -q 'remote path' "$asked"
+  [ "$(grep -c rsync "$CALLS")" -eq 1 ]
+  grep -qF "desk:/x/a desk:/y/b $got/" "$CALLS"
+  # two of one name: refused (2), and no question after it
+  : > "$asked"
+  : > "$CALLS"
+  run ssh::fetch desk /x/a /y/a
+  [ "$status" -eq 2 ]
+  ! grep -q 'remote path' "$asked"
+  ! grep -q rsync "$CALLS"
+}
+
 @test "another port: connect takes the target as it is; copies, copy-id and the preview get the port" {
   local t=ssh://me@git.lan:2222
   TMUX=x "$SSHM/actions.sh" connect "$t"
