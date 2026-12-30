@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.207.0] - 2026-12-30
+
 ### Added
 
 - `**<TAB>` completion backed by fzx modules (shell/fzx.zsh, with fzf's completion.zsh): after `kill` the ps
