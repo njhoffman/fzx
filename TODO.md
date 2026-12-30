@@ -1001,7 +1001,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       completion reads COMP_WORDS raw, so `fzx git:br<TAB>` offers nothing and `fzx --to=<TAB>` offers commands.
       Use `_get_comp_words_by_ref -n =: ...` plus `__ltrim_colon_completions` (or rebuild from COMP_LINE/COMP_POINT);
       test/usage.bats:206 passes unsplit words, so make it feed readline's split.
-- [~] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29): with no args on a tty,
+- [x] **zsh: the `fzf` override is not a picker** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:59): with no args on a tty,
       shell/fzx.zsh:256 runs `fzx -m files` without `FZX_PRINT=1`, so enter runs files' go action: `vim $(fzf)` opens
       the file in $EDITOR inside the substitution, then vim starts empty. Use `FZX_PRINT=1`; assert it in
       test/zsh.bats:132.
