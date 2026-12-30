@@ -503,7 +503,7 @@ Reviewed: 2026-12-29
       ~4 minute suite), and failures/projects keep only each project's newest run (source.sh:136-140, :190), so a
       clean lint hides failing tests; flaky mixes both. Rerun lint as `test-progress lint`, key the newest run by
       (project, kind), add a lint fixture to test/tests.bats.
-- [~] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29): new is alt-N
+- [x] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:51): new is alt-N
       and save alt-s, but modules/fzftab/preview.sh:307-336 and actions.sh:201 hard-code "alt-n new pattern ... alt-k
       save" through `fzftab::_keys`; alt-n now marks, alt-k does nothing. Build them with `fzx::key_hint`.
 - [~] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch

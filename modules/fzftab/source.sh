@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fzftab source: fzf-tab's group colors and settings (~/.shell's fzf-tab-colors.tsv: map rows PATTERN STYLE
 # [STYLE2], cycle rows STYLE [STYLE2], color rows ROLE STYLE, set rows NAME VALUE; STYLE2 colors the words after
-# the first of a multi-word name), edited in a working copy in the session (state/fzftab_work) until alt-k saves
+# the first of a multi-word name), edited in a working copy in the session (state/fzftab_work) until save (alt-s) saves
 # it. Rows of other kinds are kept as they are. The value picker is colors:pick, a child session: it writes
 # "id<TAB>SGR" into this session's state/theme_pending, which the next load folds into the working copy; the
 # values list (fzftab:values, a child too) writes "set:NAME<TAB>VALUE" there. Lines are
@@ -587,6 +587,30 @@ fzftab::source() {
       return 2
       ;;
   esac
+}
+
+# fzftab::key <name> <var>: the key of a bind as it is set: new and edit2 from FZX_KEYS (fzftab.new, .edit2), the
+# table's actions (save, remove, clear2, up, down) from the components the session keeps, their table's own key
+# outside one; enter as it is
+fzftab::key() {
+  local _fk=""
+  fzx::require keys
+  case "$1" in
+    new | edit2) fzx::key_hint "fzftab.$1" "$2" "$([[ "$1" == new ]] && echo alt-N || echo alt-e)"; return ;;
+    enter) printf -v "$2" enter; return ;;
+  esac
+  if ((${#FZX_COMP[@]} == 0)) && [[ -n "${FZX_SESSION_DIR:-}" && -f "$FZX_SESSION_DIR/meta/components" ]]; then
+    fzx::require components
+    fzx::comp_load_session
+  fi
+  fzx::require components
+  fzx::comp_field action "$1" key _fk 2> /dev/null || _fk=""
+  if [[ -z "$_fk" || "$_fk" == - ]]; then
+    case "$1" in
+      save) _fk=alt-s ;; remove) _fk=alt-x ;; clear2) _fk=alt-E ;; up) _fk=alt-up ;; down) _fk=alt-down ;;
+    esac
+  fi
+  fzx::key_label "${_fk%%,*}" "$2"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

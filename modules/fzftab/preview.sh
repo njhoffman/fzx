@@ -265,11 +265,17 @@ fzftab::_setting() {
   fzftab::_value "set:$name" "$2" "(fzf-tab's default)"
 }
 
-# fzftab::_keys <words...>: the key line, KEY and what it does alternately
+# fzftab::_keys <words...>: the key line, a bind's name (fzftab::key) and what it does alternately; up names
+# the up and down keys together
 fzftab::_keys() {
-  local line=""
+  local line="" k k2
   while (($# > 1)); do
-    line+="$FZFTAB_D$1$FZFTAB_R $2  "
+    fzftab::key "$1" k
+    if [[ "$1" == up ]]; then
+      fzftab::key down k2
+      k+="/$k2"
+    fi
+    line+="$FZFTAB_D$k$FZFTAB_R $2  "
     shift 2
   done
   printf '%s\n' "${line%  }"
@@ -304,8 +310,8 @@ fzftab::preview() {
       fi
       fzftab::_sample "${FZFTAB_NAMES[0]:-${gname//[*()]/}}" "$esc"
       ((roles == 0)) && fzftab::_roles_line
-      fzftab::_keys enter color alt-e 'second color' alt-E 'clear it' alt-n 'new pattern (the query)' alt-x remove \
-        alt-up/down order alt-k save
+      fzftab::_keys enter color edit2 'second color' clear2 'clear it' new 'new pattern (the query)' remove remove \
+        up order save save
       ;;
     cycle:*)
       local total
@@ -324,16 +330,16 @@ fzftab::preview() {
       ((shown > 3)) && printf '%s  and %s more%s\n' "$FZFTAB_D" "$((shown - 3))" "$FZFTAB_R"
       printf '\n'
       fzftab::_sample group "$esc"
-      fzftab::_keys enter color alt-e 'second color' alt-E 'clear it' alt-n 'add one' alt-x remove alt-up/down order \
-        alt-k save
+      fzftab::_keys enter color edit2 'second color' clear2 'clear it' new 'add one' remove remove up order \
+        save save
       ;;
     color:*)
       fzftab::_role "${id#color:}" "$style" "$esc"
-      fzftab::_keys enter color alt-x "fzf-tab's default" alt-k save
+      fzftab::_keys enter color remove "fzf-tab's default" save save
       ;;
     set:*)
       fzftab::_setting "${id#set:}" "$style"
-      fzftab::_keys enter 'choose the value' alt-x "fzf-tab's default" alt-k save
+      fzftab::_keys enter 'choose the value' remove "fzf-tab's default" save save
       ;;
     value:*) printf '%s\n' "${id#value:}" ;;
     seen:*)

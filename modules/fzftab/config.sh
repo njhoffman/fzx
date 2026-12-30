@@ -10,6 +10,11 @@ FZX_ICON="󰠳"
 declare -gA FZX_COLORS
 FZX_COLORS[fzftab_icon]="38;2;0;215;175"
 
+# keys of the module's own binds (the previews and notes name them as set here)
+declare -gA FZX_KEYS
+FZX_KEYS[fzftab.new]="${FZX_KEYS[fzftab.new]:-alt-N}"
+FZX_KEYS[fzftab.edit2]="${FZX_KEYS[fzftab.edit2]:-alt-e}"
+
 # the colors are edited in the session and read from the file each time: no cache
 FZX_PERSIST=none
 

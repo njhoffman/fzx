@@ -197,6 +197,29 @@ lib() {
   [[ "$output" == *"help previews"* ]]
 }
 
+@test "preview and notes name the keys as bound: new alt-N, save alt-s, and keys set otherwise" {
+  lib
+  source "$FZFTAB/preview.sh" || :
+  run fzftab::preview "map:*command*" 81 "38;5;81"
+  local keys
+  keys="$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output" | tail -1)"
+  [[ "$keys" == *"alt-N new pattern (the query)"* && "$keys" == *"alt-s save"* && "$keys" == *"alt-e second color"* ]]
+  [[ "$keys" == *"alt-up/alt-down order"* && "$keys" == *"alt-x remove"* ]]
+  [[ "$keys" != *alt-n* && "$keys" != *alt-k* ]]
+  # a key set in the config, and an action's key from the session's table
+  FZX_KEYS[fzftab.new]=ctrl-n
+  printf 'action\tsave\tctrl-s\tsave\tnotify,reload\n' > "$FZX_SESSION_DIR/meta/components"
+  FZX_COMP=()
+  run fzftab::preview "color:header" 81 "38;5;81"
+  [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output" | tail -1)" == *"ctrl-s save"* ]]
+  run fzftab::preview "map:*command*" 81 "38;5;81"
+  [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output" | tail -1)" == *"ctrl-n new pattern"* ]]
+  # the note when there is no query names it too
+  source "$FZFTAB/actions.sh" || :
+  FZX_MODE=groups FZF_QUERY="" run fzftab::transform new
+  [[ "$output" == *"first, then ctrl-n"* ]]
+}
+
 @test "preview: a cycle color's lists: the group at its place that no pattern colors" {
   lib
   source "$FZFTAB/preview.sh" || :

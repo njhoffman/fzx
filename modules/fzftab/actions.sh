@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fzftab actions on the working copy (remove, up, down, clear2, revert) and save, which writes it to the colors
 # file; the transforms behind enter (edit: the value picker, colors:pick, for a color; the values list,
-# fzftab:values, for a setting), alt-e (edit2: the picker for the second color), alt-n (new: a pattern from the
+# fzftab:values, for a setting), alt-e (edit2: the picker for the second color), alt-N (new: a pattern from the
 # query, or a cycle color) and the values list's enter (value: the setting's new value, back to the list)
 
 # shellcheck source=./source.sh
@@ -170,7 +170,7 @@ fzftab::_value_pick() {
 #   edit   enter: the picker for a map, cycle, color or seen row (a seen name gets a pattern of its own); the
 #          values list for a setting
 #   edit2  alt-e: the picker for a map or cycle row's second color
-#   new    alt-n: in groups, a pattern from the query (an existing one is edited); in cycle, one more color
+#   new    alt-N: in groups, a pattern from the query (an existing one is edited); in cycle, one more color
 #   value  the values list's enter: the setting's new value
 fzftab::transform() {
   local act
@@ -198,7 +198,9 @@ fzftab::transform() {
         groups)
           if [[ -z "${FZF_QUERY:-}" ]]; then
             fzx::require callback
-            fzx::footer_note "type the new pattern (a zsh glob, as *name*) first, then alt-n" "${FZX_COLORS[notify_fail]:-}" act
+            local k
+            fzftab::key new k
+            fzx::footer_note "type the new pattern (a zsh glob, as *name*) first, then $k" "${FZX_COLORS[notify_fail]:-}" act
             printf '%s' "$act"
             return 0
           fi

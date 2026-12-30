@@ -35,9 +35,9 @@ fzftab::opts() {
   # every mode: fzx switches modes in place, keeping the launch's binds; the transform reads the mode
   fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}' '{4}')" \
     "groups, cycle: change the color in the value picker; seen: give the name a color of its own"
-  fzx::bind alt-N "transform:$(fzx::cb transform new)" \
+  fzx::bind "${FZX_KEYS[fzftab.new]:-alt-N}" "transform:$(fzx::cb transform new)" \
     "groups: a new pattern, the query as a zsh glob (*name*); cycle: one more color, at the end"
-  fzx::bind alt-e "transform:$(fzx::cb transform edit2 '{1}' '{5}' '{6}')" \
+  fzx::bind "${FZX_KEYS[fzftab.edit2]:-alt-e}" "transform:$(fzx::cb transform edit2 '{1}' '{5}' '{6}')" \
     "groups, cycle: the second color (the words after the first of a multi-word name) in the value picker"
 }
 
