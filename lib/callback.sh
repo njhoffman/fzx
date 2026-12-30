@@ -222,16 +222,17 @@ fzx::_cb_mode() {
   fzx::comp_current
 }
 
-# fzx::_cb_persist <var>: the module's persist policy for the current mode: a mode flagged nopersist (its
-# rows follow the query, files:grep) keeps a cache:<ttl> module's data to the session
+# fzx::_cb_persist <var>: the module's persist policy for the current mode. A mode flagged nopersist (its rows
+# follow the query, files:grep; or change under it, browser:tabs) is none: a cache keyed without the query would
+# serve one query's rows under another, and each reload fzf kills would leave a partial copy behind
 fzx::_cb_persist() {
   local _p _f=""
   fzx::meta_get persist _p || _p=session
   # piped lines are read straight through, as they come: a stream (tail -f) never ends
   fzx::require stdin
   fzx::stdin_on && _p=none
-  if [[ "$_p" == cache:* ]] && fzx::comp_field mode "$FZX_MODE" flags _f 2> /dev/null && [[ ",$_f," == *,nopersist,* ]]; then
-    _p=session
+  if [[ "$_p" != none ]] && fzx::comp_field mode "$FZX_MODE" flags _f 2> /dev/null && [[ ",$_f," == *,nopersist,* ]]; then
+    _p=none
   fi
   printf -v "$1" '%s' "$_p"
 }

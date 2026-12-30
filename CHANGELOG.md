@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Leaving a screen is the only thing that stops its background job: back at the root, a placement with nowhere to
+  go and other actions that stay on the screen leave the tests watcher, capture and the menu's summaries running.
+- Modes whose rows follow the query (files:grep, files:locate, git:grep, man:content) keep no session copy: coming
+  back to one no longer shows the old query's hits under the new one, and reloads fzf cuts short no longer leave
+  partial files on tmpfs.
+
 ## [0.204.0] - 2026-12-29
 
 ### Added

@@ -954,7 +954,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       header and goto/entry errors all stay. In `fzx -m tests` during a run, alt-left at the root kills
       `tests::watch` until ctrl-r; capture, sandbox, kdeconnect watchers and the menu's summary refresh the same.
       Fix: stop the job only on the leaving paths (`_nav_become`, placement's abort, `_nav_back abort`).
-- [~] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29):
+- [x] **callback: query-following modes keep a session cache (stale hits, partial files)** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:42):
       `nopersist` modes (files:grep, files:locate, git:grep, man:content) fall to `session` persistence
       (lib/callback.sh:217-248, :470-494; lib/nav.sh:43-50); the view key has no query. (a) grep `foo`, alt-9 away,
       change the query to `bar`, alt-0 back: load serves the `foo` hits under `bar` (also alt-r mid-search). (b) every

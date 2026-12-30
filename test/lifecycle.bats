@@ -83,14 +83,26 @@ run_with_load() {
   [ "$(< "$COUNTER_FILE")" = 2 ]
 }
 
-@test "persist=cache: a mode flagged nopersist keeps its data to the session" {
+@test "nopersist: a mode whose rows follow the query keeps no data, not even the session's" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/counter"
+  printf 'mode  one  -  =\nmode  two  -  =  nopersist\n' > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  local twice="'$FZX' _cb load > /dev/null; '$FZX' _cb load > /dev/null"
+  # two loads in one session (alt-9 away and back): the second runs the source again
+  STUB_FZF_RUN="$twice" run "$FZX" -m counter:two
+  [ "$(< "$COUNTER_FILE")" = 2 ]
+  [ -z "$(find "$FZX_RUNTIME_DIR" -path '*/data/*' -type f)" ]
+  # a mode without the flag is served from the session's copy
+  STUB_FZF_RUN="$twice" run "$FZX" -m counter:one
+  [ "$(< "$COUNTER_FILE")" = 3 ]
+}
+
+@test "persist=cache: a mode flagged nopersist keeps nothing; the other modes persist" {
   persist cache:1h
-  printf 'mode  two  -  =  nopersist\n' > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  printf 'mode  one  -  =\nmode  two  -  =  nopersist\n' > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   run_with_load -m counter:two
   run_with_load -m counter:two
   [ "$(< "$COUNTER_FILE")" = 2 ]
   [ ! -d "$FZX_CACHE_DIR/counter" ]
-  # the other modes still persist
   run_with_load -m counter:one
   run_with_load -m counter:one
   [ "$(< "$COUNTER_FILE")" = 3 ]
