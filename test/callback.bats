@@ -86,12 +86,14 @@ set_modes() {
   [[ "$(posted)" == "change-footer("*"✗ main: counter: no server at :9091"*")+bg-transform(sleep 8; "* ]]
   COUNTER_QUIET=1 COUNTER_FAIL=1 run "$FZX" _cb source
   [[ "$(posted)" == *"✗ main: the list failed (exit 3)"* ]]
-  # success posts nothing, and leaves no file
+  # success posts nothing, and leaves no file: a failure after it posts, and its post is the only one
   run "$FZX" _cb source
   [ "$status" -eq 0 ]
-  sleep 0.3
-  [ ! -s "$BATS_TEST_TMPDIR/posted" ]
   [ -z "$(find "$FZX_SESSION_DIR" -maxdepth 1 -name 'source_err.*')" ]
+  COUNTER_QUIET=1 COUNTER_FAIL=1 run "$FZX" _cb source
+  run posted
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "$output" == *"the list failed (exit 3)"* ]]
 }
 
 @test "action: a failure on the terminal waits for a key before fzf comes back, once, also when the action paused" {

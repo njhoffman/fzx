@@ -187,8 +187,11 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   tmux send-keys -t "$PANE" C-u
   ED_EMPTY=1 run "$CAP/actions.sh" edit --pane "$PANE" -- 'gone'
   [ "$status" -eq 0 ]
-  sleep 0.2
+  # a marker typed after it: tmux takes input in order, so a paste would show before the marker does
+  tmux send-keys -t "$PANE" -l MARKER
+  wait_pane "$PANE" MARKER
   [[ "$(tmux capture-pane -p -t "$PANE")" != *'gone'* ]]
+  tmux send-keys -t "$PANE" C-u
   [ -z "$(tmux list-buffers -F '#{buffer_name}' | grep fzx-)" ]
 }
 

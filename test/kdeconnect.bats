@@ -283,7 +283,9 @@ typed() { printf '%s\n' "$@" > "$FZX_KDECONNECT_TTY"; }
 JSON
   run prev sms phone1/13 'Sam Lee, Pat'
   [[ "$output" == *'2026-01-01 00:00  Sam Lee'* && "$output" == *hi* ]]
-  sleep 0.2
+  # the monitor stopped once the conversation came (bounded: it may take a moment to go)
+  local i
+  for ((i = 0; i < 50; i++)); do kill -0 "$(cat "$STUB_MONITOR.pid")" 2> /dev/null || break; sleep 0.05; done
   ! kill -0 "$(cat "$STUB_MONITOR.pid")" 2> /dev/null || false
   STUB_SILENT=1 run prev sms phone1/13 'Sam Lee, Pat'
   [ "$status" -eq 0 ]

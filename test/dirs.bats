@@ -214,9 +214,8 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_PRETTY=0
   FZX_MODE=all run "$DIRS/source.sh"
   [ "$output" = "$T/alpha"$'\talpha' ]
-  sleep 0.3
-  [ ! -e "$BATS_TEST_TMPDIR/walks" ]
-  # stale: the same list now, a walk keeps the new one for the next time
+  # stale: the same list now, a walk keeps the new one for the next time (its one walk, counted below, shows the
+  # fresh list started none)
   touch -d '-2 hours' "$file"
   FZX_MODE=all run "$DIRS/source.sh"
   [ "$output" = "$T/alpha"$'\talpha' ]

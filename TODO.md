@@ -1132,7 +1132,7 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       grep for the pattern (.bats files are not linted).
 - [x] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30) (done 2026-12-30 07:09): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
       `bats_require_minimum_version 1.5.0`. Put it once in test/test_helper.bash and drop the per-file copies.
-- [ ] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
+- [x] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30) (done 2026-12-30 09:30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
       Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,
       capture.bats:190. Bounded polls for the first; for the second, wait for a done marker or the pid to exit first.
 - [x] **TODO.md status line stale** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list

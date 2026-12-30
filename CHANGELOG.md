@@ -14,6 +14,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- Tests: the last fixed sleeps wait on what they mean (the followed tail running, the monitor gone, a
+  listing gone quiet), and the checks that something did not happen anchor on a later event that would have
+  come after it, rather than passing whenever the machine is slow.
 - todos: priorities, due dates, the project column, an open item's box and the preview's completed line take
   their colors from `FZX_COLORS` (`todos_p1`, `todos_p2`, `todos_overdue`, `todos_due`, `todos_project`,
   `todos_open`, `todos_completed`), so themes reach them; the preview shows the category in its list color.

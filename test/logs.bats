@@ -277,12 +277,13 @@ CFG
   export FZF_SOCK="$BATS_TEST_TMPDIR/fzf.sock" FZX_LOGS_FOLLOW_CHECK=0.2 FZF_PREVIEW_LINES=40
   "$MODS/logs/preview.sh" file "$log" > "$BATS_TEST_TMPDIR/out" &
   pid=$!
-  sleep 1
-  # still focused: still following
+  # following (the tail runs), then three of the watcher's checks: still focused, still following
+  local i
+  for ((i = 0; i < 100; i++)); do pgrep -f "tail -n 200 -F -- $log" > /dev/null && break; sleep 0.05; done
+  sleep 0.6
   kill -0 "$pid"
   pgrep -f "tail -n 200 -F -- $log" > /dev/null
   printf '{"current":{"text":"file\\t/var/log/other\\tother"}}' > "$focus"
-  local i
   for ((i = 0; i < 30; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
   ! kill -0 "$pid" 2> /dev/null || false
   ! pgrep -f "tail -n 200 -F -- $log" || false
@@ -291,7 +292,7 @@ CFG
   printf '{"current":{"text":"file\\t%s\\tquiet"}}' "$log" > "$focus"
   "$MODS/logs/preview.sh" file "$log" > /dev/null &
   pid=$!
-  sleep 0.6
+  for ((i = 0; i < 100; i++)); do pgrep -f "tail -n 200 -F -- $log" > /dev/null && break; sleep 0.05; done
   rm "$focus"
   for ((i = 0; i < 30; i++)); do kill -0 "$pid" 2> /dev/null || break; sleep 0.1; done
   ! kill -0 "$pid" 2> /dev/null || false
@@ -299,7 +300,8 @@ CFG
   # the follow action (execute: fzf cannot answer meanwhile) is never stopped by the watcher
   "$MODS/logs/actions.sh" follow file "$log" > /dev/null &
   pid=$!
-  sleep 1
+  for ((i = 0; i < 100; i++)); do pgrep -f "tail -n 200 -F -- $log" > /dev/null && break; sleep 0.05; done
+  sleep 0.6
   kill -0 "$pid"
   pkill -f "tail -n 200 -F -- $log" || :
   wait "$pid" || :
