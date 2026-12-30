@@ -516,7 +516,7 @@ Reviewed: 2026-12-29
 - [x] **docker: prune in volumes mode removes only anonymous volumes** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:27): since Docker 23
       `docker volume prune` needs `-a` for named ones (actions.sh:188); the list dims every unused volume and the
       description says "unused volumes". Use `-a` (already behind confirm) and say so in the question, or fix the text.
-- [~] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29):
+- [x] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29) (done 2026-12-30 02:55):
       modules/github/actions.sh:281-285 reads status only to pick `--failed`; skip runs whose status is not
       completed with "still running (alt-l watches it)".
 - [~] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through

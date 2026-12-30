@@ -1137,6 +1137,10 @@ clone_here() {
   [ "$(tail -1 "$BATS_TEST_TMPDIR/run.calls")" = "run watch 2 -R o/r" ]
   github::action rerun -- https://github.com/o/r/actions/runs/1 https://github.com/o/r/actions/runs/3 https://github.com/o/r
   [ "$(tail -2 "$BATS_TEST_TMPDIR/run.calls" | tr '\n' '|')" = "run rerun 1 -R o/r --failed|run rerun 3 -R o/r|" ]
+  # a run still going: skipped with a message naming the key that watches it, gh not asked
+  FZX_PAUSE=0 run github::action rerun -- https://github.com/o/r/actions/runs/2
+  [[ "$output" == *"run 2 is still running (alt-l watches it)"* ]]
+  ! grep -q 'run rerun 2' "$BATS_TEST_TMPDIR/run.calls"
   # kept for the rows on screen, and out of date
   [ -z "$(find "$FZX_CACHE_DIR/github/issues" -name "*.json" -newermt 1971-01-01)" ]
   FZX_MODE=runs github::action close -- https://github.com/o/r/actions/runs/2

@@ -24,6 +24,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- github: rerun skips a run still in progress and says which key watches it, in place of gh's raw error.
 - docker: run's default mount works in a directory with spaces or quotes (the options split as the shell would,
   nothing evaluated); prune in volumes mode removes named unused volumes too, as its question says.
 - An empty `FZX_KEYS[help]`, or a comma key (alt-,) in it, no longer stops every screen from starting.

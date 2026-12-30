@@ -272,7 +272,8 @@ github::run() {
 
 # github::run_action <log|rerun|cancel> <url...>: workflow runs; other rows skipped. log takes the first:
 # the failed jobs' log when the run failed, every job's otherwise, and a run still going is watched instead;
-# rerun runs a failed run's failed jobs, any other run whole; cancel every one. The lists are dropped
+# rerun runs a failed run's failed jobs, any other finished run whole (one still going is skipped, and said
+# so: gh refuses it); cancel every one. The lists are dropped
 # afterwards
 github::run_action() {
   local action="$1" u rc=0 info status conclusion
@@ -298,6 +299,14 @@ github::run_action() {
         return
         ;;
       rerun)
+        if [[ "$status" != completed ]]; then
+          local lk
+          fzx::require keys
+          fzx::action_hint action log lk alt-l
+          printf 'github: run %s is still running (%s watches it)\n' "$GH_RUN" "$lk" >&2
+          rc=1
+          continue
+        fi
         local failed=()
         [[ "$(github::run_state "$status" "$conclusion")" == failure ]] && failed=(--failed)
         command gh run rerun "$GH_RUN" -R "$GH_REPO" "${failed[@]}" || rc=$?
