@@ -104,8 +104,10 @@ calls_settle() {
   [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == firefox:abcd.default* ]]
   FZX_TOGGLES=chrome run src history
   [ "${#lines[@]}" -eq 3 ]
+  # both off: a note row, no profile
   FZX_TOGGLES="" run src history
-  [ -z "$output" ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "${lines[0]}" == *"both browsers are toggled off"* ]]
   FZX_SORT=visits run src history
   [ "$(printf '%s\n' "${lines[@]}" | cut -f2 | head -2 | tr '\n' ' ')" = "https://b.example/ https://fox.example/ " ]
   FZX_MODE=bogus run "$BR/source.sh"

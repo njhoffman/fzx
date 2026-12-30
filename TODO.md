@@ -563,7 +563,7 @@ Reviewed: 2026-12-30
 - [x] **network:services always times out under `fzx rows`** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:13): network::services_cache (modules/network/source.sh:217-250) runs avahi-browse for up to 8s
       (FZX_NETWORK_SERVICES_TIMEOUT), more than FZX_ROWS_TIMEOUT (5s): every completion waits 5s and fails (124) before
       the cache is written. Show the kept cache or a note and refresh it detached (fzx::detach, under a lock).
-- [ ] **Empty lists still blank in many modules** (p2) [module] (added 2026-12-30): 33 module directories never call fzx::note_row/fzx::or_note; blank output, exit 0, reproduced for gpg (empty
+- [~] **Empty lists still blank in many modules** (p2) [module] (added 2026-12-30): 33 module directories never call fzx::note_row/fzx::or_note; blank output, exit 0, reproduced for gpg (empty
       GNUPGHOME), claude (no ~/.claude) and browser (no profile); to audit: applications, audio, bluetooth, capture,
       colors, dirs, firewall, fonts, glyphs, history, i3, keybindings, logs, music, nvim, packages, ps, recent, repos,
       sandbox, sessions, shell, systemd, torrents, workspaces, youtube. A test running each source with an empty

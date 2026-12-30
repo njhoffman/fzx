@@ -207,6 +207,23 @@ dirs::bookmarks() {
 }
 
 # dirs::source [--dir DIR] [query words...]
+# dirs::_empty <mode>: why the mode lists nothing (the words typed, when any, filtered everything out)
+dirs::_empty() {
+  local why mk
+  case "$1" in
+    bookmarks)
+      fzx::require keys
+      fzx::action_hint action mark mk alt-m
+      why="no bookmarks: $mk in the all mode keeps the directories marked (FZX_DIRS_BOOKMARKS for fixed ones)"
+      ;;
+    named) why="no named directories (zsh's hash -d, from shell/fzx.zsh's dump)" ;;
+    stack) why="the directory stack is empty (zsh's pushd, from shell/fzx.zsh)" ;;
+    parents) why="no parent directories" ;;
+  esac
+  ((${#DIRS_WORDS[@]})) && why="no directory matches ${DIRS_WORDS[*]}"
+  printf '%s\n' "$why"
+}
+
 dirs::source() {
   dirs::args "$@"
   case "${FZX_MODE:-all}" in
@@ -214,10 +231,10 @@ dirs::source() {
     all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all_kept; fi ;;
     bookmarks | named)
       "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
-        dirs::words_filter | dirs::format
+        dirs::words_filter | dirs::format | fzx::or_note 1 "$(dirs::_empty "$FZX_MODE")"
       ;;
     # in an order of their own: no sort marks a column
-    parents | stack) "dirs::$FZX_MODE" | dirs::words_filter | FZX_SORT="" dirs::format ;;
+    parents | stack) "dirs::$FZX_MODE" | dirs::words_filter | FZX_SORT="" dirs::format | fzx::or_note 1 "$(dirs::_empty "$FZX_MODE")" ;;
     *)
       printf 'dirs: unknown mode: %s (frecent directories are in the recent module)\n' "$FZX_MODE" >&2
       return 2

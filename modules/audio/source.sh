@@ -105,7 +105,10 @@ audio::source() {
   case "${FZX_MODE:-sinks}" in
     sinks | sources)
       command -v pactl > /dev/null || { printf 'audio: needs pactl\n' >&2; return 2; }
-      audio::devices "${FZX_MODE:-sinks}"
+      # no answer from the sound server is a failure that says so, not an empty list
+      command pactl info > /dev/null 2>&1 || { printf 'audio: pactl reaches no sound server (PulseAudio or PipeWire)\n' >&2; return 1; }
+      audio::devices "${FZX_MODE:-sinks}" | fzx::or_note 2 "no ${FZX_MODE:-sinks}"
+      return "${PIPESTATUS[0]}"
       ;;
     streams)
       command -v pactl > /dev/null || { printf 'audio: needs pactl\n' >&2; return 2; }
@@ -114,7 +117,7 @@ audio::source() {
       return "${PIPESTATUS[0]}"
       ;;
     players)
-      audio::players | fzx::glyphs_plain 3
+      audio::players | fzx::glyphs_plain 3 | fzx::or_note 2 "no media players running (playerctl lists none)"
       return "${PIPESTATUS[0]}"
       ;;
     *)

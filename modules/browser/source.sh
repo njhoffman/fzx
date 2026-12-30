@@ -156,6 +156,14 @@ browser::source() {
   esac
   command -v sqlite3 > /dev/null || [[ "$mode" != history ]] || { printf 'browser: needs sqlite3\n' >&2; return 1; }
   profiles="$(browser::profiles)"
+  if [[ -z "$profiles" ]]; then
+    if [[ -n "${FZX_TOGGLES+x}" && " $FZX_TOGGLES " != *" chrome "* && " $FZX_TOGGLES " != *" firefox "* ]]; then
+      fzx::note_row 2 "both browsers are toggled off (chrome, firefox)"
+    else
+      fzx::note_row 2 "no browser profile found (Firefox, or the Chromium family in FZX_BROWSER_CHROMIUM_DIRS)"
+    fi
+    return 0
+  fi
   # the profile column as wide as the widest label, at most 30
   while IFS=$'\t' read -r src label dir; do
     ((${#label} > lw)) && lw=${#label}
@@ -170,7 +178,8 @@ browser::source() {
     PROFILE "$lw" 0 "" 0 0 VISITED 16 0 "" 0 0 VISITS 6 1 "" 0 0 TITLE 60 0 "" 0 0 URL 0 0
   if [[ "$mode" == tabs ]]; then
     command -v python3 > /dev/null || { printf 'browser: open tabs need python3\n' >&2; return 1; }
-    python3 "$(dirname "${BASH_SOURCE[0]}")/tabs.py" <<< "$profiles" | browser::rows "$lw"
+    python3 "$(dirname "${BASH_SOURCE[0]}")/tabs.py" <<< "$profiles" | browser::rows "$lw" |
+      fzx::or_note 2 "no open tabs (Firefox's session file, or a Chromium with remote debugging)"
     return "${PIPESTATUS[0]}"
   fi
   while IFS=$'\t' read -r src label dir; do
@@ -184,7 +193,7 @@ browser::source() {
     else
       cat
     fi
-  } | browser::rows "$lw"
+  } | browser::rows "$lw" | fzx::or_note 2 "no $mode in $(fzx::plural "$(grep -c . <<< "$profiles")" profile)"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
