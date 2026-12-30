@@ -987,12 +987,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       modules/files/actions.sh:54,107 and modules/shell/actions.sh:43 remove their file only on the normal path; test/lib.bats
       exempts them on purpose (editors open a named file), but on SIGHUP the file, which can hold pane or buffer
       text, stays in /tmp where gc never looks. Keep the names, add a RETURN/EXIT trap.
-- [~] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29): `_fzx_targets`,
+- [x] **zsh completion: operands after a command never complete** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:50): `_fzx_targets`,
       `_fzx_modules`, `_fzx_sessions` (lib/complete.sh:112,120,127) run `"${words[1]}" _complete`, but `_fzx` has
       done `shift words` by then, so they call the subcommand. `fzx debug tail <TAB>`, `fzx stats --module <TAB>`,
       `fzx config -m <TAB>`, `fzx help <TAB>` list nothing. Save the command word before shifting
       (`local _fzx_cmd=${words[1]}`, dynamically scoped) and use it in the helpers.
-- [~] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29):
+- [x] **zsh completion: `[:mode]` in an operand label breaks the `_arguments` spec** (p2) [bug] (added 2026-12-29) (done 2026-12-29 23:50):
       `zargs()` (lib/complete.sh ~190) emits `'1::module[:mode]:_fzx_targets'` unescaped; `fzx rows files:<TAB>` prints
       `_arguments:465: command not found: mode]:_fzx_targets` (also preview-item, bench, help's second operand).
       Escape `:` as `zd()` does. test/complete.bats:46 drives only top-level words: add `fzx rows files:<TAB>` and

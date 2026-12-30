@@ -105,11 +105,14 @@ fzx::_completion_zsh() {
 # zsh completion for fzx, printed by `fzx completion zsh` (lib/complete.sh). Modules, modes and sessions
 # are asked of `fzx _complete` while completing.
 
+# The lists are asked of the fzx being completed: _fzx_cmd, which _fzx sets before it shifts its command
+# word off words (then words[1] is the subcommand)
+
 # module and module:mode, described
 _fzx_targets() {
   local -a targets
   local line
-  for line in "${(@f)$(_call_program targets "${words[1]}" _complete targets 2> /dev/null)}"; do
+  for line in "${(@f)$(_call_program targets "${_fzx_cmd:-${words[1]}}" _complete targets 2> /dev/null)}"; do
     [[ -n "$line" ]] && targets+=("${${line%%$'\t'*}//:/\\:}:${line#*$'\t'}")
   done
   _describe -t targets 'module[:mode]' targets
@@ -117,14 +120,14 @@ _fzx_targets() {
 
 _fzx_modules() {
   local -a modules
-  modules=("${(@f)$(_call_program modules "${words[1]}" _complete modules 2> /dev/null)}")
+  modules=("${(@f)$(_call_program modules "${_fzx_cmd:-${words[1]}}" _complete modules 2> /dev/null)}")
   _describe -t modules module modules
 }
 
 _fzx_sessions() {
   local -a sessions
   local line
-  for line in "${(@f)$(_call_program sessions "${words[1]}" _complete sessions 2> /dev/null)}"; do
+  for line in "${(@f)$(_call_program sessions "${_fzx_cmd:-${words[1]}}" _complete sessions 2> /dev/null)}"; do
     [[ -n "$line" ]] && sessions+=("${line%%$'\t'*}:${line#*$'\t'}")
   done
   _describe -t sessions session sessions
@@ -186,6 +189,8 @@ ZSH
       sub(/^ /, "", out)
       return out
     }
+    # zm(s): an operand label inside an _arguments spec (module[:mode]): its colons escaped
+    function zm(s) { gsub(/:/, "\\:", s); return s }
     # zargs(page): its switches and operands, as _arguments words
     function zargs(c,   i, out, w, pos) {
       out = ""
@@ -193,8 +198,8 @@ ZSH
       pos = 0
       for (i = 1; i <= NA[c]; i++) {
         w = AW[c, i]
-        if (w ~ /\.\.\./) { sub(/ *\.\.\./, "", w); out = out " \\\n          \047*:" zq(tolower(w)) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047" }
-        else out = out " \\\n          \047" (++pos) "::" zq(tolower(w)) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047"
+        if (w ~ /\.\.\./) { sub(/ *\.\.\./, "", w); out = out " \\\n          \047*:" zq(zm(tolower(w))) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047" }
+        else out = out " \\\n          \047" (++pos) "::" zq(zm(tolower(w))) ":" zq(AC[c, i] == "" ? " " : AC[c, i]) "\047"
       }
       return out
     }
@@ -207,6 +212,7 @@ ZSH
       print "_fzx() {"
       print "  local curcontext=\"$curcontext\" state line ret=1"
       print "  typeset -A opt_args"
+      print "  local _fzx_cmd=\"${words[1]}\""
       print zcommands("fzx", "commands")
       print "  if ((CURRENT > 2)) && ((${commands[(I)${words[2]}:*]})); then"
       print "    local cmd=\"${words[2]}\""

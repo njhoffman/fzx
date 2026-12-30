@@ -56,7 +56,7 @@ zmodload zsh/zpty
 complete_line() {
   local out="" chunk i
   zpty -b z zsh -f -i
-  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=0"
+  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000"
   zpty -w -n z "$1"$'\t'
   for i in {1..100}; do
     while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
@@ -99,6 +99,44 @@ EOF
   # a command's own commands; a switch's literal values with their topic's summary
   [[ "$debug" == *"tail"*"-- Follow the log"* && "$debug" == *"send"* ]]
   [[ "$split" == *"left"*"-- The pane to the left of this one"* ]]
+}
+
+@test "completion zsh: a command's operands complete (module[:mode], modules, sessions), without _arguments errors" {
+  command -v zsh > /dev/null || skip "zsh not installed"
+  mkdir -p "$BATS_TEST_TMPDIR/fpath"
+  "$FZX" completion zsh > "$BATS_TEST_TMPDIR/fpath/_fzx"
+  load_libs log session
+  fzx::session_create ps "$FZX_REPO/modules/ps"
+  cat > "$BATS_TEST_TMPDIR/drive.zsh" << 'EOF'
+zmodload zsh/zpty
+complete_line() {
+  local out="" chunk i
+  zpty -b z zsh -f -i
+  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000"
+  zpty -w -n z "$1"$'\t'
+  for i in {1..100}; do
+    while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+    [[ "$out" == *"$2"* || "$out" == *"command not found"* ]] && break
+    sleep 0.2
+  done
+  sleep 0.5
+  while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+  zpty -d z
+  print -r -- "$out" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
+}
+print "== rows"; complete_line 'fzx rows files:' 'files:grep'
+print "== config"; complete_line 'fzx config -m ' 'github'
+print "== tail"; complete_line 'fzx debug tail ' "$SID"
+EOF
+  SID="$FZX_SESSION" FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 90 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
+  local rows config tail
+  rows="${output#*== rows}" rows="${rows%%== config*}"
+  config="${output#*== config}" config="${config%%== tail*}"
+  tail="${output#*== tail}"
+  [[ "$output" != *"command not found"* && "$output" != *"_arguments:"* ]]
+  [[ "$rows" == *"files:grep"*"-- search file contents as you type"* ]]
+  [[ "$config" == *"github"* && "$config" == *"ps"* ]]
+  [[ "$tail" == *"$FZX_SESSION"* ]]
 }
 
 @test "completion zsh: every switch and command the help lists is completed, commands apart from switches" {

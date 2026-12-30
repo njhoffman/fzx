@@ -13,6 +13,9 @@ All notable changes to fzx are recorded here. The format follows
 - Modes whose rows follow the query (files:grep, files:locate, git:grep, man:content) keep no session copy: coming
   back to one no longer shows the old query's hits under the new one, and reloads fzf cuts short no longer leave
   partial files on tmpfs.
+- zsh completion: a command's operands complete again (`fzx debug tail <TAB>` its sessions, `fzx config -m <TAB>`
+  the modules, `fzx rows files:<TAB>` the modes, without an `_arguments` error), and bare `fzx <TAB>` lists the
+  module:mode targets beside the commands as intended.
 
 ## [0.204.0] - 2026-12-29
 
