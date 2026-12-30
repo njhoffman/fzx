@@ -27,19 +27,8 @@ Reviewed: 2026-12-29
       alacritty's bindings in place of autokey (no longer used: keys are remapped in the terminal), `chars`
       decoded into the key fzf gets (FZX_KEYS_REMAP_SHOW=original|target). Their own section and color in f1
       and the grid, left out of the free keys; a fzx or fzf key they take is marked.
-- [ ] **ctrl-backspace goes back** (p3) [feature] (added 2026-10-24): bind it with alt-left (`FZX_KEYS[back]="alt-left,ctrl-bspace"`). fzf
-      knows `ctrl-bspace` (default: backward-delete-char), but check what the terminal sends: many send ctrl-h
-      or plain backspace for it, and binding those would stop backspace deleting query characters.
-      Upstream (2026-12-02 scan): since fzf 0.66.1 ctrl-h and ctrl-bspace are one key on Linux and macOS
-      (junegunn/fzf#4937), so binding ctrl-bspace also takes ctrl-h; the csi-u encodings (\e[127;5u,
-      \e[27;5;127~) are not parsed as ctrl-bspace yet (#4924, open, a community patch).
 - [ ] **All keys list** (p3) [feature] (added 2026-10-24): a mode of the keybindings module listing fzf's `--keys` names (every
       key fzf knows), marking the bound ones with their action.
-- [ ] **shift-enter and ctrl-enter** (p3) [feature] (added 2026-11-14): fzf 0.74 and 0.75 reject both as bind keys ("unsupported key";
-      alt-enter is the only modified enter it takes), although tmux tells them apart here (extended-keys
-      csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
-      while fzf has the pane is possible but fragile (popups report the pane underneath). Upstream issues to
-      watch: junegunn/fzf#3208 (Kitty keyboard protocol) and #4916 (shift-space as CSI 32;2u), both open.
 - [x] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:03):
       `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
       and status-only keys. Pass each through `fzx::mode_desc` for the asked mode, dropping rows that do not apply.
@@ -126,7 +115,7 @@ Reviewed: 2026-12-29
 - [x] **f1: how old the version is** (p3) [feature] (added 2026-12-11) (done 2026-12-11 18:37): next to `fzx X.Y.Z` at the top of the f1 page,
       highlighted, how long ago that version was released (`fzx 0.167.0 (4 days ago)`).
       Done (0.169.0): fzx::version_age (lib/core.sh), the tag's date, else the CHANGELOG section's day.
-- [ ] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
+- [~] **Completion integration** (p3) [feature] (added 2026-10-20): `**<TAB>` completion (`_fzf_complete_<cmd>`) backed by fzx
       modules for kill, ssh, docker, systemctl, git (fzf-rsc/completions).
 - [x] **fzf sandbox** (p3) [feature] (done 2026-12-02 17:21): a mode for trying fzf options live: a target fzf started with `--listen`,
       the sandbox picks options to change and actions to send (POST to the socket), and reads the target's
@@ -495,7 +484,7 @@ Reviewed: 2026-12-29
       claude-log, in ~/.shell, takes 0.85-3.3s). Slowest previews: packages:available 1.1s, logs 1.0s (ccze takes
       0.75s for 200 lines), packages:snap 0.9s, repos:changed 0.9s, nvim 0.7s. Pick off what can be cached.
 
-- [ ] **bench 2026-12-30: previews still over 300 ms** (p3) [perf] (added 2026-12-30): after 0.205.1's rows work
+- [~] **bench 2026-12-30: previews still over 300 ms** (p3) [perf] (added 2026-12-30): after 0.205.1's rows work
       (`fzx bench --runs=3`, load ~4): packages:snap preview 0.5-1.1s (`snap info`), logs preview 0.45-0.65s (ccze
       over 200 lines), glyphs:unicode rows 0.6-1.2s (40,000 rows), browser rows 0.4-1.0s (9,000 rows from the
       history database). Each is its tool's own time: cache snap info per package and version, colour logs with
@@ -1003,6 +992,28 @@ Changes in fzf to file or watch (scanned 2026-12-02; installed: 0.75.0).
       reproduced upstream): fzf reads the cursor position only at start, so a resize that moves the screen
       shifts every click. Affects inline launches with the user's --height, not popups or floats.
       Checked 2026-12-10: still open; a fix in a fork (5 December) asks for the position again on a resize.
+- [ ] **Watch: extended keys** (p3) [chore] (added 2026-11-14): modified keys fzf does not take, so fzx cannot bind them
+      yet. Checked 2026-12-30 against fzf 0.75 (`--bind KEY:abort`). Rejected as "unsupported key": shift-enter,
+      ctrl-enter, ctrl-alt-enter, shift-space, ctrl-tab, alt-tab, ctrl-1 (any ctrl-digit), ctrl-shift-LETTER,
+      alt-shift-LETTER (alt-A is the form fzf takes), ctrl-alt-/, ctrl-, shift- and alt-pgup/pgdn, ctrl-insert,
+      f13 to f24, modified f-keys (shift-f1, ctrl-f1, alt-f1), super- and meta-. Accepted: alt-enter, shift-tab,
+      ctrl-/alt-/ctrl-alt-bspace, ctrl-/alt-space, modified arrows, home, end and delete (ctrl-shift-up too),
+      ctrl-/, ctrl-^, ctrl-], ctrl-\, alt-DIGIT, insert.
+      What arrives instead: where the terminal sends the legacy byte, the key is its unmodified twin, so a binding
+      cannot tell them apart. `tmux send-keys` S-Enter and C-Enter reach the pane as \r (fzf accepts, as enter
+      does), C-Tab as \t, C-1 as `1`, S-Space as a space, even with `extended-keys always`. The csi-u forms
+      (alacritty's `chars` here: \e[13;2u, \e[13;5u, \e[9;5u; tmux `extended-keys always`,
+      `extended-keys-format csi-u`) are dropped by fzf (#4926, 0.74.5, drops unknown CSIs): written straight
+      to its pty, \e[13;2u, \e[13;5u, \e[9;5u, \e[49;5u, \e[32;2u and \e[127;5u neither accept nor type
+      into the query. Still to check in a real alacritty window: which of the two forms tmux passes on to a
+      pane running fzf (a nested detached tmux swallowed the csi-u bytes, so it could not be tested here). ctrl-1/2 work because
+      alacritty sends \e1/\e2 for them, which fzf reads as alt-1/alt-2 (lib/keys_outside.sh shows these
+      remaps); ctrl-bspace is one key with ctrl-h since fzf 0.66.1 (#4937), and its csi-u forms (\e[127;5u,
+      \e[27;5;127~) are not parsed (#4924, open).
+      Upstream to watch: junegunn/fzf#3208 (Kitty keyboard protocol, which would bring every modified key),
+      #4916 (shift-space as CSI 32;2u), #4924 (ctrl-bspace csi-u), all open. Until then, a tmux `bind -n
+      S-Enter` that sends a key fzf knows while fzf has the pane works but is fragile (popups report the pane
+      underneath). When fzf takes them: shift-enter and ctrl-enter for fzx (accept-and-stay, open in a split).
 - [x] **fzf-tmux: floating panes for its popup mode, splits kept** (p3) [chore] (added 2026-12-03) (done 2026-12-08 21:34): the `fzf-tmux` script (fzf's
       bin/, also behind fzf-tab's `fzf-tmux-*` styles) does both splits (`-d`/`-u`/`-l`/`-r`, `split-window`)
       and popups (`-p`, `tmux popup`, which tmux next-3.9 no longer documents). `fzf --tmux` is only an alias
