@@ -276,7 +276,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_LOGS_LINES` = `200`: lines shown in the preview and before following
 - `FZX_LOGS_PREVIEW_FOLLOW` = `1`: the preview follows the log while the row has focus (0: a snapshot)
 - `FZX_LOGS_FOLLOW_CHECK` = `2`: how often (seconds) a followed preview asks fzf's socket whether its row still has focus, so a follow left behind (the pane or popup closed under fzf, become()) stops instead of running on
-- `FZX_LOGS_COLORIZER` = `(builtin)`: files and container logs pass through this, line by line; () shows them plain (files: bat's log highlighting). builtin: modules/logs/colorize.awk, in the colors below (about 60 ms for 200 lines); or (ccze -A) (more formats, about half a second for 200 lines), or grcat with one of grc's configs: (grcat conf.log)
+- `FZX_LOGS_COLORIZER` = `(builtin)`: files and container logs pass through this, line by line; () shows them plain (files: bat's log highlighting). builtin: modules/logs/colorize.awk, in the colors below (about 60 ms for 200 lines, a line costing its length: 200 JSON lines of 4.7 KB in 0.15s); or (ccze -A) (more formats, about half a second for 200 lines), or grcat with one of grc's configs: (grcat conf.log)
 - `FZX_LOGS_STATUS_LINES` = `8`: lines of `systemctl status` pinned above a unit's journal
 
 ## man

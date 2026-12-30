@@ -1,5 +1,6 @@
 # logs colorizer (FZX_LOGS_COLORIZER=(builtin), the default): a log line at a time, flushed after each so a
-# followed log shows lines as they come. ccze's job for common logs in one awk pass, a tenth of its time or less.
+# followed log shows lines as they come. ccze's job for common logs in one awk pass, a tenth of its time or less;
+# a line costs its length (each space-separated piece is scanned on its own).
 #   the head: a timestamp (ISO 8601, syslog's "Mon DD HH:MM:SS", or a bare time), then on syslog lines the
 #   host and program[pid]:
 #   the message: level words (error, warning, info, debug and their kin), "quoted" text, the key of
@@ -49,33 +50,56 @@ index($0, "\033[") { print; fflush(); next }
       line = substr(line, hlen + 1)
     }
   }
-  # the message, token by token: the earliest match of any kind wins
-  while (line != "") {
-    best = 0; kind = ""
-    if (match(line, /"[^"]*"/)) { best = RSTART; blen = RLENGTH; kind = "str" }
-    if (match(line, /[a-z]+:\/\/[^ "'<>]+/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "url" }
-    if (match(line, /[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "ip" }
-    if (match(line, /(^|[ (=])\/[A-Za-z0-9._@+-][^ ,;:)"']*/) && (!best || RSTART < best)) {
-      # the path without the character before it
-      s = RSTART; l = RLENGTH
-      if (substr(line, s, 1) != "/") { s++; l-- }
-      if (!best || s < best) { best = s; blen = l; kind = "path" }
-    }
-    if (match(line, /[A-Za-z_][A-Za-z0-9_.-]*=/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH - 1; kind = "key" }
-    if (match(line, /[A-Za-z]+/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "word" }
-    if (!best) { out = out line; break }
-    tok = substr(line, best, blen)
-    out = out substr(line, 1, best - 1)
-    if (kind == "word") {
-      k = tolower(tok)
-      out = out ((k in lvl) ? c(col[lvl[k]], tok) : tok)
-    } else if (kind == "str") out = out c(str, tok)
-    else if (kind == "url") out = out c(url, tok)
-    else if (kind == "ip") out = out c(ip, tok)
-    else if (kind == "path") out = out c(path, tok)
-    else if (kind == "key") out = out c(key, tok)
-    line = substr(line, best + blen)
+  # the message, a space-separated piece at a time (the scans below are per piece, so a long line costs its
+  # length, not its length squared); a quoted string may span pieces
+  n = split(line, piece, / /)
+  instr = 0
+  for (pi = 1; pi <= n; pi++) {
+    if (pi > 1 && !instr) out = out " "
+    out = out tokens(piece[pi])
   }
+  # a string left open at the end of the line
+  if (instr) out = out c(str, strbuf)
   print out
   fflush()
+}
+
+# tokens(s): one piece of the message, colored. An open quoted string is kept in strbuf (instr set) until a
+# later piece closes it, then colored whole
+function tokens(s,  o, best, blen, kind, q, p, l, tok, k) {
+  o = ""
+  if (instr) {
+    q = index(s, "\"")
+    if (!q) { strbuf = strbuf " " s; return "" }
+    o = c(str, strbuf " " substr(s, 1, q)); s = substr(s, q + 1); instr = 0
+  }
+  while (s != "") {
+    best = 0; kind = ""
+    if (match(s, /"[^"]*"/)) { best = RSTART; blen = RLENGTH; kind = "str" }
+    if (match(s, /"[^"]*$/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "open" }
+    if (match(s, /[a-z]+:\/\/[^ "'<>]+/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "url" }
+    if (match(s, /[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "ip" }
+    if (match(s, /(^|[(=])\/[A-Za-z0-9._@+-][^ ,;:)"']*/)) {
+      # the path without the character before it
+      p = RSTART; l = RLENGTH
+      if (substr(s, p, 1) != "/") { p++; l-- }
+      if (!best || p < best) { best = p; blen = l; kind = "path" }
+    }
+    if (match(s, /[A-Za-z_][A-Za-z0-9_.-]*=/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH - 1; kind = "key" }
+    if (match(s, /[A-Za-z]+/) && (!best || RSTART < best)) { best = RSTART; blen = RLENGTH; kind = "word" }
+    if (!best) return o s
+    tok = substr(s, best, blen)
+    o = o substr(s, 1, best - 1)
+    if (kind == "word") {
+      k = tolower(tok)
+      o = o ((k in lvl) ? c(col[lvl[k]], tok) : tok)
+    } else if (kind == "str") o = o c(str, tok)
+    else if (kind == "open") { strbuf = tok; instr = 1 }
+    else if (kind == "url") o = o c(url, tok)
+    else if (kind == "ip") o = o c(ip, tok)
+    else if (kind == "path") o = o c(path, tok)
+    else if (kind == "key") o = o c(key, tok)
+    s = substr(s, best + blen)
+  }
+  return o
 }

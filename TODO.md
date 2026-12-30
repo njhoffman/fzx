@@ -543,7 +543,8 @@ Reviewed: 2026-12-30
       Done: at load 1-2, packages:snap preview 0.14s (snap info kept per revision, refreshed in the background),
       logs preview 0.12s (modules/logs/colorize.awk, the default colorizer), glyphs:unicode rows 0.38s from 0.42
       (LC_ALL=C formatting; the rest is the 40,000 rows themselves), browser rows' formatting 0.19s from up to 0.5
-      (cell_pad's ASCII fast path). fzx rows' own start is about 0.18s of every rows figure.- [ ] **logs colorizer is quadratic on long lines** (p1) [perf] (added 2026-12-30): modules/logs/colorize.awk:56-77 runs six match() calls over the rest of the line per token: 200 JSON
+      (cell_pad's ASCII fast path). fzx rows' own start is about 0.18s of every rows figure.
+- [x] **logs colorizer is quadratic on long lines** (p1) [perf] (added 2026-12-30) (done 2026-12-30 07:02): modules/logs/colorize.awk:56-77 runs six match() calls over the rest of the line per token: 200 JSON
       container lines of 3.7 KB take 10s, one 24 KB line 4.4s (0.88s under LC_ALL=C); 50 lines of 3.6 KB 0.3s here.
       Remember each kind's next match and match again only once passed, run under LC_ALL=C (the patterns are ASCII),
       and leave the message of lines over ~2000 bytes plain. config.sh's "about 60 ms for 200 lines" holds only for

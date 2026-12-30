@@ -42,7 +42,8 @@ FZX_LOGS_PREVIEW_FOLLOW="${FZX_LOGS_PREVIEW_FOLLOW:-1}"
 FZX_LOGS_FOLLOW_CHECK="${FZX_LOGS_FOLLOW_CHECK:-2}"
 
 # files and container logs pass through this, line by line; () shows them plain (files: bat's log
-# highlighting). builtin: modules/logs/colorize.awk, in the colors below (about 60 ms for 200 lines);
+# highlighting). builtin: modules/logs/colorize.awk, in the colors below (about 60 ms for 200 lines, a line
+# costing its length: 200 JSON lines of 4.7 KB in 0.15s);
 # or (ccze -A) (more formats, about half a second for 200 lines), or grcat with one of grc's configs:
 # (grcat conf.log)
 FZX_LOGS_COLORIZER=(builtin)

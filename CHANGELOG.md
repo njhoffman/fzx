@@ -5,6 +5,11 @@ All notable changes to fzx are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+
+- logs: the builtin colorizer scans each space-separated piece of a line on its own, so a line costs its length
+  rather than its length squared: 200 JSON lines of 4.7 KB in 0.15 s (0.9 s before), one 24 KB line in 35 ms
+  (12 s before).
 
 ## [0.208.0] - 2026-12-30
 
