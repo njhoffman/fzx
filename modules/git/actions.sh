@@ -492,21 +492,21 @@ git::transform() {
       q="${q#"${q%%[![:space:]]*}"}" q="${q%"${q##*[![:space:]]}"}"
       fzx::require opts callback
       if [[ -z "$q" ]]; then
-        fzx::footer_note "type the new branch's name first" "${FZX_COLORS[notify_fail]:-}" note
+        fzx::note_fail "type the new branch's name first" note
         printf '%s' "$note"
         return 0
       fi
       if ! git::g check-ref-format --branch "$q" > /dev/null 2>&1; then
-        fzx::footer_note "not a branch name: $q" "${FZX_COLORS[notify_fail]:-}" note
+        fzx::note_fail "not a branch name: $q" note
         printf '%s' "$note"
         return 0
       fi
       if act="$(git::g switch -c "$q" 2>&1)"; then
-        fzx::footer_note "switched to a new branch: $q" "${FZX_COLORS[notify_ok]:-}" note
+        fzx::note_ok "switched to a new branch: $q" note
         fzx::reload_action "$(fzx::cb source)" reload moved
         printf 'clear-query+%s+%s' "$reload" "$note"
       else
-        fzx::footer_note "${act##*$'\n'}" "${FZX_COLORS[notify_fail]:-}" note
+        fzx::note_fail "${act##*$'\n'}" note
         printf '%s' "$note"
       fi
       ;;

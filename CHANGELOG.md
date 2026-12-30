@@ -14,6 +14,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- Module footer notes are marked like the notify flag's: "✓ " in the ok color, "✗ " in the failure color
+  (git's new branch, colors' picker, fzftab, snapshots, --to/--loop), through `fzx::note_ok` and `fzx::note_fail`.
 - README: install names the man page `just install` links and where the bash completion goes.
 - todos: done moves a section whose items are now all ticked to `## Completed`, as `### <heading> (completed
   DATE)` after the blocks there (made at the end when missing); add, focused on a completed item, adds to the

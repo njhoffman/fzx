@@ -278,7 +278,7 @@ colors::_transform_pick() {
   colors::_pick_args "${FZX_ARGS[@]}" || { printf 'bell'; return 0; }
   if ! colors::pick_value "$COLORS_PICK_ID" "$COLORS_PICK_VALUE" "$row" "${FZF_QUERY:-}" value; then
     fzx::require callback
-    fzx::footer_note "not a color: ${FZF_QUERY:-} (#rrggbb, 0-255, or fzf's or SGR syntax)" "${FZX_COLORS[notify_fail]:-}" act
+    fzx::note_fail "not a color: ${FZF_QUERY:-} (#rrggbb, 0-255, or fzf's or SGR syntax)" act
     printf '%s' "$act"
     return 0
   fi

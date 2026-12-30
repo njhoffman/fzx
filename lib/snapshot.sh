@@ -214,7 +214,7 @@ fzx::snap_restore() {
   missing="${acts%%$'\t'*}" acts="${acts#*$'\t'}"
   if [[ "$missing" =~ ^[1-9][0-9]*$ ]]; then
     fzx::require callback
-    fzx::footer_note "$missing of the selected items are no longer in the list" "${FZX_COLORS[notify_fail]:-}" note
+    fzx::note_fail "$missing of the selected items are no longer in the list" note
     acts+="${acts:++}$note"
   fi
   printf '%s' "$acts"

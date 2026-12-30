@@ -200,7 +200,7 @@ fzftab::transform() {
             fzx::require callback
             local k
             fzftab::key new k
-            fzx::footer_note "type the new pattern (a zsh glob, as *name*) first, then $k" "${FZX_COLORS[notify_fail]:-}" act
+            fzx::note_fail "type the new pattern (a zsh glob, as *name*) first, then $k" act
             printf '%s' "$act"
             return 0
           fi

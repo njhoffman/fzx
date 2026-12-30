@@ -452,7 +452,7 @@ fzx::_cb_source_note() {
     IFS= read -r line < "$err" || :
     rm -f -- "$err"
     line="$(fzx::glyphs_plain <<< "$line" 2> /dev/null || printf '%s' "$line")"
-    FZX_NOTIFY_SECONDS=$((${FZX_NOTIFY_SECONDS:-2} * 4)) fzx::footer_note "✗ ${FZX_MODE:+$FZX_MODE: }${line:-the list failed (exit $rc)}" "${FZX_COLORS[notify_fail]:-}" act
+    FZX_NOTIFY_SECONDS=$((${FZX_NOTIFY_SECONDS:-2} * 4)) fzx::note_fail "${FZX_MODE:+$FZX_MODE: }${line:-the list failed (exit $rc)}" act
     command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$act"
   ) &
 }
@@ -674,6 +674,11 @@ fzx::footer_note() {
   fi
   printf -v "$3" '%s+bg-transform(sleep %s; %s)' "$_act" "${FZX_NOTIFY_SECONDS:-2}" "$(fzx::cb footer ${_seq:+"$_seq"})"
 }
+
+# fzx::note_ok <message> <var>, fzx::note_fail <message> <var>: a footer note (fzx::footer_note) marked as the
+# notify flag's are, "✓ " in the ok color, "✗ " in the failure color, so a module's own notes read the same
+fzx::note_ok() { fzx::footer_note "✓ $1" "${FZX_COLORS[notify_ok]:-}" "$2"; }
+fzx::note_fail() { fzx::footer_note "✗ $1" "${FZX_COLORS[notify_fail]:-}" "$2"; }
 
 # fzx::footer_restore <seq>: change-footer back to the component line, when note SEQ is still the latest
 fzx::footer_restore() {

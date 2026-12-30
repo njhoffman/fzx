@@ -42,7 +42,7 @@ fzx::transform() {
   fzx::snap_target "$e" target || { printf 'bell'; return 0; }
   fzx::_kv_get "$FZX_SNAPSHOT_DIR/$e/cwd" cwd || :
   if [[ -n "$cwd" ]] && ! cd -- "$cwd" 2> /dev/null; then
-    fzx::footer_note "its directory is gone: ${cwd/#$HOME/\~}" "${FZX_COLORS[notify_fail]:-}" note
+    fzx::note_fail "its directory is gone: ${cwd/#$HOME/\~}" note
     printf '%s' "$note"
     return 0
   fi

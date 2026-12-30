@@ -226,7 +226,7 @@ Reviewed: 2026-12-29
       fzf version (0.75: --popup, --footer, --listen), tmux new-pane, prettypath, curl, jq, and whether the installed
       `_fzx`, bash completion and man page match what `fzx completion zsh|bash` and `fzx _man` print now; the
       completion bugs above went unnoticed because a stale or broken installed completion is silent. From the help spec.
-- [ ] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11): the core's notify
+- [x] **notes: footer notes carry ✓/✗ through shared helpers** (p3) [refactor] (added 2026-12-11) (done 2026-12-30 03:22): the core's notify
       writes "✓ <description>" / "✗ <name> failed: <line>"; git (actions.sh:504-518), fzx (actions.sh:45), fzftab
       (actions.sh:132), colors (actions.sh:280) build unmarked notes; silent actions whose effect is hidden give no
       note at all (capture and tmux paste; music remove; aws console and login; fonts folder; recent remove). Fix:

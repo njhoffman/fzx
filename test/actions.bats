@@ -196,6 +196,20 @@ fake_clipboard() {
   [ -z "$output" ]
 }
 
+@test "note_ok and note_fail: a module's notes marked and colored as the notify flag's" {
+  load_libs log callback
+  FZX_COLORS[notify_ok]=32 FZX_COLORS[notify_fail]=31
+  local a
+  fzx::note_ok "switched" a
+  [[ "$a" == "change-footer("$'\e[32m'"✓ switched"$'\e[0m'")+bg-transform(sleep 2; "* ]]
+  fzx::note_fail "not a branch name: x" a
+  [[ "$a" == "change-footer("$'\e[31m'"✗ not a branch name: x"$'\e[0m'")+"* ]]
+  NO_COLOR=1 fzx::note_fail "plain" a
+  [[ "$a" == "change-footer(✗ plain)+"* ]]
+  # every module note goes through them: none passes the notify colors by hand
+  ! grep -rn 'footer_note .*notify_\(ok\|fail\)' "$FZX_REPO/lib" "$FZX_REPO/modules" | grep -v 'fzx::note_\(ok\|fail\)()'
+}
+
 @test "footer notes: numbered; only the latest note's timer puts the line back, an older one does nothing" {
   printf '%s\n' 'toggle  hidden  -  hidden  -' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   fake_clipboard

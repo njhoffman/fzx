@@ -227,7 +227,7 @@ load_own() {
     awk -v f="${f#"$FZX_REPO"/}" '
       /^[[:space:]]*#/ { next }
       /fzx::bind|key_hint|action_hint|--bind|bind[(]|FZX_KEYS\[[^]]*\]=/ { next }
-      /printf|note_row|footer_note|--header|_keys|echo/ {
+      /printf|note_row|footer_note|note_ok|note_fail|--header|_keys|echo/ {
         l = $0; gsub(/\$\{[^}]*\}/, "", l)
         if (l !~ /["\047][^"\047]*(alt|ctrl)-[A-Za-z0-9]/) next
         if (l ~ /ctrl-c returns|suspended \(ctrl-z\)/ || f == "modules/music/edit.sh") next

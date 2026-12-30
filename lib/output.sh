@@ -279,7 +279,7 @@ fzx::output_pick() {
   [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   if [[ -z "${TMUX:-}" || -z "$me" ]]; then
     fzx::require callback
-    fzx::footer_note "✗ a target pane needs tmux" "${FZX_COLORS[notify_fail]:-}" act
+    fzx::note_fail "a target pane needs tmux" act
     printf '%s' "$act"
     return 0
   fi
@@ -287,7 +287,7 @@ fzx::output_pick() {
   # escape does, and the key would seem to do nothing
   if ! fzx::_output_pick_supported; then
     fzx::require callback
-    fzx::footer_note "✗ picking a pane needs tmux 3.9 (display-panes -P)" "${FZX_COLORS[notify_fail]:-}" act
+    fzx::note_fail "picking a pane needs tmux 3.9 (display-panes -P)" act
     printf '%s' "$act"
     return 0
   fi
@@ -298,7 +298,7 @@ fzx::output_pick() {
   fzx::_kv_get "$d/state/placement" place || place=""
   if [[ ! "$pane" =~ ^%[0-9]+$ ]] || [[ "$pane" == "$me" && -z "$place" ]]; then
     fzx::require callback
-    fzx::footer_note "✗ $pane is the pane fzf runs in" "${FZX_COLORS[notify_fail]:-}" act
+    fzx::note_fail "$pane is the pane fzf runs in" act
     printf '%s' "$act"
     return 0
   fi
@@ -329,7 +329,7 @@ fzx::output_loop_toggle() {
   fzx::require config callback
   [[ -n "${_FZX_CB_CONFIG:-}" ]] || fzx::config_load "$FZX_MODULE_DIR" "$FZX_MODULE"
   if ((loop)); then msg="loop on: enter sends and stays open"; else msg="loop off: enter sends and closes"; fi
-  fzx::footer_note "$msg" "${FZX_COLORS[notify_ok]:-}" act
+  fzx::note_ok "$msg" act
   fzx::action_arg change-border-label " $label " label || label="change-border-label( ${label//[()]/} )"
   printf '%s+%s' "$label" "$act"
 }
@@ -438,7 +438,7 @@ fzx::output_binds() {
     flags="${pane:+--to}" && ((loop)) && flags+="${flags:+/}--loop"
     fzx::log info "output: $module binds enter itself; $flags leave it"
     fzx::require callback
-    fzx::footer_note "$flags: $module binds enter itself" "${FZX_COLORS[notify_fail]:-}" note
+    fzx::note_fail "$flags: $module binds enter itself" note
     FZX_OPTS+=(--bind "start:+$note")
     return 0
   fi
