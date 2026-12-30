@@ -974,7 +974,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
       an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
-- [ ] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29):
+- [x] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29) (done 2026-12-30 03:17):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 
 ## 8. Upstream fzf

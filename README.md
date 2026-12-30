@@ -20,10 +20,17 @@ the list, `modules/ps/module.sh` opens it in plain fzf), so a module can be test
 ## Install
 
 ```sh
-just install                          # symlinks bin/fzx into ~/.local/bin (or $XDG_BIN_HOME)
+just install                          # symlinks bin/fzx into ~/.local/bin (or $XDG_BIN_HOME), man/fzx.1 into
+                                      # ~/.local/share/man/man1 (or $XDG_DATA_HOME/man/man1)
 source /path/to/fzx/shell/fzx.zsh     # in your zshrc: the widgets below
 fzx completion zsh > "${fpath[1]}/_fzx"
+mkdir -p ~/.local/share/bash-completion/completions &&
+  fzx completion bash > ~/.local/share/bash-completion/completions/fzx   # bash-completion loads it on demand
 ```
+
+Both completions take their lists from `fzx _complete` as you type, so they stay current; regenerate the files
+after an update that adds commands or switches. Without bash-completion, `source <(fzx completion bash)` in your
+bashrc does the same.
 
 `shell/fzx.zsh` binds alt-f (files), alt-d (dirs), alt-j (jump), alt-g (git), alt-p (ps), alt-m (the menu),
 alt-r (repos), alt-s (shell) and ctrl-r (history), each putting its result on the command line. It also

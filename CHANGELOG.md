@@ -14,6 +14,7 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Changed
 
+- README: install names the man page `just install` links and where the bash completion goes.
 - todos: done moves a section whose items are now all ticked to `## Completed`, as `### <heading> (completed
   DATE)` after the blocks there (made at the end when missing); add, focused on a completed item, adds to the
   first open section instead.
