@@ -31,6 +31,12 @@ load_own() {
   [ "${FZX_MODES[*]}" = "one two" ]
 }
 
+@test "a description with a run of spaces in it: the last field stays the flags" {
+  table 'action  copy-line  alt-y  the lines (FILE:LINE ☐  (Pn) [cat]  Title)  silent,reload'
+  load_own
+  [ "${FZX_COMP[0]}" = $'action\tcopy-line\talt-y\tthe lines (FILE:LINE ☐  (Pn) [cat]  Title)\tsilent,reload' ]
+}
+
 @test "bad rows are reported and skipped" {
   table 'mode  ok' 'bogus  x' 'mode  bad name!'
   run fzx::comp_load "$MOD" m

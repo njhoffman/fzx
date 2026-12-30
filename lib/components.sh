@@ -21,6 +21,9 @@ fzx::_comp_parse() {
       if (n < 2 || f[1] !~ /^(mode|toggle|scope|sort|action)$/ || f[2] !~ /^[A-Za-z0-9_-]+$/) {
         printf "fzx: %s:%d: bad component row: %s\n", src, NR, $0 > "/dev/stderr"; next }
       for (i = n + 1; i <= 5; i++) f[i] = "-"
+      # a description with a run of spaces of its own: the last field is the flags, all between key and flags
+      # the description, its spaces kept (todos copy-line: "TODO.md:LINE ☐  (Pn) ...")
+      if (n > 5) { for (i = 5; i < n; i++) f[4] = f[4] "  " f[i]; f[5] = f[n] }
       print f[1], f[2], f[3], f[4], f[5] }'
 }
 
