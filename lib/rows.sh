@@ -145,21 +145,14 @@ fzx::_rows_timed() {
 # or empty for fzf's whitespace fields), and in the program word(), shown() and field(spec); spec lists fzf's
 # nth syntax: N, -N, N..M, ..M, N.., comma separated
 fzx::_rows_awk() {
-  LC_ALL=C.UTF-8 awk -v delim="${_FZX_ROWS[delim]}" -v with="${_FZX_ROWS[with]}" -v wordnth="${_FZX_ROWS[word]}" \
+  local fs=" " tabfs=0
+  [[ "${_FZX_ROWS[delim]}" == $'\t' ]] && fs=$'\t' tabfs=1
+  # bytes, not characters: blanks, escape sequences and match offsets are all ASCII (UTF-8 regexes take three times
+  # as long over a quarter of a million rows)
+  LC_ALL=C awk -F "$fs" -v tabfs="$tabfs" -v delim="${_FZX_ROWS[delim]}" -v with="${_FZX_ROWS[with]}" -v wordnth="${_FZX_ROWS[word]}" \
     -v header="${_FZX_ROWS[header]}" -v kindnth="${_FZX_ROWS[kind]}" -v nocolor="${NO_COLOR:+1}" '
-    function plain(s) { gsub(/\033\[[0-9;:?]*[A-Za-z]/, "", s); return s }
+    function plain(s) { if (index(s, "\033")) gsub(/\033\[[0-9;:?]*[A-Za-z]/, "", s); return s }
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-    # need(spec): how many fields from the left a spec reads; 0 for all (a field counted from the right, or an
-    # open range)
-    function need(spec,   s, ns, i, r, m, v) {
-      ns = split(spec, s, ","); m = 0
-      for (i = 1; i <= ns; i++) {
-        if (s[i] ~ /\.\./) { split(s[i], r, /\.\./); if (r[2] == "" || r[2] + 0 < 0) return 0; v = r[2] + 0 }
-        else { v = s[i] + 0; if (v < 0) return 0 }
-        if (v > m) m = v
-      }
-      return m
-    }
     # split a row into fzf fields, the first lim of them (0: all): tab separated, or runs of non-blanks with
     # the blanks after them (fzf keeps the blanks after a field, and those before the first)
     function split_fields(line, f, lim,   n, rest) {
@@ -174,17 +167,26 @@ fzx::_rows_awk() {
     }
     # the fields a spec names, joined as fzf shows them: a space between tab fields, as they are otherwise.
     # fzf reads the fields of a row with its colors left out (--ansi): so do whitespace fields here
-    function pick(line, spec,   f, n, s, ns, i, j, a, b, r, out, sep) {
-      if (delim == "") line = plain(line)
-      n = split_fields(line, f, need(spec)); ns = split(spec, s, ","); out = ""
+    # A row is split once, whatever the specs read from it (word, shown, kind), and each spec parsed once: the
+    # list can be a quarter of a million rows (dirs). An open end ("2..") is stored as "" and means the last field
+    function pick(line, spec,   n, s, ns, i, j, a, b, r, out, sep) {
+      # tab fields, one field named (most modules: word 1, shown 2): awk has split the record already
+      if (tabfs && line == $0 && spec ~ /^[1-9][0-9]*$/) return $spec
+      if (line != cline) { cline = line; cn = split_fields(delim == "" ? plain(line) : line, cf, 0) }
+      if (!(spec in sn)) {
+        sn[spec] = ns = split(spec, s, ",")
+        for (i = 1; i <= ns; i++) {
+          if (s[i] ~ /\.\./) { split(s[i], r, /\.\./); sa[spec, i] = r[1] == "" ? 1 : r[1] + 0; sb[spec, i] = r[2] == "" ? "" : r[2] + 0 }
+          else sa[spec, i] = sb[spec, i] = s[i] + 0
+        }
+      }
+      n = cn; ns = sn[spec]; out = ""
       sep = delim != "" ? " " : ""
       for (i = 1; i <= ns; i++) {
-        if (s[i] ~ /\.\./) {
-          split(s[i], r, /\.\./); a = r[1] == "" ? 1 : r[1] + 0; b = r[2] == "" ? n : r[2] + 0
-        } else { a = s[i] + 0; b = a }
+        a = sa[spec, i]; b = sb[spec, i] == "" ? n : sb[spec, i]
         if (a < 0) a = n + a + 1
         if (b < 0) b = n + b + 1
-        for (j = (a < 1 ? 1 : a); j <= b && j <= n; j++) out = out (out == "" ? "" : sep) f[j]
+        for (j = (a < 1 ? 1 : a); j <= b && j <= n; j++) out = out (out == "" ? "" : sep) cf[j]
       }
       return out
     }
@@ -202,30 +204,34 @@ fzx::_rows_awk() {
 # fzx rows <MODULE[:MODE]>: the module's rows for a completion list; fails with nothing printed when it has
 # none to give, so the completion keeps its own
 fzx::rows() {
-  local target="${1:-}" out rc
+  local target="${1:-}" out rc=0
   [[ -n "$target" ]] || {
     printf 'usage: fzx rows MODULE[:MODE]\n' >&2
     return 2
   }
   fzx::_rows_load "$target" || return
   # rows whose display matches an earlier one once the colors are out are left out: the completion maps a pick
-  # back by that text
-  # a source stopped at FZX_ROWS_TIMEOUT gives no rows: a list cut short is not the list
-  out="$(set -o pipefail; fzx::_rows_listed | fzx::_rows_awk '
+  # back by that text. Into a file, not a variable: a list can be tens of megabytes (dirs), and awk tells whether
+  # it had an item (exit 3: none, only the header), so nothing scans it again
+  fzx::mktemp out || return
+  local st=()
+  {
+    fzx::_rows_listed | fzx::_rows_awk '
     NR <= header { if (NR == 1) print "\t" shown($0); next }
     {
       w = word($0); d = shown($0); k = plain(d)
       if (w == "" || w == "-" || w ~ /\t/ || (k in seen)) next
       if (kindnth != "" && field($0, kindnth) == "error") next
-      seen[k] = 1
+      seen[k] = 1; items = 1
       print w "\t" d
-    }')" || {
-    rc=$?
-    ((rc == 124)) && return 124
-  }
-  # rows: at least one item, not only the header
-  [[ "$out" == *$'\n'[!$'\t']* || "$out" == [!$'\t']* ]] || return 1
-  printf '%s\n' "$out"
+    }
+    END { exit items ? 0 : 3 }' > "$out"
+    st=("${PIPESTATUS[@]}")
+  } || :
+  # a source stopped at FZX_ROWS_TIMEOUT gives no rows: a list cut short is not the list
+  if ((st[0] == 124)); then rc=124; elif ((st[1] == 0)); then command cat -- "$out"; else rc=1; fi
+  rm -f -- "$out"
+  return "$rc"
 }
 
 # fzx::_rows_listed: the source's rows as fzx rows reads them: plain under NO_COLOR (fzx::sgr_strip, for every
