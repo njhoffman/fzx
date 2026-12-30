@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.201.1] - 2026-12-29
+
+### Changed
+
+- README and design.md: Ctrl+N reaches the toggles (alt-N) where the terminal sends it as alt-N, popups
+  included; tmux bindings never reach a popup (Alacritty and tmux configs changed to match).
+
 ## [0.201.0] - 2026-12-29
 
 ### Added

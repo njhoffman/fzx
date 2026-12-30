@@ -169,7 +169,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | ctrl-\ | the actions menu |
 | ctrl-o / alt-left | into the row where a module has a level below (a branch's log, a directory) / back |
 | alt-9 / alt-0 | previous / next mode |
-| alt-1 .. alt-8 | the module's toggles, in table order (also alt-! .. alt-*, the shifted digits: Ctrl+Shift+N where the terminal sends that as Alt+symbol, and Ctrl+N where tmux turns it into alt-N) |
+| alt-1 .. alt-8 | the module's toggles, in table order (also alt-! .. alt-*, the shifted digits: Ctrl+Shift+N where the terminal sends that as Alt+symbol, and Ctrl+N where the terminal sends that as alt-N: tmux bindings never reach a popup, so the terminal has to) |
 | f11 / f12 | previous / next sort order |
 | alt-q | next search scope: the columns the query matches (history, git log, ps) |
 | alt-o | the main menu, from anywhere (`FZX_KEYS[menu]`) |

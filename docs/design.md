@@ -387,7 +387,7 @@ later to win. Only an order that is the content itself (ps's tree) turns sorting
 `default`, else the first). They reach every module script as `FZX_TOGGLES` (the names that are on,
 space-separated) and `FZX_SORT`, exactly like `FZX_MODE`, and live in `state/toggles` / `state/sort`;
 standalone runs take them from the environment. A toggle row's key flips it, and so does alt-1 .. alt-8 by
-the toggle's place in the table, and alt-! .. alt-* (the digit's shifted symbol on a US layout, alt-shift-N; fzf cannot bind ctrl-digits, so a terminal can send Ctrl+Shift+N as these, and tmux can turn Ctrl+N into alt-N in an fzf pane) (`FZX_TOGGLE_DIGIT_KEYS`; a key another row or `FZX_KEYS` has is skipped: alt-^ is the popup toggle); f11/f12 (`FZX_KEYS[sort_prev]`,
+the toggle's place in the table, and alt-! .. alt-* (the digit's shifted symbol on a US layout, alt-shift-N; fzf cannot bind ctrl-digits, so a terminal can send Ctrl+Shift+N as these, and Ctrl+N as alt-N; tmux could translate Ctrl+N in a pane, but a popup gets its keys from tmux directly, past every binding, so only the terminal reaches popups) (`FZX_TOGGLE_DIGIT_KEYS`; a key another row or `FZX_KEYS` has is skipped: alt-^ is the popup toggle); f11/f12 (`FZX_KEYS[sort_prev]`,
 `[sort_next]`, which also has ctrl-_) cycle the sort when there are two or more, and a sort row's key selects it. Changes reload
 in place (`transform(fzx _cb toggle NAME)`, `fzx _cb sort next|prev|NAME`); a row flagged `restart` restarts
 fzf instead. The cache key is the view, not just the mode: `<mode>[+<toggles on>][@<sort>]`
