@@ -40,7 +40,7 @@ shell::action() {
       else
         # defined at the prompt or by eval: its definition, read-only
         shell::dump_dir dir
-        file="$(mktemp --suffix=.zsh)"
+        fzx::mktemp file --suffix=.zsh || return
         awk -v n="$name" '$0 == n " () {" { on = 1 } on { print } on && $0 == "}" { exit }' "$dir/functions.zsh" > "$file"
         chmod a-w -- "$file"
         "${editor[@]}" -- "$file"

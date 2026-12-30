@@ -530,13 +530,14 @@ STUB
   local bad
   # left out, each for a reason: the session directory goes whole with the session; stats installs with ln (its
   # filesystem); a session's render files and menu listings live in the session; gc trims the log itself; stdin
-  # files are swept by gc by name; the zsh dumps have no fzx::mktemp; editors open a named file and remove it;
+  # files are swept by gc by name; the zsh dumps have no fzx::mktemp;
   # music's musicman fetch outlives the preview and cleans up after itself; dirs' walk name is its own lock;
-  # tasks' scans write into a directory from fzx::mktemp; todos' and files' edits replace the user's file in place
+  # tasks' scans write into a directory from fzx::mktemp; todos' edits and files' renames replace the user's file in
+  # place (a temp beside it, on its filesystem)
   bad="$(cd "$FZX_REPO" && grep -rnE '(^|[^:])mktemp |\.\$BASHPID|\.\$\$' lib modules |
     grep -vE '^[^:]+:[0-9]+: *#' | grep -v 'FZX_SESSION_DIR' |
-    grep -vE '^(lib/(core|stats|gc|stdin|builtin)\.sh|modules/[a-z]+/dump\.zsh|modules/(shell|tmux|todos|files)/actions\.sh):' |
-    grep -vE '^(lib/callback\.sh:.*"\$data\.|lib/menu\.sh:.*"\$f\.|lib/render\.sh:.*_save_file|lib/session\.sh:.*"\$1\.|modules/dirs/source\.sh:.*\.walk\.|modules/music/preview\.sh:.*\.tmp\.|modules/tasks/source\.sh:.*scan\.XXXXXX)' || :)"
+    grep -vE '^(lib/(core|stats|gc|stdin)\.sh|modules/[a-z]+/dump\.zsh|modules/todos/actions\.sh):' |
+    grep -vE '^(lib/callback\.sh:.*"\$data\.|lib/menu\.sh:.*"\$f\.|lib/render\.sh:.*_save_file|lib/session\.sh:.*"\$1\.|modules/dirs/source\.sh:.*\.walk\.|modules/music/preview\.sh:.*\.tmp\.|modules/files/actions\.sh:.*\.fzx-rename\.|modules/tasks/source\.sh:.*scan\.XXXXXX)' || :)"
   [ -z "$bad" ] || { printf 'not from fzx::mktemp:\n%s\n' "$bad"; return 1; }
 }
 

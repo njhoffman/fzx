@@ -581,6 +581,7 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
 }
 
 @test "replace: what the term matches is what the flags say (-w, -F), not which files (-g)" {
+  load_libs
   source "$FILES/source.sh" || :
   source "$FILES/actions.sh" || :
   local f="$BATS_TEST_TMPDIR/w.txt"

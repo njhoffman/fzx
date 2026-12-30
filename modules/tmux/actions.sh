@@ -96,7 +96,8 @@ tmux::reference_nvim() {
     keys | commands | options | variables | styles | formats | status | hooks) ;;
     *) printf 'tmux: nvim opens the reference lists (keys, commands, options, ...), not %s\n' "$mode" >&2; return 2 ;;
   esac
-  file="$(mktemp "${TMPDIR:-/tmp}/fzx-tmux-$mode.XXXXXX")" || return
+  # (gc removes it when this is killed with nvim open)
+  fzx::mktemp file --suffix=".$mode" || return
   tmux::reference list "$mode" | cut -f2 | sed $'s/\e\\[[0-9;:]*m//g' > "$file"
   "${FZX_TMUX_NVIM:-nvim}" -c 'setlocal buftype=nofile filetype=tmux' -- "$file"
   rm -f -- "$file"

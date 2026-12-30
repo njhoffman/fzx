@@ -51,7 +51,7 @@ files::_replace_file() {
   local file="$1" repl="$2" new mflags=()
   shift 2
   files::match_flags mflags
-  new="$(mktemp)" || return
+  fzx::mktemp new || return
   command rg --no-config --passthru --no-line-number --no-filename --color=never --smart-case "${mflags[@]}" \
     --replace "$repl" -- "$FILES_TERM" "$file" > "$new"
   awk -v lines="$*" 'BEGIN { n = split(lines, l, " "); for (i = 1; i <= n; i++) want[l[i]] = 1 }
@@ -104,7 +104,7 @@ files::replace_apply() {
       rc=1
       continue
     fi
-    out="$(mktemp)" || return
+    fzx::mktemp out || return
     # shellcheck disable=SC2086  # the line numbers as words
     if ! files::_replace_file "$p" "$repl" ${per[$p]} > "$out"; then
       printf 'files: %s: the replacement changes its line count; left as it was\n' "$p"

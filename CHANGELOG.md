@@ -26,6 +26,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- The text the edit actions open in $EDITOR (the edit built-in, tmux's reference in nvim, shell's function
+  definitions) and files' replace output no longer stay in /tmp when the popup is killed mid-edit: they come
+  from fzx::mktemp, which gc sweeps once their process is gone.
 - A split pane closed by hand is an abort (130) even when its shell records fzf's hangup status (129) first.
 - music: with musicman, insert goes through it like add (which already plays the selection next, in MPD or
   Spotify) in place of inserting into MPD's idle queue during Spotify; its row is no longer offered there.

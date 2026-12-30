@@ -71,7 +71,8 @@ fzx::open_url() {
 # FZX_TTY (default /dev/tty): the editor's terminal, for tests.
 fzx::edit_text() {
   local _file _nl="" _editor _rc=0
-  _file="$(mktemp "${TMPDIR:-/tmp}/fzx-edit.XXXXXX")" || return
+  # fzx::mktemp's: removed here, and by gc when this is killed mid-edit (the popup closed; no trap sees SIGKILL)
+  fzx::mktemp _file || return
   command cat > "$_file"
   [[ "$(tail -c1 -- "$_file" | wc -l)" -eq 1 ]] && _nl=1
   read -ra _editor <<< "${VISUAL:-${EDITOR:-vi}}"

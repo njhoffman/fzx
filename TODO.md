@@ -982,7 +982,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **bench: `--report` shows a stale preview rc** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:18): `fzx::bench_table`'s reset clause
       (lib/bench.sh:178) clears rows, prev, rc and cnt but not `prc[$5]`; a run with no preview attempt shows an
       older run's "rc N". Add `prc[$5] = ""`.
-- [ ] **action temp files leak when the popup is killed mid-edit** (p3) [chore] (added 2026-12-29):
+- [x] **action temp files leak when the popup is killed mid-edit** (p3) [chore] (added 2026-12-29) (done 2026-12-30 03:13):
       `fzx::edit_text` (lib/builtin.sh:74, `$TMPDIR/fzx-edit.XXXXXX`), modules/tmux/actions.sh:99,
       modules/files/actions.sh:54,107 and modules/shell/actions.sh:43 remove their file only on the normal path; test/lib.bats
       exempts them on purpose (editors open a named file), but on SIGHUP the file, which can hold pane or buffer
