@@ -6,6 +6,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.208.0] - 2026-12-30
+
 ### Added
 
 - A `repl` module: a filter typed as the query and run over a file (`fzx repl:jq FILE`) or piped input
