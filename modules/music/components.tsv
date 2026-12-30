@@ -35,8 +35,8 @@ if ((mm)); then
   row toggle mpd alt-3 "smart: play as the main list and add on MPD even when Spotify plays" -
   # a musicman too old for side trips leaves the library modes to mpc (actions.sh)
   row action play alt-enter "queue: play the song; $lib: play the selection as a temporary playlist, then go back to what played; smart: play it as the main list (nothing to go back to)" notify,reload
-  row action add alt-a "$lib: add the selection after the song playing, in MPD or Spotify; smart: add its songs (shuffled unless ordered)" notify
-  row action insert alt-i "$lib: play the selection next" notify
+  # add already plays the selection next (musicman puts it after the song playing): no insert row
+  row action add alt-a "$lib: play the selection next (after the song playing, in MPD or Spotify); smart: add its songs (shuffled unless ordered)" notify
 else
   row action play alt-enter 'replace the queue with the selection and play it (queue: play the song)' notify,reload
   # not in the queue, where the songs are already

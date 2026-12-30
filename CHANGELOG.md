@@ -24,6 +24,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- music: with musicman, insert goes through it like add (which already plays the selection next, in MPD or
+  Spotify) in place of inserting into MPD's idle queue during Spotify; its row is no longer offered there.
 - github: rerun skips a run still in progress and says which key watches it, in place of gh's raw error.
 - docker: run's default mount works in a directory with spaces or quotes (the options split as the shell would,
   nothing evaluated); prune in volumes mode removes named unused volumes too, as its question says.

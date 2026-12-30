@@ -114,7 +114,9 @@ music::action() {
       [[ "${FZX_MODE:-queue}" == queue ]] && { printf 'music: already queued\n' >&2; return 1; }
       mapfile -t files < <(music::files "$@")
       ((${#files[@]})) || { printf 'music: nothing to %s\n' "$action" >&2; return 1; }
-      if [[ "$action" == add ]] && music::back_path mm wait; then
+      # musicman adds after the song playing, in MPD or Spotify: insert is the same there (its row is not
+      # offered; a bind of the user's still reaches the player in use)
+      if music::back_path mm wait; then
         printf '%s\n' "${files[@]}" | command musicman player add --files -
       elif [[ "$action" == add ]]; then
         printf '%s\n' "${files[@]}" | command mpc -q add

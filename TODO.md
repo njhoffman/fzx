@@ -519,7 +519,7 @@ Reviewed: 2026-12-29
 - [x] **github: rerun on a run still in progress fails with gh's raw error** (p3) [bug] (added 2026-12-29) (done 2026-12-30 02:55):
       modules/github/actions.sh:281-285 reads status only to pick `--failed`; skip runs whose status is not
       completed with "still running (alt-l watches it)".
-- [~] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29): add goes through
+- [x] **music: insert ignores musicman/Spotify and duplicates add** (p3) [bug] (added 2026-12-29) (done 2026-12-30 02:57): add goes through
       `musicman player add --files -` (already "after the song playing"), insert always `mpc -q insert`
       (modules/music/actions.sh:111-118): during Spotify alt-i inserts into MPD's idle queue. Route insert through
       musicman too (or drop the row there) and fix the descriptions.

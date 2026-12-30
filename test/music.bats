@@ -906,6 +906,20 @@ discography|Someone|--fzf" ]
   [[ "$output" != *recommend* && "$output" != *discography* ]]
 }
 
+@test "with musicman: add plays next in MPD or Spotify, insert goes the same way and has no row of its own" {
+  smart_stubs
+  FZX_MODE=albums "$MUSIC/actions.sh" add -- $'Mazzy Star\x1fAmong My Swan'
+  FZX_MODE=tracks "$MUSIC/actions.sh" insert -- a.mp3 b.mp3
+  [ "$(grep -v -- '--peek' "$BATS_TEST_TMPDIR/musicman.calls")" = "player|add|--files|-
+files: ms/swan/01.mp3 ms/swan/02.mp3 
+player|add|--files|-
+files: a.mp3 b.mp3 " ]
+  [ ! -e "$BATS_TEST_TMPDIR/mpc.calls" ]
+  run "$MUSIC/components.tsv"
+  ! grep -qP '^action\tinsert\t' <<< "$output"
+  [[ "$(grep -P '^action\tadd\t' <<< "$output" | cut -f4)" == *"play the selection next"* ]]
+}
+
 @test "without musicman, add and insert are not offered in the queue, where the songs already are" {
   FZX_MUSIC_MUSICMAN=off run "$MUSIC/components.tsv"
   [[ "$(grep -P '^action\tadd\t' <<< "$output" | cut -f4)" == "songs, artists, albums, playlists, artist, tracks: "* ]]
