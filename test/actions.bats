@@ -163,9 +163,13 @@ fake_clipboard() {
   FZX_SESSION="$SID" run "$FZX" _cb notify copy 'a (b)'
   [ "$status" -eq 0 ]
   [ "$(< "$BATS_TEST_TMPDIR/clip")" = 'a (b)' ]
-  [[ "$output" == "change-footer["*"copied a (b)"*"]+bg-transform(sleep 0.5; $FZX _cb footer 1)" ]]
+  # the clipboard icon and "copied" bold in notify_ok's color, then what was copied as it is
+  [[ "$output" == "change-footer["$'\e[1;38;5;116m'"$(printf '\U000F014E') copied"$'\e[0m'"  a (b)]+bg-transform(sleep 0.5; $FZX _cb footer 1)" ]]
   FZX_SESSION="$SID" run "$FZX" _cb notify copy x y z
-  [[ "$output" == "change-footer("*"copied 3 items"*")+"* ]]
+  [[ "$output" == "change-footer("*"copied"$'\e[0m'"  3 items)+"* ]]
+  # NO_COLOR: no escapes; FZX_ICONS=none: no icon
+  NO_COLOR=1 FZX_ICONS=none FZX_SESSION="$SID" run "$FZX" _cb notify copy 'a'
+  [[ "$output" == "change-footer(copied  a)+"* ]]
 }
 
 @test "notify callback: module actions show their description, failures the first stderr line" {

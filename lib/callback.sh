@@ -579,7 +579,22 @@ fzx::_cb_notify() {
   if ((_FZX_NOTIFY_RC == 0)); then
     color="${FZX_COLORS[notify_ok]:-}"
     if [[ "$name" == copy || "$name" == copy-line ]]; then
-      if ((${#items[@]} == 1)); then msg="copied ${items[0]}"; else msg="copied ${#items[@]} items"; fi
+      # the icon and "copied" in the color, what was copied as it is (cut here: escapes count in the note's length)
+      local icon what
+      fzx::require icons
+      fzx::icon copied icon
+      if ((${#items[@]} == 1)); then
+        what="${items[0]//[$'\n\t\r']/ }"
+        ((${#what} > 100)) && what="${what:0:99}…"
+      else
+        what="${#items[@]} items"
+      fi
+      if [[ -n "$color" && -z "${NO_COLOR:+x}" ]]; then
+        msg=$'\e[1;'"${color}m${icon:+$icon }copied"$'\e[0m  '"$what"
+      else
+        msg="${icon:+$icon }copied  $what"
+      fi
+      color=""
     else
       fzx::comp_field action "$name" description desc || desc=""
       [[ "$desc" == - ]] && desc=""

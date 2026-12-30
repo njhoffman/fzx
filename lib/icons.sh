@@ -96,6 +96,7 @@ declare -gA FZX_ICONS_NERD=(
   [bt_display]="󰍹" # bluetooth: a display
   [bt_device]="󰂯" # bluetooth: any other device
   [battery]="󰁹" # a battery level
+  [copied]="󰅎" # copied to the clipboard (nf-md-clipboard_check)
 )
 
 declare -gA FZX_ICONS_UNICODE=(
@@ -190,6 +191,7 @@ declare -gA FZX_ICONS_UNICODE=(
   [bt_display]="▭"
   [bt_device]="ᛒ"
   [battery]="▮"
+  [copied]="✓"
 )
 
 # fzx::icon <name> [var]: the icon, empty for an unknown name or FZX_ICONS=none; into var when given
