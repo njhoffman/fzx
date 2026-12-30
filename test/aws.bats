@@ -300,6 +300,24 @@ act() { FZX_MODE="$1" "$AWSM/actions.sh" "${@:2}"; }
   grep -qF "logGroups[?logGroupName=='/app/api'] | [0]" "$CALLS"
 }
 
+@test "inspect: AWS's error is shown (not a jq parse error), with its status; one failing id leaves the others" {
+  STUB_AWS_FAIL='An error occurred (ExpiredToken) when calling DescribeInstances' run act ec2 inspect i-web
+  [ "$status" -eq 254 ]
+  [[ "$output" == *'aws ec2 describe-instances:'*'ExpiredToken'* ]]
+  [[ "$output" != *'parse error'* ]]
+  # rds, one id at a time: the one AWS refuses is named, the other shown
+  sed -i "s|^case \"\\\$\*\" in|[[ \"\$*\" == *identifier?bad* ]] \&\& { echo 'DBInstanceNotFound' >\&2; exit 254; }\n[[ \"\$*\" == *describe-db-instances* ]] \&\& { echo '{\"DBInstances\":[{\"DBInstanceIdentifier\":\"good\"}]}'; exit 0; }\n&|" "$BATS_TEST_TMPDIR/bin/aws"
+  run act rds inspect good bad
+  [ "$status" -eq 254 ]
+  [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")" == *'"DBInstanceIdentifier": "good"'* ]]
+  [[ "$output" == *'DBInstanceNotFound'* ]]
+  # not JSON: as it came
+  sed -i "s|^case \"\\\$\*\" in|[[ \"\$*\" == *describe-vpcs* ]] \&\& { echo 'not json'; exit 0; }\n&|" "$BATS_TEST_TMPDIR/bin/aws"
+  run act vpcs inspect vpc-1
+  [ "$status" -eq 0 ]
+  [ "$output" = 'not json' ]
+}
+
 @test "actions skip rows without an id and refuse unknown names" {
   run act ec2 console ""
   [ "$status" -eq 0 ]

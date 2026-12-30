@@ -51,8 +51,59 @@ aws::logs_merged() {
   done
 }
 
-# aws::json: stdin colored when jq is there, into the pager
-aws::json() { { if command -v jq > /dev/null; then jq -C .; else cat; fi; } | ${PAGER:-less -R}; }
+# aws::_json_or_err <aws args...>: one call's answer, its JSON colored when jq is there and it parses (else as it
+# came); on failure what the CLI said on stderr, never a jq parse error in its place. Its status
+aws::_json_or_err() {
+  local out err rc tmp
+  fzx::mktemp tmp || return 1
+  out="$(aws::cli "$@" --output json 2> "$tmp")"
+  rc=$?
+  err="$(< "$tmp")"
+  rm -f -- "$tmp"
+  if ((rc)); then
+    printf 'aws %s %s: %s\n' "$1" "$2" "${err:-failed (status $rc)}"
+    return "$rc"
+  fi
+  [[ -n "$err" ]] && printf '%s\n' "$err"
+  [[ -n "$out" ]] || return 0
+  command -v jq > /dev/null && jq -C . 2> /dev/null <<< "$out" && return 0
+  printf '%s\n' "$out"
+}
+
+# aws::_inspect <mode> <ids...>: the resources as the API describes them, in the pager; a failing id leaves the
+# others shown. The CLI's status when one failed, after a pause that says so
+aws::_inspect() {
+  local mode="$1" id r=0 n=0 tmp
+  shift
+  fzx::mktemp tmp || return 1
+  {
+    case "$mode" in
+      ec2) aws::_json_or_err ec2 describe-instances --instance-ids "$@" || r=$? ;;
+      # the API takes a prefix: only the exact group
+      logs) for id; do aws::_json_or_err logs describe-log-groups "--log-group-name-prefix=$id" --query "logGroups[?logGroupName=='$id'] | [0]" || { r=$?; ((++n)); }; done ;;
+      ecs) aws::_json_or_err ecs describe-clusters --clusters "$@" || r=$? ;;
+      eks) for id; do aws::_json_or_err eks describe-cluster --name "$id" || { r=$?; ((++n)); }; done ;;
+      rds) for id; do aws::_json_or_err rds describe-db-instances --db-instance-identifier "$id" || { r=$?; ((++n)); }; done ;;
+      volumes) aws::_json_or_err ec2 describe-volumes --volume-ids "$@" || r=$? ;;
+      vpcs) aws::_json_or_err ec2 describe-vpcs --vpc-ids "$@" || r=$? ;;
+      subnets) aws::_json_or_err ec2 describe-subnets --subnet-ids "$@" || r=$? ;;
+      sgs) aws::_json_or_err ec2 describe-security-groups --group-ids "$@" || r=$? ;;
+      db-subnets) for id; do aws::_json_or_err rds describe-db-subnet-groups --db-subnet-group-name "$id" || { r=$?; ((++n)); }; done ;;
+      cache) for id; do aws::_json_or_err elasticache describe-cache-clusters --cache-cluster-id "$id" --show-cache-node-info || { r=$?; ((++n)); }; done ;;
+      cache-subnets) for id; do aws::_json_or_err elasticache describe-cache-subnet-groups --cache-subnet-group-name "$id" || { r=$?; ((++n)); }; done ;;
+      *) aws::_not_here inspect "$mode" || r=$? ;;
+    esac
+  } > "$tmp" 2>&1
+  ${PAGER:-less -R} < "$tmp"
+  if ((r)); then
+    # what failed, on the terminal too: the pager has gone
+    grep -E '^aws [^ ]+ [^ ]+: ' "$tmp" >&2
+    ((n > 1)) && printf 'aws: %s of %s failed\n' "$n" "$#" >&2
+    fzx::pause "$r" || :
+  fi
+  rm -f -- "$tmp"
+  return "$r"
+}
 
 # aws::_not_here <action> <mode>: refuse an action the mode has no use for
 aws::_not_here() {
@@ -113,34 +164,7 @@ aws::action() {
       fi
       trap - INT
       ;;
-    inspect:ec2) aws::cli ec2 describe-instances --instance-ids "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:logs)
-      # the API takes a prefix: only the exact group
-      for id in "${ids[@]}"; do
-        aws::cli logs describe-log-groups "--log-group-name-prefix=$id" --output json \
-          --query "logGroups[?logGroupName=='$id'] | [0]" 2>&1
-      done | aws::json
-      ;;
-    inspect:ecs) aws::cli ecs describe-clusters --clusters "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:eks)
-      for id in "${ids[@]}"; do aws::cli eks describe-cluster --name "$id" --output json 2>&1; done | aws::json
-      ;;
-    inspect:rds)
-      for id in "${ids[@]}"; do aws::cli rds describe-db-instances --db-instance-identifier "$id" --output json 2>&1; done | aws::json
-      ;;
-    inspect:volumes) aws::cli ec2 describe-volumes --volume-ids "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:vpcs) aws::cli ec2 describe-vpcs --vpc-ids "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:subnets) aws::cli ec2 describe-subnets --subnet-ids "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:sgs) aws::cli ec2 describe-security-groups --group-ids "${ids[@]}" --output json 2>&1 | aws::json ;;
-    inspect:db-subnets)
-      for id in "${ids[@]}"; do aws::cli rds describe-db-subnet-groups --db-subnet-group-name "$id" --output json 2>&1; done | aws::json
-      ;;
-    inspect:cache)
-      for id in "${ids[@]}"; do aws::cli elasticache describe-cache-clusters --cache-cluster-id "$id" --show-cache-node-info --output json 2>&1; done | aws::json
-      ;;
-    inspect:cache-subnets)
-      for id in "${ids[@]}"; do aws::cli elasticache describe-cache-subnet-groups --cache-subnet-group-name "$id" --output json 2>&1; done | aws::json
-      ;;
+    inspect:*) aws::_inspect "$mode" "${ids[@]}" || rc=$? ;;
     start:ec2 | stop:ec2 | reboot:ec2)
       aws::cli ec2 "$action-instances" --instance-ids "${ids[@]}" --output text --query 'length(@)' > /dev/null || rc=$?
       fzx::pause "$rc" || :

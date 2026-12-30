@@ -506,7 +506,7 @@ Reviewed: 2026-12-29
 - [x] **fzftab: preview and footer name the wrong keys (alt-n, alt-k)** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:51): new is alt-N
       and save alt-s, but modules/fzftab/preview.sh:307-336 and actions.sh:201 hard-code "alt-n new pattern ... alt-k
       save" through `fzftab::_keys`; alt-n now marks, alt-k does nothing. Build them with `fzx::key_hint`.
-- [~] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29): every inspect branch
+- [x] **aws: inspect hides AWS's error behind a jq parse error** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:55): every inspect branch
       pipes `2>&1 | aws::json` (modules/aws/actions.sh:68); expired credentials give `parse error: Invalid numeric
       literal` and an empty pager, and in multi-id loops one failing id drops the rest. Keep stderr apart, colorize
       only valid JSON (`jq -C . 2>/dev/null || cat`), return the CLI's status and pause on failure.
