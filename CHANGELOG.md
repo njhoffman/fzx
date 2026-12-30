@@ -8,6 +8,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Added
 
+- audit: a module for the audit CLI (0.79 or newer), with a mode per list: tasks, findings of every scan, repos,
+  scripts, bins, runtimes, orphaned configs, runs and fixes, as audit prints them. Previews are audit's own
+  descriptions. ctrl-d marks a task done, alt-s in progress; alt-u updates repositories, binaries or runtimes and
+  alt-x trashes orphaned configs through audit, which shows its plan and asks; ctrl-e opens the file; the reload
+  key rescans. Menu entries when `audit` is on PATH.
 - music: while Spotify plays, the queue mode lists Spotify's queue (the song playing, then the songs ahead,
   through musicman), chosen as i3_music.sh chooses the player (Soloist, the app, spotifyd; a stalled app
   counts as not playing). Enter skips ahead to the song, the header says whose queue it is, and remove and
@@ -31,6 +36,8 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- The man page and the completions list modules in the same order wherever fzx is checked out and in every locale
+  (`git` and `github` could swap, which made `just man` rewrite the page).
 - preview: private keys (id_rsa, server.key, PuTTY keys, any name) are named, never drawn; a DER certificate
   without openssl shows as binary.
 - files: undo keeps the backup of files it left alone (changed since, or not written).

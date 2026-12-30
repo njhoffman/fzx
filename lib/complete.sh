@@ -21,7 +21,7 @@ fzx::_complete_dirs() {
       seen[$name]=1
       printf '%s\t%s\n' "$name" "$mod"
     done
-  done | sort
+  done | LC_ALL=C sort -t $'\t' -k1,1 # by name alone: with the path, the order follows where fzx is and the locale
 }
 
 # fzx::_complete_desc <module.sh>: the module's description, from its second line ("# name: what it is.

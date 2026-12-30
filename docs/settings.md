@@ -104,6 +104,13 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_AUDIO_STEP` = `5`: volume steps (percent) and the most alt-up goes to
 - `FZX_AUDIO_MAX` = `100` (as above)
 
+## audit
+
+- `FZX_AUDIT_COMMANDS` = `(system environment packages repos files backups containers configs scripts ai history)`: the scans whose findings are listed, in this order, and the least severe one shown (critical, error, warning, notice, info)
+- `FZX_AUDIT_SEVERITY` = `info` (as above)
+- `FZX_AUDIT_RUNS` = `200`: how many saved runs and fixes are listed (0: all)
+- `FZX_AUDIT_FIXES` = `500` (as above)
+
 ## aws
 
 - `FZX_AWS_TIMEOUT` = `10`: seconds for the CLI to connect and to read an answer, and how many times it tries

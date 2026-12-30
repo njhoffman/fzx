@@ -312,6 +312,38 @@ what is playing, per application, and to which output
 media players (MPRIS, through playerctl) and their tracks
 .RE
 .TP
+\fBaudit\fR
+the audit CLI's tasks, findings, inventories and history
+.RS
+.TP
+\fB:tasks\fR
+audit's open tasks, most urgent first
+.TP
+\fB:findings\fR
+what every scan found, command by command
+.TP
+\fB:repos\fR
+git repositories: branch, state, last commit and fetch, tags
+.TP
+\fB:scripts\fR
+your scripts: language, issues, what each does
+.TP
+\fB:bins\fR
+loose binaries and the GitHub repositories they come from
+.TP
+\fB:runtimes\fR
+python, node, rust, go and ruby: installed and newest (looks at the machine, some seconds)
+.TP
+\fB:configs\fR
+configs that belong to no installed program
+.TP
+\fB:runs\fR
+audit's saved runs; the preview is what each changed
+.TP
+\fB:fixes\fR
+what got fixed: tasks closed, packages updated, repositories synced
+.RE
+.TP
 \fBaws\fR
 EC2 instances, log groups, ECS, EKS and ElastiCache clusters, RDS inst
 .RS

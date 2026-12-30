@@ -184,6 +184,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 |---|---|
 | actions | the actions menu of the screen it was opened from |
 | applications | desktop entries with their icons: launch one (a launcher for a window-manager popup) |
+| audit | what the audit CLI saved about this machine: tasks, findings, repositories, scripts, binaries, runtimes, orphaned configs, runs, fixes |
 | aws | EC2 instances, log groups, ECS, EKS and ElastiCache clusters, RDS instances and their network: details, recent events, following a group, the console; start, stop and reboot instances; pick a profile |
 | audio | outputs, inputs, playing streams and media players |
 | bluetooth | paired and nearby devices: connect, pair, trust, remove |
