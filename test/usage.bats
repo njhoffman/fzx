@@ -84,6 +84,22 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
   run --separate-stderr "$FZX" nope --help
   [ "$status" -ne 0 ]
   [ -z "$output" ]
+  # a word that names no command of a command that has commands; an operand still gets the command's page
+  run --separate-stderr "$FZX" help debug nosuch
+  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [[ "$stderr" == "fzx: debug: no such command: nosuch; fzx debug --help" ]]
+  run --separate-stderr "$FZX" debug nosuch --help
+  [ "$status" -eq 2 ] && [ -z "$output" ]
+  run env NO_COLOR=1 "$FZX" help preview some/path
+  [ "$status" -eq 0 ] && [[ "${lines[0]}" == "fzx preview - "* ]]
+  # the commands that check their own words print the spec's page on stderr, after what was wrong
+  run --separate-stderr env NO_COLOR=1 "$FZX" debug nosuch
+  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [[ "$stderr" == "fzx: debug: no such command: nosuch"$'\n'"fzx debug - "* ]]
+  run --separate-stderr env NO_COLOR=1 "$FZX" stats --bogus
+  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx stats - "* ]]
+  run --separate-stderr env NO_COLOR=1 "$FZX" bench --bogus
+  [ "$status" -eq 2 ] && [[ "$stderr" == *$'\n'"fzx bench - "* ]]
 }
 
 @test "a module's page: fzx MODULE --help, -m MODULE --help, help MODULE; a mode's line 1 is its own and comes first" {
@@ -97,6 +113,12 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
   run env NO_COLOR=1 "$FZX" help git:branches
   [ "${lines[0]}" = "fzx git:branches - local and remote branches" ]
   [[ "$output" == *$'Arguments:\n  git:branches '* ]]
+  # a mode's page: a key scoped by mode shows that mode's part, and keys of other modes only are left out
+  run env NO_COLOR=1 "$FZX" help git:log
+  [[ "$output" == *"alt-k   cherry-pick the selected commits"* ]]
+  [[ "$output" != *"log, reflog:"* && "$output" != *"stash:"* && "$output" != *"stage the selected files"* ]]
+  run env NO_COLOR=1 "$FZX" help git
+  [[ "$output" == *"stage the selected files"* ]]
   # piped into a module the help still wins
   run env NO_COLOR=1 "$FZX" --help git
   [[ "${lines[0]}" == "fzx git - "* ]]

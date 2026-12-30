@@ -20,6 +20,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- help: a mode's page (`fzx help git:log`) gives its keys that mode's part of a scoped description and leaves out
+  the keys of other modes.
+- help: a word that names no command of a command with commands (`fzx help debug nosuch`, `fzx debug nosuch
+  --help`) is an error, exit 2; `fzx debug`, `fzx stats` and `fzx bench` print the spec's page on a bad word
+  instead of usage lines of their own.
 - Leaving a screen is the only thing that stops its background job: back at the root, a placement with nowhere to
   go and other actions that stay on the screen leave the tests watcher, capture and the menu's summaries running.
 - Modes whose rows follow the query (files:grep, files:locate, git:grep, man:content) keep no session copy: coming

@@ -12,14 +12,10 @@ fzx::debug_main() {
     state) fzx::_debug_state "$@" ;;
     send) fzx::_debug_send "$@" ;;
     *)
-      cat >&2 << 'EOF2'
-usage: fzx debug ls                     sessions, their module:mode, parent and owner
-       fzx debug tail [SID]             follow the log (all sessions, or one)
-       fzx debug attach [SID]           interactive: inspect and drive a running fzf
-       fzx debug state [SID] [LIMIT]    print the fzf state once (JSON)
-       fzx debug send ACTION [SID]      send one fzf action, e.g. 'change-query(foo)'
-SID defaults to the newest session whose fzf is listening (the one on screen).
-EOF2
+      # the page from the help's spec (lib/help.sh), after what was wrong
+      [[ -n "$cmd" ]] && printf 'fzx: debug: no such command: %s\n' "$cmd" >&2
+      fzx::require help
+      fzx::help_page "fzx debug" >&2
       return 2
       ;;
   esac

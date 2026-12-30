@@ -61,7 +61,9 @@ fzx::stats() {
       --module=*) module="${1#*=}" ;;
       --raw) raw=1 ;;
       *)
-        printf 'usage: fzx stats [--since 90s|5m|2h|7d] [--module NAME] [--raw]\n' >&2
+        printf 'fzx: stats: unknown switch or word: %s\n' "$1" >&2
+        fzx::require help
+        fzx::help_page "fzx stats" >&2
         return 2
         ;;
     esac

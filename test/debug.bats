@@ -96,10 +96,10 @@ listening() {
   [ "$(cat "$BATS_TEST_TMPDIR/curl.posts")" = $'reload(seq 3)\nbogus' ]
 }
 
-@test "debug without a subcommand prints usage with 2" {
-  run "$FZX" debug
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"fzx debug attach [SID]"* ]]
+@test "debug without a subcommand prints its help page (on stderr) with 2" {
+  run --separate-stderr env NO_COLOR=1 "$FZX" debug
+  [ "$status" -eq 2 ] && [ -z "$output" ]
+  [[ "$stderr" == "fzx debug - "*"Commands:"*"attach"* ]]
 }
 
 @test "f2: session state, data, FZF_* variables and the focused line" {

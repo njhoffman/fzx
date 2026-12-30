@@ -80,10 +80,10 @@ Reviewed: 2026-12-29
       csi-u). Watch fzf's releases for them; until then a tmux `bind -n S-Enter` that sends a key fzf knows
       while fzf has the pane is possible but fragile (popups report the pane underneath). Upstream issues to
       watch: junegunn/fzf#3208 (Kitty keyboard protocol) and #4916 (shift-space as CSI 32;2u), both open.
-- [~] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29):
+- [x] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:03):
       `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
       and status-only keys. Pass each through `fzx::mode_desc` for the asked mode, dropping rows that do not apply.
-- [~] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29):
+- [x] **help: an unknown subcommand word exits 0 with the parent's page** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:03):
       `fzx help debug nosuch`, `fzx debug nosuch --help` print the parent page (lib/help.sh:448-451); help-format v1
       wants an error on stderr and non-zero. Also debug.sh:15-22, stats.sh:58 and bench.sh:61 print hand-written
       usage blocks beside the spec: print `fzx::help CMD` to stderr instead.

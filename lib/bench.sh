@@ -60,11 +60,14 @@ fzx::bench() {
       --runs=*) runs="${1#*=}" ;;
       --report) report=1 ;;
       -h | --help)
-        printf 'usage: fzx bench [--runs N] [--report] [MODULE[:MODE]...]\n'
+        fzx::require help
+        fzx::help_page "fzx bench"
         return 0
         ;;
       -*)
-        printf 'usage: fzx bench [--runs N] [--report] [MODULE[:MODE]...]\n' >&2
+        printf 'fzx: bench: unknown switch: %s\n' "$1" >&2
+        fzx::require help
+        fzx::help_page "fzx bench" >&2
         return 2
         ;;
       *) targets+=("$1") ;;

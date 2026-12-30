@@ -402,12 +402,27 @@ fzx::help_module() {
   dir="$(fzx::_complete_dirs | awk -F'\t' -v n="$name" '$1 == n { print $2; exit }')"
   [[ -n "$dir" ]] || return 3
   desc="$(fzx::_complete_desc "$dir/module.sh")"
+  # the module's rows; with a mode asked for, a key whose description is scoped by mode ("status: stage; log:
+  # cherry-pick") gets that mode's part, and is left out where no part names it (as f1 does)
+  local rows=() row kind rn rkey rdesc rflags modes=() part mode=""
+  [[ "$target" == *:* ]] && mode="${target#*:}"
+  mapfile -t rows < <(FZX_MODULE_DIR="$dir" FZX_MODULE="$name" fzx::_comp_read "$dir/components.tsv" 2> /dev/null)
+  for row in "${rows[@]}"; do
+    IFS=$'\t' read -r kind rn _ <<< "$row"
+    [[ "$kind" == mode ]] && modes+=("$rn")
+  done
   {
     printf 'H\t%s\t%s\n' "$target" "$desc"
     # the module's header comment, up to its first blank comment line, as the description
     sed -n '2,/^[^#]/{/^#!/d; /^# *$/q; /^[^#]/q; s/^# *//; p}' -- "$dir/module.sh" | awk '{ print "d\t" $0 }'
-    FZX_MODULE_DIR="$dir" FZX_MODULE="$name" fzx::_comp_read "$dir/components.tsv" 2> /dev/null |
-      awk -F'\t' '{ print "c\t" $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 }'
+    for row in "${rows[@]}"; do
+      IFS=$'\t' read -r kind rn rkey rdesc rflags <<< "$row"
+      if [[ -n "$mode" && "$kind" != mode ]] && ((${#modes[@]})); then
+        fzx::mode_desc "$rdesc" "$mode" part "${modes[@]}" || continue
+        rdesc="$part"
+      fi
+      printf 'c\t%s\t%s\t%s\t%s\t%s\n' "$kind" "$rn" "$rkey" "$rdesc" "$rflags"
+    done
   } | fzx::_help_awk '
     $1 == "H" { name = $2; sub(/:.*/, "", name); target = $2; desc = $3; next }
     $1 == "d" { if (text == "") sub("^" name ": *", "", $2); text = text " " $2; next }
@@ -473,7 +488,12 @@ fzx::help() {
       ((rc == 3)) && { printf 'fzx: no such command or module: %s; fzx --help\n' "$w" >&2; return 2; }
       return "$rc"
     fi
-    # a word under a command that has no page of its own (an operand): the command's page
+    # a word under a command with commands of its own that names none of them: an error (help-format v1);
+    # under one without (an operand): the command's page
+    if grep -q "^$name " <<< "$(fzx::help_names)"; then
+      printf 'fzx: %s: no such command: %s; %s --help\n' "${name#fzx }" "$w" "$name" >&2
+      return 2
+    fi
     break
   done
   fzx::help_page "$name"
