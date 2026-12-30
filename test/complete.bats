@@ -56,7 +56,15 @@ zmodload zsh/zpty
 complete_line() {
   local out="" chunk i
   zpty -b z zsh -f -i
-  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000"
+  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000; print READY"
+  # the prompt after compinit before typing (a loaded machine takes its time: at most 60s)
+  for i in {1..300}; do
+    while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+    # (READY twice: the command line's echo, then its output; the prompt after it)
+    [[ "$out" == *READY*READY* && "${out##*READY}" == *'> '* ]] && break
+    sleep 0.2
+  done
+  out=""
   zpty -w -n z "$1"$'\t'
   for i in {1..100}; do
     while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
@@ -78,7 +86,7 @@ print "== resume"; complete_line 'fzx --resume -' '--mode'
 print "== debug"; complete_line 'fzx debug ' 'attach'
 print "== split"; complete_line 'fzx --split=' 'right'
 EOF
-  FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 150 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
+  FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 400 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local commands targets options
   commands="${output#*== commands}" commands="${commands%%== targets*}"
   targets="${output#*== targets}" targets="${targets%%== options*}"
@@ -112,7 +120,15 @@ zmodload zsh/zpty
 complete_line() {
   local out="" chunk i
   zpty -b z zsh -f -i
-  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000"
+  zpty -w z "PS1='> '; fpath=($FPATH_DIR \$fpath); autoload -Uz compinit; compinit -u -D; path=($BIN_DIR \$path); unsetopt beep; LISTMAX=10000; print READY"
+  # the prompt after compinit before typing (a loaded machine takes its time: at most 60s)
+  for i in {1..300}; do
+    while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+    # (READY twice: the command line's echo, then its output; the prompt after it)
+    [[ "$out" == *READY*READY* && "${out##*READY}" == *'> '* ]] && break
+    sleep 0.2
+  done
+  out=""
   zpty -w -n z "$1"$'\t'
   for i in {1..100}; do
     while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
@@ -128,7 +144,7 @@ print "== rows"; complete_line 'fzx rows files:' 'files:grep'
 print "== config"; complete_line 'fzx config -m ' 'github'
 print "== tail"; complete_line 'fzx debug tail ' "$SID"
 EOF
-  SID="$FZX_SESSION" FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 90 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
+  SID="$FZX_SESSION" FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 240 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local rows config tail
   rows="${output#*== rows}" rows="${rows%%== config*}"
   config="${output#*== config}" config="${config%%== tail*}"
