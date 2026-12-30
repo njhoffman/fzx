@@ -6,6 +6,11 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- f1 cycles the keys list, the key grid and then the regular preview again; f2 pressed again also turns the debug
+  page off.
+
 ### Fixed
 
 - Leaving a screen is the only thing that stops its background job: back at the root, a placement with nowhere to

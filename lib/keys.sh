@@ -247,8 +247,8 @@ fzx::keys_conflicts() {
 #   KEY                                   a key fzx binds, without a description (`fzx keys ctrl-r` by hand)
 #   s:STYLE                               how keys are shown (FZX_KEY_STYLE: full, short, glyph)
 #   l:grid                                the grid layout: every key by modifier, colored by who binds it
-# With --toggle first, it prints the fzf actions for the help key instead: the list, or the grid when the
-# list is what the key showed last (FZF_ACTION is still its show-preview), so pressing it again switches.
+# With --toggle first, it prints the fzf actions for the help key instead: the list, the grid when the list is
+# what the key showed last (FZF_ACTION is still its show-preview), then the regular preview again.
 # Sections: the components, this screen's keys, fzx's keys, the global keys (the user's FZF_DEFAULT_OPTS(_FILE)
 # binds, then fzf's defaults; the first that binds a key wins), then the free keys. A key fzx takes
 # over from a global binding says what it shadows.
@@ -258,8 +258,11 @@ fzx::keys_page() {
     local cmd
     if [[ "${FZF_ACTION:-}" == show-preview ]]; then
       printf -v cmd '%q ' "$FZX_BIN" keys "$@" l:grid
-      # ignore: what FZF_ACTION shows next, so a third press brings the list back
+      # ignore: what FZF_ACTION shows next, so a third press turns the page off
       printf 'ignore+preview:%s' "$cmd"
+    elif [[ "${FZF_ACTION:-}" == ignore ]]; then
+      # the regular preview back; put() (nothing typed) so FZF_ACTION moves on, and a fourth press is the list
+      printf 'refresh-preview+put()'
     else
       printf -v cmd '%q ' "$FZX_BIN" keys "$@"
       printf 'show-preview+preview:%s' "$cmd"

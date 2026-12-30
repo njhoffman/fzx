@@ -114,6 +114,17 @@ fzx::callback() {
       fzx::require debug
       fzx::debug_preview "$@"
       ;;
+    # the debug key: the debug page, or the regular preview back when the page shows (FZF_ACTION is its marker,
+    # clear-screen: the last action fzf records of the chain, the preview actions aside)
+    debug-key)
+      local _dbg
+      if [[ "${FZF_ACTION:-}" == clear-screen ]]; then
+        printf 'refresh-preview+put()'
+      else
+        printf -v _dbg '%q ' "$FZX_BIN" _cb debug
+        printf 'show-preview+clear-screen+preview:%s{}' "$_dbg"
+      fi
+      ;;
     snapshot)
       fzx::require snapshot
       [[ "${1:-}" == restore ]] && fzx::snap_restore "${2:-}"

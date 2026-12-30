@@ -660,11 +660,12 @@ fzx::opts_build() {
   fzx::output_binds "$module" "$own_enter"
   fzx::_component_place
   # debug view in the preview; standalone has no session, so only the variables
+  # (pressed again, the regular preview: lib/callback.sh's debug-key)
   if fzx::in_session; then
-    fzx::cb_to _FZX_CB debug {}
-    fzx::bind "${FZX_KEYS[debug]}" "show-preview+preview:$_FZX_CB" "debug: session state, FZF_* and FZX_* variables"
+    fzx::cb_to _FZX_CB debug-key
+    fzx::bind "${FZX_KEYS[debug]}" "transform:$_FZX_CB" "debug: session state, FZF_* and FZX_* variables (again: off)"
   else
-    fzx::bind "${FZX_KEYS[debug]}" "show-preview+preview:env | grep -E '^(FZX|FZF)_' | sort" "debug: FZX_* and FZF_* variables"
+    fzx::bind "${FZX_KEYS[debug]}" "transform:[[ \$FZF_ACTION == clear-screen ]] && echo 'refresh-preview+put()' || echo \"show-preview+clear-screen+preview:env | grep -E '^(FZX|FZF)_' | sort\"" "debug: FZX_* and FZF_* variables (again: off)"
   fi
   local hk help_keys=()
   fzx::split_keys "${FZX_KEYS[help]}" help_keys

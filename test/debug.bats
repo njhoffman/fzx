@@ -164,15 +164,26 @@ listening() {
   [[ "$output" == *"$FZX_CACHE_DIR/counter/"* ]]
 }
 
-@test "f2 is bound under fzx and standalone, and listed in the help" {
+@test "f2 is bound under fzx and standalone, and listed in the help; again: the regular preview" {
   stub_fzf
   run "$FZX" -m ps
-  [ "$(fzf_bind f2)" = "f2:show-preview+preview:$FZX _cb debug {}" ]
+  [ "$(fzf_bind f2)" = "f2:transform:$FZX _cb debug-key" ]
+  load_libs log session
+  fzx::session_create ps "$FZX_REPO/modules/ps"
+  run "$FZX" _cb debug-key
+  [ "$output" = "show-preview+clear-screen+preview:$FZX _cb debug {}" ]
+  FZF_ACTION=clear-screen run "$FZX" _cb debug-key
+  [ "$output" = 'refresh-preview+put()' ]
   local bind cmd
   bind="$(fzf_bind f1)"
   cmd="$(bash -c "${bind#f1:transform:}")"
   run bash -c "${cmd#show-preview+preview:}"
   [[ "$output" == *"f2"*"debug: session state, FZF_* and FZX_* variables"* ]]
   run "$BATS_TEST_DIRNAME/../modules/ps/module.sh"
-  [ "$(fzf_bind f2)" = "f2:show-preview+preview:env | grep -E '^(FZX|FZF)_' | sort" ]
+  local f2
+  f2="$(fzf_bind f2)"
+  run bash -c "${f2#f2:transform:}"
+  [ "$output" = "show-preview+clear-screen+preview:env | grep -E '^(FZX|FZF)_' | sort" ]
+  FZF_ACTION=clear-screen run bash -c "${f2#f2:transform:}"
+  [ "$output" = 'refresh-preview+put()' ]
 }

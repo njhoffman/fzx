@@ -216,7 +216,7 @@ section() {
   [[ "$output" == *"btab"* ]]
 }
 
-@test "f1 again: the grid; a third time the list; FZF_ACTION tells them apart" {
+@test "f1 again: the grid; a third time off (the regular preview), then the list; FZF_ACTION tells them apart" {
   run "$FZX" -m ps
   local bind
   bind="$(fzf_bind f1)"
@@ -230,6 +230,8 @@ section() {
   [[ "$output" =~ ctrl-\ +a\ b\ c\ d\ e\ f\ g\ j ]]
   [[ "$output" =~ alt-shift-\ +A\ B ]]
   FZF_ACTION=ignore run bash -c "${bind#f1:transform:}"
+  [ "$output" = 'refresh-preview+put()' ]
+  FZF_ACTION=put run bash -c "${bind#f1:transform:}"
   [[ "$output" == show-preview+preview:* ]]
 }
 
