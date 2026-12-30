@@ -310,7 +310,17 @@ todos::_source() {
       else key = sprintf("%d %d %d %s %s %09d", (fresh ? 1 : old ? 2 : 0), !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file
       # again: with the title (and which of that title it is), what --id-nth follows across a reload (the line moves as items are added)
-      printf "%s\t%s\037%s\037%s\t%s  %s  %s%-8s%s  %s%-28s%s  %s%s\t%s\t%s\t%s\n", key, file, start, title, box, mark, CYAN, (cat == "" ? "-" : cat), R, BLUE, proj, R, (old ? DIM title R : title), tag, line, title, file "\t" ++same[file, title]
+      # held until the end: the category and project columns are as wide as their longest entry in this list
+      c = (cat == "" ? "-" : cat)
+      if (length(c) > cw) cw = length(c)
+      if (length(proj) > pw) pw = length(proj)
+      rows[++nrows] = key "\t" file "\037" start "\037" title "\t" box "  " mark "  " CYAN
+      cols[nrows, 1] = c; cols[nrows, 2] = proj
+      tails[nrows] = (old ? DIM title R : title) tag "\t" line "\t" title "\t" file "\t" ++same[file, title]
+    }
+    END {
+      fmt = "%s%-" cw "s%s  %s%-" pw "s%s  %s\n"
+      for (i = 1; i <= nrows; i++) printf fmt, rows[i], cols[i, 1], R, BLUE, cols[i, 2], R, tails[i]
     }' | sort -t $'\t' -k1,1 | cut -f2-
 }
 

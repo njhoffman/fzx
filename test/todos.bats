@@ -80,6 +80,19 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
   [[ "$output" == *'proj/TODO.md:8 ☐  (P1) [bug] Urgent bug'* ]]
 }
 
+@test "row columns: category and project as wide as their longest entry, a project cut at 28" {
+  # the longest category is feature (7), the longest project Roadmap (7): no fixed 8 and 28
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [ "$status" -eq 0 ]
+  printf '%s\n' "${lines[@]}" | grep -qxF '☐  P3  chore    Roadmap  Low thing'
+  printf '%s\n' "${lines[@]}" | grep -qxF '☐  P2  feature  Later    Someday: maybe'
+  # a heading over 28 characters is cut to 27 and "~", and the column is that wide
+  printf '\n## %s\n\n- [ ] **Long one.** (p2) [docs] x\n' "$(printf 'w%.0s' {1..40})" >> "$P/TODO.md"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P2  docs     $(printf 'w%.0s' {1..27})~  Long one"
+  printf '%s\n' "${lines[@]}" | grep -qxF "☐  P3  chore    $(printf "%-28s" Roadmap)  Low thing"
+}
+
 @test "all: one parse for every file, each read afresh (lines, categories, an open item end at its file)" {
   R="$BATS_TEST_TMPDIR/third"
   mkdir -p "$R"
@@ -169,7 +182,7 @@ lines_of() { (cd "$1" && FZX_MODE="${2:-here}" "$TODOS/source.sh") | cut -f3; }
 @test "display: box, priority, category, section up to its colon, overdue in red" {
   run bash -c "cd '$P' && FZX_MODE=here '$TODOS/source.sh' | sed '1!d' | cut -f2"
   [[ "$output" == *$'\e[1;31m[due 2026-10-01, OVERDUE]'* ]]
-  [[ "$(plain <<< "$output")" == '☐  P2  feature   Roadmap                       Late  [due 2026-10-01, OVERDUE]' ]]
+  [[ "$(plain <<< "$output")" == '☐  P2  feature  Roadmap  Late  [due 2026-10-01, OVERDUE]' ]]
 }
 
 @test "display: a title is drawn without what misaligns a row; the id and the copied line keep it" {

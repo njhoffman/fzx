@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.199.3] - 2026-12-29
+
+### Fixed
+
+- todos: the category and section columns are as wide as their longest entry in the list (a section still cut
+  at 28), not a fixed 8 and 28, so short section names no longer leave a wide gap before the titles.
+
 ## [0.199.2] - 2026-12-29
 
 ### Changed
