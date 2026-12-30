@@ -1313,7 +1313,10 @@ systemd:system; docker exec/logs/stop/...: containers, rmi/image rm: images, vol
 rm/connect: networks; git add/restore/diff: status, checkout/switch/merge/rebase/push: branches,
 show/cherry-pick/revert/reset: log, tag: tags, stash apply/pop/drop: stash, worktree remove: worktrees),
 runs it as a picker with the prefix as the query, and puts the picks in place of the word, shell-quoted
-(fzx-format). A subcommand with no mode keeps fzf's path completion. fzf defines its own kill and ssh
+(fzx-format). A subcommand with no mode keeps fzf's path completion. fzf picks the function by the line's
+first word, so `sudo kill **` would ask for sudo's: each command in `FZX_ZSH_COMPLETE_WRAPPERS` (sudo, doas, env,
+command, nohup, nice, exec) without a completion of its own gets `fzx-complete-wrapped`, which finds the command
+it runs past its switches and assignments (`fzx-complete-inner`) and completes for that one. fzf defines its own kill and ssh
 functions when it loads, often after fzx.zsh (a plugin manager's deferred load), so a precmd hook puts
 fzx's back at each prompt until fzf's `fzf-completion` widget exists, then removes itself.
 

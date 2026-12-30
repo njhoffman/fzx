@@ -13,6 +13,9 @@ All notable changes to fzx are recorded here. The format follows
 
 ### Fixed
 
+- zsh `**<TAB>` after sudo, doas, env, command, nohup, nice or exec completes for the command they run
+  (`sudo kill **`, `sudo -u root systemctl restart **`), which fzf handed to path completion
+  (`FZX_ZSH_COMPLETE_WRAPPERS`).
 - network:services completes: the mDNS browse runs detached (one at a time), a stale list is shown at once while
   it runs, and a browse cut off by a completion's time limit finishes for the next completion; an empty first
   list says the network is still being browsed.

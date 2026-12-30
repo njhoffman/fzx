@@ -196,3 +196,52 @@ git clone: " ]
   run zsh -f -i -c "FZX_ZSH_NO_COMPLETE=1; source '$ZSH_INT'; print \${+functions[_fzf_complete_kill]}" 2> /dev/null
   [ "$output" = 0 ]
 }
+
+@test "** completion: through fzf's own widget, after sudo, env and their switches too; another command keeps fzf's paths" {
+  command -v fzf > /dev/null && fzf --zsh > /dev/null 2>&1 || skip "fzf without --zsh"
+  local d="$BATS_TEST_TMPDIR"
+  cat > "$d/init.zsh" << INIT
+source <(fzf --zsh)
+source '$ZSH_INT'
+fzx-run() { print -r -- "args: \$*" >> '$d/args'; print -r -- 4321; }
+fzx-keys-refresh() { :; }
+_fzf_path_completion() { LBUFFER="\$2PATHS"; }
+dump() { print -r -- "[\$BUFFER]" >> '$d/buf'; BUFFER=; }
+zle -N dump
+bindkey '^X^P' dump
+print READY
+INIT
+  cat > "$d/drive.zsh" << 'DRIVE'
+zmodload zsh/zpty
+d=$1 n=0
+zpty -b z "HISTFILE= SHELL_HISTORY=off zsh -f -i"
+zpty -w z "source $d/init.zsh"
+zpty -r -m z out '*READY*' || exit 1
+for l in 'sudo kill -9 **' 'sudo -u root env A=1 kill **' 'sudo cat **' 'kill **'; do
+  zpty -w -n z "$l"$'\t'$'\C-x\C-p'
+  (( n++ ))
+  for i in {1..100}; do (( $(wc -l < $d/buf) >= n )) && break; sleep 0.05; done
+done
+zpty -d z
+DRIVE
+  : > "$d/buf"
+  : > "$d/args"
+  timeout 60 zsh -f "$d/drive.zsh" "$d"
+  [ "$(cat "$d/buf")" = "[sudo kill -9 4321 ]
+[sudo -u root env A=1 kill 4321 ]
+[sudo cat PATHS]
+[kill 4321 ]" ]
+  [ "$(grep -c -- '-m ps:user' "$d/args")" -eq 3 ]
+}
+
+@test "** completion: a wrapper's command found past its switches and assignments" {
+  run zsh_run 'for l in "sudo kill -9" "sudo -u root systemctl" "sudo -E env A=1 B=2 docker stop" "env -C /tmp ssh" \
+    "nice -n 5 git add" "sudo" "sudo -i"; do print -r -- "$l: $(fzx-complete-inner "$l ")"; done'
+  [ "$output" = "sudo kill -9: kill
+sudo -u root systemctl: systemctl
+sudo -E env A=1 B=2 docker stop: docker
+env -C /tmp ssh: ssh
+nice -n 5 git add: git
+sudo: 
+sudo -i: " ]
+}

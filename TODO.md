@@ -232,7 +232,7 @@ Reviewed: 2026-12-30
       reads a byte per syscall (the 8s history load, fixed only in fzx::glyphs_plain). 76 KB colored preview: 25 ms vs
       4.6 ms with `stdbuf -oL sed`; 200 KB from a file 225 ms vs 7 ms. On every focus change. Also lib/stdin.sh:117
       (`fzx::stdin_rows_plain`, 1M piped lines 2.24s vs 0.43s) and modules/docker/actions.sh:68.
-- [ ] **Trigger completion after sudo never reaches fzx** (p2) [bug] (added 2026-12-30): fzf picks `_fzf_complete_${words[1]}`: for `sudo systemctl restart **` that is sudo, so path completion
+- [x] **Trigger completion after sudo never reaches fzx** (p2) [bug] (added 2026-12-30) (done 2026-12-30 07:17): fzf picks `_fzf_complete_${words[1]}`: for `sudo systemctl restart **` that is sudo, so path completion
       runs; fzx-complete's skip-past-sudo (shell/fzx.zsh:366-368) and test/zsh.bats:178 cover a call fzf never
       makes. Define `_fzf_complete_sudo` (and env, command, nohup) handing off to the inner command when it is in
       FZX_ZSH_COMPLETE; add a zpty test driving the real fzf-completion widget.

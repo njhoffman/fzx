@@ -309,7 +309,8 @@ fi
 # **<TAB> completion (fzf's completion.zsh, FZF_COMPLETION_TRIGGER) backed by fzx modules, unless
 # FZX_ZSH_NO_COMPLETE=1: for the commands in FZX_ZSH_COMPLETE, `kill **<TAB>` opens the ps module, `ssh` the
 # ssh hosts, `docker`, `systemctl` and `git` the mode their subcommand takes (fzx-complete-target), and the
-# picks replace the trigger, shell-quoted. A subcommand with no mode keeps fzf's path completion. fzf
+# picks replace the trigger, shell-quoted. A subcommand with no mode keeps fzf's path completion; after a
+# wrapper in FZX_ZSH_COMPLETE_WRAPPERS (sudo kill **, env A=1 git add **), the command it runs. fzf
 # defines its own _fzf_complete_kill and _ssh when it loads (often later, deferred by a plugin manager), so
 # the functions are put back at each prompt until fzf's widget is there, then the hook removes itself.
 typeset -ga FZX_ZSH_COMPLETE
@@ -377,14 +378,62 @@ fzx-complete() {
   zle reset-prompt
 }
 
+# Commands that run the command after them: fzf picks its completion by the line's first word, so
+# `sudo kill **` would get sudo's (paths). fzx's handler for each finds the command they run and completes for it
+typeset -ga FZX_ZSH_COMPLETE_WRAPPERS
+(( ${#FZX_ZSH_COMPLETE_WRAPPERS} )) || FZX_ZSH_COMPLETE_WRAPPERS=(sudo doas env command nohup nice exec)
+
+# fzx-complete-inner <lbuf>: the command a wrapper runs (sudo -u root env A=1 kill -9: kill), or nothing yet
+fzx-complete-inner() {
+  emulate -L zsh
+  local -a args=(${(z)1})
+  local w wrapper="" i=1
+  while (( i <= ${#args} )); do
+    w="${(Q)args[i]}"
+    if (( ${FZX_ZSH_COMPLETE_WRAPPERS[(Ie)$w]} )); then
+      wrapper="$w"
+    elif [[ -n "$wrapper" && "$w" == -* ]]; then
+      # a switch with its value apart (sudo -u root, env -C dir, nice -n 5)
+      case "$wrapper:$w" in
+        (sudo:-[ughpCDrtUT] | doas:-[uC] | env:-[uCS] | nice:-n) (( i++ )) ;;
+      esac
+    elif [[ "$w" =~ '^[A-Za-z_][A-Za-z0-9_]*=' ]]; then
+      :
+    else
+      print -r -- "$w"
+      return
+    fi
+    (( i++ ))
+  done
+}
+
+# fzx-complete-wrapped <lbuf>: completion after a wrapper (sudo, env): fzx's for the command it runs when that is
+# in FZX_ZSH_COMPLETE, else that command's own fzf completion, else fzf's paths
+fzx-complete-wrapped() {
+  emulate -L zsh
+  local inner="$(fzx-complete-inner "$1")"
+  if [[ -n "$inner" ]] && (( ${FZX_ZSH_COMPLETE[(Ie)$inner]} )); then
+    fzx-complete "$inner" "$1"
+  elif [[ -n "$inner" ]] && (( $+functions[_fzf_complete_$inner] )); then
+    "_fzf_complete_$inner" "$1"
+  elif (( $+functions[_fzf_path_completion] )); then
+    _fzf_path_completion "$prefix" "$1"
+  fi
+}
+
 # fzx-complete-install: _fzf_complete_<command> for each command in FZX_ZSH_COMPLETE (fzx's own, replacing
-# fzf's); at each prompt until fzf's completion widget has loaded, then no more
+# fzf's), and for each wrapper in FZX_ZSH_COMPLETE_WRAPPERS without a completion of its own; at each prompt
+# until fzf's completion widget has loaded, then no more
 fzx-complete-install() {
   local c
   for c in "${FZX_ZSH_COMPLETE[@]}"; do
     functions[_fzf_complete_$c]="fzx-complete ${(q)c} \"\$@\""
     # fzf's _post filter (kill's: the pid column) would cut fzx's words
     unfunction "_fzf_complete_${c}_post" 2> /dev/null
+  done
+  for c in "${FZX_ZSH_COMPLETE_WRAPPERS[@]}"; do
+    [[ -z "${functions[_fzf_complete_$c]}" || "${functions[_fzf_complete_$c]}" == *fzx-complete-wrapped* ]] &&
+      functions[_fzf_complete_$c]='fzx-complete-wrapped "$@"'
   done
   if (( $+functions[fzf-completion] )); then
     add-zsh-hook -d precmd fzx-complete-install
