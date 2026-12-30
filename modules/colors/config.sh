@@ -13,6 +13,9 @@ FZX_COLORS[colors_icon]="38;5;213"
 # fzx mode reads the current config: no cache
 FZX_PERSIST=none
 
+# your own colors (the custom mode; also listed in names and offered in pick): "#rrggbb<TAB>name" per line
+FZX_COLORS_CUSTOM_FILE="${FZX_COLORS_CUSTOM_FILE:-${FZX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fzx}/colors.tsv}"
+
 # X11 color names (lines "R G B name")
 FZX_COLORS_RGB_TXT="${FZX_COLORS_RGB_TXT:-/usr/share/X11/rgb.txt}"
 

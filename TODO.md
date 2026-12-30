@@ -274,6 +274,15 @@ Reviewed: 2026-12-30
 
 ## 5. Module improvements
 
+- [x] **colors: richer color preview** (p2) [module] (added 2026-12-30) (done 2026-12-30 11:02): black and white text on the color as
+      background, a row of Nerd Font icons in the color, and below the properties an opacity table, 0.9 to 0.1:
+      a swatch, sample text on black and on white, the blended hex for each (pure #000000/#ffffff). 256, names,
+      custom, and fzx values that are 38;5 or 38;2; the 16 get the text lines and icons only.
+- [x] **colors:custom, colors of your own** (p2) [module] (added 2026-12-30) (done 2026-12-30 11:02): a mode listing saved colors
+      (~/.config/fzx/colors.tsv, "hex<TAB>name"); a query that parses as a color (`:#00ffff`, `00ffff`,
+      `(95,175,175)`, `95,175,175`, `95 175 175`, an optional name after it, else CustomColorN) shows a "+ add" row
+      with the full preview, enter saves it; alt-x deletes. Also listed in the names mode and offered in the pick
+      mode.
 - [x] **music: the Spotify queue in the queue mode** (p2) [feature] (added 2026-12-12) (done 2026-12-29 22:41): `fzx -m music` lists only MPD's
       queue (`music::queue`, `mpc playlist`), so while Spotify plays it shows MPD's leftovers (2026-12-12: 2 MPD
       songs). Show Spotify's queue when Spotify is the player playing, MPD's otherwise, chosen as `i3_music.sh`

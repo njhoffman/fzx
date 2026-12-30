@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # colors: the 256-color palette, the terminal's 16 colors, X11 color names and fzx's own FZX_COLORS, with swatches and samples;
 # the theme selector over every color setting, fzf's and fzx's.
-# `fzx -m colors[:16|:names|:fzx|:theme]`. Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
+# `fzx -m colors[:16|:names|:custom|:fzx|:theme]`. custom: your own colors (typed: #rrggbb or r,g,b and a name). Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
 # In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
 # ~/.config/fzx/theme.sh; alt-S shows them in a sample fzf in a tmux split; alt-t lists base16 presets
 # (colors:presets), enter there sets fzf's keys to one.
@@ -36,6 +36,13 @@ colors::opts() {
     presets)
       fzx::bind enter "transform:$(fzx::cb transform preset '{1}')" \
         "set fzf's keys to this scheme (pending until alt-s saves); the theme's other fzf keys are reset"
+      ;;
+    # a typed color comes as a row as you type (colors::custom: the list is read again on each change)
+    custom)
+      fzx::bind enter "transform:$(fzx::cb transform custom '{1}')" \
+        "on the + row: save the typed color (named by the word after it, else CustomColorN); else print the name"
+      FZX_OPTS+=(--bind "change:reload:$(fzx::cb source)"
+        "--header=add: #rrggbb, rrggbb, r,g,b, (r,g,b) or r g b, then a name")
       ;;
     pick)
       fzx::bind enter "transform:$(fzx::cb transform pick '{1}')" \

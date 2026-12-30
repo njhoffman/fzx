@@ -149,6 +149,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## colors
 
+- `FZX_COLORS_CUSTOM_FILE` = `${FZX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fzx}/colors.tsv`: your own colors (the custom mode; also listed in names and offered in pick): "#rrggbb<TAB>name" per line
 - `FZX_COLORS_RGB_TXT` = `/usr/share/X11/rgb.txt`: X11 color names (lines "R G B name")
 
 ## cron

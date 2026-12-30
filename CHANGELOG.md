@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- colors:custom, colors of your own, kept in `~/.config/fzx/colors.tsv` (`FZX_COLORS_CUSTOM_FILE`). Type
+  `#00ffff`, `00ffff`, `(95,175,175)`, `95,175,175` or `95 175 175` (a leading `:` is fine), optionally followed
+  by a name: a `+ add` row previews it and enter saves it (without a name: CustomColor1, 2, ...; a name that
+  exists is replaced). alt-x deletes. They are also listed first in the names mode and offered in the theme's
+  value picker.
+- colors: the preview shows black and white text on the color, a row of icons in it, and an opacity table
+  (0.9 to 0.1) with the blended color over pure black and pure white: a swatch, sample text and the hex of
+  each (the white half on its own line in a narrow preview). The 16 get the text and icons only.
+
 ## [0.211.0] - 2026-12-30
 
 ### Added

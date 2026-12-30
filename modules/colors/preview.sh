@@ -98,6 +98,59 @@ colors::preset_preview() {
   printf '\n%senter: set these (pending until saved); the theme'"'"'s other fzf keys are reset%s\n' "$D" "$R"
 }
 
+# colors::_rgb <hex> <sgr> <var>: the color as "R G B": from the hex, else from a 38;2 or 38;5 SGR (the 256
+# palette's values; 0-15 have none, the terminal sets them); empty when there is none
+colors::_rgb() {
+  local _h="${1#\#}" _v="" _re2='(^|;)38;2;([0-9]+);([0-9]+);([0-9]+)($|;)' _re5='(^|;)38;5;([0-9]+)($|;)'
+  if [[ "$_h" =~ ^[0-9a-fA-F]{6}$ ]]; then
+    _v="$((16#${_h:0:2})) $((16#${_h:2:2})) $((16#${_h:4:2}))"
+  elif [[ "$2" =~ $_re2 ]]; then
+    _v="${BASH_REMATCH[2]} ${BASH_REMATCH[3]} ${BASH_REMATCH[4]}"
+  elif [[ "$2" =~ $_re5 ]] && ((BASH_REMATCH[2] >= 16 && BASH_REMATCH[2] < 256)); then
+    _v="$(awk -v n="${BASH_REMATCH[2]}" "$COLORS_AWK_PALETTE"'BEGIN { palette(); print pr[n], pg[n], pb[n] }')"
+  fi
+  printf -v "$3" '%s' "$_v"
+}
+
+# colors::_on_color <bg sgr> <black fg sgr> <white fg sgr> <text>: the sample in black, then in white, on the color
+colors::_on_color() {
+  printf '  \e[%s;%sm %s \e[0m\n' "$1" "$2" "$4"
+  printf '  \e[%s;%sm %s \e[0m\n' "$1" "$3" "$4"
+}
+
+# colors::_icons <sgr>: a row of Nerd Font icons in the color
+colors::_icons() {
+  local i line=""
+  for i in $'\U000F024B' $'\U000F0219' $'\uE702' $'\uF09B' $'\uF013' $'\U000F00E4' $'\uF005' $'\uF004' \
+    $'\uF00C' $'\uF00D' $'\uF071' $'\uF05A' $'\uF023' $'\uF120' $'\uF017' $'\uF0F3'; do
+    line+="$i "
+  done
+  printf '  \e[%sm%s\e[0m\n' "$1" "${line% }"
+}
+
+# colors::_opacity <R G B>: the color at 0.9 to 0.1 opacity over pure black and pure white: per row a swatch, a
+# sample and the blended hex, on black, then on white
+colors::_opacity() {
+  local D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && D="" R=""
+  # narrower than a row (53 columns): the white half on a line of its own
+  awk -v rgb="$1" -v D="$D" -v R="$R" -v cols="${FZF_PREVIEW_COLUMNS:-80}" 'BEGIN {
+    split(rgb, c, " ")
+    narrow = cols < 55
+    printf "\n%sopacity  on black%s%s\n", D, narrow ? ", then on white" : "                  on white", R
+    for (a = 9; a >= 1; a--) {
+      al = a / 10; line = sprintf("  %s0.%d%s  ", D, a, R)
+      for (w = 0; w <= 1; w++) {
+        if (w && narrow) { print line; line = "       " }
+        bgv = w ? 255 : 0
+        for (i = 1; i <= 3; i++) m[i] = int(c[i] * al + bgv * (1 - al) + 0.5)
+        line = line sprintf("\033[48;2;%d;%d;%dm    \033[0m\033[48;2;%d;%d;%d;38;2;%d;%d;%dm Sample \033[0m %s#%02x%02x%02x%s   ",
+          m[1], m[2], m[3], bgv, bgv, bgv, m[1], m[2], m[3], D, m[1], m[2], m[3], R)
+      }
+      print line
+    } }'
+}
+
 # colors::preview <id> <hex> <sgr> (theme: <id> <value> <sgr>)
 colors::preview() {
   local id="${1:-}" hex="${2:-}" sgr="${3:-}" cols="${FZF_PREVIEW_COLUMNS:-60}" bg="" line rgb name hsl
@@ -116,10 +169,21 @@ colors::preview() {
     printf -v line '%*s' "$cols" ''
     for _ in 1 2 3 4; do printf '\e[%sm%s\e[0m\n' "$bg" "$line"; done
   fi
+  # the add row of colors:custom: what enter saves it as
+  if [[ "${FZX_MODE:-}" == custom && "$id" == + ]] && colors::custom_parse "${FZF_QUERY:-}" hex name; then
+    printf '%senter saves%s #%s %sas%s %s\n' "$D" "$R" "$hex" "$D" "$R" "$name"
+    hex="#$hex"
+  fi
   printf '\n  \e[%sm%s\e[0m\n' "$sgr" "$text"
   printf '  \e[%s;48;5;236m %s \e[0m\n' "$sgr" "$text"
   printf '  \e[%s;48;5;254m %s \e[0m\n' "$sgr" "$text"
-  printf '  \e[1;%sm%s\e[0m\n\n' "$sgr" "$text"
+  printf '  \e[1;%sm%s\e[0m\n' "$sgr" "$text"
+  # black and white text on the color, then icons in it
+  if [[ -n "$bg" ]]; then
+    if [[ "${FZX_MODE:-}" == 16 ]]; then colors::_on_color "$bg" 30 97 "$text"; else colors::_on_color "$bg" "38;2;0;0;0" "38;2;255;255;255" "$text"; fi
+  fi
+  colors::_icons "$sgr"
+  printf '\n'
   case "${FZX_MODE:-256}" in
     256 | pick)
       IFS=$'\t' read -r _ name _ rgb hsl < <(awk -F'\t' -v n="$id" '$1 == n' "$COLORS_DIR/xterm-256.tsv")
@@ -135,7 +199,7 @@ colors::preview() {
       done
       printf '\n'
       ;;
-    names)
+    names | custom)
       rgb="${sgr#38;2;}"
       printf '%sname%s    %s\n%shex%s     %s\n%srgb%s     (%s)\n' "$D" "$R" "$id" "$D" "$R" "$hex" "$D" "$R" "${rgb//;/,}"
       awk -v rgb="$rgb" -v D="$D" -v R="$R" "$COLORS_AWK_PALETTE"'
@@ -146,6 +210,10 @@ colors::preview() {
     fzx) printf '%skey%s     FZX_COLORS[%s]\n%svalue%s   %s\n' "$D" "$R" "$id" "$D" "$R" "$sgr" ;;
   esac
   printf '%ssgr%s     %s\n%sescape%s  \\e[%sm%s\n' "$D" "$R" "$sgr" "$D" "$R" "$sgr" "${bg:+  ${D}background$R \\e[${bg}m}"
+  # the 16 have no RGB of their own (the terminal's theme sets them): no opacity table
+  colors::_rgb "$hex" "$sgr" rgb
+  [[ -n "$rgb" && "${FZX_MODE:-}" != 16 ]] && colors::_opacity "$rgb"
+  return 0
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

@@ -2,7 +2,8 @@
 # colors source. Lines are "id<TAB>display<TAB>hex<TAB>sgr": the id is the color number, the X11 name or
 # the FZX_COLORS key; hex is empty for fzx colors; sgr is the foreground's SGR parameters.
 # Mode from $FZX_MODE: 256 (xterm-256.tsv), 16 (the terminal's own 8 colors and their bright twins; no hex:
-# the terminal sets them), names (FZX_COLORS_RGB_TXT), fzx (every config layer), theme (every color setting,
+# the terminal sets them), names (your own colors, then FZX_COLORS_RGB_TXT), custom (your own colors,
+# FZX_COLORS_CUSTOM_FILE; a typed color is offered to add), fzx (every config layer), theme (every color setting,
 # fzf's and fzx's, to change; theme.sh), pick (the theme's value picker, `--key ID`) and presets (base16 schemes).
 
 COLORS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,6 +48,8 @@ colors::names() {
     printf 'colors: no X11 color names at %s (FZX_COLORS_RGB_TXT)\n' "$FZX_COLORS_RGB_TXT" >&2
     return 2
   }
+  # your own colors first, marked
+  colors::custom_list | colors::_custom_rows name 1
   # one spelling per color name: the ones without spaces ("AliceBlue", not "alice blue")
   awk -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$COLORS_AWK_PALETTE"'
     BEGIN { palette() }
@@ -54,6 +57,83 @@ colors::names() {
     { r = $1; g = $2; b = $3; hex = sprintf("#%02x%02x%02x", r, g, b); n = nearest(r, g, b)
       printf "%s\t\033[48;2;%d;%d;%dm      \033[0m \033[38;2;%d;%d;%dm%-24s\033[0m %s " dim "≈\033[0m \033[38;5;%dm%3d\033[0m\t%s\t38;2;%d;%d;%d\n",
         $4, r, g, b, r, g, b, $4, hex, n, n, hex, r, g, b }' "$FZX_COLORS_RGB_TXT"
+}
+
+# colors::custom_file: where your own colors are kept, "#rrggbb<TAB>name" per line (# comments)
+colors::custom_file() {
+  printf '%s\n' "${FZX_COLORS_CUSTOM_FILE:-$FZX_CONFIG_DIR/colors.tsv}"
+}
+
+# colors::custom_list: your own colors, "rrggbb<TAB>name" (lowercase, no #), in the file's order
+colors::custom_list() {
+  local file
+  file="$(colors::custom_file)"
+  [[ -r "$file" ]] || return 0
+  awk -F'\t' '/^[ \t]*(#[^0-9a-fA-F]|$)/ { next }
+    { h = tolower($1); sub(/^#/, "", h) }
+    h ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && $2 != "" { print h "\t" $2 }' "$file"
+}
+
+# colors::custom_parse <text> <hex var> <name var>: a typed color: an optional ":", then #rrggbb or rrggbb, or
+# r,g,b, (r,g,b) or r g b (each 0-255), then an optional name (else the next free CustomColorN). Fails on
+# anything else
+colors::custom_parse() {
+  local _t="$1" _h _n _r _g _b
+  local _re_hex='^#?([0-9a-fA-F]{6})([[:space:]]+(.*))?$'
+  local _re_rgb='^[(]?[[:space:]]*([0-9]{1,3})[[:space:]]*[, ][[:space:]]*([0-9]{1,3})[[:space:]]*[, ][[:space:]]*([0-9]{1,3})[[:space:]]*[)]?([[:space:]]+(.*))?$'
+  _t="${_t//[$'\t\n']/ }"
+  _t="${_t#"${_t%%[![:space:]]*}"}"
+  _t="${_t%"${_t##*[![:space:]]}"}"
+  _t="${_t#:}"
+  if [[ "$_t" =~ $_re_hex ]]; then
+    _h="${BASH_REMATCH[1],,}" _n="${BASH_REMATCH[3]}"
+  elif [[ "$_t" =~ $_re_rgb ]]; then
+    _r=$((10#${BASH_REMATCH[1]})) _g=$((10#${BASH_REMATCH[2]})) _b=$((10#${BASH_REMATCH[3]})) _n="${BASH_REMATCH[5]}"
+    ((_r < 256 && _g < 256 && _b < 256)) || return 1
+    printf -v _h '%02x%02x%02x' "$_r" "$_g" "$_b"
+  else
+    return 1
+  fi
+  [[ -n "$_n" ]] || colors::custom_next_name _n
+  printf -v "$2" '%s' "$_h"
+  printf -v "$3" '%s' "$_n"
+}
+
+# colors::custom_next_name <var>: CustomColorN, one past the highest N saved
+colors::custom_next_name() {
+  local _cn
+  _cn="$(colors::custom_list | awk -F'\t' '$2 ~ /^CustomColor[0-9]+$/ { n = substr($2, 12) + 0; if (n > m) m = n } END { print m + 1 }')"
+  printf -v "$1" 'CustomColor%s' "$_cn"
+}
+
+# colors::_custom_rows <id: name|hex> <mark: 0|1> [attrs]: "rrggbb<TAB>name" lines as rows, laid out as the names
+# mode's (swatch, name, hex, nearest 256): the id the name (names, custom) or "#rrggbb" (pick, whose sgr takes the
+# attributes given); mark 1 adds a dim "custom"
+colors::_custom_rows() {
+  awk -F'\t' -v id="$1" -v mark="$2" -v A="${3:-}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$COLORS_AWK_PALETTE"'
+    function hexv(h,   i, v) { v = 0; for (i = 1; i <= 2; i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1; return v }
+    BEGIN { palette() }
+    { r = hexv(substr($1, 1, 2)); g = hexv(substr($1, 3, 2)); b = hexv(substr($1, 5, 2)); n = nearest(r, g, b)
+      printf "%s\t\033[48;2;%d;%d;%dm      \033[0m \033[%s38;2;%d;%d;%dm%-24s\033[0m %s " dim "≈\033[0m \033[38;5;%dm%3d\033[0m%s\t%s\t%s38;2;%d;%d;%d\n",
+        (id == "hex" ? "#" $1 : $2), r, g, b, A, r, g, b, $2, "#" $1, n, n, (mark ? "  " dim "custom\033[0m" : ""), "#" $1, A, r, g, b }'
+}
+
+# colors::custom: your own colors; a query that is a color (colors::custom_parse) adds a first row, id "+",
+# showing it and what enter saves it as (the query repeated, so fzf's filter keeps the row)
+colors::custom() {
+  local hex name rows D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' verb=add
+  rows="$(colors::custom_list)"
+  if [[ -n "${FZF_QUERY:-}" ]] && colors::custom_parse "$FZF_QUERY" hex name; then
+    [[ $'\n'"$rows"$'\n' == *$'\t'"$name"$'\n'* ]] && verb=replace
+    printf '+\t+ %-7s \e[48;2;%d;%d;%dm      \e[0m #%s  %s  %s(%s)%s\t#%s\t38;2;%d;%d;%d\n' "$verb" \
+      "$((16#${hex:0:2}))" "$((16#${hex:2:2}))" "$((16#${hex:4:2}))" "$hex" "$name" "$D" "$FZF_QUERY" "$R" "$hex" \
+      "$((16#${hex:0:2}))" "$((16#${hex:2:2}))" "$((16#${hex:4:2}))"
+  elif [[ -z "$rows" ]]; then
+    fzx::note_row 1 "no colors of your own yet: type one to add it"
+    return 0
+  fi
+  [[ -n "$rows" ]] && colors::_custom_rows name 0 <<< "$rows"
+  return 0
 }
 
 # colors::fzx_table: FZX_COLORS of every layer: fzx's (defaults and the user's), then each module's own keys,
@@ -166,6 +246,8 @@ colors::pick() {
     [[ " ${FZX_TOGGLES:-} " == *" $name "* ]] && attrs+="${a#*:};"
   done
   printf -- '-\t\e[%sm%-6s\e[0m reset: back to the value the config layers or fzf give\t\t\n' "${FZX_COLORS[dim]:-38;5;244}" reset
+  # your own colors (colors:custom), the id their hex
+  colors::custom_list | colors::_custom_rows hex 1 "$attrs"
   awk -F'\t' -v A="$attrs" '{
     printf "%s\t\033[48;5;%sm      \033[0m \033[%s38;5;%sm%3s %-20s\033[0m %s\t%s\t%s38;5;%s\n", $1, $1, A, $1, $1, $2, $3, $3, A, $1 }' \
     "$COLORS_DIR/xterm-256.tsv"
@@ -191,6 +273,7 @@ colors::source() {
     256) colors::palette ;;
     16) colors::sixteen ;;
     names) colors::names ;;
+    custom) colors::custom ;;
     fzx) colors::fzx ;;
     theme) colors::theme ;;
     pick) colors::pick "$@" ;;

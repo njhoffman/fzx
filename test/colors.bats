@@ -71,7 +71,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'\\e[38;5;81m\n\\e[1;38;2;1;2;3m' ]
   # sgr and escape are offered where rows have SGR, not in presets
   ! grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q presets
-  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, names, fzx, theme, pick:'
+  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, names, custom, fzx, theme, pick:'
 }
 
 @test "previews name no keys (they can be rebound; f1 lists them)" {
@@ -142,4 +142,98 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(colors::summary colors:16)" = "16 colors, 8 and bright" ]
   [[ "$(colors::summary colors:fzx)" =~ ^[0-9]+\ colors$ ]]
   [ "$(colors::summary colors:theme)" = "47 fzf keys and fzx colors, 0 saved" ]
+}
+
+@test "custom: the five typed forms, an optional name (else the next CustomColorN), out of range refused" {
+  load_libs log config callback
+  source "$COLORS/source.sh" || :
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv"
+  printf '# mine\n#5FAF87\tsage\n00ffff\tCustomColor4\n' > "$FZX_COLORS_CUSTOM_FILE"
+  local h n t
+  for t in ':#00ffff|00ffff|CustomColor5' '00ffff aqua|00ffff|aqua' '(95,175,175)|5fafaf|CustomColor5' \
+    '95,175,175 sea mist|5fafaf|sea mist' '95 175 175|5fafaf|CustomColor5' '( 95, 175, 175 ) x|5fafaf|x'; do
+    colors::custom_parse "${t%%|*}" h n
+    [ "$h|$n" = "${t#*|}" ] || { echo "${t%%|*}: [$h|$n]"; return 1; }
+  done
+  ! colors::custom_parse '256 1 1' h n || false
+  ! colors::custom_parse 'sage' h n || false
+  ! colors::custom_parse '#00fff' h n || false
+}
+
+@test "custom: saved colors listed (comments skipped); a typed color adds a first + row that repeats the query" {
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv" NO_COLOR=1
+  run src custom
+  [[ "$output" == $'\t'"no colors of your own yet"* ]]
+  printf '# mine\n#5FAF87\tsage\n' > "$FZX_COLORS_CUSTOM_FILE"
+  run src custom
+  [[ "${lines[0]}" == sage$'\t'*"#5faf87 ≈  72"$'\t#5faf87\t38;2;95;175;135' ]]
+  [ "${#lines[@]}" -eq 1 ]
+  FZF_QUERY='95 175 175 sage' run src custom
+  [[ "${lines[0]}" == +$'\t'"+ replace"*"#5fafaf  sage  (95 175 175 sage)"$'\t#5fafaf\t38;2;95;175;175' ]]
+  FZF_QUERY='0,255,255' run src custom
+  [[ "${lines[0]}" == +$'\t'"+ add"*"#00ffff  CustomColor1  (0,255,255)"* ]]
+}
+
+@test "custom: listed first in names (marked) and offered in pick by hex, the toggles' attributes on" {
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv"
+  printf '#5faf87\tsage\n' > "$FZX_COLORS_CUSTOM_FILE"
+  run src names
+  [[ "${lines[0]}" == sage$'\t'*"custom"$'\t#5faf87\t38;2;95;175;135' ]]
+  [ "$(printf '%s\n' "${lines[@]:1}" | cut -f1 | tr '\n' ' ')" = "white SteelBlue linen " ]
+  FZX_TOGGLES=bold run src pick
+  [[ "${lines[1]}" == "#5faf87"$'\t'*$'\t#5faf87\t1;38;2;95;175;135' ]]
+  load_libs log config callback
+  source "$COLORS/actions.sh" || :
+  local v
+  colors::pick_value fzx:dim "38;5;244" "#5faf87" "" v
+  [ "$v" = "38;2;95;175;135" ]
+  colors::pick_value fzf:fg "" "#5faf87" "" v
+  [ "$v" = "#5faf87" ]
+}
+
+@test "custom: save adds or replaces by name (the file made, with a comment), delete removes by name" {
+  load_libs log config callback
+  source "$COLORS/actions.sh" || :
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/sub/colors.tsv"
+  colors::custom_save 00ffff aqua
+  colors::custom_save 5faf87 sage
+  colors::custom_save 112233 aqua
+  [ "$(cat "$FZX_COLORS_CUSTOM_FILE")" = $'# fzx colors:custom: your own colors, "#rrggbb<TAB>name" per line\n#5faf87\tsage\n#112233\taqua' ]
+  FZX_MODE=custom colors::action reset aqua +
+  [ "$(grep -v '^# ' "$FZX_COLORS_CUSTOM_FILE")" = $'#5faf87\tsage' ]
+  run colors::custom_delete +
+  [ "$status" -eq 1 ]
+}
+
+@test "custom: enter on the + row saves the query and clears it; on a saved color it accepts" {
+  load_libs log config callback
+  source "$COLORS/actions.sh" || :
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv"
+  run colors::transform custom sage
+  [ "$output" = accept ]
+  FZF_QUERY=':#00ffff teal' run colors::transform custom +
+  [[ "$output" == clear-query+*"saved #00ffff as teal"*reload*+first ]]
+  [ "$(grep -v '^# ' "$FZX_COLORS_CUSTOM_FILE")" = $'#00ffff\tteal' ]
+  FZF_QUERY='nope' run colors::transform custom +
+  [[ "$output" == *"not saved: nope"* && "$output" != *clear-query* ]]
+}
+
+@test "preview: black and white text on the color, icons, and the opacity table over pure black and white" {
+  run env NO_COLOR=1 FZF_PREVIEW_COLUMNS=80 FZX_MODE=256 "$COLORS/preview.sh" 81 '#5fd7ff' '38;5;81'
+  [[ "$output" == *$'\e[48;5;81;38;2;0;0;0m The quick'* && "$output" == *$'\e[48;5;81;38;2;255;255;255m The quick'* ]]
+  [[ "$output" == *$'\e[38;5;81m\U000F024B '* ]]
+  local plain
+  plain="$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")"
+  [[ "$plain" == *"opacity  on black                  on white"* ]]
+  [[ "$plain" == *"0.5       Sample  #306c80        Sample  #afebff"* ]]
+  [[ "$plain" == *"0.1       Sample  #0a161a        Sample  #effbff"* ]]
+  # narrow: the white half on its own line
+  run env FZF_PREVIEW_COLUMNS=40 FZX_MODE=256 "$COLORS/preview.sh" 81 '#5fd7ff' '38;5;81'
+  [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")" == *"0.5       Sample  #306c80   "$'\n'"            Sample  #afebff"* ]]
+  # the 16: text on the color in the terminal's black and white, no opacity table (no RGB of their own)
+  run env FZX_MODE=16 "$COLORS/preview.sh" 31 '' 31
+  [[ "$output" == *$'\e[41;30m The quick'* && "$output" == *$'\e[41;97m The quick'* && "$output" != *opacity* ]]
+  # fzx values: 38;5 from the palette
+  run env FZX_MODE=fzx "$COLORS/preview.sh" dim '' '38;5;244'
+  [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")" == *"0.5       Sample  #404040        Sample  #c0c0c0"* ]]
 }

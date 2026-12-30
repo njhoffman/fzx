@@ -14,7 +14,11 @@ colors::action() {
   case "$action" in
     hex | sgr) for v; do [[ -n "$v" ]] && out+=("$v"); done ;;
     escape) for v; do [[ -n "$v" ]] && out+=("\\e[${v}m"); done ;;
-    reset) colors::theme_reset "$@"; return ;;
+    # custom: alt-x deletes your own colors (the add row is none)
+    reset)
+      if [[ "${FZX_MODE:-}" == custom ]]; then colors::custom_delete "$@"; else colors::theme_reset "$@"; fi
+      return
+      ;;
     revert) colors::theme_revert; return ;;
     save) colors::theme_save; return ;;
     colors)
@@ -208,7 +212,10 @@ colors::pick_value() {
   fi
   # fzx: SGR parameters, the attributes first; the current value's background stays
   [[ "$_cur" =~ (^|;)(48;(5;[0-9]+|2;[0-9]+;[0-9]+;[0-9]+))($|;) ]] && _bg="${BASH_REMATCH[2]}"
-  if [[ -n "$_row" ]]; then
+  if [[ "$_row" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _hex="${_row:1}"
+    _color="38;2;$((16#${_hex:0:2}));$((16#${_hex:2:2}));$((16#${_hex:4:2}))"
+  elif [[ -n "$_row" ]]; then
     _color="38;5;$_row"
   elif [[ "$_q" =~ ^#[0-9a-fA-F]{6}$ ]]; then
     _hex="${_q:1}"
@@ -244,12 +251,15 @@ colors::_pick_args() {
 #         list (which reads its rows again)
 #   presets  alt-t in colors:theme: the base16 presets (colors:presets), a child session
 #   preset   enter in colors:presets: the scheme into the theme's pending edits, the sample restarted, back
+#   custom   enter in colors:custom: on the add row, the typed color saved, the query cleared and the list read
+#            again; on a saved color, what enter does elsewhere (accept: it prints the name)
 colors::transform() {
   case "${1:-}" in
     edit) colors::_transform_edit "${2:-}" "${3:-}" ;;
     pick) colors::_transform_pick "${2:-}" ;;
     presets) fzx::require nav && fzx::nav goto colors:presets ;;
     preset) colors::_transform_preset "${2:-}" ;;
+    custom) colors::_transform_custom "${2:-}" ;;
     *)
       printf 'colors: unknown transform: %s\n' "${1:-}" >&2
       return 2
@@ -301,6 +311,54 @@ colors::_transform_preset() {
   colors::theme_dir dir && fzx::_kv_set "$dir/state/fresh" 1
   fzx::require nav
   fzx::nav back
+}
+
+colors::_transform_custom() {
+  local hex name act reload
+  if [[ "$1" != + ]]; then
+    printf 'accept'
+    return 0
+  fi
+  fzx::require callback
+  if ! colors::custom_parse "${FZF_QUERY:-}" hex name || ! colors::custom_save "$hex" "$name"; then
+    fzx::note_fail "not saved: ${FZF_QUERY:-}" act
+    printf '%s' "$act"
+    return 0
+  fi
+  fzx::note_ok "saved #$hex as $name" act
+  fzx::reload_action "$(fzx::cb source)" reload moved
+  printf 'clear-query+%s+%s+first' "$act" "$reload"
+}
+
+# colors::custom_save <rrggbb> <name>: into the custom file, replacing a color of that name (else added at the end)
+colors::custom_save() {
+  local file tmp
+  file="$(colors::custom_file)"
+  mkdir -p -- "${file%/*}" || return
+  fzx::mktemp tmp || return
+  {
+    [[ -s "$file" ]] || printf '# fzx colors:custom: your own colors, "#rrggbb<TAB>name" per line\n'
+    [[ -s "$file" ]] && awk -F'\t' -v name="$2" '$2 != name' "$file"
+    printf '#%s\t%s\n' "$1" "$2"
+  } > "$tmp" && command cat -- "$tmp" > "$file"
+  local rc=$?
+  rm -f -- "$tmp"
+  return "$rc"
+}
+
+# colors::custom_delete <names...>: those colors out of the custom file
+colors::custom_delete() {
+  local file tmp n gone=""
+  file="$(colors::custom_file)"
+  for n; do [[ -n "$n" && "$n" != + ]] && gone+="$n"$'\n'; done
+  [[ -n "$gone" ]] || { printf 'colors: no color of yours to delete here\n' >&2; return 1; }
+  [[ -f "$file" ]] || return 0
+  fzx::mktemp tmp || return
+  NAMES="$gone" awk -F'\t' 'BEGIN { n = split(ENVIRON["NAMES"], a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") del[a[i]] = 1 }
+    !(/^[ \t]*#[^0-9a-fA-F]/) && ($2 in del) { next } { print }' "$file" > "$tmp" && command cat -- "$tmp" > "$file"
+  local rc=$?
+  rm -f -- "$tmp"
+  return "$rc"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
