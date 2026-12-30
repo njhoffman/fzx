@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A `repl` module: a filter typed as the query and run over a file (`fzx repl:jq FILE`) or piped input
+  (`cmd | fzx -m repl:awk`) as you type, its output in the preview. Modes jq and yq (the document's paths in the
+  list, tab puts one in the query), awk, sed and grep (the input's lines), and sh (a pipeline, run only on alt-r).
+  enter prints the output, alt-enter the command line; each mode keeps its own history (ctrl-p, ctrl-n). awk and
+  sed run sandboxed, so a half-typed filter cannot run commands or write files.
+
 ## [0.207.0] - 2026-12-30
 
 ### Added

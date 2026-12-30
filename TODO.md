@@ -582,9 +582,11 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
         (as repos does) instead of running todo-status, and shows git state for open claude and git
         sessions too. Not checked live: enter through `workspace pick` itself, and the open, reset and kill
         actions (each would switch or rebuild a real session).
-- [ ] **repl** (p2) [module] (added 2026-10-20): live jq/awk/sed/grep/sh filter over a file with the result in the preview
+- [x] **repl** (p2) [module] (added 2026-10-20) (done 2026-12-30 05:24): live jq/awk/sed/grep/sh filter over a file with the result in the preview
       (`change:reload`). Refs: ref/mods/repl.sh + repl-data, development/fzr-*, fzf/_scratch/repl.*.
       Has: jq, awk, sed. Missing: yq (fzr-yq mode).
+      Done: the repl module, modes jq, yq, awk, sed, grep, sh (enter the output, alt-enter the command line,
+      history per tool; awk and sed sandboxed, sh only on alt-r). yq mode needs yq, not installed here.
 - [x] **pass** (p2) [module] (done 2026-12-02 16:47): password-store entries, copy password or a field with a clear timer.
       Refs: system/fzpass.sh, fzpass2.sh, ffpass.sh. Has: pass, gpg, ~/.password-store.
       **Done** (0.138.0): nothing decrypts for the list or preview (fzpass2's preview decrypted on every

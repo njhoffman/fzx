@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# repl source: what the list shows of the input (jq and yq: the document's paths; the other modes: its lines,
+# numbered), and the helpers the preview and actions share: the input, the filter run, the command line.
+# The input is a FILE argument (fzx repl:jq FILE) or what was piped into fzx (the session's spool).
+
+# repl::input <var> [args...]: the input file: the first argument naming a readable file, else the piped input
+repl::input() {
+  local _ri_var="$1" _ri_a _ri_f=""
+  shift
+  for _ri_a; do
+    [[ "$_ri_a" != -* && -f "$_ri_a" && -r "$_ri_a" ]] && { _ri_f="$_ri_a"; break; }
+  done
+  if [[ -z "$_ri_f" ]] && declare -F fzx::in_session > /dev/null && fzx::in_session; then
+    fzx::require stdin
+    fzx::stdin_on && fzx::meta_get stdin _ri_f 2> /dev/null
+  fi
+  printf -v "$_ri_var" '%s' "$_ri_f"
+  [[ -n "$_ri_f" ]]
+}
+
+# repl::tool <mode>: the program the mode runs, installed (sed must take --sandbox: GNU sed)
+repl::tool() {
+  case "$1" in
+    jq) command -v jq ;;
+    yq) command -v yq && command -v jq ;;
+    awk) command -v gawk ;;
+    sed) command -v sed && command sed --sandbox -n '' < /dev/null ;;
+    grep) command -v grep ;;
+    sh) command -v bash ;;
+    *) return 1 ;;
+  esac > /dev/null 2>&1
+}
+
+# repl::run <mode> <query> <input> [color 0|1]: the filter over the input, its output on stdout, its errors on
+# stderr. An empty sed script or grep pattern passes the input through.
+repl::run() {
+  local mode="$1" q="$2" in="$3" color="${4:-0}" c=()
+  case "$mode" in
+    jq)
+      ((color)) && c=(-C) || c=(-M)
+      command jq "${c[@]}" -- "$q" "$in"
+      ;;
+    yq)
+      ((color)) && c=(-C) || c=(-M)
+      command yq "${c[@]}" eval "$q" "$in"
+      ;;
+    awk) command gawk --sandbox -- "$q" "$in" ;;
+    sed) command sed --sandbox -E -- "$q" "$in" ;;
+    grep)
+      if [[ -z "$q" ]]; then
+        command cat -- "$in"
+      else
+        ((color)) && c=(--color=always) || c=(--color=never)
+        command grep -E "${c[@]}" -- "$q" "$in"
+        # no match is not an error
+        (($? < 2))
+      fi
+      ;;
+    sh) command bash -c "$q" < "$in" ;;
+    *)
+      printf 'repl: unknown mode: %s\n' "$mode" >&2
+      return 2
+      ;;
+  esac
+}
+
+# repl::command <mode> <query> [file]: the command line that runs the filter, the query single-quoted; without a
+# file (piped input) the command reads stdin
+repl::command() {
+  local q="'${2//\'/\'\\\'\'}'" f=""
+  [[ -n "${3:-}" ]] && printf -v f ' %q' "$3"
+  case "$1" in
+    jq) printf 'jq %s%s\n' "$q" "$f" ;;
+    yq) printf 'yq eval %s%s\n' "$q" "$f" ;;
+    awk) printf 'awk %s%s\n' "$q" "$f" ;;
+    sed) printf 'sed -E %s%s\n' "$q" "$f" ;;
+    grep) printf 'grep -E %s%s\n' "$q" "$f" ;;
+    sh) if [[ -n "$f" ]]; then printf '%s <%s\n' "$2" "$f"; else printf '%s\n' "$2"; fi ;;
+  esac
+}
+
+# repl::_paths: a JSON document on stdin -> its paths, one a line (.a.b[].c), each once, in document order
+repl::_paths() {
+  command jq -r '[paths | map(if type == "number" then "[]" else . end) | join(".") | split(".[]") | join("[]")
+    | "." + .] | reduce .[] as $p ([]; if index([$p]) then . else . + [$p] end) | .[]'
+}
+
+# repl::rows <mode>: the input on stdin -> rows "ID<TAB>SHOWN": jq and yq a path each (the id is the path),
+# the line modes each line with its number (the id)
+repl::rows() {
+  case "$1" in
+    jq) repl::_paths | LC_ALL=C awk '{ print $0 "\t" $0 }' ;;
+    yq) command yq -o=json eval . - | repl::_paths | LC_ALL=C awk '{ print $0 "\t" $0 }' ;;
+    *) LC_ALL=C awk '{ print NR "\t" $0 }' ;;
+  esac
+}
+
+# repl::stdin_rows: piped input (lib/stdin.sh) -> rows "ID<TAB>LINE<TAB>SHOWN"
+repl::stdin_rows() {
+  repl::rows "${FZX_MODE:-jq}" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ print $1, $2, $2 }'
+}
+
+# repl::source [FILE]: the rows of the input; a note when there is none, or the mode's tool is missing
+repl::source() {
+  local mode="${FZX_MODE:-jq}" in err
+  if ! repl::tool "$mode"; then
+    printf 'repl: %s is not installed\n' "$([[ "$mode" == awk ]] && echo gawk || echo "$mode")" >&2
+    return 1
+  fi
+  if ! repl::input in "$@"; then
+    fzx::note_row 1 "no input: fzx repl:$mode FILE, or cmd | fzx -m repl:$mode"
+    return 0
+  fi
+  if [[ "$mode" == jq || "$mode" == yq ]]; then
+    fzx::mktemp err || return 1
+    repl::rows "$mode" < "$in" 2> "$err"
+    # the paths filter's own error (the pipe's status is the last command's)
+    if [[ -s "$err" ]]; then
+      fzx::note_row 1 "not $([[ "$mode" == jq ]] && echo JSON || echo YAML): $(head -1 "$err")"
+    fi
+    rm -f -- "$err"
+    return 0
+  fi
+  repl::rows "$mode" < "$in"
+}
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" repl
+  repl::source "$@"
+}

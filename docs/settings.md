@@ -373,6 +373,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_RECENT_ZLUA_LUA` = `${ZLUA_LUAEXE:-lua}` (as above)
 - `FZX_RECENT_DIRS_JUMP_MODE` = `""`: the directories `fzx jump` (g, gg, alt-j) matches with: a directory mode of this module (zlua, dirs, fasd-dirs, visited) or MODULE:MODE of another (dirs:bookmarks); "" takes zlua, else dirs, else fasd-dirs
 
+## repl
+
+- `FZX_REPL_QUERY` = `([jq]=. [yq]=. [awk]='{ print }' [sed]='' [grep]='' [sh]='cat')`: the query each mode starts with
+
 ## repos
 
 - `FZX_REPOS_OWNERS` = `()`: owners for the mine mode (the directory above the repository under ghq); empty: git's github.user, else ghq.user, else the user gh is logged in as (~/.config/gh/hosts.yml), else the login name
