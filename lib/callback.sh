@@ -23,7 +23,17 @@ fzx::callback() {
     search) fzx::_cb_source search ;;
     preview)
       # (no return here: the stats row is recorded after the case)
-      if fzx::no_color; then
+      if [[ "${FZX_BORDERLESS:-}" == 1 ]]; then
+        # no side border: a column of margin each side, the renderers told of the narrower width
+        local _pcols="${FZF_PREVIEW_COLUMNS:-}"
+        [[ "$_pcols" =~ ^[0-9]+$ ]] && ((_pcols > 4)) && export FZF_PREVIEW_COLUMNS=$((_pcols - 2))
+        if fzx::no_color; then
+          fzx::_cb_call preview preview "$@" | fzx::sgr_strip | command sed -u 's/^/ /'
+        else
+          fzx::_cb_call preview preview "$@" | command sed -u 's/^/ /'
+        fi
+        (exit "${PIPESTATUS[0]}")
+      elif fzx::no_color; then
         fzx::_cb_call preview preview "$@" | fzx::sgr_strip
         (exit "${PIPESTATUS[0]}")
       else

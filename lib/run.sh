@@ -237,6 +237,7 @@ fzx::_launch() {
   fzx::comp_has toggle && fzx::state_set toggles "$FZX_TOGGLES"
   [[ -n "$FZX_SORT" ]] && fzx::state_set sort "$FZX_SORT"
 
+  fzx::_borderless_set
   fzx::opts_build "$FZX_MODULE" || fzx::die 1 "$FZX_MODULE::opts failed"
   # what nvcat draws with, once per launch (its previews' cache key): the last launch's goes; the first nvcat
   # preview takes it anew (fzx::nvcat_stamp_save, lib/render.sh)
@@ -327,6 +328,19 @@ fzx::_border_full() {
   [[ "$_b" == @(rounded|sharp|bold|double|block|thinblock) ]]
 }
 
+# fzx::_borderless_set: FZX_BORDERLESS=1 (exported: the callbacks fzf runs read it) when fzf will draw only the top
+# line of the user's full border, outside any popup (fzx::_placement); the prompt then starts a column in
+# (fzx::prompt) and previews keep a column each side (the preview callback). Unset elsewhere
+fzx::_borderless_set() {
+  local _bl_p
+  unset FZX_BORDERLESS
+  fzx::placement _bl_p
+  case "$_bl_p" in popup | popup:* | fit) return 0 ;; esac
+  [[ "$_bl_p" == inline ]] && fzx::_in_tmux_popup && return 0
+  fzx::_border_full && export FZX_BORDERLESS=1
+  return 0
+}
+
 fzx::placement_pane() {
   [[ "$1" == split:* || "$1" == float || "$1" == float:* ]]
 }
@@ -377,8 +391,8 @@ fzx::placement_from_fzf_tmux() {
 # line visible inline) would leave rows empty under its border. So is fzf inline in a tmux popup a binding opens
 # around fzx (display-popup -E "fzx ..."): no shell line there to keep. fzf's --popup sizes its own fzf already.
 # Only a popup (fzf's, a fit, or a tmux popup around fzx, which draws no border of its own) keeps the user's
-# border all round; anywhere else a full border is cut to its top line, which carries the label, with a
-# column of padding left and right in place of the side borders.
+# border all round; anywhere else a full border is cut to its top line, which carries the label
+# (FZX_BORDERLESS: the prompt and previews keep a column off the edges).
 fzx::_placement() {
   local dry_run="${1:-0}" p spec geo fit=0 tmux_popup=0
   fzx::placement p
@@ -388,8 +402,7 @@ fzx::_placement() {
   fi
   case "$p" in
     popup | popup:* | fit) ;;
-    # the side borders gone, a column of padding each side keeps the content off the window's edges
-    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top --padding=0,1) ;;
+    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top) ;;
   esac
   # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
   [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1

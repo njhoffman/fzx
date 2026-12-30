@@ -216,25 +216,35 @@ kept() {
 
 @test "border: a full one is cut to its top line outside popups; popups, tmux popups and other styles keep theirs" {
   printf '%s\n' '--height=-1' '--border=rounded # boxed' > "$BATS_TEST_TMPDIR/fzfrc"
+  # a prompt of fzx's own: an icon (the counter module has none)
+  mkdir -p "$FZX_CONFIG_DIR/modules/counter"
+  echo 'FZX_ICON=C' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
   export FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" TMUX_PANE=%5
   run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding"* ]]
+  # no side border: the prompt a column in
+  local a prompt=""
+  for a in "${FZF_ARGS[@]}"; do [[ "$a" == --prompt=* ]] && prompt="${a#--prompt=}"; done
+  [[ "$prompt" == " "[![:space:]]* ]]
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   run "$FZX" -m counter --popup
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
+  prompt=""
+  for a in "${FZF_ARGS[@]}"; do [[ "$a" == --prompt=* ]] && prompt="${a#--prompt=}"; done
+  [[ "$prompt" != " "* ]]
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   STUB_TMUX_FLOATING=1 run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
+  [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
   # a split's pane runs fzf: cut there too
   kept
   printf '%s' split:down,40% > "$DIR/state/placement"
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   run "$FZX" --resume "$SID"
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding"* ]]
   rm -rf "$FZX_RUNTIME_DIR/sessions"
   # FZF_DEFAULT_OPTS has the last word; no border, or a partial one, is left alone
   local b
@@ -242,12 +252,12 @@ kept() {
     rm -f "$BATS_TEST_TMPDIR/fzf.args"
     FZF_DEFAULT_OPTS="$b" run "$FZX" -m counter
     read_fzf_args
-    [[ " ${FZF_ARGS[*]} " != *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding=0,1 "* ]]
+    [[ " ${FZF_ARGS[*]} " != *" --border=top "* ]]
   done
   rm -f "$BATS_TEST_TMPDIR/fzf.args"
   FZF_DEFAULT_OPTS="--border" FZF_DEFAULT_OPTS_FILE="" run "$FZX" -m counter
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *" --border=top --padding=0,1 "* ]]
+  [[ " ${FZF_ARGS[*]} " == *" --border=top "* && " ${FZF_ARGS[*]} " != *" --padding"* ]]
 }
 
 @test "--split and --popup set the starting placement" {

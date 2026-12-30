@@ -47,6 +47,8 @@ fzx::prompt() {
   # ")" would end change-prompt(...) early
   _t="${_t//)/}"
   [[ "$_t" =~ [^[:space:]] ]] || _t=""
+  # no side border (FZX_BORDERLESS): a column between the window's edge and the prompt
+  [[ -n "$_t" && "${FZX_BORDERLESS:-}" == 1 ]] && _t=" $_t"
   printf -v "$2" '%s' "$_t"
 }
 

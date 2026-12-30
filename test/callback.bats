@@ -323,6 +323,16 @@ set_modes() {
   grep -q 'source failed' "$FZX_STATE_DIR/fzx.log"
 }
 
+@test "borderless (FZX_BORDERLESS=1): the preview a column in from each side, the width it is given two less" {
+  export COUNTER_COLOR=1
+  FZX_BORDERLESS=1 run "$FZX" _cb preview x
+  [ "$output" = $' \e[33mpreview:x\e[0m' ]
+  FZX_BORDERLESS=1 NO_COLOR=1 run "$FZX" _cb preview x
+  [ "$output" = " preview:x" ]
+  run "$FZX" _cb preview x
+  [ "$output" = $'\e[33mpreview:x\e[0m' ]
+}
+
 @test "NO_COLOR: the rows and the preview of a module that colors anyway are plain; without it the colors stay" {
   export COUNTER_COLOR=1
   run "$FZX" _cb source
