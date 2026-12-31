@@ -51,6 +51,12 @@ FZX_SHELL_ZSTYLE_PATHS=("${ZDOTDIR:-$HOME}/.zshrc")
 # more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; the reload key (ctrl-r) asks again
 FZX_SHELL_ZSH_COMPLETE="${FZX_SHELL_ZSH_COMPLETE:-}"
 FZX_SHELL_COMPLETIONS_TTL="${FZX_SHELL_COMPLETIONS_TTL:-86400}"
+# where zsh-complete keeps the completions it downloads, a directory per source (the other sources in the preview)
+FZX_SHELL_COMPLETION_SOURCES="${FZX_SHELL_COMPLETION_SOURCES:-${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions/sources}"
+# where your own completions (its source static) are
+FZX_SHELL_COMPLETIONS_OWN="${FZX_SHELL_COMPLETIONS_OWN:-$HOME/.shell/zsh/completions}"
+# the preview's average time leaves out completions made at a load per CPU above this, unless there are no others
+FZX_SHELL_LOAD_MAX="${FZX_SHELL_LOAD_MAX:-4}"
 # the provider column: the curated ones (static, generated, local), the system's, the rest (plugins, fetched
 # sources, carapace, bash)
 FZX_COLORS[shell_provider_own]='@green'

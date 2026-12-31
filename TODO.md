@@ -1089,7 +1089,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       and the log's end when it fails again: start from those.
 - [ ] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31):
       in a full run at load 40 and more; alone it passes 13 of 13 times. Cause unknown.
-- [~] **shell:completions preview: counts, dates, usage** (p2) [feature] (added 2026-12-31): the table and the command
+- [x] **shell:completions preview: counts, dates, usage** (p2) [feature] (added 2026-12-31) (done 2026-12-31 07:53): the table and the command
       highlighted; subcommands and switches of the completion in use and of each other source, a line each with its last
       upstream change; how often it was used and its average time, weighed by the load (zsh-complete has to record it).
       On top of the shell:matches mode (0.233.0).

@@ -9,6 +9,8 @@
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 # shellcheck source=../../lib/render.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/render.sh"
+# shellcheck source=./completion_facts.sh
+source "$(dirname "${BASH_SOURCE[0]}")/completion_facts.sh"
 
 # shell::zsh_code: stdin highlighted as zsh (bat), within the preview's width
 shell::zsh_code() { FZF_PREVIEW_COLUMNS="${FZF_PREVIEW_COLUMNS:-80}" fzx::render_text --language zsh --style plain; }
@@ -264,27 +266,31 @@ shell::head_comments() {
 }
 
 # shell::preview_completion <command>: its bindings from zsh-complete's cached list (source, function, file, upstream
-# and revision, the file's lines, when the function changed and the other sources that have one), then the comments the main function's file begins with
+# and revision, the file's lines, what it completes, when the function changed), how often it was used and how long it
+# took, the other sources that have one, a line each, then the comments the main function's file begins with
 shell::preview_completion() {
-  local file b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' main="" k c src fn path up rev at from lines updated top
-  [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
+  local file main="" k c src fn path up rev at from lines updated top counts="" others="" o of width=0 extra day
+  local also=() pids=()
+  local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" t=$'\e['"${FZX_COLORS[shell_name]:-1;38;5;117}m" l=$'\e['"${FZX_COLORS[shell_context]:-38;5;110}m"
+  local v=$'\e['"${FZX_COLORS[shell_kind]:-38;5;180}m" fc=$'\e['"${FZX_COLORS[shell_provider_own]:-38;5;150}m" sc=$'\e['"${FZX_COLORS[shell_provider]:-38;5;180}m"
+  [[ -n "${NO_COLOR:+x}" ]] && r="" d="" t="" l="" v="" fc="" sc=""
   shell::completions_file file
-  printf '%s%s%s\n\n' "$b" "$1" "$r"
+  printf '%s%s%s\n\n' "$t" "$1" "$r"
   while IFS=$'\t' read -r k c src fn path up rev at from; do
     [[ "$k" == active && "$c" == "$1" ]] || continue
     [[ -z "$main" || "$fn" == "_$1" ]] && main="$path"
-    printf '%ssource%s    %s\n%sfunction%s  %s\n%sfile%s      %s\n' "$d" "$r" "$src" "$d" "$r" "$fn" "$d" "$r" "${path/#"$HOME"/\~}"
-    [[ -n "$up" && "$up" != unknown && "$up" != - ]] && printf '%supstream%s  %s\n' "$d" "$r" "$up"
-    [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s\n' "$d" "$r" "$rev"
+    printf '%ssource%s    %s%s%s\n%sfunction%s  %s%s%s\n%sfile%s      %s\n' "$l" "$r" "$sc" "$src" "$r" "$l" "$r" "$fc" "$fn" "$r" "$l" "$r" "${path/#"$HOME"/\~}"
+    [[ -n "$up" && "$up" != unknown && "$up" != - ]] && printf '%supstream%s  %s\n' "$l" "$r" "$up"
+    [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s%s%s\n' "$l" "$r" "$d" "$rev" "$r"
     if [[ -r "$path" ]]; then
       lines="$(awk 'END { print NR }' "$path")"
       shell::completion_updated "$path" "$src" updated "$at"
-      printf '%slines%s     %s\n%supdated%s   %s\n' "$d" "$r" "$lines" "$d" "$r" "$updated"
+      shell::completion_facts "$path" counts o day || :
+      printf '%slines%s     %s%s%s\n' "$l" "$r" "$v" "$lines" "$r"
+      [[ -n "$counts" ]] && printf '%scompletes%s %s%s%s\n' "$l" "$r" "$v" "$counts" "$r"
+      printf '%supdated%s   %s\n' "$l" "$r" "$updated"
     fi
-    if [[ "$from" == *,* ]]; then
-      from="${from#*,}"
-      printf '%salso in%s   %s\n' "$d" "$r" "${from//,/, }"
-    fi
+    [[ "$from" == *,* ]] && others="${from#*,}"
     printf '\n'
   done < <(grep -F $'\t'"$1"$'\t' "$file" 2> /dev/null)
   if [[ -z "$main" ]]; then
@@ -293,6 +299,35 @@ shell::preview_completion() {
     fzx::key_hint reload_hard key ctrl-r
     printf 'no completion for %s (any more): %s asks zsh-complete again\n' "$1" "$key"
     return 0
+  fi
+  local tabs counted ms timed busy
+  if IFS=$'\t' read -r tabs counted ms timed busy < <(shell::completion_usage "$1"); then
+    printf '%sused%s      %s%s%s Tab%s, %s%s%s counted for the prompt\n' "$l" "$r" "$v" "$tabs" "$r" "$( ((tabs == 1)) || echo s)" "$v" "$counted" "$r"
+    [[ "$ms" != - ]] && printf '%saverage%s   %s%s ms%s %sover %s, less weight at high load%s%s\n' "$l" "$r" "$v" "$ms" "$r" "$d" "$timed" "$( ((busy)) && printf ', %s left out' "$busy")" "$r"
+    printf '\n'
+  fi
+  if [[ -n "$others" ]]; then
+    printf '%salso in%s\n' "$l" "$r"
+    IFS=, read -ra also <<< "$others"
+    for o in "${also[@]}"; do
+      ((${#o} > width)) && width=${#o}
+      # what is not kept yet, all at once
+      shell::completion_source_file "$o" "$1" of && { shell::completion_facts "$of" counts at day & pids+=("$!"); }
+    done
+    ((${#pids[@]})) && wait "${pids[@]}"
+    for o in "${also[@]}"; do
+      extra="no file of its own found" of="" at="" day=""
+      if shell::completion_source_file "$o" "$1" of; then
+        if shell::completion_facts "$of" counts at day && [[ -z "$at" ]]; then
+          updated="unknown${day:+ (fetched $day)}"
+        else
+          shell::completion_updated "$of" "$o" updated "$at"
+        fi
+        extra="$updated${counts:+, $counts}"
+      fi
+      printf '  %s%-*s%s  %s%s%s\n' "$sc" "$width" "$o" "$r" "$( [[ -n "$of" ]] || printf '%s' "$d")" "$extra" "$r"
+    done
+    printf '\n'
   fi
   [[ -r "$main" ]] || return 0
   top="$(shell::head_comments "$main")"

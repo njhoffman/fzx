@@ -330,7 +330,7 @@ STUB
   run src completions
   run "$SH/preview.sh" tool completion
   [ "${lines[0]}" = tool ]
-  [[ "$output" == *"source    static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"lines     2"*"updated   "*"(just now)"*"also in   oh-my-zsh, system"*"#compdef tool"* ]]
+  [[ "$output" == *"source    static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"lines     2"*"updated   "*"(just now)"*"also in"*"  oh-my-zsh  no file of its own found"*"  system "*"#compdef tool"* ]]
   # the file's comments only, not its code
   [[ "$output" != *_arguments* ]]
   run "$SH/preview.sh" linked completion
@@ -587,4 +587,80 @@ dump_zstyles() {
   [ ! -e "$f" ]
   FZX_ZSH_BIN=true zsh -f -i -c "source '$ZSH_INT'; zstyle ':a:*' s v; fzx-run" 2> /dev/null
   grep -q ':a:' "$f"
+}
+
+@test "completions: what a file completes: its subcommands and switches, not a switch's values; one that asks the program" {
+  cat > "$BATS_TEST_TMPDIR/_thing" << 'EOF2'
+#compdef thing
+# --not-this one:is a comment
+_arguments \
+  '(-v --verbose)'{-v,--verbose}'[say more]' \
+  '--color=[when]:when:((
+     auto\:"if it is a terminal"
+     never\:"no"))' \
+  '1: :->cmd'
+cmds=(
+  'add:add a thing'
+  "remove:take one away"
+)
+[[ -n $x ]] && print -r -- done
+EOF2
+  run bash -c 'source "$1/completion_facts.sh"; shell::completion_counts "$2" n; echo "$n"' _ "$SH" "$BATS_TEST_TMPDIR/_thing"
+  [ "$output" = "2 subcommands, 3 switches" ]
+  printf 'requestComp="${words[1]} __complete ${words[2,-1]}"\nx=(--flag)\n' > "$BATS_TEST_TMPDIR/_cobra"
+  run bash -c 'source "$1/completion_facts.sh"; shell::completion_counts "$2" n; echo "$n"' _ "$SH" "$BATS_TEST_TMPDIR/_cobra"
+  [ "$output" = "asks the program itself" ]
+}
+
+@test "completions: the other sources, a line each with the day and what they complete" {
+  stub_zsh_complete
+  dump_shell
+  run src completions
+  export FZX_SHELL_COMPLETION_SOURCES="$BATS_TEST_TMPDIR/fetched"
+  mkdir -p "$FZX_SHELL_COMPLETION_SOURCES/oh-my-zsh"
+  printf "x=('add:a thing')\n_arguments '--all[every one]'\n" > "$FZX_SHELL_COMPLETION_SOURCES/oh-my-zsh/_tool"
+  printf '_tool\toh-my-zsh\thttps://e.com\tabc\tp/_tool\tsum\t2026-12-30T01:02:03Z\tMIT\n' > "$FZX_SHELL_COMPLETION_SOURCES/oh-my-zsh/.provenance.tsv"
+  run "$SH/preview.sh" tool completion
+  [[ "$output" == *$'\n  oh-my-zsh  unknown (fetched 2026-12-30), 1 subcommand, 1 switch\n'* ]]
+  # its last change upstream, not the day it was fetched
+  printf 'p/_other\t1\np/_tool\t%s\n' "$(date -d '2025-03-04 12:00' +%s)" > "$FZX_SHELL_COMPLETION_SOURCES/oh-my-zsh/.dates.tsv"
+  run "$SH/preview.sh" tool completion
+  [[ "$output" == *$'\n  oh-my-zsh  2025-03-04 ('*$' ago), 1 subcommand, 1 switch\n'* ]]
+  # kept until the file changes
+  compgen -G "$FZX_CACHE_DIR/shell/facts/*oh-my-zsh%_tool" > /dev/null
+  printf "y=('remove:a thing')\n" >> "$FZX_SHELL_COMPLETION_SOURCES/oh-my-zsh/_tool"
+  run "$SH/preview.sh" tool completion
+  [[ "$output" == *"2 subcommands, 1 switch"* ]]
+}
+
+@test "completions: how often and how fast: kept lists and unfinished ones not timed, a busy computer's weigh less" {
+  command -v sqlite3 > /dev/null || skip "sqlite3 not installed"
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/xdg"
+  local db="$XDG_STATE_HOME/zsh-complete/lookups.db"
+  usage() { run bash -c 'source "$1/completion_facts.sh"; shell::completion_usage tool' _ "$SH"; }
+  usage
+  [ "$status" -eq 1 ]
+  mkdir -p "${db%/*}"
+  : > "$db"
+  usage
+  [ "$status" -eq 1 ]
+  sqlite3 "$db" "create table lookups (id integer primary key, at text, directory text, command text, subcommand text, after text,
+      asked text, raw_count int, raw_ms int, list_count int, list_ms int, kept int, state text);
+    insert into lookups (command, asked, raw_ms, list_ms, kept, state) values
+      ('tool', 'tab', 100, 20, 0, 'done'), ('tool', 'pause', 80, null, 0, 'done'), ('tool', 'tab', 1, 1, 1, 'done'),
+      ('tool', 'pause', null, null, 0, 'cancelled'), ('other', 'tab', 9000, 0, 0, 'done');"
+  # a database from before the load was recorded
+  usage
+  [ "$output" = $'2\t2\t100\t2\t0' ]
+  # 120 at 0.5, 80 at none, 400 at 2 (half the weight): 160; the one at 9 left out
+  sqlite3 "$db" "alter table lookups add column load real; update lookups set load = 0.5 where raw_ms = 100;
+    insert into lookups (command, asked, raw_ms, list_ms, kept, state, load) values
+      ('tool', 'tab', 400, 0, 0, 'done', 2), ('tool', 'tab', 5000, 0, 0, 'done', 9);"
+  usage
+  [ "$output" = $'4\t2\t160\t3\t1' ]
+  stub_zsh_complete
+  dump_shell
+  run src completions
+  NO_COLOR=1 run "$SH/preview.sh" tool completion
+  [[ "$output" == *"used      4 Tabs, 2 counted for the prompt"*"average   160 ms over 3, less weight at high load, 1 left out"* ]]
 }
