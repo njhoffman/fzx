@@ -20,6 +20,7 @@ ps::opts() {
   # top: rerun the source on a timer; reload-sync keeps the old rows until the new ones are in (no flicker),
   # and --track (with FZX_ID_NTH) keeps the cursor and the selection on the same pids as the rows reorder
   if [[ "$FZX_MODE" == top ]]; then
+    [[ -n "${FZX_SPINNER:-}" ]] || FZX_OPTS+=(--no-spinner)
     FZX_OPTS+=(--track --bind "every(${FZX_PS_TOP_INTERVAL:-2}):reload-sync($(fzx::cb source))")
   fi
   if fzx::in_session; then

@@ -1145,7 +1145,7 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       set in colors:theme, but modules/colors/preview.sh's small fzf draws matches without them, and
       modules/colors/sample.sh has no second preview for the preview2 keys. A saved one makes fzf 0.75 and 0.76
       exit ("invalid color specification"): leave these keys out of the --color passed to an older fzf.
-- [~] **Spinner setting** (p3) [feature] (added 2026-12-30): fzf 0.76 takes `--spinner=CHARS` and `--no-spinner`. With FZX_GLYPHS plain, or reloads
+- [x] **Spinner setting** (p3) [feature] (added 2026-12-30) (done 2026-12-30 22:06): fzf 0.76 takes `--spinner=CHARS` and `--no-spinner`. With FZX_GLYPHS plain, or reloads
       every few seconds (ps:top, transcript), a calmer or hidden one may read better. Needs a version check as above.
 - [x] **Raise the minimum fzf to 0.77** (p3) [chore] (added 2026-12-30) (done 2026-12-30 21:54): `fzx doctor` takes 0.75. 0.77 fixes what fzx runs into: `reload` and
       `change-nth` dropped on fast keys, a running reload left behind by `become`, colors carried over a reload,

@@ -317,6 +317,10 @@ FZX_HEADER_POSITION=footer
 # before the component line comes back, in seconds (sleep's syntax)
 FZX_NOTIFY_SECONDS=2
 
+# the spinner on the info line while a list is read: fzf (its own), none, or the characters to show one after another
+# ("|/-\\"); empty: fzf's own, and none where the list is read again every few seconds (ps:top, transcript)
+FZX_SPINNER="${FZX_SPINNER:-}"
+
 # how long fzf waits after esc for the rest of an alt key or arrow sequence, in ms (exported to fzf as ESCDELAY):
 # esc acts only after it. fzf's own default is 100; over a slow link (ssh without tmux) an alt key may then
 # arrive as esc and a letter. "" leaves ESCDELAY as it is

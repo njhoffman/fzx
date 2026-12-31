@@ -465,6 +465,12 @@ fzx::opts_build() {
   FZX_HELP=()
   _FZX_BIND_SCOPE=fzx
   [[ -n "${FZX_FZF_COLORS:-}" ]] && FZX_OPTS+=("--color=$FZX_FZF_COLORS")
+  # (before the module's own options: with "" they decide)
+  case "${FZX_SPINNER:-}" in
+    "" | fzf) ;;
+    none) FZX_OPTS+=(--no-spinner) ;;
+    *) FZX_OPTS+=("--spinner=$FZX_SPINNER") ;;
+  esac
   if [[ "${FZX_HISTORY:-1}" == 1 ]]; then
     mkdir -p -- "$FZX_STATE_DIR/history"
     FZX_OPTS+=("--history=$FZX_STATE_DIR/history/$module")

@@ -24,6 +24,8 @@ transcript::opts() {
     --multi
     --preview "$(fzx::cb preview '{1}' '{2}')"
   )
+  # read again as the session goes on: no spinner blinking beside the prompt
+  [[ -n "${FZX_SPINNER:-}" ]] || FZX_OPTS+=(--no-spinner)
   FZX_ENTER_DESC="read the entry in the pager; sessions: open the session"
   if fzx::in_session; then
     fzx::bind enter "transform:$(fzx::cb transform enter '{1}' '{2}')" "read the entry in the pager; sessions: open the session"

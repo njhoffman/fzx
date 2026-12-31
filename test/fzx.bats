@@ -425,3 +425,22 @@ setup() {
   STUB_FZF_RUN='pwd > "$BATS_TEST_TMPDIR/pwd"' "$FZX" --resume "$(basename "$(session_dirs)")"
   [ "$(cat "$BATS_TEST_TMPDIR/pwd")" = "$(cd "$BATS_TEST_TMPDIR/there" && pwd)" ]
 }
+
+@test "spinner: fzf's own unless FZX_SPINNER says otherwise; none where the list is read again by itself" {
+  stub_fzf
+  "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *spinner* ]]
+  FZX_SPINNER='|/-' "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *' --spinner=|/- '* ]]
+  FZX_SPINNER=none "$FZX" -m counter
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *' --no-spinner '* ]]
+  "$FZX" -m ps:top
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *' --no-spinner '* ]]
+  FZX_SPINNER=fzf "$FZX" -m ps:top
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *spinner* ]]
+}
