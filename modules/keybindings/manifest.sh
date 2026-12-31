@@ -5,6 +5,7 @@ keybindings::manifest() {
   fzx::entry keybindings "zsh key bindings"
   fzx::entry keybindings:tmux "tmux key bindings"
   fzx::entry keybindings:fzf "fzf key bindings"
+  fzx::entry keybindings:keys "Every key fzf knows, bound or free"
 }
 
 keybindings::applicable() {

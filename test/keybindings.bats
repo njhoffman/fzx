@@ -168,3 +168,37 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   run prev "$id" x my-edit
   [[ "$output" == *"the same key in each keymap"*emacs*viins*forward-word* ]]
 }
+
+@test "keys: every key fzf knows, synonyms folded, with what binds it; the free toggle; the preview" {
+  fzf --man > /dev/null 2>&1 || skip "fzf has no manual here"
+  local tab=$'\t' q
+  export FZF_DEFAULT_OPTS='--bind ctrl-e:top,?:toggle-preview,return:accept,start:first'
+  run src keys
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | sort | uniq -d)" = "" ]
+  for q in ctrl-a ctrl-alt-z alt-A 'alt-~' f12 'ctrl-\' page-up tab enter '?'; do
+    printf '%s\n' "${lines[@]}" | cut -f1 | grep -qxF -- "$q"
+  done
+  # yours, over fzf's; under any of its names; fzx's; an event is no key, a synonym no row
+  [[ "$output" == *"ctrl-e${tab}"*"yours top"*"over fzf end-of-line${tab}yours,fzf"* ]]
+  [ "$(printf '%s\n' "${lines[@]}" | grep "^enter$tab" | cut -f3)" = "fzx,yours,fzf" ] ||
+    [ "$(printf '%s\n' "${lines[@]}" | grep "^enter$tab" | cut -f3)" = "yours,fzf" ]
+  [ "$(printf '%s\n' "${lines[@]}" | grep "^alt-H$tab" | cut -f3)" = fzx ]
+  [ "$(printf '%s\n' "${lines[@]}" | grep "^alt-1$tab" | cut -f3)" = fzx ]
+  ! printf '%s\n' "${lines[@]}" | grep -qE "^(ctrl-m|ctrl-i|btab|start)$tab" || false
+  FZX_TOGGLES=free run src keys
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f3 | sort -u)" = free ]
+  [[ $'\n'"$output" == *$'\n'"alt-M$tab"* && $'\n'"$output" != *$'\n'"ctrl-a$tab"* ]]
+  FZX_MODE=keys run prev enter x yours,fzf
+  [[ "${lines[0]}" == enter*"also return ctrl-m"* && "$output" == *"yours  accept"* ]]
+  FZX_MODE=keys run prev alt-u x free
+  [[ "$output" == *"free: "*"in modules"*systemd* ]]
+}
+
+@test "keys: a manual that lists none is said, and not kept" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho 0.40\n' > "$BATS_TEST_TMPDIR/bin/fzf" && chmod +x "$BATS_TEST_TMPDIR/bin/fzf"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run src keys
+  [[ "$output" == *"fzf --man lists no keys here"* ]]
+  ! compgen -G "$FZX_CACHE_DIR/keybindings/fzf-keys-*" || false
+}

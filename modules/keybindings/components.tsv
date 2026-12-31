@@ -2,4 +2,6 @@
 mode    zsh   -  zsh key bindings in every keymap, with the widgets' descriptions  default
 mode    tmux  -  tmux key bindings in every table (the tmux module's keys)         -
 mode    fzf   -  fzf bindings: yours (FZF_DEFAULT_OPTS) and fzf's defaults         -
+mode    keys  -  every key fzf knows: what binds it (fzx, you, fzf), or free            -
+toggle  free  alt-u  keys: only the ones nothing binds                                  -
 action  copy  ctrl-y  copy the selection (bindkey and bind-key lines, fzf keys)     silent,builtin

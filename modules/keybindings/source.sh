@@ -3,6 +3,7 @@
 #   zsh   id: a bindkey line (bindkey -M viins "^R" fzx-history-widget); data: the widget
 #   tmux  the tmux module's keys rows (id: the bind-key line; data: its metadata)
 #   fzf   id: the key; data: where the binding comes from (yours, fzf)
+#   keys  every key fzf knows, the id; data: what binds it (yours, fzf, fzx; joined with a comma), or free
 # Mode from $FZX_MODE (default zsh).
 
 KEYS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -200,6 +201,88 @@ keybindings::fzf_rows() {
     <(fzx::user_binds 2> /dev/null) <(printf '%s\n' "$FZX_FZF_DEFAULT_BINDS")
 }
 
+# keybindings::fzf_keys: "key<TAB>its other names" for every key fzf knows, from the AVAILABLE KEYS section of its manual
+# (`fzf --man`), its patterns (ctrl-[a-z], alt-[*], f[1-12]) spelled out; kept per fzf version
+keybindings::fzf_keys() {
+  local version cache tmp
+  version="$(command fzf --version 2> /dev/null)"
+  cache="$FZX_CACHE_DIR/keybindings/fzf-keys-${version//[^A-Za-z0-9.]/_}.tsv"
+  if [[ ! -s "$cache" ]]; then
+    mkdir -p -- "${cache%/*}" && fzx::mktemp tmp || return 1
+    MANWIDTH=100 command fzf --man 2> /dev/null | command col -bx | awk '
+      function put(k, also) { if (!(k in seen)) { seen[k] = 1; key[++n] = k; syn[k] = also } }
+      /^ *AVAILABLE KEYS/ { on = 1; next }
+      !on { next }
+      /^ *or any single/ || /^ *AVAILABLE EVENTS/ { exit }
+      $1 !~ /^[a-z][a-z0-9-]*([\\\]^\/]|\[[^ ]*\])?$/ { next }
+      {
+        k = $1; also = ""
+        if (match($0, /\([a-z0-9_ -]+\)/)) also = substr($0, RSTART + 1, RLENGTH - 2)
+        if (k ~ /\[a-z\]$/) { sub(/\[a-z\]$/, "", k); for (i = 97; i < 123; i++) put(k sprintf("%c", i), "") }
+        else if (k == "f[1-12]") for (i = 1; i <= 12; i++) put("f" i, "")
+        else if (k == "alt-[*]") { for (i = 97; i < 123; i++) put("alt-" sprintf("%c", i), ""); for (i = 33; i < 127; i++) if (i < 97 || i > 122) put("alt-" sprintf("%c", i), "") }
+        else put(k, also)
+      }
+      END {
+        # one key under two names (ctrl-m is enter; ctrl-i, which the manual leaves out, tab): the name of its own
+        syn["tab"] = syn["tab"] (syn["tab"] == "" ? "" : " ") "ctrl-i"
+        for (i = 1; i <= n; i++) { m = split(syn[key[i]], a, " "); for (j = 1; j <= m; j++) other[a[j]] = 1 }
+        for (i = 1; i <= n; i++) if (!(key[i] in other)) print key[i] "\t" syn[key[i]]
+      }' > "$tmp"
+    if [[ -s "$tmp" ]]; then mv -f -- "$tmp" "$cache"; else rm -f -- "$tmp"; return 1; fi
+  fi
+  command cat -- "$cache"
+}
+
+# keybindings::fzx_binds: "key<TAB>what it does" for the keys fzx takes on every screen (FZX_KEYS without a module's own)
+keybindings::fzx_binds() {
+  local name key keys=()
+  for name in "${!FZX_KEYS[@]}"; do
+    [[ "$name" == *.* || -z "${FZX_KEYS[$name]}" ]] && continue
+    fzx::split_keys "${FZX_KEYS[$name]}" keys
+    for key in "${keys[@]}"; do printf '%s\t%s\n' "$key" "${name//_/ }"; done
+  done
+  # the toggles' digits, and those digits shifted (lib/opts.sh)
+  ((${FZX_TOGGLE_DIGIT_KEYS:-1})) || return 0
+  for key in 1 2 3 4 5 6 7 8; do printf 'alt-%s\ttoggle %s\n' "$key" "$key"; done
+  name='!@#$%&*' keys=(1 2 3 4 5 7 8)
+  for key in 0 1 2 3 4 5 6; do printf 'alt-%s\ttoggle %s\n' "${name:key:1}" "${keys[key]}"; done
+}
+
+# keybindings::keys_rows: every key fzf knows with what binds it: fzx (its screens only), yours, fzf's default; the free
+# toggle leaves the ones nothing binds
+keybindings::keys_rows() {
+  local k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;255}m" y=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m"
+  local x=$'\e['"${FZX_COLORS[keys_user]:-38;5;147}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' keys free=0
+  [[ -n "${NO_COLOR:+x}" ]] && k="" y="" x="" d="" r=""
+  [[ " ${FZX_TOGGLES:-} " == *" free "* ]] && free=1
+  keys="$(keybindings::fzf_keys)" || {
+    fzx::note_row 2 "fzf --man lists no keys here (it needs man, and fzf 0.53 or later)"
+    return 0
+  }
+  fzx::require keys
+  awk -F'\t' -v ck="$k" -v cy="$y" -v cx="$x" -v cd="$d" -v r="$r" -v free="$free" '
+    pass == 1 { order[++n] = $1; names[$1] = $2; m = split($2, a, " "); for (i = 1; i <= m; i++) canon[a[i]] = $1; next }
+    {
+      key = ($1 in canon) ? canon[$1] : $1
+      # a character bound on its own ("?", "j"); events (start, load) are no keys
+      if (!(key in names)) { if (length(key) != 1) next; order[++n] = key; names[key] = "" }
+      if (!((pass, key) in act)) act[pass, key] = $2
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        key = order[i]; from = ""; shown = ""
+        if ((2, key) in act) { from = "fzx"; shown = cx "fzx  " r " " act[2, key] }
+        if ((3, key) in act) { from = from (from == "" ? "" : ",") "yours"; shown = shown (shown == "" ? "" : "  ") cy "yours" r " " act[3, key] }
+        if ((4, key) in act) { shown = shown (shown == "" ? "" : "  ") (from ~ /yours/ ? cd "over fzf" r : cd "fzf  " r) " " act[4, key]; from = from (from == "" ? "" : ",") "fzf" }
+        if (from != "" && free) continue
+        if (from == "") { from = "free"; shown = cd "free" r }
+        printf "%s\t%s%-22s%s %s%-24s%s %s\t%s\n", key, ck, key, r, cd, names[key], r, shown, from
+      }
+    }' pass=1 <(printf '%s\n' "$keys") pass=2 <(keybindings::fzx_binds) pass=3 <(fzx::user_binds 2> /dev/null) \
+    pass=4 <(printf '%s\n' "$FZX_FZF_DEFAULT_BINDS") | fzx::or_note 2 "no free key"
+}
+
 keybindings::source() {
   case "${FZX_MODE:-zsh}" in
     zsh)
@@ -208,6 +291,7 @@ keybindings::source() {
       ;;
     tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux/source.sh" ;;
     fzf) keybindings::fzf_rows ;;
+    keys) keybindings::keys_rows ;;
     *)
       printf 'keybindings: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

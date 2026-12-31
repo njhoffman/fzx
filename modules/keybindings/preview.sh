@@ -53,6 +53,60 @@ keybindings::preview_fzf() {
   return 0
 }
 
+# keybindings::outside: fzx::outside_keys (tmux, i3 and the terminal asked in turn), kept for a minute: the preview runs on
+# every cursor move
+keybindings::outside() {
+  local cache="$FZX_CACHE_DIR/keybindings/outside.tsv" tmp
+  if [[ ! -f "$cache" ]] || (($(date +%s) - $(stat -c %Y -- "$cache") > 60)); then
+    mkdir -p -- "${cache%/*}" && fzx::mktemp tmp || return 0
+    fzx::outside_keys > "$tmp" 2> /dev/null
+    mv -f -- "$tmp" "$cache"
+  fi
+  command cat -- "$cache"
+}
+
+# keybindings::preview_key <key> <binds>: a key fzf knows: its other names, who binds it to what (the first wins on an fzx
+# screen), what takes it before fzf sees it, and the modules whose own table or settings name it
+keybindings::preview_key() {
+  local key="$1" from="$2" also="" k s w file rows
+  local B=$'\e[1m' D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
+  fzx::require keys keys_outside
+  also="$(keybindings::fzf_keys | K="$key" awk -F'\t' '$1 == ENVIRON["K"] { print $2 }')"
+  printf '%s%s%s%s\n\n' "$B" "$key" "$R" "${also:+  ${D}also $also$R}"
+  [[ "$from" == free ]] && printf 'free: neither fzx, your fzf options nor fzf bind it\n'
+  # every name the key goes by, as the tables may use any
+  local names=" $key $also "
+  {
+    keybindings::fzx_binds | sed 's/^/fzx\t/'
+    fzx::user_binds 2> /dev/null | sed 's/^/yours\t/'
+    printf '%s\n' "$FZX_FZF_DEFAULT_BINDS" | sed 's/^/fzf\t/'
+  } | N="$names" awk -F'\t' -v D="$D" -v R="$R" 'index(ENVIRON["N"], " " $2 " ") && !seen[$1]++ { printf "%s%-6s%s %s\n", D, $1, R, $3 }'
+  while IFS=$'\t' read -r k s w _; do
+    [[ "$names" == *" $k "* ]] && printf '\n%staken first%s  %s\n' "$D" "$R" "$s: $w"
+  done < <(keybindings::outside | awk -F'\t' -v OFS='\t' '{ print $1, $2, $4 }')
+  # the modules' defaults, read from their files in one go: loading every config takes seconds
+  local files=()
+  for file in "$FZX_ROOT"/modules/*/{components.tsv,config.sh}; do
+    # (an executable table is a program)
+    [[ -f "$file" && ! ("$file" == *.tsv && -x "$file") ]] && files+=("$file")
+  done
+  rows="$(N="$names" awk -v D="$D" -v R="$R" '
+    function named(list,   i, n, a) { n = split(ENVIRON["N"], a, " "); for (i = 1; i <= n; i++) if (index("," list ",", "," a[i] ",")) return 1; return 0 }
+    FNR == 1 { m = FILENAME; sub(/\/[^\/]*$/, "", m); sub(/.*\//, "", m) }
+    FILENAME ~ /\.tsv$/ {
+      if ($1 !~ /^(mode|toggle|sort|action)$/ || !named($3)) next
+      d = $0; sub(/^[^ \t]+[ \t]+[^ \t]+[ \t]+[^ \t]+[ \t]+/, "", d); sub(/(  +|\t)[^ ]*$/, "", d)
+      printf "  %-14s %s%s%s  %s\n", m, D, $2, R, d; next
+    }
+    index($0, "FZX_KEYS[" m ".") == 1 {
+      k = $0; sub(/^[^=]*=/, "", k); gsub(/["\047]/, "", k); d = k; sub(/[ \t].*/, "", k); if (!sub(/^[^#]*# */, "", d)) d = ""
+      if (!named(k)) next
+      n = $0; sub(/^[^.]*\./, "", n); sub(/\].*/, "", n); printf "  %-14s %s%s%s  %s\n", m, D, n, R, d
+    }' "${files[@]}")"
+  [[ -z "$rows" ]] || printf '\n%sin modules (their defaults)%s\n%s\n' "$B" "$R" "$rows"
+  return 0
+}
+
 # keybindings::preview <id> <display> <data>
 keybindings::preview() {
   [[ -n "${1:-}" ]] || return 0
@@ -60,6 +114,7 @@ keybindings::preview() {
     zsh) keybindings::preview_zsh "$1" "${3:-}" ;;
     tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux/preview.sh" -- "$@" ;;
     fzf) keybindings::preview_fzf "$1" "${3:-}" ;;
+    keys) keybindings::preview_key "$1" "${3:-}" ;;
   esac
 }
 
