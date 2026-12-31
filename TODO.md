@@ -1107,7 +1107,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       query is added before the module's options, so theirs wins: repl, history, todos and files with args, on alt-r,
       a placement change, a reopened entry and --query on the command line (reproduced with --dry-run). Add it after
       them (lib/opts.sh).
-- [ ] **Colored and NO_COLOR runs share the persistent cache** (p2) [bug] (added 2026-12-30): whichever ran first
+- [x] **Colored and NO_COLOR runs share the persistent cache** (p2) [bug] (added 2026-12-30) (done 2026-12-31 03:58): whichever ran first
       decides for the other until the TTL ends (reproduced). A no-color part in fzx::data_key, or store colored rows
       and strip them when served.
 - [ ] **alt-z zooms with tmux when a split fell back to inline** (p2) [bug] (added 2026-12-30): it reads the root's
@@ -1118,13 +1118,13 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       source is gone.
 - [x] **files: renaming to ~/name makes a directory called ~** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): files::rename_pairs does
       not expand a leading ~/ as files::new does (reproduced).
-- [ ] **git diff: ranges whose end has a dot break the blame and history previews** (p2) [bug] (added 2026-12-30):
+- [x] **git diff: ranges whose end has a dot break the blame and history previews** (p2) [bug] (added 2026-12-30) (done 2026-12-31 03:58):
       `${GIT_REV##*.}` turns v1.0..v1.1 into 1 (reproduced; modules/git/preview.sh, twice). `##*..`.
 - [ ] **todos: a title with a * in it is not read as the title** (p2) [bug] (added 2026-12-30): `[^*]+` in the title
       regex (todos source, preview and actions, repos and claude previews), so the whole line shows, asterisks
       included (reproduced; items in five of the TODO.md files have one). ~/.shell's todo-status has the same regex
       and claims go by title: change both together.
-- [ ] **todos: finished-not-pushed items stay hidden after the file's first commit** (p2) [bug] (added 2026-12-30):
+- [x] **todos: finished-not-pushed items stay hidden after the file's first commit** (p2) [bug] (added 2026-12-30) (done 2026-12-31 03:58):
       the cache's "<commit> none" entry is keyed by the upstream commit alone, but says the file is not in HEAD
       either; once it is committed the entry is stale (reproduced). Check a "none" entry again when HEAD moved.
 - [x] **colors:fzf: saving drops saved colors whose key has a hyphen** (p2) [bug] (added 2026-12-30) (done 2026-12-30 23:43): re_fzx in

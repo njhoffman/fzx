@@ -67,6 +67,21 @@ run_with_load() {
   grep -q 'load: persistent cache hit' "$LOG"
 }
 
+@test "persist=cache: a run without colors and a colored one do not serve each other" {
+  persist cache:1h
+  NO_COLOR=1 run_with_load -m counter --x
+  NO_COLOR= run_with_load -m counter --x
+  [ "$(< "$COUNTER_FILE")" = 2 ]
+  # each its own again
+  NO_COLOR=1 run_with_load -m counter --x
+  NO_COLOR= run_with_load -m counter --x
+  [ "$(< "$COUNTER_FILE")" = 2 ]
+  # fzx rows keeps the same entries
+  NO_COLOR= run "$FZX" rows counter --x
+  NO_COLOR=1 run "$FZX" rows counter --x
+  [ "$(< "$COUNTER_FILE")" = 2 ]
+}
+
 @test "persist=cache: different args miss the cache" {
   persist cache:1h
   run_with_load -m counter --x

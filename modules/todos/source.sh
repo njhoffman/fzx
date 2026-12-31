@@ -300,9 +300,9 @@ todos::_upstream() {
 # it tracks), the cache holding that upstream commit, then the titles of the items ticked in the file there. A
 # ticked item not among them is finished but not pushed. Files with no upstream, or not in it nor in HEAD
 # (untracked), are left out: their ticked items are done. A cache is redone only when the upstream moves (a push,
-# a fetch): one git show then. TODOS_PUSHED_REFS: the ref files read, which the watcher follows
+# a fetch), or HEAD does for a file that was in neither: one git show then. TODOS_PUSHED_REFS: the ref files read, which the watcher follows
 todos::pushed() {
-  local dir="$FZX_CACHE_DIR/todos/pushed" f g c path sha ref cache have
+  local dir="$FZX_CACHE_DIR/todos/pushed" f g c path sha ref cache have head
   TODOS_PUSHED_REFS=()
   mkdir -p "$dir" 2> /dev/null || return 0
   for f in "$@"; do
@@ -313,6 +313,11 @@ todos::pushed() {
     cache="$dir/${f//\//%}"
     have=""
     [[ -f "$cache" ]] && IFS= read -r have < "$cache"
+    # "none" is about HEAD too: asked again once a commit or a checkout moved it
+    if [[ "$have" == "$sha none" ]]; then
+      IFS= read -r head < "$g/HEAD" || head=""
+      [[ "$g/HEAD" -nt "$cache" || "$c/${head#ref: }" -nt "$cache" ]] && have=""
+    fi
     if [[ "$have" != "$sha" && "$have" != "$sha none" ]]; then
       todos::_pushed_cache "$g" "$path" "$sha" "$cache" || continue
       IFS= read -r have < "$cache" || have=""

@@ -1228,6 +1228,21 @@ STUB
   [ "$(child_args "$output")" = "--rev side --dotfiles" ]
 }
 
+@test "diff: a range that ends in a name with a dot: blame and the commits are that revision's" {
+  local real="$(pwd -P)"
+  git commit -qam wip
+  git tag v1.0
+  echo later >> a.txt && git commit -qam v11 && git tag v1.1
+  echo after >> a.txt && git commit -qam after
+  local range
+  for range in v1.0..v1.1 v1.0...v1.1; do
+    FZX_GIT_VIEW=blame run prev_rev diff "$range" "$real/a.txt"
+    [[ "$output" == *later* && "$output" != *after* && "$output" != *"deleted in"* ]]
+    FZX_MODE=diff run bash -c 'source "$1/../../lib/core.sh"; source "$1/preview.sh"; shift; git::preview2 "$@"' _ "$GIT_DIR_MOD" --rev "$range" -- "$real/a.txt"
+    [[ "$output" == *v11* && "$output" != *after* && "$output" != *"no commits"* ]]
+  done
+}
+
 @test "second preview: the file's commits, up to --rev; other modes say it is for files" {
   p2() { FZX_MODE="$1" run bash -c 'source "$1/../../lib/core.sh"; source "$1/preview.sh"; shift; git::preview2 "$@"' _ "$GIT_DIR_MOD" "${@:2}"; }
   local n real="$(pwd -P)"

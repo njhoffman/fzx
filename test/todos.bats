@@ -242,6 +242,22 @@ modes_of() { (cd "$1" && FZX_MODULE_DIR="$TODOS" FZX_ARGS_Q="${2:-}" "$TODOS/com
   [[ "$output" == *'finished, not pushed'* ]]
 }
 
+@test "unpushed: a file committed for the first time after the list was read: its ticked items show until pushed" {
+  local g=(git -C "$P" -c user.name=t -c user.email=t@t -c commit.gpgsign=false)
+  git init -q --bare "$BATS_TEST_TMPDIR/origin.git"
+  echo x > "$P/other" && "${g[@]}" add other && "${g[@]}" commit -qm one && "${g[@]}" branch -qM main
+  "${g[@]}" remote add origin "$BATS_TEST_TMPDIR/origin.git" && "${g[@]}" push -q -u origin main 2> /dev/null
+  # not in git yet: its ticked items are done
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'●'* && "$output" != *Shipped* ]]
+  "${g[@]}" add TODO.md && "${g[@]}" commit -qm todo
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "${lines[0]}" == '●  '*Shipped ]]
+  "${g[@]}" push -q 2> /dev/null
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *'●'* && "$output" != *Shipped* ]]
+}
+
 @test "completed: items under ## Completed go by their ### section, without its (completed DATE)" {
   printf '\n## Completed\n\n### Widgets and options (completed 2026-12-20)\n\n- [x] **Old widget.** (p2) [feature] (added 2026-12-01) (done 2026-12-02 10:00) x\n' >> "$P/TODO.md"
   run bash -c "cd '$P' && FZX_TOGGLES=done NO_COLOR=1 '$TODOS/source.sh' | grep 'Old widget' | cut -f2"

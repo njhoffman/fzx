@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.4] - 2026-12-31
+
+### Fixed
+
+- Lists kept between runs were shared by colored and `NO_COLOR` runs, so one showed the other's rows.
+- git: in diff, a range ending in a name with a dot (`v1.0..v1.1`) broke the blame view and the history preview.
+- todos: finished items that are not pushed stayed hidden in a file committed for the first time after the list had read it.
+
 ## [0.232.3] - 2026-12-31
 
 ### Fixed
@@ -4187,7 +4195,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.3...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.4...HEAD
+[0.232.4]: https://github.com/njhoffman/fzx/compare/v0.232.3...v0.232.4
 [0.232.3]: https://github.com/njhoffman/fzx/compare/v0.232.2...v0.232.3
 [0.232.2]: https://github.com/njhoffman/fzx/compare/v0.232.1...v0.232.2
 [0.232.1]: https://github.com/njhoffman/fzx/compare/v0.232.0...v0.232.1

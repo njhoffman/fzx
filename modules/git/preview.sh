@@ -90,7 +90,7 @@ git::preview_diff() {
   local id="$1" orig="$2" view="$3" rel="${1#"$GIT_TOP"/}" range at=""
   git::diff_range range
   if [[ "$view" == blame ]]; then
-    [[ "$GIT_REV" == *..* ]] && at="${GIT_REV##*.}"
+    [[ "$GIT_REV" == *..* ]] && at="${GIT_REV##*..}"
     if [[ -n "$at" ]]; then
       if git::g cat-file -e "$at:$rel" 2> /dev/null; then git::blame "$at" -- "$rel"; else printf 'deleted in %s: %s\n' "$at" "$rel"; fi
     elif [[ -f "$id" ]]; then
@@ -180,7 +180,7 @@ git::preview2() {
   rel="${id#"$GIT_TOP"/}"
   # (a range's second revision, or the work tree's history)
   if [[ "$GIT_REV" == *..* ]]; then
-    [[ -n "${GIT_REV##*.}" ]] && at=("${GIT_REV##*.}")
+    [[ -n "${GIT_REV##*..}" ]] && at=("${GIT_REV##*..}")
   elif [[ -n "$GIT_REV" && "${FZX_MODE:-}" != diff ]]; then
     at=("$GIT_REV")
   fi

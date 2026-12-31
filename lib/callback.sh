@@ -355,6 +355,8 @@ fzx::_cb_persistent_path() {
   fzx::meta_get cache_key _key || return 1
   local _view
   fzx::data_key _view
+  # rows without colors apart from the colored ones
+  fzx::no_color && _view+="!plain"
   printf -v "$1" '%s/%s/%s/%s' "$FZX_CACHE_DIR" "$FZX_MODULE" "$_key" "$_view"
 }
 

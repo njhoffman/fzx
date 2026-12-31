@@ -93,6 +93,7 @@ fzx::_rows_source() {
     fzx::persist_ttl "$persist" ttl
     key="$(printf '%s\0' "$FZX_MODULE" "$PWD" "${FZX_ARGS[@]}" | md5sum)"
     fzx::data_key view
+    fzx::no_color && view+="!plain"
     file="$FZX_CACHE_DIR/$FZX_MODULE/${key%% *}/$view"
     if [[ -f "$file" ]]; then
       age=$((EPOCHSECONDS - $(stat -c %Y -- "$file")))
