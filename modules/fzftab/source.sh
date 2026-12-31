@@ -42,14 +42,17 @@ fzftab::roles() {
     $'quoted_string\thelp previews: \'...\' and "..."' $'example_description\thelp previews: the line under an example'
 }
 
-# fzftab::spec <var>: fzf-tab's zstyle spec (lib/zstyles.tsv: NAME KIND VALUES DEFAULT SUMMARY ORIGIN, "-" for none):
-# FZX_FZFTAB_SPEC, else the first found in $FZF_TAB_HOME/lib, zinit's plugin and the ghq checkout; fails with none
+# fzftab::spec <var>: fzf-tab's zstyle spec (zstyles.tsv: NAME KIND VALUES DEFAULT SUMMARY ORIGIN, "-" for none):
+# FZX_FZFTAB_SPEC, else the first found in $FZF_TAB_HOME, zinit's plugin and the ghq checkout, in data/ or (older ones) lib/; fails with none
 fzftab::spec() {
-  local _s
-  for _s in "${FZX_FZFTAB_SPEC:-}" "${FZF_TAB_HOME:+$FZF_TAB_HOME/lib/zstyles.tsv}" \
-    "${ZINIT[PLUGINS_DIR]:-${ZINIT_HOME:-$HOME/.zinit}/plugins}/njhoffman---fzf-tab/lib/zstyles.tsv" \
-    "$HOME/ghq/github.com/njhoffman/fzf-tab/lib/zstyles.tsv"; do
-    [[ -n "$_s" && -r "$_s" ]] && { printf -v "$1" '%s' "$_s"; return 0; }
+  local _h _s
+  [[ -n "${FZX_FZFTAB_SPEC:-}" && -r "$FZX_FZFTAB_SPEC" ]] && { printf -v "$1" '%s' "$FZX_FZFTAB_SPEC"; return 0; }
+  for _h in "${FZF_TAB_HOME:-}" "${ZINIT[PLUGINS_DIR]:-${ZINIT_HOME:-$HOME/.zinit}/plugins}/njhoffman---fzf-tab" \
+    "$HOME/ghq/github.com/njhoffman/fzf-tab"; do
+    [[ -n "$_h" ]] || continue
+    for _s in "$_h/data/zstyles.tsv" "$_h/lib/zstyles.tsv"; do
+      [[ -r "$_s" ]] && { printf -v "$1" '%s' "$_s"; return 0; }
+    done
   done
   return 1
 }
@@ -491,7 +494,7 @@ fzftab::rows_settings() {
   while IFS=$'\t' read -r k a b _; do [[ "$k" == set ]] && value[$a]="$b"; done < <(fzftab::work)
   local origin fork spec
   fzftab::spec spec || {
-    fzx::note_row 1 "no fzf-tab zstyle spec (lib/zstyles.tsv): set FZX_FZFTAB_SPEC, or FZF_TAB_HOME"
+    fzx::note_row 1 "no fzf-tab zstyle spec (zstyles.tsv): set FZX_FZFTAB_SPEC, or FZF_TAB_HOME"
     return 0
   }
   while IFS=$'\t' read -r name kind values def desc origin; do
@@ -547,11 +550,13 @@ fzftab::rows_values() {
 # fzftab::rows_seen: each name met: * when something else uses it, a swatch of the color it gets, the
 # pattern giving it (or "cycle": the place it takes in a list decides), the commands it came from
 fzftab::rows_seen() {
-  local k a b n m why cmds sgr sw style star D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' S=$'\e[1;38;5;214m*\e[0m'
+  local k a b n m why cmds sgr sw style star w=28 D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' S=$'\e[1;38;5;214m*\e[0m'
   local -a pats=() styles=() names=() specials=()
   local -A cmd=()
   while IFS=$'\t' read -r k a b _; do [[ "$k" == map ]] && { pats+=("$a"); styles+=("$b"); }; done < <(fzftab::work)
-  while IFS=$'\t' read -r n cmds; do names+=("$n") cmd[$n]="$cmds"; done < <(fzftab::seen_names)
+  while IFS=$'\t' read -r n cmds; do names+=("$n") cmd[$n]="$cmds"; ((${#n} > w)) && w=${#n}; done < <(fzftab::seen_names)
+  fzx::require header
+  fzx::header_print 1 GROUP "" 1 0 "" 5 0 GROUP "$w" 0 "COLORED BY" 30 0 COMMANDS 0 0
   ((${#names[@]})) || {
     fzx::note_row 1 "no group names yet: fzf-tab writes them to ${FZX_FZFTAB_GROUP_LOG:-its group-log} as lists open"
     return 0
@@ -564,7 +569,7 @@ fzftab::rows_seen() {
     fzftab::_swatch "$sgr" sw
     star=" "
     [[ -n "$why" ]] && star="$S"
-    printf 'seen:%s\t%s %s %-28s %-30s %s%s%s\t%s\t%s\n' "$n" "$star" "$sw" "$n" \
+    printf 'seen:%s\t%s %s %-*s %-30s %s%s%s\t%s\t%s\n' "$n" "$star" "$sw" "$w" "$n" \
       "$( ((m > 0)) && printf '%s' "${pats[m - 1]}" || printf 'cycle')" "$D" "${cmd[$n]}" "$R" "$style" "$sgr"
   done < <(fzftab::classify "${#pats[@]}" "${pats[@]}" "${#names[@]}" "${names[@]}" "${specials[@]}")
 }
@@ -576,10 +581,22 @@ fzftab::rows_sources() {
     fzx::note_row 1 "no sources file at ${FZX_FZFTAB_SOURCES_FILE:-(FZX_FZFTAB_SOURCES_FILE is not set)}"
     return 0
   }
-  awk -F'\t' -v A=$'\e[38;2;0;215;175m' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
+  local -a FZX_HEADER_VARS=()
+  local FZX_HEADER_AWK=""
+  fzx::require header
+  fzx::header_vars
+  # the columns as wide as their longest value, so the header sits over them
+  awk -F'\t' "${FZX_HEADER_VARS[@]}" -v A=$'\e[38;2;0;215;175m' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' "$FZX_HEADER_AWK"'
+    function fit(i, s) { if (length(s) > w[i]) w[i] = length(s) }
+    BEGIN { w[1] = 22; w[2] = 16; w[3] = length("MODULE") }
     /^#/ || NF < 3 { next }
-    { k = ($5 == "preview") ? " (preview only)" : ""
-      printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, k, R }' "$FZX_FZFTAB_SOURCES_FILE"
+    { c[++n] = $1; g[n] = $2; m[n] = "fzx -m " $3; d[n] = $4 (($5 == "preview") ? " (preview only)" : "")
+      fit(1, c[n]); fit(2, g[n]); fit(3, m[n]) }
+    END {
+      if (hon) printf "\t  %s %s %s  %s\n", hcell("COMMAND", w[1], 0, 0), hcell("GROUP", w[2], 0, 0), hcell("MODULE", w[3], 0, 0), hcell("DESCRIPTION", 0, 0, 0)
+      for (i = 1; i <= n; i++)
+        printf "src:%d\t  %-*s %-*s %s%-*s%s  %s%s%s\t\t\n", i, w[1], c[i], w[2], g[i], A, w[3], m[i], R, D, d[i], R
+    }' "$FZX_FZFTAB_SOURCES_FILE"
 }
 
 fzftab::source() {

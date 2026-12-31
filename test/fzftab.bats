@@ -108,6 +108,35 @@ lib() {
   [[ "${lines[0]}" == "src:1"$'\t'*"*process*"*"fzx -m ps:user"*"your processes"$'\t\t' ]]
 }
 
+@test "seen and sources: a header row over the columns, none in the other modes" {
+  local l
+  FZX_SORT_HEADER=1 run src seen
+  [ "${#lines[@]}" -eq 5 ]
+  [[ "${lines[0]}" == $'\t'*GROUP*"COLORED BY"*COMMANDS ]]
+  # each name starts where its column does
+  l="${lines[2]#*$'\t'}" lines[0]="${lines[0]#$'\t'}"
+  [ "$(awk '{ print index($0, "GROUP") }' <<< "${lines[0]}")" = "$(awk '{ print index($0, "command") }' <<< "$l")" ]
+  [ "$(awk '{ print index($0, "COLORED") }' <<< "${lines[0]}")" = "$(awk '{ print index($0, "*command*") }' <<< "$l")" ]
+  [ "$(awk '{ print index($0, "COMMANDS") }' <<< "${lines[0]}")" = "$(awk '{ print index($0, "-command-") }' <<< "$l")" ]
+  FZX_SORT_HEADER=1 run src sources
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "${lines[0]}" == $'\t'*COMMAND*GROUP*MODULE*DESCRIPTION ]]
+  # the descriptions line up, whatever the module's length
+  for l in "${lines[1]#*$'\t'}|your processes" "${lines[2]#*$'\t'}|units"; do
+    [ "$(awk -v t="${l##*|}" '{ print index($0, t) }' <<< "${l%|*}")" = "$(awk '{ print index($0, "DESCRIPTION") }' <<< "${lines[0]#$'\t'}")" ]
+  done
+  export FZX_SORTED_SHOW=header
+  stub_fzf
+  for l in seen sources; do
+    run "$FZX" -m "fzftab:$l"
+    read_fzf_args
+    [[ " ${FZF_ARGS[*]} " == *" --header-lines=1 "* ]]
+  done
+  run "$FZX" -m fzftab:colors
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --header-lines=1 "* ]]
+}
+
 @test "working copy: the picker's values folded in (a pattern set or added first, a seen name, cycle places); reset ignored" {
   lib
   local pending="$FZX_SESSION_DIR/state/theme_pending"
@@ -460,6 +489,11 @@ more_rows() {
   cp "$FZX_FZFTAB_SPEC" "$BATS_TEST_TMPDIR/ftab/lib/zstyles.tsv"
   run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME='$BATS_TEST_TMPDIR/ftab' FZX_MODE=settings '$FZFTAB/source.sh' | grep -c '^set:'"
   [ "$output" -gt 10 ]
+  # data/ goes before lib/ (fzf-tab's older place for it)
+  mkdir -p "$BATS_TEST_TMPDIR/ftab/data"
+  printf 'only-here\ttext\t-\t-\tfrom data\tfork\n' > "$BATS_TEST_TMPDIR/ftab/data/zstyles.tsv"
+  run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME='$BATS_TEST_TMPDIR/ftab' FZX_MODE=settings '$FZFTAB/source.sh' | cut -f1"
+  [ "$output" = set:only-here ]
   run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME= NO_COLOR=1 FZX_MODE=settings '$FZFTAB/source.sh'"
   [[ "$output" == $'\tno fzf-tab zstyle spec'* ]]
 }

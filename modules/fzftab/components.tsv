@@ -4,6 +4,9 @@ mode    settings  -  fzf-tab's settings (zstyles under ':fzf-tab:*'), with fzf-t
 mode    seen     -  every group name fzf-tab has met (its group-log), the color it gets; * when something else uses the name  -
 mode    sources  -  command lines whose list and preview an fzx module draws (fzf-tab-sources.tsv; read only)  -
 mode    values   -  a setting's values (--key set:NAME --value VALUE): enter sets it and goes back  hidden
+# one order each: a mode with a sort has a header row
+sort    name    -         seen: by name             default,column=GROUP
+sort    file    -         sources: in file order    -
 action  remove  alt-x     colors, settings: remove the rows (a role or setting back to fzf-tab's default; pending until saved)  silent,reload
 action  clear2  alt-E     colors: a group row: clear the second color (pending until saved)  silent,reload
 action  up      alt-up    colors: move a group row up among its kind (the first pattern that matches wins)  silent,reload

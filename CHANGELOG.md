@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.218.0] - 2026-12-30
+
+### Added
+
+- fzftab: header rows in the seen (group, colored by, commands) and sources (command, group, module, description)
+  modes, their columns as wide as their longest value.
+
+### Changed
+
+- fzftab:settings finds fzf-tab's zstyle spec in its `data/` directory, else in `lib/`, where it has been.
+
 ## [0.217.0] - 2026-12-30
 
 ### Changed
@@ -3959,7 +3970,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.217.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.218.0...HEAD
+[0.218.0]: https://github.com/njhoffman/fzx/compare/v0.217.0...v0.218.0
 [0.217.0]: https://github.com/njhoffman/fzx/compare/v0.216.0...v0.217.0
 [0.216.0]: https://github.com/njhoffman/fzx/compare/v0.215.0...v0.216.0
 [0.215.0]: https://github.com/njhoffman/fzx/compare/v0.214.0...v0.215.0
