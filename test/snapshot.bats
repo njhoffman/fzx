@@ -126,6 +126,29 @@ entry() {
   [ "$(< "$SNAPS/$root/at")" = 1000 ]
 }
 
+@test "an entry keeps neither the --to pane nor its tree's hooks; one that has them (an older fzx's) does not give them" {
+  load_libs log session snapshot
+  local f sid
+  entry old counter two 3
+  fzx::session_create counter "$COUNTER"
+  sid="$FZX_SESSION"
+  for f in output_pane output_loop output_auto resize_hook float_pane float_geometry parent_select; do
+    printf '%%9' > "$SNAPS/old/state/$f"
+    printf '%%9' > "$FZX_SESSION_DIR/state/$f"
+  done
+  printf 'name' > "$FZX_SESSION_DIR/state/sort"
+  fzx::_snap_write "$FZX_SESSION_DIR" new 5 "$FZX_SESSION_DIR/state"
+  [ "$(ls "$SNAPS/new/state")" = sort ]
+  # opened, the running tree's own target stays
+  printf '%%2' > "$FZX_SESSION_DIR/state/output_pane"
+  rm "$FZX_SESSION_DIR/state/"{output_loop,output_auto,resize_hook,float_pane,float_geometry,parent_select}
+  fzx::snap_apply old
+  [ "$(< "$FZX_SESSION_DIR/state/output_pane")" = %2 ]
+  [ "$(< "$FZX_SESSION_DIR/state/mode")" = two ]
+  [ ! -e "$FZX_SESSION_DIR/state/output_loop" ] && [ ! -e "$FZX_SESSION_DIR/state/resize_hook" ] || false
+  [ ! -e "$FZX_SESSION_DIR/state/float_pane" ] && [ ! -e "$FZX_SESSION_DIR/state/parent_select" ] || false
+}
+
 @test "save: only FZX_SNAPSHOT_MAX entries stay, the newest; FZX_SNAPSHOTS=0 saves none" {
   load_libs log session snapshot
   local i

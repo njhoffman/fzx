@@ -340,7 +340,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_PASS_DIR` = `${PASSWORD_STORE_DIR:-$HOME/.password-store}`: the store (pass's PASSWORD_STORE_DIR) and the command
 - `FZX_PASS_CMD` = `pass` (as above)
-- `FZX_PASS_LENGTH` = `25`: generate's length; how long a copied field stays before the clipboard is given back (pass's own PASSWORD_STORE_CLIP_TIME for the password, which pass -c clears)
+- `FZX_PASS_LENGTH` = `25`: generate's length; how long a copied secret stays before the clipboard is given back (default: pass's PASSWORD_STORE_CLIP_TIME)
 - `FZX_PASS_CLIP_TIME` = `${PASSWORD_STORE_CLIP_TIME:-45}` (as above)
 - `FZX_PASS_TYPE_DELAY` = `0.4`: type: seconds to wait for the focus to go back before typing
 

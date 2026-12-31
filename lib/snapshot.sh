@@ -127,10 +127,12 @@ fzx::_snap_write() {
 }
 
 # fzx::_snap_keeps <state file>: a screen's state an entry keeps: what the user set (mode, toggles, sort, scope,
-# query, layout, the preview, a module's own view); not what only the running screen needs
+# query, layout, the preview, a module's own view); not what only the running screen needs, nor the panes and hooks
+# of the tree it ran in (output_*: where enter sends, resize_hook, float_*)
 fzx::_snap_keeps() {
   case "$1" in
-    bg_pgid | current | fresh | relaunch | adopt | restore | ready | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | *.*) return 1 ;;
+    bg_pgid | current | fresh | relaunch | adopt | restore | ready | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | parent_select | \
+      output_* | resize_hook | float_* | *.*) return 1 ;;
   esac
   return 0
 }
@@ -174,7 +176,9 @@ fzx::snap_apply() {
   local e="$FZX_SNAPSHOT_DIR/$1" f
   [[ -d "$e/state" ]] || return 1
   for f in "$e"/state/*; do
+    # asked again here: an entry of an older fzx holds more
     [[ -f "$f" ]] || continue
+    fzx::_snap_keeps "${f##*/}" || continue
     # placement is the launch's: a list's screen stays where the list is
     [[ "${f##*/}" == placement || "${f##*/}" == popup_geometry ]] && [[ -z "${_FZX_SNAP_PLACEMENT:-}" ]] && continue
     cp -- "$f" "$FZX_SESSION_DIR/state/"

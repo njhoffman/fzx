@@ -34,6 +34,7 @@ case "$1" in
     cat "$f"
     ;;
   otp) [[ "$3" == --clip ]] || echo 123456 ;;
+  generate) echo "The generated password for ${*: -2:1} is: n3w-one" ;;
 esac
 exit 0
 STUB
@@ -132,11 +133,12 @@ wait_for() {
   [ ! -e "$CALLS" ]
 }
 
-@test "clip: an entry's password through pass -c; a field's value, given back after the time unless replaced" {
-  run action clip bank
+@test "clip: an entry's password, a field's value, a code; given back after the time unless replaced" {
+  FZX_PASS_CLIP_TIME=60 run action clip bank
   [ "$status" -eq 0 ]
-  [ "$(cat "$CALLS")" = "pass show --clip -- bank" ]
-  rm -f "$CALLS"
+  [ "$output" = "copied the password of bank; the clipboard is given back in 60s" ]
+  [ "$(cat "$CLIP")" = "$SECRET" ]
+  [ "$(cat "$CALLS")" = "pass show -- bank" ]
   printf 'before' > "$CLIP"
   FZX_PASS_CLIP_TIME=0.5 run action clip "web/mail"$'\x1f'3
   [ "$status" -eq 0 ]
@@ -157,9 +159,49 @@ wait_for() {
   # an otpauth line: the code, through pass otp
   rm -f "$CALLS"
   run action clip "web/mail"$'\x1f'6
-  [ "$(tail -1 "$CALLS")" = "pass otp code --clip -- web/mail" ]
+  [ "$(tail -1 "$CALLS")" = "pass otp code -- web/mail" ]
+  [ "$(cat "$CLIP")" = 123456 ]
   run action otp bank
-  [ "$(tail -1 "$CALLS")" = "pass otp code --clip -- bank" ]
+  [ "$(tail -1 "$CALLS")" = "pass otp code -- bank" ]
+}
+
+@test "clip: a second secret gives back what was there before the first; neither is left, nor in a file" {
+  printf 'before' > "$CLIP"
+  FZX_PASS_CLIP_TIME=60 action clip bank
+  FZX_PASS_CLIP_TIME=60 action clip "web/mail"$'\x1f'3
+  [ "$(cat "$CLIP")" = "alice@example.com" ]
+  FZX_PASS_CLIP_TIME=0.5 action otp bank
+  [ "$(cat "$CLIP")" = 123456 ]
+  ! grep -rqE "$SECRET|alice@|123456|before" "$FZX_RUNTIME_DIR" "$FZX_STATE_DIR" "$FZX_CACHE_DIR" 2> /dev/null || false
+  local i
+  for ((i = 0; i < 50; i++)); do [[ "$(cat "$CLIP")" == before ]] && break; sleep 0.1; done
+  [ "$(cat "$CLIP")" = before ]
+  # something copied between two secrets is what the second gives back
+  FZX_PASS_CLIP_TIME=60 action clip bank
+  printf 'mine' > "$CLIP"
+  FZX_PASS_CLIP_TIME=0.3 action clip "web/mail"$'\x1f'3
+  for ((i = 0; i < 50; i++)); do [[ "$(cat "$CLIP")" == mine ]] && break; sleep 0.1; done
+  [ "$(cat "$CLIP")" = mine ]
+  # a timer long gone, its pid another process's now: that one is left alone
+  sleep 30 3>&- &
+  local other=$!
+  printf '%s 1\n' "$other" > "$FZX_RUNTIME_DIR/pass_clip"
+  FZX_PASS_CLIP_TIME=0.1 action clip bank
+  kill -0 "$other"
+  kill "$other"
+}
+
+@test "clip: given back though the pane it was copied in closed" {
+  local sock="$BATS_TEST_TMPDIR/tmux.sock" i
+  printf 'before' > "$CLIP"
+  tmux -S "$sock" -f /dev/null new-session -d -x 80 -y 10 cat 3>&-
+  tmux -S "$sock" new-window -d "FZX_PASS_CLIP_TIME=2 '$PM/actions.sh' clip bank > '$BATS_TEST_TMPDIR/copied' 2>&1; cat"
+  wait_for "$BATS_TEST_TMPDIR/copied"
+  [ "$(cat "$CLIP")" = "$SECRET" ]
+  tmux -S "$sock" kill-window -t :1
+  for ((i = 0; i < 80; i++)); do [[ "$(cat "$CLIP")" == before ]] && break; sleep 0.1; done
+  tmux -S "$sock" kill-server
+  [ "$(cat "$CLIP")" = before ]
 }
 
 @test "type: typed once the focus left this window (X11), from stdin, never an argument; refused when it stayed" {
@@ -191,9 +233,12 @@ wait_for() {
 }
 
 @test "generate: named by the query (trimmed), copied not shown; an existing or bad name refused" {
+  printf 'n3w-one\n' > "$PLAIN/web/new"
   run action generate "  web/new  "
   [ "$status" -eq 0 ]
-  [ "$(cat "$CALLS")" = "pass generate --clip -- web/new 25" ]
+  [ "$(head -1 "$CALLS")" = "pass generate -- web/new 25" ]
+  [[ "$output" == "copied the password of web/new;"* && "$output" != *n3w-one* ]]
+  [ "$(cat "$CLIP")" = n3w-one ]
   rm -f "$CALLS"
   run action generate web/mail
   [ "$status" -eq 1 ]

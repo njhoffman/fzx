@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.1] - 2026-12-31
+
+### Fixed
+
+- pass: a copied secret stayed on the clipboard when the popup or pane closed before its time was up.
+- pass: copying a second secret put the first one back on the clipboard for good.
+- A screen reopened from the history sent its output to the `--to` pane it had back then, which could be gone or another
+  one by now.
+
+### Changed
+
+- pass: passwords, codes and generated passwords are copied by fzx itself, no longer by pass's `--clip`, and cleared after
+  `FZX_PASS_CLIP_TIME`.
+
 ## [0.232.0] - 2026-12-30
 
 ### Added
@@ -4145,7 +4159,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.1...HEAD
+[0.232.1]: https://github.com/njhoffman/fzx/compare/v0.232.0...v0.232.1
 [0.232.0]: https://github.com/njhoffman/fzx/compare/v0.231.0...v0.232.0
 [0.231.0]: https://github.com/njhoffman/fzx/compare/v0.230.0...v0.231.0
 [0.230.0]: https://github.com/njhoffman/fzx/compare/v0.229.0...v0.230.0

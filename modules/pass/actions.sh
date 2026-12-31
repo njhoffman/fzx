@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # pass actions on the selected ids (an entry's name; a field's: the name, \x1f and its line)
-#   clip:     an entry's password through pass -c (pass clears it); a field's value through fzx's clipboard,
+#   clip:     an entry's password, a field's value or an otpauth line's current code through fzx's clipboard,
 #             given back to what was there after FZX_PASS_CLIP_TIME unless something else was copied since
-#             (in tmux's paste buffers, without a system clipboard: its buffer deleted then);
-#             an otpauth line's current code (pass otp -c)
-#   otp:      pass otp -c on the entry
+#             (in tmux's paste buffers, without a system clipboard: its buffer deleted then). Not pass's own
+#             --clip: its timer ends with the popup, and would give back what this one had copied
+#   otp:      the entry's one-time code, copied the same way
 #   type:     the password (a field: its value) typed with xdotool (X11; wtype on Wayland) once this closes and
 #             the focus goes back; on X11 nothing is typed when the focus is still on this window
-#   edit, generate, rename, remove: pass edit, generate --clip (named by the query), mv, rm -f
+#   edit, generate, rename, remove: pass edit, generate (named by the query; the password copied), mv, rm -f
 # A secret only ever passes through pipes and variables: never an argument, a file, the log or the screen.
 
 # shellcheck source=./source.sh
@@ -29,39 +29,74 @@ pass::_paste() {
 }
 
 # pass::clip_secret <what>: stdin to the clipboard; after FZX_PASS_CLIP_TIME seconds, while the clipboard still
-# holds it, what it held before goes back (as pass -c does). Only a checksum of the secret outlives this call.
+# holds it, what it held before goes back. Only a checksum of the secret outlives this call. A copy whose time is
+# still running is given back first: its secret would else be what this one gives back.
 # In tmux's paste buffers (no system clipboard: ssh), the secret's own buffer is deleted instead, which leaves
 # the stack as it was; giving the old text back would push a new buffer and leave the secret in the stack
 pass::clip_secret() {
-  local v sum prev buf t="${FZX_PASS_CLIP_TIME:-45}"
+  local v sum="" prev="" buf="" t="${FZX_PASS_CLIP_TIME:-45}" say="the clipboard is given back"
   IFS= read -r -d '' v || :
   [[ -n "$v" ]] || { printf 'pass: %s is empty\n' "$1" >&2; return 1; }
   fzx::require builtin
+  pass::_clip_end
   if [[ "$(fzx::clip_tool)" == tmux ]]; then
     printf '%s' "$v" | tmux load-buffer - || return
-    v=""
     # the buffer just made: the newest automatic one (prefix-] pastes it, as it would any copy)
     buf="$(tmux list-buffers -F '#{buffer_name}' 2> /dev/null | grep -m1 '^buffer[0-9]')"
-    (
-      exec < /dev/null > /dev/null 2>&1
-      sleep "$t"
-      [[ -n "$buf" ]] && tmux delete-buffer -b "$buf"
-    ) &
-    disown
-    printf "copied %s; tmux's paste buffer drops it in %ss\n" "$1" "$t"
-    return 0
+    say="tmux's paste buffer drops it"
+  else
+    prev="$(pass::_paste | base64 -w0)"
+    printf '%s' "$v" | fzx::clip || return
+    sum="$(printf '%s' "$v" | sha256sum)"
   fi
-  prev="$(pass::_paste | base64 -w0)"
-  printf '%s' "$v" | fzx::clip || return
-  sum="$(printf '%s' "$v" | sha256sum)"
   v=""
-  (
-    exec < /dev/null > /dev/null 2>&1
-    sleep "$t"
-    [[ "$(pass::_paste | sha256sum)" == "$sum" ]] && printf '%s' "$prev" | base64 -d | fzx::clip
-  ) &
+  # ignored from its start: the popup may close as soon as this returns
+  trap '' HUP
+  pass::_clip_timer "$t" "$sum" "$prev" "$buf" &
+  trap - HUP
+  pass::_clip_pending "$!"
   disown
-  printf 'copied %s; the clipboard is given back in %ss\n' "$1" "$t"
+  printf 'copied %s; %s in %ss\n' "$1" "$say" "$t"
+}
+
+# pass::_clip_timer <seconds> <checksum> <text before, base64> <tmux buffer>: gives the clipboard back (or deletes the
+# buffer) after the time, or at once on TERM. Runs in the background and outlives the popup or pane it was started
+# from, whose closing hangs up (HUP) everything in it
+pass::_clip_timer() {
+  local nap="" over=0
+  trap 'over=1; [[ -z "$nap" ]] || kill "$nap" 2> /dev/null' TERM
+  exec < /dev/null > /dev/null 2>&1
+  sleep "$1" &
+  nap=$!
+  ((over)) && kill "$nap"
+  wait "$nap"
+  if [[ -n "$4" ]]; then
+    tmux delete-buffer -b "$4"
+  elif [[ -n "$2" && "$(pass::_paste | sha256sum)" == "$2" ]]; then
+    printf '%s' "$3" | base64 -d | fzx::clip
+  fi
+}
+
+# pass::_clip_pending <pid>: the timer now running, in the runtime directory: its pid and start time
+pass::_clip_pending() {
+  local start
+  fzx::require session
+  fzx::pid_start "$1" start || return 0
+  mkdir -p -- "$FZX_RUNTIME_DIR" && printf '%s %s\n' "$1" "$start" > "$FZX_RUNTIME_DIR/pass_clip"
+}
+
+# pass::_clip_end: the timer still running, if any, gives the clipboard back now; waits until it has (2 s at most)
+pass::_clip_end() {
+  local pid="" start="" now i
+  [[ -f "$FZX_RUNTIME_DIR/pass_clip" ]] || return 0
+  read -r pid start < "$FZX_RUNTIME_DIR/pass_clip" || :
+  [[ "$pid" =~ ^[0-9]+$ && -n "$start" ]] || return 0
+  fzx::require session
+  for ((i = 0; i < 40; i++)); do
+    fzx::pid_start "$pid" now && [[ "$now" == "$start" ]] || return 0
+    ((i)) || kill -TERM "$pid" 2> /dev/null
+    sleep 0.05
+  done
 }
 
 # pass::type_secret: stdin typed into the window that has the focus after FZX_PASS_TYPE_DELAY seconds, in the
@@ -99,26 +134,15 @@ pass::_name_ok() {
   }
 }
 
-# pass::own_clip: whether pass's own --clip can copy here (it knows wl-copy, xclip and pbcopy); without one of
-# them (over ssh: no display) the password and otp codes go through pass::clip_secret, which also has tmux
-pass::own_clip() {
-  fzx::require builtin
-  case "$(fzx::clip_tool 2> /dev/null)" in
-    wl-copy | xclip | pbcopy) return 0 ;;
-    *) return 1 ;;
-  esac
+# pass::otp_clip <pass> <entry>: the entry's one-time code copied (pass-otp)
+pass::otp_clip() {
+  local code
+  code="$("$1" otp code -- "$2")" || return
+  printf '%s' "$code" | pass::clip_secret "the one-time code of $2"
 }
 
-# pass::otp_clip <pass> <entry>: the entry's one-time code copied (pass-otp), by pass or pass::clip_secret
-pass::otp_clip() {
-  if pass::own_clip; then
-    "$1" otp code --clip -- "$2"
-  else
-    local code
-    code="$("$1" otp code -- "$2")" || return
-    printf '%s' "$code" | pass::clip_secret "the one-time code of $2"
-  fi
-}
+# pass::password_clip <entry>
+pass::password_clip() { pass::value "$1" 1 | pass::clip_secret "the password of $1"; }
 
 # pass::action <name> <ids...> (generate: the query)
 pass::action() {
@@ -131,7 +155,7 @@ pass::action() {
       [[ -n "${1:-}" ]] || return 0
       entry="${1%%$'\x1f'*}"
       if [[ "$1" != *$'\x1f'* ]]; then
-        if pass::own_clip; then "$cmd" show --clip -- "$entry"; else pass::value "$entry" 1 | pass::clip_secret "the password of $entry"; fi
+        pass::password_clip "$entry"
         return
       fi
       line="${1#*$'\x1f'}"
@@ -168,8 +192,9 @@ pass::action() {
         printf 'pass: %s exists (%s edits it)\n' "$new" "$ek" >&2
         return 1
       fi
-      # --clip: the password goes to the clipboard, never to the terminal
-      "$cmd" generate --clip -- "$new" "${FZX_PASS_LENGTH:-25}"
+      # pass prints the password: never to the terminal
+      "$cmd" generate -- "$new" "${FZX_PASS_LENGTH:-25}" > /dev/null || return
+      pass::password_clip "$new"
       ;;
     rename)
       [[ -n "${1:-}" ]] || return 0

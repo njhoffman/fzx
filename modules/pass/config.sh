@@ -18,8 +18,8 @@ FZX_KEYS[pass.fields]=ctrl-o # an entry's fields (decrypts it once)
 # the store (pass's PASSWORD_STORE_DIR) and the command
 FZX_PASS_DIR="${FZX_PASS_DIR:-${PASSWORD_STORE_DIR:-$HOME/.password-store}}"
 FZX_PASS_CMD="${FZX_PASS_CMD:-pass}"
-# generate's length; how long a copied field stays before the clipboard is given back (pass's own
-# PASSWORD_STORE_CLIP_TIME for the password, which pass -c clears)
+# generate's length; how long a copied secret stays before the clipboard is given back (default:
+# pass's PASSWORD_STORE_CLIP_TIME)
 FZX_PASS_LENGTH="${FZX_PASS_LENGTH:-25}"
 FZX_PASS_CLIP_TIME="${FZX_PASS_CLIP_TIME:-${PASSWORD_STORE_CLIP_TIME:-45}}"
 # type: seconds to wait for the focus to go back before typing

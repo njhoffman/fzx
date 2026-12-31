@@ -1086,14 +1086,14 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
 - [x] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29) (done 2026-12-30 03:17):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
-- [ ] **pass: a copied secret stays on the clipboard when the pane closes** (p1) [bug] (added 2026-12-30): the timer
+- [x] **pass: a copied secret stays on the clipboard when the pane closes** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): the timer
       that gives the clipboard back runs in fzx's own session, so closing the popup or pane within FZX_PASS_CLIP_TIME
       hangs it up (reproduced; pass's own --clip too). Run it through setsid, as fzx::_clip_owner does, for tmux's
       buffer and `show --clip` as well (modules/pass/actions.sh).
-- [ ] **pass: copying a second secret brings the first one back for good** (p1) [bug] (added 2026-12-30): the second
+- [x] **pass: copying a second secret brings the first one back for good** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): the second
       copy saves the first secret as the text to restore, and its timer puts it back (reproduced). Keep the pending
       timer and its original text in the runtime dir; a new copy ends that timer and takes the text over.
-- [ ] **History: a reopened screen sends to the old --to pane** (p1) [bug] (added 2026-12-30): an entry keeps
+- [x] **History: a reopened screen sends to the old --to pane** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): an entry keeps
       state/output_pane, output_loop and output_auto (fzx::_snap_keeps), so enter's output goes to a pane id that may
       be gone or another pane by now (reproduced). Leave out output_*, resize_hook, float_* and parent_select.
 - [ ] **Opening a hidden mode takes over the module's own screen** (p2) [bug] (added 2026-12-30): `nav goto
