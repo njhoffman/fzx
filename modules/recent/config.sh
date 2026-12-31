@@ -8,7 +8,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON="󰋚"
 
 # the icon's color in the menu
-FZX_COLORS[recent_icon]="38;5;180"
+FZX_COLORS[recent_icon]="@gold"
 
 FZX_KEYS[recent.dir]=ctrl-o # browse the directory (a file's own) in the files module
 

@@ -139,7 +139,7 @@ listening() {
   unset NO_COLOR
   FZX_SESSION="$sid" FZF_PREVIEW_COLUMNS=120 run "$FZX" _cb debug $'a\tb'
   [[ "$output" == *$'\e[1;38;5;75msession\e[0m'* ]]
-  [[ "$output" == *$'\e[38;5;110mcount                 \e[0m \e[38;5;179m42\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;110mcount                 \e[0m \e[38;5;180m42\e[0m'* ]]
   [[ "$output" == *$'\e[38;5;203merror: it broke\e[0m'* ]]
   [[ "$output" == *$'\e[38;5;114m/some/where\e[0m'* ]]
   [[ "$output" == *$'\e[38;5;252mplain words\e[0m'* ]]

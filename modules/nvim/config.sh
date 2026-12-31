@@ -9,15 +9,15 @@ FZX_ICON=$'\U000f03eb'
 FZX_ICON_MODES[oldfiles]="󰋚"
 
 # the icon's color in the menu
-FZX_COLORS[nvim_icon]="38;5;114"
+FZX_COLORS[nvim_icon]="@green"
 
 # seconds to wait for an nvim to answer: one stuck on a prompt never does
 FZX_NVIM_TIMEOUT=2
 
 # a buffer's file name, the mark and count of unsaved changes, and an nvim that does not answer
-FZX_COLORS[nvim_name]='1;38;5;111'
-FZX_COLORS[nvim_unsaved]='38;5;215'
-FZX_COLORS[nvim_stuck]='38;5;203'
+FZX_COLORS[nvim_name]='@name'
+FZX_COLORS[nvim_unsaved]='@warn'
+FZX_COLORS[nvim_stuck]='@bad'
 
 # buffers change under the list: ask on every load
 FZX_PERSIST=none

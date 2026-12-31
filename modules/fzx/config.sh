@@ -10,7 +10,7 @@ FZX_ICON_MODES[history]="󰋚"
 FZX_ICON_MODES[times]="󱎫"
 FZX_ICON_MODES[stats]="󰄨"
 # the icon's color in the menu
-FZX_COLORS[fzx_icon]="38;5;180"
+FZX_COLORS[fzx_icon]="@gold"
 
 # entries come and go with every session that ends: read them on every load
 FZX_PERSIST=none

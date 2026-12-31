@@ -8,7 +8,7 @@ declare -gA FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[history_icon]="38;5;151"
+FZX_COLORS[history_icon]="@mist"
 
 # zsh-histdb's database
 FZX_HISTDB_FILE="${FZX_HISTDB_FILE:-${HISTDB_FILE:-$HOME/.histdb/zsh-history.db}}"
@@ -22,11 +22,11 @@ FZX_HISTORY_MAX_LINES="${FZX_HISTORY_MAX_LINES:-4}"
 FZX_PERSIST=none
 
 # commands whose latest run failed
-FZX_COLORS[history_failed]='38;5;203'
+FZX_COLORS[history_failed]='@bad'
 # and those that were interrupted rather than failed
-FZX_COLORS[history_interrupted]='38;5;179'
+FZX_COLORS[history_interrupted]='@gold'
 # the preview's labels and their icons
-FZX_COLORS[history_label]='38;5;110'
+FZX_COLORS[history_label]='@label'
 
 # exit statuses that mean the run was interrupted, not that it failed: 130 is ctrl-c (and esc in fzf), 141 a
 # closed pipe (cmd | head). Interrupted runs are not red, the failed toggle leaves them out, the succeeded

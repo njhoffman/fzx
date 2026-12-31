@@ -164,7 +164,7 @@ fake_clipboard() {
   [ "$status" -eq 0 ]
   [ "$(< "$BATS_TEST_TMPDIR/clip")" = 'a (b)' ]
   # the clipboard icon and "copied" bold in notify_ok's color, then what was copied as it is
-  [[ "$output" == "change-footer["$'\e[1;38;5;116m'"$(printf '\U000F014E') copied"$'\e[0m'"  a (b)]+bg-transform(sleep 0.5; $FZX _cb footer "[0-9]*-[0-9]*")" ]]
+  [[ "$output" == "change-footer["$'\e[1;38;5;80m'"$(printf '\U000F014E') copied"$'\e[0m'"  a (b)]+bg-transform(sleep 0.5; $FZX _cb footer "[0-9]*-[0-9]*")" ]]
   FZX_SESSION="$SID" run "$FZX" _cb notify copy x y z
   [[ "$output" == "change-footer("*"copied"$'\e[0m'"  3 items)+"* ]]
   # NO_COLOR: no escapes; FZX_ICONS=none: no icon
@@ -402,7 +402,7 @@ menu_open() {
   menu_open
   FZX_SESSION="$CHILD" run "$FZX" _cb source
   [[ "${lines[0]}" == *$'\e[1;38;5;255mmark '* && "${lines[0]}" == *$'\e[38;5;180;48;5;236m alt-m \e[0m'* ]]
-  [[ "${lines[4]}" == *$'\e[38;5;248mcopy-line '* ]]
+  [[ "${lines[4]}" == *$'\e[38;5;252mcopy-line '* ]]
   [[ "${lines[3]}" == *$'\e[38;5;114m⏎\e[0m'* ]]
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb source
   [[ "$output" != *$'\e['* ]]

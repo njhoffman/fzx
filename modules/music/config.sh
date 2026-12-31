@@ -15,19 +15,19 @@ FZX_ICON_MODES[albums]="󰀥"
 FZX_ICON_MODES[playlists]="󰲸"
 FZX_ICON_MODES[smart]="󰲹"
 # the icon's color in the menu
-FZX_COLORS[music_icon]="38;5;141"
-FZX_COLORS[music_icon_songs]="38;5;179"
-FZX_COLORS[music_icon_artists]="38;5;180"
-FZX_COLORS[music_icon_albums]="38;5;111"
-FZX_COLORS[music_icon_playlists]="38;5;114"
-FZX_COLORS[music_icon_smart]="38;5;176"
+FZX_COLORS[music_icon]="@purple"
+FZX_COLORS[music_icon_songs]="@gold"
+FZX_COLORS[music_icon_artists]="@gold"
+FZX_COLORS[music_icon_albums]="@indigo"
+FZX_COLORS[music_icon_playlists]="@green"
+FZX_COLORS[music_icon_smart]="@pink"
 
 # rows: artists, albums, years, the song playing; the preview's rating
-FZX_COLORS[music_artist]="38;5;180"
-FZX_COLORS[music_album]="38;5;111"
-FZX_COLORS[music_year]="38;5;244"
-FZX_COLORS[music_current]="1;38;5;114"
-FZX_COLORS[music_rating]="38;5;179"
+FZX_COLORS[music_artist]="@gold"
+FZX_COLORS[music_album]="@indigo"
+FZX_COLORS[music_year]="@dim"
+FZX_COLORS[music_current]="1;@green"
+FZX_COLORS[music_rating]="@gold"
 
 # musicman (github.com/njhoffman/musicman) adds its library tags to a song's preview: auto (when it is
 # installed) or off. Its answers are cached per file until the file changes
@@ -39,7 +39,7 @@ FZX_MUSIC_TAGS=(rating grouping context mood picks type)
 # the multi value fields the tags action edits (musicman edit field=+a,-b), in this order
 FZX_MUSIC_EDIT_FIELDS=(context mood picks)
 # the field names in the tags picker
-FZX_COLORS[music_field]="38;5;111"
+FZX_COLORS[music_field]="@indigo"
 # MPD's music_directory, for musicman's paths; empty: read from ~/.config/mpd/mpd.conf or ~/.mpdconf
 FZX_MUSIC_DIR="${FZX_MUSIC_DIR:-}"
 # the cover's height in the preview, in rows at most (it also keeps to half the preview's width)

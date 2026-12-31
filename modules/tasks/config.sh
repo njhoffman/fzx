@@ -12,22 +12,22 @@ declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[repos]="󰳐"
 FZX_ICON_MODES[all]="󰝖"
 # the icons' colors in the menu
-FZX_COLORS[tasks_icon]="38;5;80"
-FZX_COLORS[tasks_icon_repos]="38;5;111"
-FZX_COLORS[tasks_icon_all]="38;5;141"
+FZX_COLORS[tasks_icon]="@teal"
+FZX_COLORS[tasks_icon_repos]="@indigo"
+FZX_COLORS[tasks_icon_all]="@purple"
 
-FZX_COLORS[tasks_project]='38;5;111'
-FZX_COLORS[tasks_name]='1;38;5;255'
-FZX_COLORS[tasks_mark]='38;5;114'
+FZX_COLORS[tasks_project]='@indigo'
+FZX_COLORS[tasks_name]='1;@white'
+FZX_COLORS[tasks_mark]='@green'
 # each runner's icon (Nerd Font icons only; with FZX_ICONS=unicode or none the rows show the runner's name)
-FZX_COLORS[tasks_kind_make]='38;5;108'
-FZX_COLORS[tasks_kind_just]='38;5;180'
-FZX_COLORS[tasks_kind_npm]='38;5;167'
-FZX_COLORS[tasks_kind_task]='38;5;80'
-FZX_COLORS[tasks_kind_cargo]='38;5;208'
-FZX_COLORS[tasks_kind_pdm]='38;5;159'
-FZX_COLORS[tasks_kind_poe]='38;5;159'
-FZX_COLORS[tasks_kind_hatch]='38;5;159'
+FZX_COLORS[tasks_kind_make]='@green'
+FZX_COLORS[tasks_kind_just]='@gold'
+FZX_COLORS[tasks_kind_npm]='@red'
+FZX_COLORS[tasks_kind_task]='@teal'
+FZX_COLORS[tasks_kind_cargo]='@orange'
+FZX_COLORS[tasks_kind_pdm]='@mist'
+FZX_COLORS[tasks_kind_poe]='@mist'
+FZX_COLORS[tasks_kind_hatch]='@mist'
 
 # directories searched for repositories besides ghq's (FZX_TASKS_DEPTH levels deep)
 FZX_TASKS_ROOTS=()

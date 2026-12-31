@@ -6,6 +6,26 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.0] - 2026-12-30
+
+### Added
+
+- A palette: fzx's colors take their defaults from about 30 named ones, hues (`green`, `steel`) and roles (`ok`, `bad`,
+  `label`, `accent`) that name a hue. `FZX_PALETTE[ok]=...` in `~/.config/fzx/config.sh` changes one in every module; a value
+  is 0-255, `#rrggbb`, `@NAME` or SGR parameters, and `FZX_COLORS` takes `@NAME` too (`"1;@ok"`).
+- `FZX_THEME` fills the palette from the terminal's own 16 colors (`terminal`) or a base16 scheme (`nord`).
+- colors:fzx shows the palette color each key uses, and `fzx config` the palette.
+
+### Changed
+
+- About 95 colors that were a shade off a common one now use it. man's page colors and the todos' states keep their own.
+- fzx needs bash 5.1.
+
+### Fixed
+
+- Saving in colors:fzf kept only the colors whose key has no hyphen.
+- The f1 and f2 pages ignored `FZX_COLORS` set in the config.
+
 ## [0.231.0] - 2026-12-30
 
 ### Added
@@ -4125,7 +4145,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.231.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.0...HEAD
+[0.232.0]: https://github.com/njhoffman/fzx/compare/v0.231.0...v0.232.0
 [0.231.0]: https://github.com/njhoffman/fzx/compare/v0.230.0...v0.231.0
 [0.230.0]: https://github.com/njhoffman/fzx/compare/v0.229.0...v0.230.0
 [0.229.0]: https://github.com/njhoffman/fzx/compare/v0.228.0...v0.229.0

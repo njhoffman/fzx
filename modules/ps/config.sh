@@ -8,7 +8,10 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[ps_icon]="38;5;167"
+FZX_COLORS[ps_icon]="@red"
+# the preview: the pid in its title, the values
+FZX_COLORS[ps_pid]="@purple"
+FZX_COLORS[ps_value]="@cyan"
 
 FZX_KEYS[ps.children]=ctrl-o # open the children of the process under the cursor
 FZX_KEYS[ps.files]=alt-d     # the open files of the process under the cursor (the network module's files)

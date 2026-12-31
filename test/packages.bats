@@ -117,12 +117,12 @@ stub_apt() {
   stub_apt
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   FZX_SORT=size FZX_SORT_DESC=1 run "$MODS/packages/source.sh"
-  [[ "${lines[0]}" == $'\t\t  NAME '*'VERSION '*$'\e[1;38;2;0;215;255mSIZEv\e[0m  DESCRIPTION' && "${lines[1]}" != *$'\e[4m'* ]]
+  [[ "${lines[0]}" == $'\t\t  NAME '*'VERSION '*$'\e[1;38;5;45mSIZEv\e[0m  DESCRIPTION' && "${lines[1]}" != *$'\e[4m'* ]]
   header_aligned 2 "${lines[0]}" VERSION "${lines[2]}" 5.9
   header_aligned 2 "${lines[0]}" SIZEv "${lines[2]}" "2M "
   header_aligned 2 "${lines[0]}" DESCRIPTION "${lines[2]}" shell
   FZX_MODE=upgradable run "$MODS/packages/source.sh"
-  [[ "${lines[0]}" == $'\t\t  \e[1;38;2;0;215;255mNAME^\e[0m'*INSTALLED*CANDIDATE*SUITE ]]
+  [[ "${lines[0]}" == $'\t\t  \e[1;38;5;45mNAME^\e[0m'*INSTALLED*CANDIDATE*SUITE ]]
 }
 
 @test "packages: available is cached until apt's lists change; installed ones marked on every run" {
@@ -720,7 +720,7 @@ stub_audit() {
   [[ "$(printf '%s\n' "${lines[0]}" | cut -f3 | plain)" == "↑ bottom "*" cargo "*" 0.9.0@abc1234 "*"→ 1.0.0 "*" major" ]]
   [[ "$(printf '%s\n' "${lines[1]}" | cut -f3 | plain)" == *" apt "*"8.5.0-2"*"→ 8.5.0-3"*" update" ]]
   # the level's color on the mark and the gap
-  [[ "${lines[0]}" == *$'\e[38;5;167m↑'*$'\e[38;5;167mmajor'* ]]
+  [[ "${lines[0]}" == *$'\e[38;5;203m↑'*$'\e[38;5;203mmajor'* ]]
   grep -qx 'audit packages list -u -T -n -q -g major,minor,patch,update' "$BATS_TEST_TMPDIR/calls"
   FZX_MODE=updates FZX_TOGGLES="manual major patch" run "$MODS/packages/source.sh"
   [ "$(ids)" = "update:cargo:bottom update:gh:gh-dash " ]
@@ -763,7 +763,7 @@ stub_audit() {
   [ "$status" -eq 0 ]
   grep -qx 'audit packages info -n -q -- uv:ruff' "$BATS_TEST_TMPDIR/calls"
   [[ "$(printf '%s\n' "$output" | plain)" == "ruff  uv  pypi"$'\n'"installed    0.4.0"$'\n'"latest       0.5.1  minor; released 3 days ago" ]]
-  [[ "$output" == *$'\e[38;5;244minstalled    \e[0m0.4.0'* && "$output" == *$'\e[38;5;179m0.5.1  minor'* ]]
+  [[ "$output" == *$'\e[38;5;244minstalled    \e[0m0.4.0'* && "$output" == *$'\e[38;5;180m0.5.1  minor'* ]]
 }
 
 @test "packages: upgrade hands every marked update to one audit run; remove goes to the package's own manager" {

@@ -718,13 +718,29 @@ Module defaults come before the user's config, so a key or setting the user sets
 undone by a module. Module code running in callbacks (source, preview, action, transform) gets the same
 resolved config: the callback loads the layers just before the first module function runs.
 
+### Palette
+
+`FZX_COLORS` values name colors of the palette (`FZX_PALETTE_BASE` in config/defaults.sh) as `@NAME`, alone or among
+other SGR parameters (`"1;@indigo"`, `"@gold;@surface"`). It has hues and grays (red to pink, `white`, `text`, `dim`,
+`faint`, `surface`) and roles that name one of them: `ok`, `bad`, `warn`, `busy`, `name`, `label`, `number`, with `accent`
+and `header` for fzx's own parts. A module uses a role where the color means something and a hue where it only tells
+things apart (icons, categories). `FZX_PALETTE[NAME]` changes one, and `FZX_THEME` fills the hues from the terminal's 16
+colors or a base16 scheme (modules/colors/presets.tsv); a value is 0-255, `#rrggbb`, `@NAME` or SGR parameters.
+
+`fzx::_palette_apply` replaces the names once every layer is read, so the user's palette reaches the modules' defaults, which
+are read before it; code after `fzx::config_load` sees SGR only. It runs for every preview, so it works on the whole table
+as one string (bash 5.1's `@K`) and not key by key, which cost 25 ms. `fzx::palette_sgr` resolves one value.
+Raw colors stay where they were chosen apart from the rest: man's page and todos' states, and the pills, which are 256-color
+numbers; test/palette.bats fails on a new one. A source that needs a plain gray or state has `FZX_COLORS[faint]`, `[text]`,
+`[white]`, `[label]`, `[name]`, `[ok]` and `[bad]`.
+
 | Setting | Default | Meaning |
 |---|---|---|
 | `FZX_FZF_OPTS` | `--ansi --with-shell='bash -c'` | base fzf options for every module |
 | `FZX_KEYS` | core: `reload_hard` ctrl-r, `reload_soft` alt-r, `mode_next` alt-0, `mode_prev` alt-9, `back` alt-left, `escape` esc, `popout` ctrl-^, `popup_toggle` alt-^, `actions` ctrl-\\, `print` ctrl-], with `--to`/`--loop` `output_target` alt-G and `output_loop` alt-A | module navigation keys are `<module>.<name>` (`ps.children`, `files.into`), set in the module's `config.sh`; action keys are in the action rows of `components.tsv` |
 | `FZX_TOGGLE_DIGIT_KEYS` | `1` | toggles also flip with alt-1 .. alt-8 in table order, and alt-! .. alt-* (the shifted digits); `0` turns it off |
 | `FZX_RESERVED_KEYS` | ctrl-f ctrl-b ctrl-u ctrl-w ctrl-g alt-g ctrl-p ctrl-n up down alt-b alt-f alt-w scroll-up scroll-down | keys modules may not bind (the user's scrolling, query editing and preview wrap toggle); `fzx::bind` skips a module binding on one and logs a warning. fzx's own keys are not checked. Modules may still take keys the user binds elsewhere (ctrl-e edit replaces the user's `become(nvim)` with a per-module editor action) |
-| `FZX_COLORS` | `mode_active`, `mode_inactive`, `menu_target`, `menu_summary`, `menu_group`, `dim`, `sorted` | SGR parameters for what fzx draws itself (`sorted`: added to the column a list is sorted by) |
+| `FZX_COLORS` | `mode_active`, `mode_inactive`, `menu_target`, `menu_summary`, `menu_group`, `dim`, `sorted` | SGR parameters, with `@NAME` for the palette's, for what fzx draws itself (`sorted`: added to the column a list is sorted by) |
 | `FZX_FZF_COLORS` | empty | passed as `--color` when set; empty keeps the user's fzf theme |
 | `FZX_NOTIFY_SECONDS` | `2` | how long an action's footer message stays (`FZX_COLORS[notify_ok\|notify_fail]`) |
 | `FZX_HISTORY` | `1` | per-module `--history=$XDG_STATE_HOME/fzx/history/<module>`; `0` leaves fzf's history alone |

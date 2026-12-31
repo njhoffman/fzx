@@ -20,7 +20,8 @@ ps::preview() {
     return 0
   fi
 
-  local P=$'\e[1;38;5;141m' W=$'\e[1;38;5;255m' C=$'\e[38;5;81m' B=$'\e[38;5;110m' G=$'\e[38;5;252m' R=$'\e[0m'
+  local P=$'\e['"1;${FZX_COLORS[ps_pid]:-38;5;141}m" W=$'\e['"1;${FZX_COLORS[white]:-38;5;255}m" R=$'\e[0m'
+  local C=$'\e['"${FZX_COLORS[ps_value]:-38;5;81}m" B=$'\e['"${FZX_COLORS[label]:-38;5;110}m" G=$'\e['"${FZX_COLORS[text]:-38;5;252}m"
   [[ -n "${NO_COLOR:+x}" ]] && P="" W="" C="" B="" G="" R=""
   local _pid ppid user etime cpu mem rss vsz nlwp stat lstart pcomm state word i
   # one ps call; lstart has spaces, so it comes last

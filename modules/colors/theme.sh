@@ -222,7 +222,7 @@ colors::theme_saved() {
   f="$(colors::theme_file)"
   [[ -r "$f" ]] || return 0
   re_fzf='^FZX_FZF_COLORS\+="\$\{FZX_FZF_COLORS:\+,\}(.*)"$'
-  re_fzx='^FZX_COLORS\[([A-Za-z0-9_]+)\]="(.*)"$'
+  re_fzx='^FZX_COLORS\[([A-Za-z0-9_-]+)\]="(.*)"$'
   while IFS= read -r line; do
     if [[ "$line" =~ $re_fzf ]]; then
       printf '%s\n' "${BASH_REMATCH[1]}" | colors::_color_items | awk -F'\t' '$1 != "base" { print "fzf:" $1 "\t" $2 }'

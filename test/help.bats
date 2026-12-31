@@ -257,8 +257,8 @@ section() {
 @test "grid: each key in the color of who binds it, free ones dim" {
   run "$FZX" keys m:ps k:$'ps\tctrl-x\tterm' k:$'fzx\talt-left\tback' l:grid
   [[ "$output" == *$'\e[1;38;5;45mx\e[0m'* ]]
-  [[ "$output" == *$'\e[1;38;5;213mleft\e[0m'* ]]
-  [[ "$output" == *$'\e[38;5;238mz\e[0m'* ]]
+  [[ "$output" == *$'\e[1;38;5;176mleft\e[0m'* ]]
+  [[ "$output" == *$'\e[38;5;240mz\e[0m'* ]]
 }
 
 @test "key style: full, short or glyph in the page, components and free keys; FZX_KEY_STYLE reaches f1" {

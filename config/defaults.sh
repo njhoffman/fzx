@@ -183,57 +183,85 @@ FZX_STATS_PREVIEW_SAMPLE="${FZX_STATS_PREVIEW_SAMPLE:-5}"
 FZX_BENCH_NAMED_ONLY=(aws github youtube torrents kdeconnect bluetooth pass gpg firewall sandbox tests menu actions fzx sessions stdin fzftab)
 FZX_BENCH_TIMEOUT="${FZX_BENCH_TIMEOUT:-20}"
 
-# SGR parameters (the part between ESC[ and m) for what fzx draws itself
+# The palette: the colors by name, which FZX_COLORS takes its defaults from, here and in every module. First the hues and
+# grays, then the roles, which name one of them (@NAME). A color is 0-255, #rrggbb, @NAME, or SGR parameters that may hold
+# @NAME ("1;@indigo": bold). To change one everywhere, set it in FZX_PALETTE in ~/.config/fzx/config.sh:
+#   FZX_PALETTE[green]=#a6e3a1   FZX_PALETTE[ok]=@teal
+declare -gA FZX_PALETTE_BASE=(
+  [red]="38;5;203" [brown]="38;5;173" [orange]="38;5;214" [yellow]="38;5;221" [gold]="38;5;180" [green]="38;5;114"
+  [teal]="38;5;80" [cyan]="38;5;81" [mist]="38;5;152" [sky]="38;5;117" [blue]="38;5;75" [indigo]="38;5;111"
+  [steel]="38;5;110" [purple]="38;5;141" [pink]="38;5;176"
+  [white]="38;5;255" [text]="38;5;252" [dim]="38;5;244" [faint]="38;5;240" [surface]="48;5;236"
+  # what fzx highlights: the mode, the sort, the loaded prompt; the other columns of a header row
+  [accent]="38;5;45" [header]="38;2;0;126;149"
+  # states: fine or on, failed or dangerous, needs a look, under way
+  [ok]=@green [bad]=@red [warn]=@orange [busy]=@yellow
+  # an item's name, the label before a value, a number
+  [name]="1;@indigo" [label]=@steel [number]=@gold
+)
+# where the hues and grays come from: empty (the ones above), terminal (the terminal's own 16 colors) or a base16 scheme
+# (fzx -m colors:presets lists them: nord, gruvbox-dark-hard). FZX_PALETTE wins over it
+FZX_THEME="${FZX_THEME:-}"
+
+# SGR parameters (the part between ESC[ and m) for what fzx draws itself; @NAME is a color of the palette
 declare -gA FZX_COLORS=(
   # a screen opened from the history: its place in it ("3/15") at the start of the header
   [history_pos]="2;37"
-  [mode_active]="38;5;45;1"
-  [mode_inactive]="38;5;240"
-  [toggle_on]="38;5;49"
-  [toggle_off]="38;5;240"
-  [sort]="38;5;45"
+  [mode_active]="@accent;1"
+  [mode_inactive]="@faint"
+  [toggle_on]="@ok"
+  [toggle_off]="@faint"
+  [sort]="@accent"
   # round and triangle component styles: 256-color numbers for the background and text of on/off items
   [pill_on]=24
   [pill_on_fg]=195
   [pill_off]=237
   [pill_off_fg]=248
-  [menu_target]="38;5;110"
-  [menu_summary]="38;5;244"
-  [menu_group]="1;38;5;244"
-  [dim]="38;5;244"
+  [menu_target]="@steel"
+  [menu_summary]="@dim"
+  [menu_group]="1;@dim"
+  # the grays and states sources and previews use without a key of their own
+  [dim]="@dim"
+  [faint]="@faint"
+  [text]="@text"
+  [white]="@white"
+  [label]="@label"
+  [name]="@name"
+  [ok]="@ok"
+  [bad]="@bad"
   # previews' shared layout (lib/pv.sh): the title, and the labels before the values (empty: dim's)
   [pv_title]="1"
   [pv_label]=""
   # the shortcuts page (f1): keycaps, and the section titles for this screen, fzx, global, free keys and the keys
   # taken before fzf (tmux, i3, the terminal); help_age: how old the version at its top is
-  [help_key]="1;38;5;255;48;5;236"
-  [help_module]="1;38;5;45"
-  [help_fzx]="1;38;5;213"
-  [help_global]="1;38;5;110"
-  [help_free]="1;38;5;114"
-  [help_outside]="1;38;5;209"
-  [help_age]="38;5;114"
+  [help_key]="1;@white;@surface"
+  [help_module]="1;@accent"
+  [help_fzx]="1;@pink"
+  [help_global]="1;@steel"
+  [help_free]="1;@green"
+  [help_outside]="1;@orange"
+  [help_age]="@green"
   # the debug preview (f2): section headings, row names, and values: plain, numbers and sizes, paths, a live owner,
   # failures (a dead owner, errors; the module's debug lines that report one too)
-  [debug_heading]="1;38;5;75"
-  [debug_key]="38;5;110"
-  [debug_value]="38;5;252"
-  [debug_number]="38;5;179"
-  [debug_path]="38;5;114"
-  [debug_ok]="38;5;114"
-  [debug_bad]="38;5;203"
+  [debug_heading]="1;@blue"
+  [debug_key]="@label"
+  [debug_value]="@text"
+  [debug_number]="@number"
+  [debug_path]="@green"
+  [debug_ok]="@ok"
+  [debug_bad]="@bad"
   # the prompt icon once the list is loaded, and while it loads
-  [prompt_loaded]="38;5;45;1"
-  [prompt_loading]="38;5;240"
+  [prompt_loaded]="@accent;1"
+  [prompt_loading]="@faint"
   # footer messages after an action that notifies (copies): done, failed
-  [notify_ok]="38;5;116"
-  [notify_fail]="38;5;203"
+  [notify_ok]="@teal"
+  [notify_fail]="@bad"
   # the icons before preview labels (lib/icons.sh)
-  [preview_icon]="38;5;110"
+  [preview_icon]="@steel"
   # --loop's mark in the border title; --to's mark on the info line: its icon, then the pane (lib/output.sh)
-  [title_loop]="1;38;5;214"
-  [output_target]="1;38;5;214"
-  [output_pane]="38;5;244"
+  [title_loop]="1;@orange"
+  [output_target]="1;@orange"
+  [output_pane]="@dim"
 )
 
 # the second preview's share of the preview (fzf's --preview2-window syntax); it starts hidden: FZX_KEYS[preview2] shows
@@ -257,9 +285,9 @@ FZX_SORTED_SHOW="${FZX_SORTED_SHOW-header}"
 # the header row: its columns' color (#rrggbb, a 256-color number, or "" for fzf's header color), the sorted
 # column's decorations (names as above) and color, and its arrows ("ascending descending"; "" for none).
 # FZX_COLORS[header_column] and [header_sorted] (raw SGR parameters) override them
-FZX_HEADER_COLUMN_COLOR="${FZX_HEADER_COLUMN_COLOR-#007e95}"
+FZX_HEADER_COLUMN_COLOR="${FZX_HEADER_COLUMN_COLOR-@header}"
 FZX_SORTED_HEADER_STYLE="${FZX_SORTED_HEADER_STYLE-bold underline}"
-FZX_SORTED_HEADER_COLOR="${FZX_SORTED_HEADER_COLOR-#00d7ff}"
+FZX_SORTED_HEADER_COLOR="${FZX_SORTED_HEADER_COLOR-@accent}"
 FZX_SORTED_ARROWS="${FZX_SORTED_ARROWS-↑ ↓}"
 # set by a module that sorts without a column to mark (files, todos): 0 shows no header row
 FZX_SORTED_COLUMNS=1

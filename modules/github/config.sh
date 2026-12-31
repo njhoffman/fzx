@@ -15,12 +15,12 @@ FZX_ICON_MODES[issues]=""
 FZX_ICON_MODES[prs]=""
 FZX_ICON_MODES[notifications]=""
 # the icon's color in the menu
-FZX_COLORS[github_icon]="38;5;255"
-FZX_COLORS[github_icon_code]="38;5;177"
-FZX_COLORS[github_icon_starred]="38;5;220"
-FZX_COLORS[github_icon_issues]="38;5;114"
-FZX_COLORS[github_icon_prs]="38;5;141"
-FZX_COLORS[github_icon_notifications]="38;5;75"
+FZX_COLORS[github_icon]="@white"
+FZX_COLORS[github_icon_code]="@pink"
+FZX_COLORS[github_icon_starred]="@yellow"
+FZX_COLORS[github_icon_issues]="@green"
+FZX_COLORS[github_icon_prs]="@purple"
+FZX_COLORS[github_icon_notifications]="@blue"
 
 FZX_KEYS[github.into]=ctrl-o   # repos, mine, starred: the repository's hub (files, issues, PRs, runs); code: its files
 FZX_KEYS[github.narrow]=alt-H  # code: search only the repository under the cursor; the others: its code
@@ -49,24 +49,24 @@ FZX_GITHUB_FETCH_DIR="${FZX_GITHUB_FETCH_DIR:-}"
 # files larger than this (bytes) are not previewed
 FZX_GITHUB_PREVIEW_MAX="${FZX_GITHUB_PREVIEW_MAX:-1000000}"
 
-FZX_COLORS[github_owner]="38;5;244"
-FZX_COLORS[github_name]="1;38;5;75"
-FZX_COLORS[github_star]="38;5;220"
-FZX_COLORS[github_count]="38;5;250"
-FZX_COLORS[github_match]="1;38;5;195;48;5;23"
+FZX_COLORS[github_owner]="@dim"
+FZX_COLORS[github_name]="1;@blue"
+FZX_COLORS[github_star]="@yellow"
+FZX_COLORS[github_count]="@text"
+FZX_COLORS[github_match]="1;@mist;48;5;23"
 # issues and pull requests: open (and approved), closed (and changes requested), merged, draft
-FZX_COLORS[github_open]="38;5;114"
-FZX_COLORS[github_closed]="38;5;203"
-FZX_COLORS[github_merged]="38;5;141"
-FZX_COLORS[github_draft]="38;5;244"
+FZX_COLORS[github_open]="@ok"
+FZX_COLORS[github_closed]="@bad"
+FZX_COLORS[github_merged]="@purple"
+FZX_COLORS[github_draft]="@dim"
 # the preview's comment and review header lines: the author (the rule, association and date are dim; a
 # verdict takes open, closed or github_running)
-FZX_COLORS[github_author]="1;38;5;75"
+FZX_COLORS[github_author]="1;@blue"
 # workflow runs in progress or queued (succeeded, failed and cancelled ones take open, closed and draft)
-FZX_COLORS[github_running]="38;5;180"
+FZX_COLORS[github_running]="@gold"
 # notifications: the unread mark, the subject's type icon
-FZX_COLORS[github_unread]="38;5;75"
-FZX_COLORS[github_type]="38;5;110"
+FZX_COLORS[github_unread]="@blue"
+FZX_COLORS[github_type]="@steel"
 
 # searches are cached by the module itself (per query); the session keeps the list across mode switches
 FZX_PERSIST=session

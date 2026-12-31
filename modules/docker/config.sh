@@ -8,7 +8,7 @@ declare -gA FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[docker_icon]="38;5;39"
+FZX_COLORS[docker_icon]="@cyan"
 
 # containers change state under you: read docker on every open
 FZX_PERSIST=none
@@ -18,10 +18,10 @@ FZX_DOCKER_LOG_LINES=40
 # shells tried by exec, in order
 FZX_DOCKER_SHELLS=(zsh bash ash sh)
 
-FZX_COLORS[docker_name]='1;38;5;111'
-FZX_COLORS[docker_running]='38;5;114'
-FZX_COLORS[docker_paused]='38;5;252'
-FZX_COLORS[docker_stopped]='38;5;203'
+FZX_COLORS[docker_name]='@name'
+FZX_COLORS[docker_running]='@ok'
+FZX_COLORS[docker_paused]='@text'
+FZX_COLORS[docker_stopped]='@bad'
 
 # rows (name, image, status, ports) and the logs in the preview are both long: below until 190 columns (a 200-column terminal)
 FZX_PREVIEW_LAYOUTS=("0:down,55%,border-top" "190:right,50%")

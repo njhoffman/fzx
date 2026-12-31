@@ -104,7 +104,7 @@ repos_fn() {
   # a header row (FZX_SORTED_SHOW=header) over the columns, the sorted one marked, the rows plain
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   run "$REPOS/source.sh"
-  [[ "${lines[0]}" == $'\tREPOSITORY '*'BRANCH '*$'\e[1;38;2;0;215;255mAGE^\e[0m  STATUS' && "$output" != *$'\e[4m'* ]]
+  [[ "${lines[0]}" == $'\tREPOSITORY '*'BRANCH '*$'\e[1;38;5;45mAGE^\e[0m  STATUS' && "$output" != *$'\e[4m'* ]]
   # (the unicode icons: the branch's, then the changed files')
   local row
   row="$(grep alpha <<< "$output")"

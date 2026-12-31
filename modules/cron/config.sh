@@ -9,13 +9,13 @@ FZX_ICON="󰃰"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[scripts]="󰯂"
 # the icon's color in the menu
-FZX_COLORS[cron_icon]="38;5;180"
-FZX_COLORS[cron_icon_scripts]="38;5;150"
+FZX_COLORS[cron_icon]="@gold"
+FZX_COLORS[cron_icon_scripts]="@green"
 
 # the schedule column, the user column and an entry cron rejects
-FZX_COLORS[cron_schedule]="38;5;110"
-FZX_COLORS[cron_user]="38;5;180"
-FZX_COLORS[cron_invalid]="38;5;203"
+FZX_COLORS[cron_schedule]="@steel"
+FZX_COLORS[cron_user]="@gold"
+FZX_COLORS[cron_invalid]="@bad"
 
 # where the system's entries are: files and directories of crontabs with a user field, anacron's table and
 # its timestamps, and the run-parts directories

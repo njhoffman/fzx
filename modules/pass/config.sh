@@ -7,11 +7,11 @@ declare -gA FZX_KEYS FZX_COLORS
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=$'\U000f07f5'
 # the icon's color in the menu
-FZX_COLORS[pass_icon]="38;5;179"
+FZX_COLORS[pass_icon]="@gold"
 # an entry's folder and name; a field's key
-FZX_COLORS[pass_folder]="38;5;244"
-FZX_COLORS[pass_name]="38;5;223"
-FZX_COLORS[pass_key]="38;5;110"
+FZX_COLORS[pass_folder]="@dim"
+FZX_COLORS[pass_name]="@gold"
+FZX_COLORS[pass_key]="@label"
 
 FZX_KEYS[pass.fields]=ctrl-o # an entry's fields (decrypts it once)
 

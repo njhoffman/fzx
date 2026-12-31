@@ -121,8 +121,8 @@ ctrl-alt-[|i3|taken|exec music" ]
   export TMUX=x FZX_KEYS_OUTSIDE=tmux
   run "$FZX" keys l:grid
   [ "$status" -eq 0 ]
-  [[ "$output" == *$'\e[1;38;5;209mtaken before fzf'* ]]
-  [[ "$output" == *$'\e[1;38;5;209mC\e[0m'* ]]
+  [[ "$output" == *$'\e[1;38;5;214mtaken before fzf'* ]]
+  [[ "$output" == *$'\e[1;38;5;214mC\e[0m'* ]]
   FZX_KEYS_OUTSIDE="" run "$FZX" keys l:grid
   [[ "$output" != *"taken before fzf"* ]]
 }

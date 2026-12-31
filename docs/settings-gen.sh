@@ -19,6 +19,8 @@ settings() {
       shown = text; name = ""
     }
     /^[ \t]*#!/ || /shellcheck/ { next }
+    # a comment between the values of an array is no setting'"'"'s text
+    open && /^[ \t]*#/ { next }
     /^[ \t]*#/ { flush(); if (!c) text = ""; c = 1; t = $0; sub(/^[ \t]*# ?/, "", t); text = text (text == "" ? "" : " ") t; next }
     /^[ \t]*$/ { flush(); if (open == 0) text = ""; c = 0; next }
     open { value = value " " $0; if ($0 ~ /^[ \t]*\)/) { open = 0; sub(/^[ \t]+/, "", value) } ; next }

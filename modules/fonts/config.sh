@@ -7,9 +7,9 @@ declare -gA FZX_COLORS
 # prompt icon (Nerd Font: nf-fa-font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=""
 # the icon's color in the menu
-FZX_COLORS[fonts_icon]="38;5;180"
+FZX_COLORS[fonts_icon]="@gold"
 # the monospace marker in the list
-FZX_COLORS[fonts_mono]="38;5;114"
+FZX_COLORS[fonts_mono]="@green"
 
 # the sample the preview draws in the font (rendered by ImageMagick, drawn by chafa, cached per font file):
 # its text (lines split on \n), colors (#rrggbb or a name; background "none" is transparent), size in

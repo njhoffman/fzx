@@ -8,7 +8,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[capture_icon]="38;5;117"
+FZX_COLORS[capture_icon]="@sky"
 
 # capture another pane of the same window: the next and previous one (alt-[ is avoided: it is how
 # terminal escape sequences start)
@@ -33,11 +33,11 @@ declare -gA FZX_CAPTURE_PATTERNS
 FZX_PERSIST=none
 
 # the position column: the visible screen, and lines above or below it
-FZX_COLORS[capture_visible]="38;5;81"
-FZX_COLORS[capture_offscreen]="38;5;244"
+FZX_COLORS[capture_visible]="@cyan"
+FZX_COLORS[capture_offscreen]="@dim"
 
 # the pattern's name in the fingers mode
-FZX_COLORS[capture_pattern]="38;5;176"
+FZX_COLORS[capture_pattern]="@pink"
 
 # the fingers mode: the tmux-fingers to ask (empty: the one this tmux runs), and the height of its split
 FZX_CAPTURE_FINGERS_CMD="${FZX_CAPTURE_FINGERS_CMD:-}"

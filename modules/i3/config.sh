@@ -10,12 +10,12 @@ declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[workspaces]="󰕰"
 FZX_ICON_MODES[scratchpad]="󰘸"
 # the icon's color in the menu
-FZX_COLORS[i3_icon]="38;5;110"
+FZX_COLORS[i3_icon]="@steel"
 
 # the focused window or workspace; outputs; an urgent one
-FZX_COLORS[i3_focused]="38;5;114"
-FZX_COLORS[i3_dim]="38;5;244"
-FZX_COLORS[i3_urgent]="38;5;203"
+FZX_COLORS[i3_focused]="@green"
+FZX_COLORS[i3_dim]="@dim"
+FZX_COLORS[i3_urgent]="@bad"
 
 # windows open and close under the list: read the tree on every load
 FZX_PERSIST=none

@@ -227,6 +227,8 @@ fzx::debug_preview() {
   # section headings, row names, and values by kind (FZX_COLORS[debug_*]); NO_COLOR: plain text, the same layout
   local b="" d="" r="" _dbg_key="" _dbg_val="" _dbg_num="" _dbg_path="" _dbg_ok="" _dbg_bad="" _dbg_r=""
   if [[ -z "${NO_COLOR:+x}" ]]; then
+    fzx::require config
+    fzx::config_colors "$FZX_MODULE_DIR" "$FZX_MODULE"
     b=$'\e['"${FZX_COLORS[debug_heading]:-1;38;5;75}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
     _dbg_key=$'\e['"${FZX_COLORS[debug_key]:-38;5;110}m" _dbg_val=$'\e['"${FZX_COLORS[debug_value]:-38;5;252}m"
     _dbg_num=$'\e['"${FZX_COLORS[debug_number]:-38;5;179}m" _dbg_path=$'\e['"${FZX_COLORS[debug_path]:-38;5;114}m"

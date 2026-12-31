@@ -234,7 +234,7 @@ setup() {
   fzx::config_load
   [ "${FZX_COLORS[sorted]}" = 4 ]
   grep -q 'unknown decoration sparkle' "$LOG"
-  grep -q 'FZX_SORTED_UNDERLINE_COLOR: not #rrggbb or 0-255: gray' "$LOG"
+  grep -q 'FZX_SORTED_UNDERLINE_COLOR: not #rrggbb, 0-255 or @NAME: gray' "$LOG"
   # FZX_COLORS[sorted] set by a layer wins
   echo 'FZX_COLORS[sorted]="1;4"' > "$FZX_CONFIG_DIR/config.sh"
   fzx::config_load
@@ -245,10 +245,10 @@ setup() {
   [ "${FZX_COLORS[sorted]}" = 24 ]
 }
 
-@test "config_load: header rows by default: #007e95 columns, the sorted one bold, underlined #00d7ff, the rows plain" {
+@test "config_load: header rows by default: #007e95 columns, the sorted one bold, underlined in the accent, the rows plain" {
   unset FZX_SORTED_SHOW FZX_HEADER_COLUMN_COLOR FZX_SORTED_HEADER_STYLE
   fzx::config_load
-  [ "${FZX_COLORS[header_column]}" = "38;2;0;126;149" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4;38;2;0;215;255" ] || false
+  [ "${FZX_COLORS[header_column]}" = "38;2;0;126;149" ] && [ "${FZX_COLORS[header_sorted]}" = "1;4;38;5;45" ] || false
   [ "$FZX_SORTED_SHOW" = header ] && [ "$FZX_SORTED_ARROWS" = "↑ ↓" ] && [ "${FZX_COLORS[sorted]}" = 24 ] || false
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_HEADER_COLUMN_COLOR=245; FZX_SORTED_HEADER_STYLE="bold underline"; FZX_SORTED_HEADER_COLOR=""; FZX_SORTED_SHOW=both' > "$FZX_CONFIG_DIR/config.sh"
@@ -393,7 +393,7 @@ setup() {
   FZX_MODES=(one two) FZX_MODE=two FZX_TOGGLES=b FZX_SORT=mem
   local line
   fzx::component_line line
-  local on=$'\e[38;5;45;1m' off=$'\e[38;5;240m' r=$'\e[0m' ton=$'\e[38;5;49m' srt=$'\e[38;5;45m'
+  local on=$'\e[38;5;45;1m' off=$'\e[38;5;240m' r=$'\e[0m' ton=$'\e[38;5;114m' srt=$'\e[38;5;45m'
   # minimal: the toggles' state is their color, the sort keeps its arrow
   FZX_ICONS=unicode fzx::component_line line
   [ "$line" = "${off}one${r}  ${on}two${r}${off}  |  ${r}${off}a${r}  ${ton}b${r}${off}  |  ${r}${srt}↓ mem${r}" ]

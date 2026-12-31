@@ -355,7 +355,7 @@ ZSH
       (2, 6, 1, 1, $(($(date +%s) - 7)), 2), (2, 6, 1, 130, $(($(date +%s) - 6)), 2),
       (2, 7, 1, 141, $(($(date +%s) - 5)), 0)"
   run bash -c "FZX_MODE=host FZX_ICONS=unicode '$HIST/source.sh'"
-  [[ "${lines[0]}" == 11$'\t'*$'\e[38;5;179m⊘\e[0m '*$'\t\e[1;38;5;255myes\e[0m '* ]]
+  [[ "${lines[0]}" == 11$'\t'*$'\e[38;5;180m⊘\e[0m '*$'\t\e[1;38;5;255myes\e[0m '* ]]
   [[ "${lines[1]}" == 10$'\t'*'4x'*$'⊘'*$'\t\e[1;38;5;255mfzf\e[0m' ]]
   FZX_TOGGLES=failed run src host
   [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == *$'\tfalse' ]] || false

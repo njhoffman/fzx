@@ -9,12 +9,12 @@ FZX_ICON="󰯄"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[secret]="󰌆"
 # the icon's color in the menu
-FZX_COLORS[gpg_icon]="38;5;179"
-FZX_COLORS[gpg_icon_secret]="38;5;173"
+FZX_COLORS[gpg_icon]="@gold"
+FZX_COLORS[gpg_icon_secret]="@brown"
 
 # a key you trust (ultimate or full) and the secret mark; expired, revoked or disabled keys
-FZX_COLORS[gpg_trusted]="38;5;114"
-FZX_COLORS[gpg_dim]="38;5;244"
+FZX_COLORS[gpg_trusted]="@ok"
+FZX_COLORS[gpg_dim]="@dim"
 
 # the key's listing reads wide: below until 160, then on the right
 FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "160:right,50%")

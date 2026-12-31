@@ -13,15 +13,15 @@ FZX_ICON_MODES[sources]="󰍬"
 FZX_ICON_MODES[streams]="󰎈"
 FZX_ICON_MODES[players]="󰐊"
 # the icon's color in the menu
-FZX_COLORS[audio_icon]="38;5;114"
-FZX_COLORS[audio_icon_sources]="38;5;180"
-FZX_COLORS[audio_icon_streams]="38;5;75"
-FZX_COLORS[audio_icon_players]="38;5;141"
+FZX_COLORS[audio_icon]="@green"
+FZX_COLORS[audio_icon_sources]="@gold"
+FZX_COLORS[audio_icon_streams]="@blue"
+FZX_COLORS[audio_icon_players]="@purple"
 
 # the default device (and a playing player), a muted one, a stream's application
-FZX_COLORS[audio_default]="1;38;5;114"
-FZX_COLORS[audio_muted]="38;5;203"
-FZX_COLORS[audio_app]="1;38;5;180"
+FZX_COLORS[audio_default]="1;@ok"
+FZX_COLORS[audio_muted]="@bad"
+FZX_COLORS[audio_app]="1;@gold"
 
 # volume steps (percent) and the most alt-up goes to
 FZX_AUDIO_STEP="${FZX_AUDIO_STEP:-5}"

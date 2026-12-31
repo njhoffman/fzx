@@ -6,7 +6,7 @@ declare -gA FZX_COLORS
 
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=$'\U000f056e'
-FZX_COLORS[workspaces_icon]="38;5;111"
+FZX_COLORS[workspaces_icon]="@indigo"
 
 # each type's icon (Nerd Font, as escapes; FZX_ICONS other than nerd shows none) and color: claude, git, generic
 # (layouts/NN-TYPE.sh), session (made by hand) and predefined (layouts/NAME.sh, and any other type)
@@ -16,14 +16,14 @@ FZX_WORKSPACES_ICONS[git]=$'\ue702'
 FZX_WORKSPACES_ICONS[generic]=$'\uf07b'
 FZX_WORKSPACES_ICONS[session]=$'\uf120'
 FZX_WORKSPACES_ICONS[predefined]=$'\uf013'
-FZX_COLORS[workspaces_claude]="38;5;180"
-FZX_COLORS[workspaces_git]="38;5;173"
-FZX_COLORS[workspaces_generic]="38;5;110"
-FZX_COLORS[workspaces_session]="38;5;245"
-FZX_COLORS[workspaces_predefined]="38;5;176"
+FZX_COLORS[workspaces_claude]="@gold"
+FZX_COLORS[workspaces_git]="@brown"
+FZX_COLORS[workspaces_generic]="@steel"
+FZX_COLORS[workspaces_session]="@dim"
+FZX_COLORS[workspaces_predefined]="@pink"
 # the open mark, and the mark of a directory that is not a workspace yet (the claude and repos toggles)
-FZX_COLORS[workspaces_open]="38;5;114"
-FZX_COLORS[workspaces_new]="38;5;81"
+FZX_COLORS[workspaces_open]="@ok"
+FZX_COLORS[workspaces_new]="@cyan"
 
 # sessions open and close under you; `workspace list` is quick: read it on every load
 FZX_PERSIST=none

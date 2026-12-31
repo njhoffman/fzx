@@ -9,7 +9,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[systemd_icon]="38;5;66"
+FZX_COLORS[systemd_icon]="@steel"
 
 
 # unit rows and systemctl status lines are long: the preview stays below until 190 columns (a 200-column terminal)

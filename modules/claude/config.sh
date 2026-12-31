@@ -8,7 +8,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON="󰚩"
 
 # the icon's color in the menu
-FZX_COLORS[claude_icon]="38;5;173"
+FZX_COLORS[claude_icon]="@brown"
 
 FZX_KEYS[claude.git]=ctrl-o  # the git module on the project
 FZX_KEYS[claude.files]=alt-d # the files module on the project
@@ -28,16 +28,16 @@ FZX_CLAUDE_ACTIVE_DAYS=7
 # the list is built from the scan cache on every open (ages stay current); the scan keeps it current
 FZX_PERSIST=none
 
-FZX_COLORS[claude_name]='1;38;5;111'
-FZX_COLORS[claude_mode_git]='38;5;110'
-FZX_COLORS[claude_mode_dotbare]='38;5;140'
-FZX_COLORS[claude_mode_plain]='38;5;180'
-FZX_COLORS[claude_branch]='38;5;81'
-FZX_COLORS[claude_changed]='38;5;255'
-FZX_COLORS[claude_ahead]='38;5;114'
-FZX_COLORS[claude_behind]='38;5;203'
-FZX_COLORS[claude_todo]='38;5;117'
-FZX_COLORS[claude_p1]='38;5;203'
+FZX_COLORS[claude_name]='@name'
+FZX_COLORS[claude_mode_git]='@steel'
+FZX_COLORS[claude_mode_dotbare]='@purple'
+FZX_COLORS[claude_mode_plain]='@gold'
+FZX_COLORS[claude_branch]='@cyan'
+FZX_COLORS[claude_changed]='@white'
+FZX_COLORS[claude_ahead]='@ok'
+FZX_COLORS[claude_behind]='@bad'
+FZX_COLORS[claude_todo]='@sky'
+FZX_COLORS[claude_p1]='@bad'
 
 # rows run to ~100 columns: the preview goes below until the terminal is wide
 FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "170:right,45%")

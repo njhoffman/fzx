@@ -174,7 +174,7 @@ fzftab::_seen() {
     printf '%sby%s      the cycle (enter gives it a pattern of its own)\n' "$FZFTAB_D" "$FZFTAB_R"
   fi
   if [[ -n "$why" ]]; then
-    printf '\n%s* used elsewhere%s\n' $'\e[1;38;5;214m' "$FZFTAB_R"
+    printf '\n%s* used elsewhere%s\n' $'\e['"${FZX_COLORS[title_loop]:-1;38;5;214}m" "$FZFTAB_R"
     while IFS= read -r w; do printf '  %s\n' "$w"; done <<< "${why//; /$'\n'}"
   fi
   printf '\n'

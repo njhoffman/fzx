@@ -10,15 +10,15 @@ FZX_TMUX_HELPERS="${FZX_TMUX_HELPERS:-${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scr
 # shellcheck disable=SC2034
 declare -gA FZX_COLORS
 # the icon's color in the menu
-FZX_COLORS[tmux_icon]="38;5;34"
-FZX_COLORS[tmux_name]='38;5;81'
-FZX_COLORS[tmux_value]='38;5;152'
-FZX_COLORS[tmux_scope]='38;5;250'
-FZX_COLORS[tmux_key]='1;38;5;255'
-FZX_COLORS[tmux_changed]='1;38;5;159'
-FZX_COLORS[tmux_dim]='38;5;245'
-FZX_COLORS[tmux_title]='1;38;5;111'
-FZX_COLORS[tmux_flag]='38;5;176'
+FZX_COLORS[tmux_icon]="@green"
+FZX_COLORS[tmux_name]='@cyan'
+FZX_COLORS[tmux_value]='@mist'
+FZX_COLORS[tmux_scope]='@text'
+FZX_COLORS[tmux_key]='1;@white'
+FZX_COLORS[tmux_changed]='1;@mist'
+FZX_COLORS[tmux_dim]='@dim'
+FZX_COLORS[tmux_title]='@name'
+FZX_COLORS[tmux_flag]='@pink'
 
 # a pane's capture is as wide as the pane: below until 160 columns, then a wide preview on the right
 FZX_PREVIEW_LAYOUTS=("0:down,55%,border-top" "160:right,60%")

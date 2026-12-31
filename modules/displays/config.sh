@@ -9,12 +9,12 @@ FZX_ICON="󰍹"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[profiles]="󰕮"
 # the icon's color in the menu
-FZX_COLORS[displays_icon]="38;5;110"
-FZX_COLORS[displays_icon_profiles]="38;5;140"
+FZX_COLORS[displays_icon]="@steel"
+FZX_COLORS[displays_icon_profiles]="@purple"
 
 # an output on screen (and the mode it shows); disconnected outputs and profiles that do not fit
-FZX_COLORS[displays_on]="38;5;114"
-FZX_COLORS[displays_dim]="38;5;244"
+FZX_COLORS[displays_on]="@ok"
+FZX_COLORS[displays_dim]="@dim"
 
 # how many of an output's modes its preview lists (enter lists them all)
 FZX_DISPLAYS_PREVIEW_MODES="${FZX_DISPLAYS_PREVIEW_MODES:-12}"

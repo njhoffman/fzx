@@ -8,16 +8,16 @@ FZX_ICON=""
 
 # the icon's color in the menu
 declare -gA FZX_COLORS
-FZX_COLORS[todos_icon]="38;5;114"
+FZX_COLORS[todos_icon]="@green"
 
 # an item being worked on ("- [~]": pasted into a pane, alt-s, or marked by Claude Code): its mark in the first
 # column, in place of the open box, and its color
 FZX_TODOS_WIP_ICON="${FZX_TODOS_WIP_ICON:-◐}"
-FZX_COLORS[todos_wip]="38;5;221"
+FZX_COLORS[todos_wip]="@busy"
 # one left behind: a Claude Code session claimed it (~/.shell's todo-claims: the submit hook, or Claude marking
 # it) and is gone without giving it back. FZX_TODOS_CLAIMS: the command listing the claims ("" for none)
 FZX_TODOS_STALE_ICON="${FZX_TODOS_STALE_ICON:-◌}"
-FZX_COLORS[todos_stale]="2;38;5;221"
+FZX_COLORS[todos_stale]="2;@yellow"
 FZX_TODOS_CLAIMS="${FZX_TODOS_CLAIMS-todo-claims}"
 
 # done items (the done toggle): their box (dim green), and the brighter one of those finished since the system
@@ -48,20 +48,20 @@ FZX_TODOS_CATEGORY_ICONS[module]="󰐱"
 FZX_TODOS_CATEGORY_ICONS[*]="󰓼"
 
 # the category column's colors, icon or name: FZX_COLORS[todos_category_<category>], todos_category for any other
-FZX_COLORS[todos_category_bug]="38;5;203"
-FZX_COLORS[todos_category_feature]="38;5;114"
-FZX_COLORS[todos_category_refactor]="38;5;75"
-FZX_COLORS[todos_category_docs]="38;5;223"
-FZX_COLORS[todos_category_test]="38;5;177"
-FZX_COLORS[todos_category_chore]="38;5;246"
-FZX_COLORS[todos_category_perf]="38;5;214"
-FZX_COLORS[todos_category_module]="38;5;80"
+FZX_COLORS[todos_category_bug]="@red"
+FZX_COLORS[todos_category_feature]="@green"
+FZX_COLORS[todos_category_refactor]="@blue"
+FZX_COLORS[todos_category_docs]="@gold"
+FZX_COLORS[todos_category_test]="@pink"
+FZX_COLORS[todos_category_chore]="@dim"
+FZX_COLORS[todos_category_perf]="@orange"
+FZX_COLORS[todos_category_module]="@teal"
 FZX_COLORS[todos_category]="36"
 
 # the [~] item a running Claude Code session works on now (todo-claims: the one it started, else the first it
 # claimed), as against its others, queued behind it (FZX_TODOS_WIP_ICON)
 FZX_TODOS_ACTIVE_ICON="${FZX_TODOS_ACTIVE_ICON:-▶}"
-FZX_COLORS[todos_active]="1;38;5;214"
+FZX_COLORS[todos_active]="1;@orange"
 
 # an item ticked but not pushed yet (its repository's upstream, or dotbare's for the files it tracks, has it open
 # or not at all; ticked in the file or in a commit not pushed): listed first, with the open items whatever the done
@@ -74,9 +74,9 @@ FZX_COLORS[todos_unpushed]="38;5;78"
 # due date; the project column (all), an open item's box; in the preview, the completed and
 # incomplete boxes and the words of the state
 FZX_COLORS[todos_p1]="1;31"
-FZX_COLORS[todos_p2]="38;5;255"
+FZX_COLORS[todos_p2]="@white"
 FZX_COLORS[todos_overdue]="1;31"
-FZX_COLORS[todos_due]="38;5;255"
+FZX_COLORS[todos_due]="@white"
 FZX_COLORS[todos_project]="34"
 FZX_COLORS[todos_open]="2;37"
 FZX_COLORS[todos_completed]="1;38;5;84"
@@ -84,8 +84,8 @@ FZX_COLORS[todos_incomplete]="1;38;2;200;216;245"
 FZX_COLORS[todos_status]="38;2;163;184;214"
 
 # the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
-FZX_COLORS[todos_added]="38;5;110"
-FZX_COLORS[todos_updated]="38;5;180"
+FZX_COLORS[todos_added]="@steel"
+FZX_COLORS[todos_updated]="@gold"
 
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()

@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../lib/render.sh"
 # history::preview <history id>
 history::preview() {
   local id="${1:-}" argv row when status secs dir host session runs failed cut first dirs intr
-  local D=$'\e[2m' R=$'\e[0m' RED=$'\e[31m' WHT=$'\e[38;5;255m' MAG=$'\e[35m' GRN=$'\e[32m'
+  local D=$'\e[2m' R=$'\e[0m' RED=$'\e[31m' WHT=$'\e['"${FZX_COLORS[white]:-38;5;255}m" MAG=$'\e[35m' GRN=$'\e[32m'
   local YEL=$'\e['"${FZX_COLORS[history_interrupted]:-38;5;179}m"
   [[ "$id" =~ ^[0-9]+$ ]] || return 0
   intr="$(history::interrupted_sql)"

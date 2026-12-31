@@ -7,12 +7,12 @@ declare -gA FZX_COLORS
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=$'\U000f0668'
 # the icon's color in the menu
-FZX_COLORS[sandbox_icon]="38;5;151"
+FZX_COLORS[sandbox_icon]="@mist"
 # an option that is set; one fzf changes while running; an event; what the sandbox sent
-FZX_COLORS[sandbox_set]="38;5;114"
-FZX_COLORS[sandbox_live]="38;5;180"
-FZX_COLORS[sandbox_event]="38;5;110"
-FZX_COLORS[sandbox_sent]="38;5;223"
+FZX_COLORS[sandbox_set]="@ok"
+FZX_COLORS[sandbox_live]="@gold"
+FZX_COLORS[sandbox_event]="@steel"
+FZX_COLORS[sandbox_sent]="@gold"
 
 # the target's pane beside this one: its width (cells or N%), a split or, with FZX_SIDE_PANE=float, a float
 FZX_SANDBOX_WIDTH="${FZX_SANDBOX_WIDTH:-50%}"

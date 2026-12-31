@@ -8,7 +8,7 @@ FZX_ICON="󰠳"
 
 # the icon's color in the menu
 declare -gA FZX_COLORS
-FZX_COLORS[fzftab_icon]="38;2;0;215;175"
+FZX_COLORS[fzftab_icon]="@teal"
 
 # keys of the module's own binds (the previews and notes name them as set here)
 declare -gA FZX_KEYS

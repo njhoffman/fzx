@@ -8,7 +8,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[logs_icon]="38;5;152"
+FZX_COLORS[logs_icon]="@mist"
 
 
 # named log files; missing or unreadable ones are skipped
@@ -49,19 +49,19 @@ FZX_LOGS_FOLLOW_CHECK="${FZX_LOGS_FOLLOW_CHECK:-2}"
 FZX_LOGS_COLORIZER=(builtin)
 # the builtin colorizer's colors: the timestamp, syslog's host, program and pid, the level words (errors,
 # warnings, info and success, debug), quoted text, URLs, IP addresses, paths and the key of key=value
-FZX_COLORS[logs_time]="38;5;244"
-FZX_COLORS[logs_host]="38;5;110"
-FZX_COLORS[logs_program]="38;5;179"
-FZX_COLORS[logs_pid]="38;5;139"
-FZX_COLORS[logs_err]="38;5;203"
-FZX_COLORS[logs_warn]="38;5;214"
-FZX_COLORS[logs_ok]="38;5;114"
-FZX_COLORS[logs_dim]="38;5;242"
-FZX_COLORS[logs_str]="38;5;180"
-FZX_COLORS[logs_url]="38;5;75"
-FZX_COLORS[logs_ip]="38;5;81"
-FZX_COLORS[logs_path]="38;5;152"
-FZX_COLORS[logs_key]="38;5;109"
+FZX_COLORS[logs_time]="@dim"
+FZX_COLORS[logs_host]="@steel"
+FZX_COLORS[logs_program]="@gold"
+FZX_COLORS[logs_pid]="@purple"
+FZX_COLORS[logs_err]="@bad"
+FZX_COLORS[logs_warn]="@warn"
+FZX_COLORS[logs_ok]="@ok"
+FZX_COLORS[logs_dim]="@dim"
+FZX_COLORS[logs_str]="@gold"
+FZX_COLORS[logs_url]="@blue"
+FZX_COLORS[logs_ip]="@cyan"
+FZX_COLORS[logs_path]="@mist"
+FZX_COLORS[logs_key]="@label"
 
 # lines of `systemctl status` pinned above a unit's journal
 FZX_LOGS_STATUS_LINES="${FZX_LOGS_STATUS_LINES:-8}"

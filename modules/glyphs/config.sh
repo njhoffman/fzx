@@ -13,10 +13,10 @@ FZX_ICON_MODES[unicode]="󰻐"
 FZX_ICON_MODES[emoji]="󰞅"
 FZX_ICON_MODES[gitmoji]="󰊢"
 # the icon's color in the menu
-FZX_COLORS[glyphs_icon]="38;5;180"
-FZX_COLORS[glyphs_icon_unicode]="38;5;152"
-FZX_COLORS[glyphs_icon_emoji]="38;5;223"
-FZX_COLORS[glyphs_icon_gitmoji]="38;5;209"
+FZX_COLORS[glyphs_icon]="@gold"
+FZX_COLORS[glyphs_icon_unicode]="@mist"
+FZX_COLORS[glyphs_icon_emoji]="@gold"
+FZX_COLORS[glyphs_icon_gitmoji]="@orange"
 
 FZX_KEYS[glyphs.into]=ctrl-o # blocks: open the block; unicode: open the character's block
 

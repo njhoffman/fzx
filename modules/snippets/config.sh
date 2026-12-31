@@ -9,12 +9,12 @@ FZX_ICON="󰅌"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[history]="󰋚"
 # the icon's color in the menu
-FZX_COLORS[snippets_icon]="38;5;180"
-FZX_COLORS[snippets_icon_history]="38;5;144"
+FZX_COLORS[snippets_icon]="@gold"
+FZX_COLORS[snippets_icon_history]="@gold"
 
 # snippet names; ages, sources and labels
-FZX_COLORS[snippets_name]="38;5;117"
-FZX_COLORS[snippets_dim]="38;5;244"
+FZX_COLORS[snippets_name]="@sky"
+FZX_COLORS[snippets_dim]="@dim"
 
 # the paste history (lib/snippets.sh): how many pastes it keeps; FZX_SNIPPETS_HISTORY=0 records none (set it
 # in ~/.config/fzx/config.sh: the capture and tmux modules record)

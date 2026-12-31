@@ -80,14 +80,14 @@ systemd::units() {
         if (active == "failed") { icon = "\033[31m●\033[0m"; rank = 0 }
         else if (active == "active" && sub_ == "running") { icon = "\033[32m●\033[0m"; rank = 1 }
         else if (active == "active") { icon = "\033[32m○\033[0m"; rank = 2 }
-        else { icon = "\033[38;5;240m○\033[0m"; rank = 3 }
+        else { icon = "\033['"${FZX_COLORS[faint]:-38;5;240}"'m○\033[0m"; rank = 3 }
         row(rank, unit, icon, sub_, desc) }
       END {
         for (unit in file) {
           state = file[unit]
           if (unit in seen || unit ~ /@\./) continue
           if (!all && state != "enabled" && state != "disabled") continue
-          row(4, unit, "\033[38;5;238m◌\033[0m", state, "\033[38;5;240mnot loaded\033[0m")
+          row(4, unit, "\033['"${FZX_COLORS[faint]:-38;5;238}"'m◌\033[0m", state, "\033['"${FZX_COLORS[faint]:-38;5;240}"'mnot loaded\033[0m")
         }
       }' "$files" - |
     sort -s -t $'\t' -k1,1 | cut -f2-
@@ -126,11 +126,11 @@ systemd::timers() {
       $1 == "" { next }
       { next_ = ($2 + 0 > 0) ? "in " rel($2 / 1000000 - now) : "-"
         last = ($3 + 0 > 0) ? rel(now - $3 / 1000000) " ago" : "never"
-        icon = ($2 + 0 > 0) ? "\033[32m●\033[0m" : "\033[38;5;240m○\033[0m"
+        icon = ($2 + 0 > 0) ? "\033[32m●\033[0m" : "\033['"${FZX_COLORS[faint]:-38;5;240}"'m○\033[0m"
         key = sort == "state" ? (($2 + 0 > 0) ? sprintf("0%020d", $2) : "1") : ""
         printf "%s%s\t%s:%s\t%s\t%s %s %s %s %s " dim "%s\033[0m\n", key, tolower($1), m, $1, $1, icon,
-          cell("\033[38;5;240m", m, 7, 0), cell("", $1, 44, sort == "name"),
-          cell("\033[38;5;110m", next_, 9, sort == "state"), cell(dim, last, 10, 0), $4 }'
+          cell("\033['"${FZX_COLORS[faint]:-38;5;240}"'m", m, 7, 0), cell("", $1, 44, sort == "name"),
+          cell("\033['"${FZX_COLORS[label]:-38;5;110}"'m", next_, 9, sort == "state"), cell(dim, last, 10, 0), $4 }'
 }
 
 # systemd::sockets <manager>: what each socket listens on (several addresses joined), the unit it activates
@@ -146,10 +146,10 @@ systemd::sockets() {
       END {
         for (i = 1; i <= n; i++) {
           u = order[i]
-          icon = act[u] != "" ? "\033[32m●\033[0m" : "\033[38;5;240m○\033[0m"
+          icon = act[u] != "" ? "\033[32m●\033[0m" : "\033['"${FZX_COLORS[faint]:-38;5;240}"'m○\033[0m"
           key = sort == "state" ? (act[u] != "" ? "0" : "1") : ""
           printf "%s%s\t%s:%s\t%s\t%s %s %s %s " dim "%s\033[0m\n", key, tolower(u), m, u, u, icon,
-            cell("\033[38;5;240m", m, 7, 0), cell("", u, 44, sort == "name"), cell("\033[38;5;110m", listen[u], 36, 0), act[u]
+            cell("\033['"${FZX_COLORS[faint]:-38;5;240}"'m", m, 7, 0), cell("", u, 44, sort == "name"), cell("\033['"${FZX_COLORS[label]:-38;5;110}"'m", listen[u], 36, 0), act[u]
         }
       }'
 }

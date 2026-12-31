@@ -8,7 +8,7 @@ declare -gA FZX_COLORS
 FZX_ICON="󰌌"
 
 # the icon's color in the menu
-FZX_COLORS[keybindings_icon]="38;5;146"
+FZX_COLORS[keybindings_icon]="@indigo"
 
 # bindings change with the shell's config: read them on every open
 FZX_PERSIST=none
@@ -19,10 +19,10 @@ FZX_KEYBINDINGS_ZSH_TTL="${FZX_KEYBINDINGS_ZSH_TTL:-86400}"
 # widgets bound to these are not listed
 FZX_KEYBINDINGS_ZSH_SKIP=(self-insert self-insert-unmeta undefined-key digit-argument)
 
-FZX_COLORS[keys_map]='38;5;250'
-FZX_COLORS[keys_key]='1;38;5;255'
-FZX_COLORS[keys_widget]='38;5;117'
-FZX_COLORS[keys_user]='38;5;147'
+FZX_COLORS[keys_map]='@text'
+FZX_COLORS[keys_key]='1;@white'
+FZX_COLORS[keys_widget]='@sky'
+FZX_COLORS[keys_user]='@indigo'
 
 # rows (key, widget, description) want about 70 columns, the preview less: right from 140
 FZX_PREVIEW_LAYOUTS=("0:down,40%,border-top" "140:right,45%")

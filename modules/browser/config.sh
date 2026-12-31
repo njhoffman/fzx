@@ -9,12 +9,12 @@ FZX_ICON="󰖟"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[bookmarks]="󰃀"
 # the icon's color in the menu
-FZX_COLORS[browser_icon]="38;5;75"
-FZX_COLORS[browser_icon_bookmarks]="38;5;180"
+FZX_COLORS[browser_icon]="@blue"
+FZX_COLORS[browser_icon_bookmarks]="@gold"
 
 # the profile column: Chromium-family browsers and Firefox
-FZX_COLORS[browser_chrome]="38;5;75"
-FZX_COLORS[browser_firefox]="38;5;209"
+FZX_COLORS[browser_chrome]="@blue"
+FZX_COLORS[browser_firefox]="@orange"
 
 # Chromium-family browsers: [name]=config directory (its profiles are the directories with a History or
 # Bookmarks file) and [name]=the command that opens a URL in one of them (with --profile-directory=DIR).

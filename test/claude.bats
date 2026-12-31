@@ -91,7 +91,7 @@ claude_fn() {
   # a header row (FZX_SORTED_SHOW=header) over the columns, the sorted one marked, the rows plain
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   run "$CLAUDE/source.sh"
-  [[ "${lines[0]}" == $'\tPROJECT '*KIND*VERSION*BRANCH*$'\e[1;38;2;0;215;255mAGE^\e[0m SESS  STATUS' ]]
+  [[ "${lines[0]}" == $'\tPROJECT '*KIND*VERSION*BRANCH*$'\e[1;38;5;45mAGE^\e[0m SESS  STATUS' ]]
   [[ "$output" != *$'\e[4m'* ]]
   local row
   row="$(grep alpha <<< "$output")"

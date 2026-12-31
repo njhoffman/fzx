@@ -30,7 +30,8 @@ export FZX_ROOT FZX_RUNTIME_DIR FZX_STATE_DIR FZX_CONFIG_DIR FZX_CACHE_DIR FZX_M
 declare -gA _FZX_LOADED=()
 # the colors by name, set by the config layers: declared here so `${FZX_COLORS[dim]:-...}` reads a name even where no
 # config was loaded (an indexed array would take "dim" as arithmetic, and a local named dim breaks it)
-declare -gA FZX_COLORS 2> /dev/null || :
+# shellcheck disable=SC2034  # the palette: read by lib/config.sh
+declare -gA FZX_COLORS FZX_PALETTE FZX_PALETTE_BASE _FZX_PALETTE_THEME 2> /dev/null || :
 
 # source libraries from lib/ once each: fzx::require log session
 fzx::require() {

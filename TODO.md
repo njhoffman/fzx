@@ -597,8 +597,11 @@ Reviewed: 2026-12-30
       fixed in 0.207.0; do the rest the same way.
 - [x] **colors: sort by column** (p2) [feature] (added 2026-12-30) (done 2026-12-30 23:28): every mode sorts by the columns that make sense:
       number, name, hue, where the value is set, a preset's author; a header row whose columns can be clicked.
-- [~] **A base palette for fzx's colors** (p2) [feature] (added 2026-12-30): FZX_COLORS' ~390 keys take their defaults from
+- [x] **A base palette for fzx's colors** (p2) [feature] (added 2026-12-30) (done 2026-12-30 23:43): FZX_COLORS' ~390 keys take their defaults from
       a few named roles in one place, so that modules agree and one change recolors all of them.
+- [ ] **colors:fzf: change the palette there** (p3) [feature] (added 2026-12-30): the palette's names as rows of the theme
+      selector, saved to theme.sh as FZX_PALETTE lines, and FZX_THEME chosen from the presets; now both are set by hand in
+      config.sh.
 
 ## 6. New modules
 
@@ -1121,7 +1124,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **todos: finished-not-pushed items stay hidden after the file's first commit** (p2) [bug] (added 2026-12-30):
       the cache's "<commit> none" entry is keyed by the upstream commit alone, but says the file is not in HEAD
       either; once it is committed the entry is stale (reproduced). Check a "none" entry again when HEAD moved.
-- [ ] **colors:fzf: saving drops saved colors whose key has a hyphen** (p2) [bug] (added 2026-12-30): re_fzx in
+- [x] **colors:fzf: saving drops saved colors whose key has a hyphen** (p2) [bug] (added 2026-12-30) (done 2026-12-30 23:43): re_fzx in
       colors::theme_saved takes [A-Za-z0-9_] only: aws_icon_cache-subnets and aws_icon_db-subnets are lost by the next
       save (reproduced).
 - [ ] **glyphs: gc deletes the downloaded tables after 7 days** (p2) [bug] (added 2026-12-30): alt-U saves them under

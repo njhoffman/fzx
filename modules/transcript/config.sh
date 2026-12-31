@@ -6,14 +6,14 @@ declare -gA FZX_KEYS FZX_COLORS
 
 # prompt icon (Nerd Font: message text); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=$'\U000f0369'
-FZX_COLORS[transcript_icon]="38;5;173"
+FZX_COLORS[transcript_icon]="@brown"
 
 # each kind's mark and text color, handed to claude-log (CLAUDE_LOG_COLORS)
-FZX_COLORS[transcript_prompt]="1;38;5;117"
+FZX_COLORS[transcript_prompt]="1;@sky"
 FZX_COLORS[transcript_reply]="1"
-FZX_COLORS[transcript_recap]="38;5;176"
-FZX_COLORS[transcript_notice]="38;5;221"
-FZX_COLORS[transcript_tool]="38;5;114"
+FZX_COLORS[transcript_recap]="@pink"
+FZX_COLORS[transcript_notice]="@busy"
+FZX_COLORS[transcript_tool]="@green"
 
 # ~/.shell's claude-log, which reads the transcripts
 FZX_TRANSCRIPT_CMD="${FZX_TRANSCRIPT_CMD:-claude-log}"

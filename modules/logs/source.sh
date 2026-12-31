@@ -74,12 +74,12 @@ logs::source_files() {
     printf -v shown '%-28s' "$name"
     [[ "$sort" == name ]] && shown=$'\e['"${hl}m$name"$'\e[0m'"${shown:${#name}}"
     h="$(logs::size "$size")"
-    printf -v h '%*s%s' "$((5 - ${#h}))" "" $'\e[38;5;152'"$([[ "$sort" == size ]] && printf ';%s' "$hl")m$h"$'\e[0m'
+    printf -v h '%*s%s' "$((5 - ${#h}))" "" $'\e['"${FZX_COLORS[logs_path]:-38;5;152}""$([[ "$sort" == size ]] && printf ';%s' "$hl")m$h"$'\e[0m'
     age=$((EPOCHSECONDS - mtime))
     logs::age_color "$age" dclr
     printf '%s\tfile\t%s\t%s  %s%s%s %s \e[%sm%s\e[0m\n' "$key" "$path" \
       "$(logs::age "$age" "$([[ "$sort" == recent ]] && printf %s "$hl")")" \
-      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e[38;5;110m'$icon$'\e[0m' }" "$shown" "$h" "${FZX_COLORS[dim]:-38;5;244}" "${path/#$HOME/\~}"
+      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e['"${FZX_COLORS[label]:-38;5;110}m"$icon$'\e[0m' }" "$shown" "$h" "${FZX_COLORS[dim]:-38;5;244}" "${path/#$HOME/\~}"
   done | sort -s -t $'\t' -k1,1 | cut -f2-
 }
 
@@ -92,7 +92,7 @@ logs::source_units() {
       --no-legend --plain --no-pager 2> /dev/null |
       awk -v m="$manager" -v glyph="${unit:-●}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
         { unit = $1; active = $3; desc = ""; for (i = 5; i <= NF; i++) desc = desc (i > 5 ? " " : "") $i
-          icon = active == "failed" ? "\033[38;5;203m" glyph "\033[0m" : "\033[38;5;114m" glyph "\033[0m"
+          icon = active == "failed" ? "\033['"${FZX_COLORS[bad]:-38;5;203}"'m" glyph "\033[0m" : "\033['"${FZX_COLORS[ok]:-38;5;114}"'m" glyph "\033[0m"
           printf "unit-%s\t%s\t%s " dim "%-6s\033[0m %-44s " dim "%s\033[0m\n", m, unit, icon, m, unit, desc }'
   done
 }
@@ -107,7 +107,7 @@ logs::source_docker() {
   [[ -n "$ps" ]] || { fzx::note_row 2 "no containers (docker ps -a lists none)"; return 0; }
   printf '%s\n' "$ps" |
     awk -F'\t' "${FZX_ICON_VARS[@]}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
-      { icon = $4 ~ /^Up/ ? "\033[38;5;114m" (icon_running == "" ? "●" : icon_running) "\033[0m" : "\033[38;5;240m" (icon_stopped == "" ? "○" : icon_stopped) "\033[0m"
+      { icon = $4 ~ /^Up/ ? "\033['"${FZX_COLORS[ok]:-38;5;114}"'m" (icon_running == "" ? "●" : icon_running) "\033[0m" : "\033['"${FZX_COLORS[faint]:-38;5;240}"'m" (icon_stopped == "" ? "○" : icon_stopped) "\033[0m"
         printf "docker\t%s\t%s %-30s %-34s " dim "%s\033[0m\n", $1, icon, $2, $3, $4 }'
 }
 

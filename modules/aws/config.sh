@@ -20,19 +20,19 @@ FZX_ICON_MODES[db-subnets]=""
 FZX_ICON_MODES[cache-subnets]=""
 
 # the icon's color in the menu
-FZX_COLORS[aws_icon]="38;5;208"
-FZX_COLORS[aws_icon_logs]="38;5;110"
-FZX_COLORS[aws_icon_ecs]="38;5;173"
-FZX_COLORS[aws_icon_eks]="38;5;68"
-FZX_COLORS[aws_icon_rds]="38;5;75"
-FZX_COLORS[aws_icon_cache]="38;5;167"
-FZX_COLORS[aws_icon_profiles]="38;5;250"
-FZX_COLORS[aws_icon_volumes]="38;5;180"
-FZX_COLORS[aws_icon_vpcs]="38;5;141"
-FZX_COLORS[aws_icon_subnets]="38;5;141"
-FZX_COLORS[aws_icon_sgs]="38;5;203"
-FZX_COLORS[aws_icon_db-subnets]="38;5;75"
-FZX_COLORS[aws_icon_cache-subnets]="38;5;167"
+FZX_COLORS[aws_icon]="@orange"
+FZX_COLORS[aws_icon_logs]="@steel"
+FZX_COLORS[aws_icon_ecs]="@brown"
+FZX_COLORS[aws_icon_eks]="@blue"
+FZX_COLORS[aws_icon_rds]="@blue"
+FZX_COLORS[aws_icon_cache]="@red"
+FZX_COLORS[aws_icon_profiles]="@text"
+FZX_COLORS[aws_icon_volumes]="@gold"
+FZX_COLORS[aws_icon_vpcs]="@purple"
+FZX_COLORS[aws_icon_subnets]="@purple"
+FZX_COLORS[aws_icon_sgs]="@red"
+FZX_COLORS[aws_icon_db-subnets]="@blue"
+FZX_COLORS[aws_icon_cache-subnets]="@red"
 
 # seconds for the CLI to connect and to read an answer, and how many times it tries
 FZX_AWS_TIMEOUT="${FZX_AWS_TIMEOUT:-10}"
@@ -56,10 +56,10 @@ FZX_AWS_TAIL_SINCE="${FZX_AWS_TAIL_SINCE:-1h}"
 # lists come over the network: the session keeps them across mode switches (ctrl-r reads them again)
 FZX_PERSIST=session
 
-FZX_COLORS[aws_name]='1;38;5;111'
-FZX_COLORS[aws_running]='38;5;114'
-FZX_COLORS[aws_pending]='38;5;252'
-FZX_COLORS[aws_stopped]='38;5;203'
+FZX_COLORS[aws_name]='@name'
+FZX_COLORS[aws_running]='@ok'
+FZX_COLORS[aws_pending]='@text'
+FZX_COLORS[aws_stopped]='@bad'
 
 # an instance's details are short, but log events are long: below until 160 columns
 FZX_PREVIEW_LAYOUTS=("0:down,55%,border-top" "160:right,50%")

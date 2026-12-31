@@ -35,7 +35,7 @@ bookmarks() {
   bookmarks
   FZX_MODE=bookmarks FZX_SORT=path FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v' run "$DIRS/source.sh"
   [ "${#lines[@]}" -eq 3 ]
-  [[ "${lines[0]}" == $'\t   NAME  \e[1;38;2;0;215;255mPATH^\e[0m' && "${lines[1]}" != *$'\e[4m'* ]]
+  [[ "${lines[0]}" == $'\t   NAME  \e[1;38;5;45mPATH^\e[0m' && "${lines[1]}" != *$'\e[4m'* ]]
   header_aligned 1 "${lines[0]}" PATH "${lines[1]}" /
 }
 

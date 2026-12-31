@@ -7,11 +7,11 @@ declare -gA FZX_COLORS
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰖯"
 # the icon's color in the menu
-FZX_COLORS[sessions_icon]="38;5;141"
+FZX_COLORS[sessions_icon]="@purple"
 
 # a kept tree (resumable), a live one (on screen elsewhere: enter copies it)
-FZX_COLORS[sessions_kept]="38;5;114"
-FZX_COLORS[sessions_live]="38;5;75"
+FZX_COLORS[sessions_kept]="@green"
+FZX_COLORS[sessions_live]="@blue"
 
 # sessions come and go: read the directory on every load
 FZX_PERSIST=none

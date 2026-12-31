@@ -8,7 +8,7 @@ FZX_ICON="󰏘"
 
 # the icon's color in the menu
 declare -gA FZX_COLORS
-FZX_COLORS[colors_icon]="38;5;213"
+FZX_COLORS[colors_icon]="@pink"
 
 # fzx mode reads the current config: no cache
 FZX_PERSIST=none
@@ -25,7 +25,7 @@ FZX_COLORS_TERM_CONFIG="${FZX_COLORS_TERM_CONFIG:-}"
 # claude mode: the theme to show, as Claude Code's settings name it (dark, custom:SLUG); empty: the one in use here
 FZX_COLORS_CLAUDE_THEME="${FZX_COLORS_CLAUDE_THEME:-}"
 # claude mode: the theme that overrides a color
-FZX_COLORS[colors_override]="38;5;214"
+FZX_COLORS[colors_override]="@orange"
 
 # names and codes are short and the swatch fills any width: the preview moves right from 100 columns
 FZX_PREVIEW_LAYOUTS=("0:down,45%,border-top" "100:right,50%")

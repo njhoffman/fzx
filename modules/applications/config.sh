@@ -7,9 +7,9 @@ declare -gA FZX_COLORS
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰀻"
 # the icon's color in the menu
-FZX_COLORS[applications_icon]="38;5;111"
+FZX_COLORS[applications_icon]="@indigo"
 # the main category column
-FZX_COLORS[applications_category]="38;5;110"
+FZX_COLORS[applications_category]="@steel"
 
 # where desktop entries are read, highest precedence first (an entry hides those with its ID in later
 # directories); empty: $XDG_DATA_HOME and $XDG_DATA_DIRS, each with /applications

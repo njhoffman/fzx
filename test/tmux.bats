@@ -114,7 +114,7 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
   tmux rename-session -t '$0' a-long-session-name
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name FZX_SORTED_ARROWS='^ v' run src sessions
   [[ "${lines[0]}" == $'\tSESSION^'*'DETAILS'*'ACTIVITY'$'\t{}\t' ]]
-  grep -q $'^\t\e\[1;38;2;0;215;255mSESSION^\e\[0m' "$BATS_TEST_TMPDIR/src.out"
+  grep -q $'^\t\e\[1;38;5;45mSESSION^\e\[0m' "$BATS_TEST_TMPDIR/src.out"
   ! grep -q $'\e\[4m' "$BATS_TEST_TMPDIR/src.out" || false
   # the details start under DETAILS on every row
   local head="${lines[0]#$'\t'}" i col
@@ -126,7 +126,7 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
   # order: nothing marked
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=order run src windows
   [[ "${lines[0]}" == $'\tWINDOW '*DETAILS*'ACTIVITY'$'\t{}\t' ]]
-  ! grep -q '38;2;0;215;255' "$BATS_TEST_TMPDIR/src.out" || false
+  ! grep -q '38;5;45' "$BATS_TEST_TMPDIR/src.out" || false
 }
 
 @test "tmux: reference modes read installed commands, bindings, options and variables" {

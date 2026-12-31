@@ -20,6 +20,9 @@ fzx::_fm_icons() {
   local _m _dir _d _files=() _i _c
   local -A _seen=()
   [[ "${FZX_ICONS:-nerd}" == nerd ]] || return 0
+  # the palette the colors name
+  fzx::require log config
+  ((${#FZX_PALETTE_BASE[@]})) || fzx::config_load "" ""
   local IFS=:
   for _d in $FZX_MODULE_PATH; do
     for _dir in "$_d"/*/; do
@@ -34,6 +37,7 @@ fzx::_fm_icons() {
   while IFS=$'\t' read -r _m _i _c; do
     # $'\U...' in a config: its escapes
     [[ "$_i" == "\$'"* ]] && { _i="${_i#"\$'"}" && _i="${_i%"'"}" && printf -v _i '%b' "$_i"; }
+    [[ "$_c" == *@* ]] && fzx::palette_sgr "$_c" _c
     [[ -n "$_i" ]] && __fi["$_m"]=$'\e['"${_c:-0}m$_i"$'\e[0m'
   done < <(awk '
     FNR == 1 { n = split(FILENAME, p, "/"); m = p[n - 1]; mods[m] = 1 }

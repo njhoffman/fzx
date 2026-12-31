@@ -8,7 +8,7 @@ declare -gA FZX_COLORS FZX_KEYS
 FZX_ICON=$'\U000f01da'
 
 # the icon's color in the menu
-FZX_COLORS[torrents_icon]="38;5;114"
+FZX_COLORS[torrents_icon]="@green"
 
 FZX_KEYS[torrents.files]=ctrl-o # browse the download in the files module
 
@@ -20,10 +20,10 @@ FZX_TORRENTS_AUTH="${FZX_TORRENTS_AUTH:-}"
 FZX_TORRENTS_TIMEOUT=5
 
 # a torrent's state
-FZX_COLORS[torrents_down]='38;5;111'
-FZX_COLORS[torrents_up]='38;5;114'
-FZX_COLORS[torrents_stopped]='38;5;244'
-FZX_COLORS[torrents_error]='38;5;203'
+FZX_COLORS[torrents_down]='@indigo'
+FZX_COLORS[torrents_up]='@ok'
+FZX_COLORS[torrents_stopped]='@dim'
+FZX_COLORS[torrents_error]='@bad'
 
 # they move under the list: ask on every load
 FZX_PERSIST=none

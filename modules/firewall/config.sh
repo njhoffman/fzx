@@ -9,13 +9,13 @@ FZX_ICON="󱨑"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[apps]="󰞀"
 # the icon's color in the menu
-FZX_COLORS[firewall_icon]="38;5;209"
-FZX_COLORS[firewall_icon_apps]="38;5;180"
+FZX_COLORS[firewall_icon]="@orange"
+FZX_COLORS[firewall_icon_apps]="@gold"
 
 # rule actions: allow, deny and reject, limit
-FZX_COLORS[firewall_allow]="38;5;114"
-FZX_COLORS[firewall_deny]="38;5;203"
-FZX_COLORS[firewall_limit]="38;5;180"
+FZX_COLORS[firewall_allow]="@ok"
+FZX_COLORS[firewall_deny]="@bad"
+FZX_COLORS[firewall_limit]="@gold"
 
 # ufw's files read without root: its config (on or off) and the application profiles
 FZX_FIREWALL_CONF="${FZX_FIREWALL_CONF:-/etc/ufw/ufw.conf}"

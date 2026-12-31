@@ -12,14 +12,14 @@ declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[wifi]="󰖩"
 FZX_ICON_MODES[services]="󰑩"
 # the icon's color in the menu
-FZX_COLORS[network_icon]="38;5;81"
-FZX_COLORS[network_icon_wifi]="38;5;114"
+FZX_COLORS[network_icon]="@cyan"
+FZX_COLORS[network_icon_wifi]="@green"
 
-FZX_COLORS[network_name]='1;38;5;255'
-FZX_COLORS[network_up]='38;5;114'
-FZX_COLORS[network_down]='38;5;203'
-FZX_COLORS[network_port]='1;38;5;141'
-FZX_COLORS[network_addr]='38;5;152'
+FZX_COLORS[network_name]='1;@white'
+FZX_COLORS[network_up]='@ok'
+FZX_COLORS[network_down]='@bad'
+FZX_COLORS[network_port]='1;@purple'
+FZX_COLORS[network_addr]='@mist'
 
 FZX_KEYS[network.files]=ctrl-o # ports, connections: the open files of the process
 

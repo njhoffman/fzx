@@ -11,17 +11,17 @@ FZX_ICON_MODES[commands]=""
 FZX_ICON_MODES[sms]=""
 
 # the icon's color in the menu
-FZX_COLORS[kdeconnect_icon]="38;5;73"
-FZX_COLORS[kdeconnect_icon_notifications]="38;5;110"
-FZX_COLORS[kdeconnect_icon_commands]="38;5;79"
-FZX_COLORS[kdeconnect_icon_sms]="38;5;117"
+FZX_COLORS[kdeconnect_icon]="@teal"
+FZX_COLORS[kdeconnect_icon_notifications]="@steel"
+FZX_COLORS[kdeconnect_icon_commands]="@teal"
+FZX_COLORS[kdeconnect_icon_sms]="@sky"
 
-FZX_COLORS[kdeconnect_name]='1;38;5;111'
-FZX_COLORS[kdeconnect_connected]='38;5;114'
+FZX_COLORS[kdeconnect_name]='@name'
+FZX_COLORS[kdeconnect_connected]='@ok'
 # in the chat screen, your own messages
-FZX_COLORS[kdeconnect_you]='38;5;114'
-FZX_COLORS[kdeconnect_away]='38;5;250'
-FZX_COLORS[kdeconnect_low]='38;5;203'
+FZX_COLORS[kdeconnect_you]='@green'
+FZX_COLORS[kdeconnect_away]='@text'
+FZX_COLORS[kdeconnect_low]='@bad'
 
 # a battery at or below this percent is drawn in kdeconnect_low
 FZX_KDECONNECT_BATTERY_LOW="${FZX_KDECONNECT_BATTERY_LOW:-20}"

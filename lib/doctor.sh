@@ -45,11 +45,11 @@ fzx::doctor() {
   esac
   fzx::version version
   printf 'fzx %s (%s)\n' "$version" "${FZX_ROOT/#$HOME/\~}"
-  # needed: bash 5 (EPOCHREALTIME, wait -n -p), fzf 0.77 (--preview2, --spinner, toggle-zoom, hl-bg colors, a wait that groups updates)
-  if ((BASH_VERSINFO[0] >= 5)); then
+  # needed: bash 5.1 (EPOCHREALTIME, wait -n -p, ${array[*]@K}), fzf 0.77 (--preview2, --spinner, toggle-zoom, hl-bg colors, a wait that groups updates)
+  if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 501)); then
     fzx::_doctor_row ✓ "bash $BASH_VERSION"
   else
-    fzx::_doctor_row ✗ "bash $BASH_VERSION: fzx needs bash 5 or newer"
+    fzx::_doctor_row ✗ "bash $BASH_VERSION: fzx needs bash 5.1 or newer"
   fi
   if type -P fzf > /dev/null; then
     read -r fzf_v _ < <(command fzf --version 2> /dev/null)

@@ -283,6 +283,8 @@ fzx::keys_page() {
     fi
     return 0
   fi
+  fzx::require config
+  fzx::config_colors
   local -A user=() def=() all=() mine=()
   local module="" entry k a name scope desc width rows_mod=() rows_fzx=() comps=() layout=list label
   local FZX_KEY_STYLE="${FZX_KEY_STYLE:-full}"
@@ -561,7 +563,7 @@ fzx::_keys_grid_rows() {
 # each in the color of who binds it (this screen, fzx, your options, fzf's defaults) or dim when free
 fzx::_keys_grid() {
   local c_mod=$'\e['"${FZX_COLORS[help_module]:-1;38;5;45}m" c_fzx=$'\e['"${FZX_COLORS[help_fzx]:-1;38;5;213}m"
-  local c_user=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m" c_fzf=$'\e[38;5;252m' c_free=$'\e[38;5;238m'
+  local c_user=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m" c_fzf=$'\e['"${FZX_COLORS[text]:-38;5;252}m" c_free=$'\e['"${FZX_COLORS[faint]:-38;5;238}m"
   local c_out=$'\e['"${FZX_COLORS[help_outside]:-1;38;5;209}m"
   local row prefix groups group key norm cell label head color line len rows
   local legend_out=""

@@ -112,11 +112,11 @@ CFG
   printf 'FZX_LOGS_FILES=()\nFZX_LOGS_GLOBS=("%s/logs/*.log")\n' "$BATS_TEST_TMPDIR" > "$FZX_CONFIG_DIR/modules/logs/config.sh"
   export FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v'
   FZX_SORT=size FZX_SORT_DESC=1 run "$MODS/logs/source.sh"
-  [[ "${lines[0]}" == $'\t\t'*'AGE  '*NAME*$'\e[1;38;2;0;215;255mSIZEv\e[0m PATH' && "${lines[1]}" != *';4m'* ]]
+  [[ "${lines[0]}" == $'\t\t'*'AGE  '*NAME*$'\e[1;38;5;45mSIZEv\e[0m PATH' && "${lines[1]}" != *';4m'* ]]
   header_aligned 2 "${lines[0]}" NAME "${lines[1]}" big
   header_aligned 2 "${lines[0]}" PATH "${lines[1]}" "${BATS_TEST_TMPDIR:0:1}"
   FZX_LOGS_AGE_DOT="" FZX_ICONS=none run "$MODS/logs/source.sh"
-  [[ "${lines[0]}" == *$'\e[1;38;2;0;215;255mAGE^\e[0m'* ]]
+  [[ "${lines[0]}" == *$'\e[1;38;5;45mAGE^\e[0m'* ]]
   header_aligned 2 "${lines[0]}" NAME "${lines[1]}" big
 }
 
@@ -314,8 +314,8 @@ CFG
   run "$MODS/logs/preview.sh" file "$BATS_TEST_TMPDIR/x.log"
   [ "$status" -eq 0 ]
   e=$'\e'
-  [ "${lines[0]}" = "${e}[38;5;244mDec 30 04:40:01${e}[0m ${e}[38;5;110mminerva${e}[0m ${e}[38;5;179msshd${e}[0m${e}[38;5;242m[${e}[0m${e}[38;5;139m1234${e}[0m${e}[38;5;242m]${e}[0m: ${e}[38;5;203mFailed${e}[0m password from ${e}[38;5;81m10.0.0.5:22${e}[0m see ${e}[38;5;75mhttps://x.org/a${e}[0m in ${e}[38;5;152m/etc/ssh/x${e}[0m ${e}[38;5;214mwarning${e}[0m: ${e}[38;5;109mk${e}[0m=${e}[38;5;180m\"v w\"${e}[0m ${e}[38;5;114mok${e}[0m" ]
-  [ "${lines[1]}" = "${e}[38;5;244m2026-12-30T04:43:21.18-06:00${e}[0m ${e}[38;5;110mcharon${e}[0m ${e}[38;5;179mkernel${e}[0m: plain" ]
+  [ "${lines[0]}" = "${e}[38;5;244mDec 30 04:40:01${e}[0m ${e}[38;5;110mminerva${e}[0m ${e}[38;5;180msshd${e}[0m${e}[38;5;244m[${e}[0m${e}[38;5;141m1234${e}[0m${e}[38;5;244m]${e}[0m: ${e}[38;5;203mFailed${e}[0m password from ${e}[38;5;81m10.0.0.5:22${e}[0m see ${e}[38;5;75mhttps://x.org/a${e}[0m in ${e}[38;5;152m/etc/ssh/x${e}[0m ${e}[38;5;214mwarning${e}[0m: ${e}[38;5;110mk${e}[0m=${e}[38;5;180m\"v w\"${e}[0m ${e}[38;5;114mok${e}[0m" ]
+  [ "${lines[1]}" = "${e}[38;5;244m2026-12-30T04:43:21.18-06:00${e}[0m ${e}[38;5;110mcharon${e}[0m ${e}[38;5;180mkernel${e}[0m: plain" ]
   [ "${lines[2]}" = "no head, ${e}[38;5;203mError${e}[0m here" ]
   # a line with colors of its own is left as it is
   [ "${lines[3]}" = $'\e[31mown colors\e[0m' ]

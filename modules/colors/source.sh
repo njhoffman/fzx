@@ -130,7 +130,7 @@ colors::custom_add() {
 }
 
 # colors::fzx_table: FZX_COLORS of every layer: fzx's (defaults and the user's), then each module's own keys,
-# "key<TAB>value<TAB>owner". Building it sources every module's config (seconds under load), so it is kept in the
+# "key<TAB>value<TAB>owner<TAB>the palette colors it is made of" (none: empty). Building it sources every module's config (seconds under load), so it is kept in the
 # cache dir, keyed by the layers it reads (path, mtime, size: a layer added, removed or edited builds it again);
 # one cache for each FZX_THEME_SKIP
 colors::fzx_table() {
@@ -156,18 +156,20 @@ colors::_fzx_table_build() {
   local dir mod
   (
     unset FZX_COLORS
-    declare -gA FZX_COLORS
+    declare -gA FZX_COLORS FZX_COLOR_REFS=()
+    _FZX_KEEP_REFS=1
     fzx::config_load "" ""
-    for k in "${!FZX_COLORS[@]}"; do printf '%s\t%s\tfzx\n' "$k" "${FZX_COLORS[$k]}"; done | LC_ALL=C sort
+    for k in "${!FZX_COLORS[@]}"; do printf '%s\t%s\tfzx\t%s\n' "$k" "${FZX_COLORS[$k]}" "${FZX_COLOR_REFS[$k]:-}"; done | LC_ALL=C sort
   )
   for dir in "$FZX_ROOT"/modules/*/; do
     dir="${dir%/}" mod="${dir##*/}"
     [[ -f "$dir/config.sh" ]] || continue
     (
       unset FZX_COLORS
-      declare -gA FZX_COLORS
+      declare -gA FZX_COLORS FZX_COLOR_REFS=()
+      _FZX_KEEP_REFS=1
       fzx::config_load "$dir" "$mod" > /dev/null 2>&1
-      for k in "${!FZX_COLORS[@]}"; do printf '%s\t%s\t%s\n' "$k" "${FZX_COLORS[$k]}" "$mod"; done | LC_ALL=C sort
+      for k in "${!FZX_COLORS[@]}"; do printf '%s\t%s\t%s\t%s\n' "$k" "${FZX_COLORS[$k]}" "$mod" "${FZX_COLOR_REFS[$k]:-}"; done | LC_ALL=C sort
     )
   done | awk -F'\t' 'NR == FNR { global[$1] = $2; next } !(($1 in global) && global[$1] == $2)' <(
     unset FZX_COLORS
@@ -179,7 +181,7 @@ colors::_fzx_table_build() {
 
 colors::fzx() {
   colors::fzx_table | awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '!seen[$1 SUBSEP $3]++ {
-    printf "%s\t\033[%sm%-22s\033[0m " dim "%-10s\033[0m %s\t\t%s\n", $1, $2, $1, $3, $2, $2 }'
+    printf "%s\t\033[%sm%-22s\033[0m " dim "%-10s\033[0m %-16s %s\t\t%s\n", $1, $2, $1, $3, $4, $2, $2 }'
 }
 
 # colors::theme_sgr <id> <value> <var>: what a setting's swatch is drawn in: fzx values are SGR already,
@@ -359,7 +361,7 @@ colors::header() {
     256) fzx::header_print 1 "$2" "" 5 0 NUM 4 1 NAME 20 0 HEX 7 0 RGB 0 0 ;;
     pick) fzx::header_print 1 "$2" "" 5 0 NUM 4 1 NAME 20 0 HEX 0 0 ;;
     16) fzx::header_print 1 "$2" "" 2 0 NUM 4 1 NAME 0 0 ;;
-    fzx) fzx::header_print 1 "$2" NAME 22 0 FROM 10 0 VALUE 0 0 ;;
+    fzx) fzx::header_print 1 "$2" NAME 22 0 FROM 10 0 PALETTE 16 0 VALUE 0 0 ;;
     fzf) fzx::header_print 1 "$2" "" 8 0 NAME 22 0 VALUE 24 0 FROM 0 0 ;;
     claude) fzx::header_print 1 "$2" "" 6 0 NAME 27 0 VALUE 14 0 FROM 0 0 ;;
     presets) fzx::header_print 1 "$2" NAME 28 0 COLORS 32 0 AUTHOR 0 0 ;;

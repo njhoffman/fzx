@@ -9,12 +9,12 @@ FZX_ICON="󰂯"
 declare -gA FZX_ICON_MODES
 FZX_ICON_MODES[all]="󰂰"
 # the icon's color in the menu
-FZX_COLORS[bluetooth_icon]="38;5;75"
-FZX_COLORS[bluetooth_icon_all]="38;5;110"
+FZX_COLORS[bluetooth_icon]="@blue"
+FZX_COLORS[bluetooth_icon_all]="@steel"
 
 # a connected device and a powered controller; a blocked device, a powered-off controller and a low battery
-FZX_COLORS[bluetooth_connected]="38;5;114"
-FZX_COLORS[bluetooth_off]="38;5;203"
+FZX_COLORS[bluetooth_connected]="@ok"
+FZX_COLORS[bluetooth_off]="@bad"
 
 # the scan toggle runs one `bluetoothctl scan on` this many seconds, then starts the next (a scanner killed
 # hard leaves discovery on this long at most)

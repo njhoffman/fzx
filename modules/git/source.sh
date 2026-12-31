@@ -201,7 +201,7 @@ git::source_stash() {
   git::g stash list --format=$'%gd\t%ct\t%H\t%s' |
     awk -F'\t' -v now="${EPOCHSECONDS:-$(date +%s)}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$FZX_AWK_AGE"'
       { s = substr($0, length($1 $2 $3) + 4)
-        printf "%s\t\033[38;5;255m%s\033[0m %s%-4s\033[0m %s\t%s\n", $1, $1, dim, age_short(now - $2), s, $3 }' |
+        printf "%s\t\033['"${FZX_COLORS[white]:-38;5;255}"'m%s\033[0m %s%-4s\033[0m %s\t%s\n", $1, $1, dim, age_short(now - $2), s, $3 }' |
     git::emoji | fzx::or_note 1 "no stashes"
   return "${PIPESTATUS[0]}"
 }
@@ -211,7 +211,7 @@ git::source_tags() {
   git::g for-each-ref --sort=-creatordate refs/tags \
     --format=$'%(refname:lstrip=2)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
     awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '{ kind = $3 == "tag" ? "" : dim "lightweight\033[0m "
-      printf "%s\t\033[1;38;5;117m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }' | git::emoji
+      printf "%s\t\033['"${FZX_COLORS[name]:-1;38;5;117}"'m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }' | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
@@ -239,14 +239,14 @@ git::source_worktrees() {
         shown = path; if (index(shown, home "/") == 1) shown = "~" substr(shown, length(home) + 1)
         cur = path == top ? "\033[32m*\033[0m" : " "
         ref = bare ? dim "bare\033[0m" : branch != "" ? "\033[32m" branch "\033[0m" : dim "detached\033[0m"
-        printf "%s\t%s %-50s %s \033[38;5;252m%s\033[0m%s\n", path, cur, shown, ref, substr(head, 1, 8), flags
+        printf "%s\t%s %-50s %s \033['"${FZX_COLORS[text]:-38;5;252}"'m%s\033[0m%s\n", path, cur, shown, ref, substr(head, 1, 8), flags
         path = ""; branch = ""; head = ""; bare = 0; flags = ""
       }
       /^worktree / { flush(); path = substr($0, 10); next }
       /^HEAD / { head = $2; next }
       /^branch / { branch = $2; sub(/^refs\/heads\//, "", branch); next }
       /^bare$/ { bare = 1; next }
-      /^(locked|prunable)/ { flags = flags " \033[38;5;203m" $1 "\033[0m"; next }
+      /^(locked|prunable)/ { flags = flags " \033['"${FZX_COLORS[bad]:-38;5;203}"'m" $1 "\033[0m"; next }
       END { flush() }'
 }
 

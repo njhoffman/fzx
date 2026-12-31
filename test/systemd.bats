@@ -164,7 +164,7 @@ stub_systemctl() {
   stub_cmd systemctl 'printf "a.service loaded inactive dead A\nb.service loaded active running B\n"'
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=state FZX_SORTED_ARROWS='^ v' run "$MODS/systemd/source.sh"
   [ "${#lines[@]}" -eq 3 ]
-  [[ "${lines[0]}" == $'\t\t'*UNIT*$'\e[1;38;2;0;215;255mSTATE^\e[0m'*DESCRIPTION && "${lines[1]}" != *$'\e[4m'* ]]
+  [[ "${lines[0]}" == $'\t\t'*UNIT*$'\e[1;38;5;45mSTATE^\e[0m'*DESCRIPTION && "${lines[1]}" != *$'\e[4m'* ]]
   header_aligned 2 "${lines[0]}" UNIT "${lines[1]}" b.service
   header_aligned 2 "${lines[0]}" DESCRIPTION "${lines[1]}" B
   # without a header row in the view, none

@@ -18,18 +18,18 @@ FZX_ICON_MODES[runs]=$'\U000f02da'
 FZX_ICON_MODES[fixes]=$'\U000f012d'
 
 # the icons' colors in the menu
-FZX_COLORS[audit_icon]="38;5;80"
-FZX_COLORS[audit_icon_findings]="38;5;179"
-FZX_COLORS[audit_icon_repos]="38;5;111"
-FZX_COLORS[audit_icon_scripts]="38;5;108"
-FZX_COLORS[audit_icon_bins]="38;5;137"
-FZX_COLORS[audit_icon_runtimes]="38;5;173"
-FZX_COLORS[audit_icon_configs]="38;5;167"
-FZX_COLORS[audit_icon_runs]="38;5;141"
-FZX_COLORS[audit_icon_fixes]="38;5;114"
+FZX_COLORS[audit_icon]="@teal"
+FZX_COLORS[audit_icon_findings]="@gold"
+FZX_COLORS[audit_icon_repos]="@indigo"
+FZX_COLORS[audit_icon_scripts]="@green"
+FZX_COLORS[audit_icon_bins]="@brown"
+FZX_COLORS[audit_icon_runtimes]="@brown"
+FZX_COLORS[audit_icon_configs]="@red"
+FZX_COLORS[audit_icon_runs]="@purple"
+FZX_COLORS[audit_icon_fixes]="@green"
 
 # the command in front of a finding
-FZX_COLORS[audit_command]='38;5;110'
+FZX_COLORS[audit_command]='@steel'
 
 # the scans whose findings are listed, in this order, and the least severe one shown (critical, error,
 # warning, notice, info)

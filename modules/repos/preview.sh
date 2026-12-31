@@ -34,7 +34,7 @@ repos::preview() {
     printf '\n%s %s(%s open)%s\n' "$l_todo" "$D" "$(grep -c '^- \[[ ~]\]' "$todo")" "$R"
     grep -n '^- \[[ ~]\]' "$todo" | sed -E 's/^([0-9]+):- \[[ ~]\] \*\*([^*]+)\*\*.*\((p[123])\).*/\3\t\2\t\1/' |
       grep -E '^p[123]'$'\t' | sort -s -k1,1 | head -n 8 |
-      awk -F'\t' -v c="$C" -v d="$D" -v r="$R" '{ p = ($1 == "p1") ? "\033[31m" : ($1 == "p2") ? "\033[38;5;255m" : d; printf "  %s%s%s %s %s:%s%s\n", p, toupper($1), r, $2, d, $3, r }'
+      awk -F'\t' -v c="$C" -v d="$D" -v r="$R" '{ p = ($1 == "p1") ? "\033[31m" : ($1 == "p2") ? "\033['"${FZX_COLORS[white]:-38;5;255}"'m" : d; printf "  %s%s%s %s %s:%s%s\n", p, toupper($1), r, $2, d, $3, r }'
   fi
 }
 

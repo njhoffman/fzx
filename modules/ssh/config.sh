@@ -7,12 +7,12 @@ declare -gA FZX_KEYS FZX_COLORS
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󰣀"
 # the icon's color in the menu
-FZX_COLORS[ssh_icon]="38;5;110"
+FZX_COLORS[ssh_icon]="@steel"
 
 # host names, rows never used and labels, a key known_hosts has
-FZX_COLORS[ssh_host]="38;5;117"
-FZX_COLORS[ssh_dim]="38;5;244"
-FZX_COLORS[ssh_known]="38;5;114"
+FZX_COLORS[ssh_host]="@sky"
+FZX_COLORS[ssh_dim]="@dim"
+FZX_COLORS[ssh_known]="@ok"
 
 # where the hosts come from: ssh's config (its Include files too), known_hosts, zsh-histdb's database
 FZX_SSH_CONFIG="${FZX_SSH_CONFIG:-$HOME/.ssh/config}"

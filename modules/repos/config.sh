@@ -8,7 +8,7 @@ declare -gA FZX_KEYS FZX_COLORS
 FZX_ICON=""
 
 # the icon's color in the menu
-FZX_COLORS[repos_icon]="38;5;141"
+FZX_COLORS[repos_icon]="@purple"
 
 FZX_KEYS[repos.git]=ctrl-o   # the git module on the repository
 FZX_KEYS[repos.files]=alt-d  # the files module on the repository
@@ -29,12 +29,12 @@ FZX_REPOS_TIMEOUT=10
 # the list is built from the scan cache on every open; the scan keeps it current
 FZX_PERSIST=none
 
-FZX_COLORS[repos_name]='1;38;5;111'
-FZX_COLORS[repos_branch]='38;5;81'
-FZX_COLORS[repos_changed]='38;5;255'
-FZX_COLORS[repos_ahead]='38;5;114'
-FZX_COLORS[repos_behind]='38;5;203'
-FZX_COLORS[repos_todo]='38;5;117'
+FZX_COLORS[repos_name]='@name'
+FZX_COLORS[repos_branch]='@cyan'
+FZX_COLORS[repos_changed]='@white'
+FZX_COLORS[repos_ahead]='@ok'
+FZX_COLORS[repos_behind]='@bad'
+FZX_COLORS[repos_todo]='@sky'
 
 # long rows (name, branch, state): the preview goes below until the terminal is wide
 FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "160:right,45%")

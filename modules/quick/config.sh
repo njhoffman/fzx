@@ -21,7 +21,7 @@ declare -gA FZX_COLORS FZX_QUICK FZX_QUICK_SOURCE FZX_QUICK_PREVIEW FZX_QUICK_RU
 
 # prompt icon (Nerd Font); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON="󱐋"
-FZX_COLORS[quick_icon]="38;5;179"
+FZX_COLORS[quick_icon]="@gold"
 
 # the directories in $PATH, in order, with how many commands each holds; enter prints the directory
 FZX_QUICK[path]='the directories in $PATH, in order, with how many commands each holds'

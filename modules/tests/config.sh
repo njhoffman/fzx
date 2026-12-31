@@ -6,14 +6,14 @@ declare -gA FZX_COLORS
 
 # prompt icon (Nerd Font: flask); FZX_ICON="" keeps fzf's own prompt
 FZX_ICON=$'\U000f0093'
-FZX_COLORS[tests_icon]="38;5;150"
+FZX_COLORS[tests_icon]="@green"
 
 # each state's mark color, and the project column's
-FZX_COLORS[tests_running]="38;5;221"
-FZX_COLORS[tests_passed]="38;5;114"
-FZX_COLORS[tests_failed]="38;5;203"
-FZX_COLORS[tests_aborted]="38;5;244"
-FZX_COLORS[tests_project]="38;5;110"
+FZX_COLORS[tests_running]="@busy"
+FZX_COLORS[tests_passed]="@ok"
+FZX_COLORS[tests_failed]="@bad"
+FZX_COLORS[tests_aborted]="@dim"
+FZX_COLORS[tests_project]="@steel"
 
 # the test-progress command (~/.shell/scripts/test-progress)
 FZX_TESTS_CMD="${FZX_TESTS_CMD:-test-progress}"

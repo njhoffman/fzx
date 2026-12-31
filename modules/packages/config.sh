@@ -19,30 +19,30 @@ FZX_ICON_MODES[gem]=$''
 FZX_ICON_MODES[updates]=$'\U000f06b0'
 
 # the icons' colors in the menu
-FZX_COLORS[packages_icon]="38;5;137"
-FZX_COLORS[packages_icon_apt]="38;5;161"
-FZX_COLORS[packages_icon_available]="38;5;161"
-FZX_COLORS[packages_icon_upgradable]="38;5;179"
-FZX_COLORS[packages_icon_snap]="38;5;208"
-FZX_COLORS[packages_icon_flatpak]="38;5;74"
-FZX_COLORS[packages_icon_uv]="38;5;134"
-FZX_COLORS[packages_icon_cargo]="38;5;173"
-FZX_COLORS[packages_icon_pnpm]="38;5;178"
-FZX_COLORS[packages_icon_gem]="38;5;160"
-FZX_COLORS[packages_icon_updates]="38;5;80"
+FZX_COLORS[packages_icon]="@brown"
+FZX_COLORS[packages_icon_apt]="@red"
+FZX_COLORS[packages_icon_available]="@red"
+FZX_COLORS[packages_icon_upgradable]="@gold"
+FZX_COLORS[packages_icon_snap]="@orange"
+FZX_COLORS[packages_icon_flatpak]="@cyan"
+FZX_COLORS[packages_icon_uv]="@purple"
+FZX_COLORS[packages_icon_cargo]="@brown"
+FZX_COLORS[packages_icon_pnpm]="@gold"
+FZX_COLORS[packages_icon_gem]="@red"
+FZX_COLORS[packages_icon_updates]="@teal"
 
 # rows and previews
-FZX_COLORS[packages_name]='38;5;252'
-FZX_COLORS[packages_title]='1;38;5;255'
-FZX_COLORS[packages_version]='38;5;110'
-FZX_COLORS[packages_installed]='38;5;114'
-FZX_COLORS[packages_missing]='38;5;240'
-FZX_COLORS[packages_upgrade]='38;5;179'
+FZX_COLORS[packages_name]='@text'
+FZX_COLORS[packages_title]='1;@white'
+FZX_COLORS[packages_version]='@steel'
+FZX_COLORS[packages_installed]='@ok'
+FZX_COLORS[packages_missing]='@faint'
+FZX_COLORS[packages_upgrade]='@gold'
 # the updates mode's levels: major, minor, patch, and a system manager's newer build (audit's "update")
-FZX_COLORS[packages_major]='38;5;167'
-FZX_COLORS[packages_minor]='38;5;179'
-FZX_COLORS[packages_patch]='38;5;80'
-FZX_COLORS[packages_update]='38;5;136'
+FZX_COLORS[packages_major]='@bad'
+FZX_COLORS[packages_minor]='@gold'
+FZX_COLORS[packages_patch]='@teal'
+FZX_COLORS[packages_update]='@gold'
 
 # gem homes listed in the gem mode, "scope:glob" (scope user or system); the gems apt installs under
 # /usr/lib/ruby and rubygems-integration belong to apt and are left out

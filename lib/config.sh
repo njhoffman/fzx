@@ -24,7 +24,118 @@ fzx::config_load() {
     FZX_CONFIG_LOADED+=("$layer")
     fzx::log debug "config loaded $layer"
   done
+  fzx::_palette_apply
   fzx::_sorted_sgr
+}
+
+# fzx::config_colors [module dir] [module]: FZX_COLORS alone as the layers give it, for the help and debug pages. The layers
+# are read in a subshell: one that fails ends that, and the page keeps the colors it falls back to
+fzx::config_colors() {
+  local _cc
+  _cc="$(fzx::config_load "$@" > /dev/null 2>&1 && printf '%s' "${FZX_COLORS[*]@K}")" || return 0
+  [[ -z "$_cc" ]] || eval "FZX_COLORS=($_cc)"
+}
+
+# fzx::_palette_theme: FZX_THEME's hues and grays into _FZX_PALETTE_THEME
+fzx::_palette_theme() {
+  local _pt_line _pt_c _pt_n _pt_v _pt_file="$FZX_ROOT/modules/colors/presets.tsv"
+  case "$FZX_THEME" in
+    terminal)
+      _FZX_PALETTE_THEME=([red]=1 [brown]=3 [orange]=11 [yellow]=11 [gold]=3 [green]=2 [teal]=6 [cyan]=14 [mist]=14
+        [sky]=14 [blue]=4 [indigo]=12 [steel]=12 [purple]=5 [pink]=13 [white]=15 [text]=7 [dim]=8 [faint]=8
+        [surface]="48;5;0" [accent]=14 [header]=6)
+      return 0
+      ;;
+  esac
+  # line by line: cutting the whole file as one string takes half a second
+  while IFS= read -r _pt_line; do
+    [[ "$_pt_line" == "$FZX_THEME"$'\t'* ]] || continue
+    # the last sixteen fields: base00 to base0F (the author may be empty, which read would skip)
+    IFS=$'\t' read -r -a _pt_c <<< "$_pt_line"
+    _pt_c=("${_pt_c[@]: -16}")
+    for _pt_n in red:8 brown:15 orange:9 yellow:10 gold:10 green:11 teal:12 cyan:12 mist:12 sky:12 blue:13 indigo:13 \
+      steel:13 purple:14 pink:14 white:6 text:5 dim:4 faint:3 accent:12 header:13; do
+      _FZX_PALETTE_THEME[${_pt_n%:*}]="#${_pt_c[${_pt_n#*:}]}"
+    done
+    _pt_v="${_pt_c[2]}"
+    _FZX_PALETTE_THEME[surface]="48;2;$((16#${_pt_v:0:2}));$((16#${_pt_v:2:2}));$((16#${_pt_v:4:2}))"
+    return 0
+  done < "$_pt_file"
+  fzx::log warn "FZX_THEME: not terminal or a base16 scheme: $FZX_THEME (ignored)"
+}
+
+# fzx::_palette_value <name> <var>: what a color of the palette is set to, as SGR parameters that may hold @NAME: FZX_PALETTE's,
+# else FZX_THEME's, else the default; the default color (39) for a name that is in none and for a value that is no color
+fzx::_palette_value() {
+  local _pv="${FZX_PALETTE["$1"]:-${_FZX_PALETTE_THEME["$1"]:-${FZX_PALETTE_BASE["$1"]:-}}}"
+  case "$_pv" in
+    *[@\;]*) ;;
+    "#"[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])
+      _pv="38;2;$((16#${_pv:1:2}));$((16#${_pv:3:2}));$((16#${_pv:5:2}))"
+      ;;
+    "" | *[!0-9]*)
+      fzx::log warn "palette: $1: ${_pv:+not #rrggbb, 0-255, @NAME or SGR: }${_pv:-no such color}"
+      _pv=39
+      ;;
+    *) _pv="38;5;$_pv" ;;
+  esac
+  printf -v "$2" '%s' "$_pv"
+}
+
+# fzx::palette_sgr <value> <var>: SGR parameters with each @NAME replaced by that color
+fzx::palette_sgr() {
+  local _ps_v="$1" _ps_n _ps_c _ps_r _ps_depth=0
+  while [[ "$_ps_v" == *@* ]]; do
+    _ps_r="${_ps_v#*@}"
+    _ps_n="${_ps_r%%[!A-Za-z0-9_]*}"
+    if ((++_ps_depth > 32)); then
+      fzx::log warn "palette: a color leads back to itself: $1"
+      _ps_v=39
+      break
+    fi
+    fzx::_palette_value "${_ps_n:-@}" _ps_c
+    _ps_v="${_ps_v%%@*}$_ps_c${_ps_r#"$_ps_n"}"
+  done
+  printf -v "$2" '%s' "$_ps_v"
+}
+
+# fzx::_palette_apply: the @NAMEs in FZX_COLORS replaced, once every layer is read, so that a layer may change the palette
+# the ones before it use. With _FZX_KEEP_REFS=1 (modules/colors), FZX_COLOR_REFS keeps what each was. This runs for every
+# preview, so not key by key: the table is made one string, each name replaced in it once, and read back
+fzx::_palette_apply() {
+  # LC_ALL=C: replacing in a UTF-8 string takes twice as long
+  local LC_ALL=C
+  local _pa_s="${FZX_COLORS[*]@K}" _pa_n _pa_v
+  [[ "$_pa_s" == *@* ]] || return 0
+  # shellcheck disable=SC2034  # read by modules/colors
+  [[ -z "${_FZX_KEEP_REFS:-}" ]] || eval "declare -gA FZX_COLOR_REFS=($_pa_s)"
+  declare -gA _FZX_PALETTE_THEME=()
+  [[ -z "${FZX_THEME:-}" ]] || fzx::_palette_theme
+  # a mark after every parameter, so that @ok is not found in @okay
+  _pa_s="${_pa_s//;/@;}"
+  _pa_s="${_pa_s//\"/@\"}"
+  if ((${#FZX_PALETTE[@]} + ${#_FZX_PALETTE_THEME[@]})); then
+    for _pa_n in "${!FZX_PALETTE[@]}" "${!FZX_PALETTE_BASE[@]}"; do
+      [[ "$_pa_s" == *"@$_pa_n@"* ]] || continue
+      fzx::palette_sgr "@$_pa_n" _pa_v
+      _pa_s="${_pa_s//"@$_pa_n@"/$_pa_v}"
+    done
+  else
+    # the roles, then the hues and grays they name
+    for _pa_n in ok bad warn busy name label number; do
+      _pa_s="${_pa_s//"@$_pa_n@"/"${FZX_PALETTE_BASE["$_pa_n"]}@"}"
+    done
+    for _pa_n in "${!FZX_PALETTE_BASE[@]}"; do _pa_s="${_pa_s//"@$_pa_n@"/"${FZX_PALETTE_BASE["$_pa_n"]}"}"; done
+  fi
+  # names the palette lacks
+  while [[ "$_pa_s" == *@[A-Za-z0-9_]* ]]; do
+    _pa_n="${_pa_s#*@[A-Za-z0-9_]}"
+    _pa_v="${_pa_s%"$_pa_n"}"
+    _pa_n="${_pa_v##*@}${_pa_n%%@*}"
+    fzx::palette_sgr "@$_pa_n" _pa_v
+    _pa_s="${_pa_s//"@$_pa_n@"/$_pa_v}"
+  done
+  eval "FZX_COLORS=(${_pa_s//@/})"
 }
 
 # fzx::_sgr_decor <setting> <decorations> <array var>: SGR parameters for decoration names (bold dim italic
@@ -53,7 +164,7 @@ fzx::_sgr_decor() {
 }
 
 # fzx::_sgr_color <setting> <color> <38|58> <array var>: a #rrggbb or 0-255 color as SGR parameters (38: the
-# text, 58: the underline) appended to the array; "" adds nothing, anything else is skipped with a warning
+# text, 58: the underline), or @NAME of the palette, appended to the array; "" adds nothing, anything else is skipped with a warning
 fzx::_sgr_color() {
   local -n _sc_out="$4"
   [[ -n "$2" ]] || return 0
@@ -61,8 +172,13 @@ fzx::_sgr_color() {
     _sc_out+=("$3;2;$((16#${BASH_REMATCH[1]}));$((16#${BASH_REMATCH[2]}));$((16#${BASH_REMATCH[3]}))")
   elif [[ "$2" =~ ^[0-9]+$ ]] && (($2 < 256)); then
     _sc_out+=("$3;5;$2")
+  elif [[ "$2" == @* ]]; then
+    local _sc_v
+    fzx::palette_sgr "$2" _sc_v
+    [[ "$3" == 38 ]] || _sc_v="${_sc_v/#38;/$3;}"
+    _sc_out+=("$_sc_v")
   else
-    fzx::log warn "$1: not #rrggbb or 0-255: $2 (ignored)"
+    fzx::log warn "$1: not #rrggbb, 0-255 or @NAME: $2 (ignored)"
   fi
 }
 
@@ -100,7 +216,7 @@ fzx::_sorted_sgr() {
   fi
   if [[ -z "${FZX_COLORS[header_column]+set}" ]]; then
     _sgr=()
-    fzx::_sgr_color FZX_HEADER_COLUMN_COLOR "${FZX_HEADER_COLUMN_COLOR-#007e95}" 38 _sgr
+    fzx::_sgr_color FZX_HEADER_COLUMN_COLOR "${FZX_HEADER_COLUMN_COLOR-@header}" 38 _sgr
     fzx::_sgr_join _sgr "" "FZX_COLORS[header_column]"
   fi
   if [[ -z "${FZX_COLORS[title]+set}" ]]; then
@@ -117,7 +233,7 @@ fzx::_sorted_sgr() {
   if [[ -z "${FZX_COLORS[header_sorted]:-}" ]]; then
     _sgr=()
     fzx::_sgr_decor FZX_SORTED_HEADER_STYLE "${FZX_SORTED_HEADER_STYLE-bold underline}" _sgr || :
-    fzx::_sgr_color FZX_SORTED_HEADER_COLOR "${FZX_SORTED_HEADER_COLOR-#00d7ff}" 38 _sgr
+    fzx::_sgr_color FZX_SORTED_HEADER_COLOR "${FZX_SORTED_HEADER_COLOR-@accent}" 38 _sgr
     fzx::_sgr_join _sgr 1 "FZX_COLORS[header_sorted]"
   fi
 }
@@ -139,6 +255,11 @@ fzx::config_show() {
   printf '\n# FZX_COLORS\n'
   for key in $(printf '%s\n' "${!FZX_COLORS[@]}" | sort); do
     printf '  %-20s \e[%sm%s\e[0m\n' "$key" "${FZX_COLORS[$key]}" "${FZX_COLORS[$key]}"
+  done
+  printf '\n# palette (FZX_PALETTE, FZX_THEME=%s)\n' "${FZX_THEME:-}"
+  for key in $(printf '%s\n' "${!FZX_PALETTE_BASE[@]}" "${!FZX_PALETTE[@]}" | sort -u); do
+    fzx::palette_sgr "@$key" var
+    printf '  %-20s \e[%sm%s\e[0m\n' "$key" "$var" "$var"
   done
   printf '\n# FZX_FZF_OPTS\n'
   printf '  %s\n' "${FZX_FZF_OPTS[@]}"
