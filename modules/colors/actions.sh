@@ -371,7 +371,7 @@ colors::custom_delete() {
   for n; do [[ -n "$n" && "$n" != + ]] && gone+="$n"$'\n'; done
   [[ -n "$gone" ]] || { printf 'colors: no color of yours to delete here\n' >&2; return 1; }
   # (the palette's rows can be selected with yours)
-  colors::custom_list | cut -f2 | command grep -qxF -- "${gone%$'\n'}" ||
+  command grep -qxF -- "${gone%$'\n'}" <<< "$(colors::custom_list | cut -f2)" ||
     { printf 'colors: no color of yours to delete here\n' >&2; return 1; }
   fzx::mktemp tmp || return
   NAMES="$gone" awk -F'\t' 'BEGIN { n = split(ENVIRON["NAMES"], a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") del[a[i]] = 1 }

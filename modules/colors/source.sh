@@ -121,7 +121,7 @@ colors::custom_add() {
   local hex name rgb D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' verb=add q="${FZF_QUERY:-}"
   q="${q//[$'\t\n\e']/ }"
   if [[ -n "$q" ]] && colors::custom_parse "$q" hex name; then
-    colors::custom_list | cut -f2 | command grep -qxF -- "$name" && verb=replace
+    [[ $'\n'"$(colors::custom_list | cut -f2)"$'\n' == *$'\n'"$name"$'\n'* ]] && verb=replace
     rgb="$((16#${hex:0:2}));$((16#${hex:2:2}));$((16#${hex:4:2}))"
     printf '+\t\e[48;2;%sm      \e[0m   + %-20s #%s %s%s%s  %s%s\t#%s\t38;2;%s\n' "$rgb" "$name" "$hex" "$D" "$verb" "$R$D" "$q" "$R" "$hex" "$rgb"
   else
