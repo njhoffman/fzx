@@ -300,6 +300,45 @@ shell::preview_completion() {
   return 0
 }
 
+# shell::preview_match <row number>: the match, the line it completes and how long that took (zsh's completers, then
+# fzf-tab's list), the earlier lookups of the command, and what completes it (shell::preview_completion)
+shell::preview_match() {
+  local dir="${FZX_SHELL_MATCHES:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' k v word group tag text
+  local -A about=()
+  [[ -r "$dir/about" ]] || return 0
+  [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
+  while IFS=$'\t' read -r k v; do [[ -n "$k" ]] && about[$k]="$v"; done < "$dir/about"
+  # one tab each: read would join the empty fields
+  { IFS= read -r word; IFS= read -r group; IFS= read -r tag; IFS= read -r text; } < <(
+    awk -F'\t' -v n="$1" 'NR == n { print $1; print $2; print $3; print $4; exit }' "$dir/rows" 2> /dev/null)
+  printf '%s%s%s\n' "$b" "$word" "$r"
+  [[ -n "$text" && "$text" != "$word" ]] && printf '%s\n' "$text"
+  printf '\n'
+  [[ -n "$group" ]] && printf '%sgroup%s     %s\n' "$d" "$r" "$group"
+  [[ -n "$tag" ]] && printf '%stag%s       %s\n' "$d" "$r" "$tag"
+  printf '\n%sline%s      %s\n' "$d" "$r" "${about[line]:-}"
+  printf '%sin%s        %s\n' "$d" "$r" "${about[directory]/#"$HOME"/\~}"
+  [[ -n "${about[raw]:-}" ]] && printf '%szsh%s       %s matches in %s ms\n' "$d" "$r" "${about[raw]}" "${about[raw_ms]:--}"
+  [[ -n "${about[list]:-}" ]] && printf '%sfzf-tab%s   %s rows, %s ms more\n' "$d" "$r" "${about[list]}" "${about[list_ms]:--}"
+  if [[ -s "$dir/before" ]]; then
+    printf '\n%searlier lookups%s\n' "$b" "$r"
+    awk -F'\t' -v home="$HOME" -v d="$d" -v r="$r" '
+      function n(x, unit) { return x == "-" ? "-" : x unit }
+      { p = $2; if (index(p, home "/") == 1 || p == home) p = "~" substr(p, length(home) + 1)
+        sub(/T/, " ", $1)
+        printf "%s%s%s  %s  %s matches, %s; %s rows, %s%s%s  %s%s%s\n", d, substr($1, 1, 16), r, $3, $5, n($6, " ms"), $7, n($8, " ms"),
+          ($9 == 1 ? ", kept" : ""), ($10 == "done" ? "" : ", " $10), d, p, r }' "$dir/before"
+  fi
+  printf '\n'
+  # with its source and upstream, once shell:completions has made its list (which takes a while)
+  shell::completions_file v
+  if [[ -s "$v" ]] && grep -qF $'\t'"${about[command]:-}"$'\t' "$v"; then
+    shell::preview_completion "${about[command]}"
+  elif [[ -n "${about[function]:-}" ]]; then
+    printf '%scompleted by%s\n%sfunction%s  %s\n%sfile%s      %s\n\n' "$b" "$r" "$d" "$r" "${about[function]}" "$d" "$r" "${about[file]/#"$HOME"/\~}"
+  fi
+}
+
 # shell::zstyle_line <command>: the zstyle dump's line whose command (the row's id) it is
 shell::zstyle_line() {
   local file
@@ -364,6 +403,7 @@ shell::preview_zstyle() {
 # shell::preview <name> <kind>
 shell::preview() {
   case "${2:-}" in
+    match:*) shell::preview_match "${2#match:}" ;;
     completion) shell::preview_completion "$1" ;;
     command | builtin | reserved) shell::preview_command "$1" "$2" ;;
     alias | galias | salias) shell::preview_alias "$1" ;;

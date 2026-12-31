@@ -88,6 +88,12 @@ shell::action() {
       [[ -r "$file" ]] || { shell::_say "shell: no completion file for $name"; return 0; }
       shell::edit_at "$file" "_$name"
       ;;
+    edit:matches)
+      file="$(awk -F'\t' '$1 == "file" { print $2 }' "${FZX_SHELL_MATCHES:-}/about" 2> /dev/null)"
+      name="$(awk -F'\t' '$1 == "function" { print $2 }' "${FZX_SHELL_MATCHES:-}/about" 2> /dev/null)"
+      [[ -r "$file" ]] || { shell::_say "shell: no completion file for this line"; return 0; }
+      shell::edit_at "$file" "$name"
+      ;;
     edit:zstyles)
       line="$(shell::zstyle_line "$1")"
       [[ -n "$line" ]] || return 0

@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.233.0] - 2026-12-31
+
+### Added
+
+- shell: `shell:matches`, every completion of the command line being typed, with its group and tag; the preview has the
+  counts and times, the completion function and its source, and earlier lookups. ~/.shell's `completion-view` (Ctrl+X
+  Ctrl+N) opens it. It is not in the mode cycle.
+
 ## [0.232.6] - 2026-12-31
 
 ### Changed
@@ -4224,7 +4232,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.6...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.233.0...HEAD
+[0.233.0]: https://github.com/njhoffman/fzx/compare/v0.232.6...v0.233.0
 [0.232.6]: https://github.com/njhoffman/fzx/compare/v0.232.5...v0.232.6
 [0.232.5]: https://github.com/njhoffman/fzx/compare/v0.232.4...v0.232.5
 [0.232.4]: https://github.com/njhoffman/fzx/compare/v0.232.3...v0.232.4

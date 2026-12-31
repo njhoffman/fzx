@@ -438,6 +438,53 @@ STUB
   [[ "$output" == *"tied to   path"* ]]
 }
 
+# stub_matches: what ~/.shell's completion-view leaves of `tool sub `
+stub_matches() {
+  export FZX_SHELL_MATCHES="$BATS_TEST_TMPDIR/view"
+  mkdir -p "$FZX_SHELL_MATCHES"
+  printf 'line\ttool sub \ndirectory\t%s/x\ncommand\ttool\nfunction\t_tool\nfile\t%s\nraw\t3\nraw_ms\t41\nlist\t2\nlist_ms\t7\nstate\tdone\n' \
+    "$HOME" "$BIN1/tool" > "$FZX_SHELL_MATCHES/about"
+  printf 'one\tthings\tvalues\tone  -- the first\n--two\t\t\t--two\n' > "$FZX_SHELL_MATCHES/rows"
+  printf '2026-12-31T05:30:49\t%s/x\ttool sub\t \t3\t50\t-\t-\t0\tcancelled\n' "$HOME" > "$FZX_SHELL_MATCHES/before"
+  : > "$FZX_SHELL_MATCHES/done"
+}
+
+@test "matches: the completions of a line, waited for; none, or no files" {
+  run src matches
+  [ "$status" -ne 0 ]
+  stub_matches
+  run src matches
+  [ "$status" -eq 0 ]
+  [ "$(cut -f1,2 <<< "$output")" = $'one\tmatch:1\n--two\tmatch:2' ]
+  [[ "${lines[0]}" == *"things"*"the first" && "${lines[0]}" != *"-- the"* ]]
+  # it waits for the shell
+  rm "$FZX_SHELL_MATCHES/done"
+  (sleep 0.4 && : > "$FZX_SHELL_MATCHES/done") &
+  run src matches
+  [ "${#lines[@]}" -eq 2 ]
+  [ -e "$FZX_SHELL_MATCHES/done" ]
+  rm "$FZX_SHELL_MATCHES/rows"
+  run src matches
+  [[ "$output" == *"no completions"* ]]
+  sed -i 's/^state.*/state\ttimeout/' "$FZX_SHELL_MATCHES/about"
+  run src matches
+  [[ "$output" == *"not done after a minute"* ]]
+}
+
+@test "matches: preview has the row, both counts and times, earlier lookups and the function; edit opens its file" {
+  stub_matches
+  run "$SH/preview.sh" one match:1
+  [[ "$output" == one$'\n'"one  -- the first"* && "$output" == *"group     things"* && "$output" == *"tag       values"* ]]
+  [[ "$output" == *"line      tool sub"*"in        ~/x"*"3 matches in 41 ms"*"2 rows, 7 ms more"* ]]
+  [[ "$output" == *"2026-12-31 05:30  tool sub  3 matches, 50 ms; - rows, -, cancelled  ~/x"* ]]
+  [[ "$output" == *"function  _tool"* ]]
+  # a row without a group keeps its fields apart
+  run "$SH/preview.sh" --two match:2
+  [[ "${lines[0]}" == --two && "$output" != *"group "* && "$output" != *"tag "* ]]
+  FZX_MODE=matches "$SH/actions.sh" edit one
+  grep -qxF -- "$BIN1/tool" "$BATS_TEST_TMPDIR/editor.args"
+}
+
 # dump_zstyles: a clean zsh's zstyles, written where the module reads them
 dump_zstyles() {
   zsh -f -c "

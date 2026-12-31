@@ -5,6 +5,7 @@ mode    functions   -       functions and their files (completion functions with
 mode    params      -       parameters and the environment, with their values                        -
 mode    completions  -     zsh completions (zsh-complete): the source and file of each command's  -
 mode    zstyles     -       zstyles: each style, the context pattern it is set for and its value       -
+mode    matches     -       every completion of the shell's command line, with what completes it and how long it took (~/.shell's completion-view)  hidden
 toggle  completion  alt-1   functions: completion functions (_*) too                                 -
 toggle  exported    alt-2   params: exported ones only                                               -
 toggle  reveal      alt-3   params: show the values of exported secrets (FZX_SHELL_SECRETS)          -
@@ -14,7 +15,7 @@ sort    name        -       completions: by command                             
 sort    source      -       completions: by source, then command                                       column=SOURCE
 sort    style       -       zstyles: by style, then the order zsh tries its patterns in                default,column=STYLE
 sort    pattern     -       zstyles: by context pattern, then style                                   column=PATTERN
-action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions: the completion file, in $EDITOR  foreground
+action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions, matches: the completion file, in $EDITOR  foreground
 action  rescan      reload  completions: ask zsh-complete for the list again, in the background (reloads when done)  notify
 action  status      alt-i   completions: zsh-complete status (provider, origin, errors) in the pager  foreground
 action  help        alt-h   the tldr or man page in the pager (an alias: its command's; a builtin: zshbuiltins; a zstyle: zshcompsys)  foreground

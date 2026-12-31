@@ -4,6 +4,7 @@
 #   aliases    kind: alias, galias (global) or salias (suffix)
 #   functions  kind: function; completion functions (_*) only with the completion toggle
 #   params     kind: param; exported ones only with the exported toggle
+#   matches    kind: match; the completions of a command line, from the files FZX_SHELL_MATCHES names (shell::matches)
 #   zstyles    kind: zstyle; the name is the whole zstyle command; :completion: contexts only with the compsys toggle;
 #              by style or by pattern ($FZX_SORT)
 # Aliases, functions, parameters, builtins and reserved words come from the zsh dump (dump.zsh) that
@@ -355,6 +356,31 @@ shell::zstyles() {
     LC_ALL=C "${by[@]}" | cut -f2- | fzx::or_note 2 "no zstyles set"
 }
 
+# shell::matches: the completions a zsh is making of its command line, in the directory FZX_SHELL_MATCHES (~/.shell's
+# completion-view makes it, and removes it when fzx ends): about ("key<TAB>value": line, directory, command, function,
+# file; when it is done raw, raw_ms, list, list_ms, state), rows ("word<TAB>group<TAB>tag<TAB>text"), before (earlier
+# lookups) and done, the last to be written, which is waited for. The word, its group, its description
+shell::matches() {
+  local dir="${FZX_SHELL_MATCHES:-}" opts=() state="" i
+  [[ -d "$dir" ]] || { printf 'shell: no completions to show (FZX_SHELL_MATCHES): this mode opens from the shell\n' >&2; return 1; }
+  for ((i = 0; i < 1300; i++)); do
+    [[ -e "$dir/done" || ! -d "$dir" ]] && break
+    sleep 0.05
+  done
+  state="$(awk -F'\t' '$1 == "state" { print $2 }' "$dir/about" 2> /dev/null)"
+  mapfile -t opts < <(shell::colors)
+  fzx::require header
+  fzx::header_print 2 "" MATCH 33 0 GROUP 21 0 DESCRIPTION 0 0
+  [[ ! -s "$dir/rows" ]] || awk -F'\t' "${opts[@]}" "$SHELL_AWK_LIB"'
+    {
+      text = $4
+      if (index(text, $1) == 1) text = substr(text, length($1) + 1)
+      sub(/^[ ]*(--|:)?[ ]+/, "", text)
+      printf "%s\tmatch:%s\t%s %s %s\n", $1, NR, cell(c_name, $1, 32), cell(c_kind, $2, 20), text
+    }' "$dir/rows"
+  [[ -s "$dir/rows" ]] || fzx::or_note 2 "$([[ "$state" == timeout ]] && echo "not done after a minute" || echo "no completions")" < /dev/null
+}
+
 shell::source() {
   case "${FZX_MODE:-commands}" in
     commands) shell::commands ;;
@@ -363,6 +389,7 @@ shell::source() {
     params) shell::params ;;
     completions) shell::completions ;;
     zstyles) shell::zstyles ;;
+    matches) shell::matches ;;
     *)
       printf 'shell: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2
