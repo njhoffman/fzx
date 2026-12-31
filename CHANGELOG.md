@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.221.0] - 2026-12-30
+
+### Added
+
+- colors:term: the terminal's own color settings (text, background, cursor, selection, the 16 colors, the dim ones and
+  extra palette entries), their values asked from the terminal, with the file and line of its config that sets each
+  (alacritty with its imports, kitty with its includes).
+- enter there changes a color in place: a palette color, one of yours or a typed #rrggbb, written over the old value in
+  that file. alt-x puts back the value from before the session, ctrl-e opens the file at the line, alt-h and ctrl-y copy
+  the hex value.
+- `FZX_COLORS_TERM_ASK=0` reads only the config file; `FZX_COLORS_TERM_CONFIG=NAME:FILE` names it.
+
 ## [0.220.0] - 2026-12-30
 
 ### Added
@@ -3997,7 +4009,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.220.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.221.0...HEAD
+[0.221.0]: https://github.com/njhoffman/fzx/compare/v0.220.0...v0.221.0
 [0.220.0]: https://github.com/njhoffman/fzx/compare/v0.219.0...v0.220.0
 [0.219.0]: https://github.com/njhoffman/fzx/compare/v0.218.0...v0.219.0
 [0.218.0]: https://github.com/njhoffman/fzx/compare/v0.217.0...v0.218.0

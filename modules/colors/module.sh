@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # colors: the 256-color palette, the terminal's 16 colors, X11 color names and fzx's own FZX_COLORS, with swatches and samples;
 # the theme selector over every color setting, fzf's and fzx's.
-# `fzx -m colors[:16|:names|:custom|:fzx|:theme]`. custom: your own colors (typed: #rrggbb or r,g,b and a name). Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
+# `fzx -m colors[:16|:term|:names|:custom|:fzx|:theme]`. custom: your own colors (typed: #rrggbb or r,g,b and a name). Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
 # In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
 # ~/.config/fzx/theme.sh; alt-S shows them in a sample fzf in a tmux split; alt-t lists base16 presets
 # (colors:presets), enter there sets fzf's keys to one.
@@ -19,7 +19,7 @@ colors::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{3}' '{4}')"
+    --preview "$(fzx::cb preview '{1}' '{3}' '{4}' '{5}' '{6}' '{7}')"
     "--preview-window=right,50%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['hex']='{+3}'
@@ -28,6 +28,14 @@ colors::opts() {
   FZX_ACTION_ARGS_FOR['reset']='{+1}'
   fzx::in_session || return 0
   case "${FZX_MODE:-}" in
+    # the values on screen, asked while the terminal is still ours; the hex is what is copied
+    term)
+      colors::term_live
+      FZX_ACTION_ARGS_FOR['copy']='{+3}'
+      FZX_ACTION_ARGS_FOR['edit']='{1}'
+      fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}')" \
+        "change the color: choose its new value, written to the terminal's config file at once"
+      ;;
     # the third field is the setting's value as it is now
     theme)
       fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}')" "change the setting: choose its new value"
@@ -66,8 +74,13 @@ colors::_pick_header() {
     cycle:new) name="a new cycle color" ;;
     map:* | cycle:*) name="group:${id#*:}" ;;
     map2:* | cycle2:*) name="group:${id#*:}, second color" ;;
+    term:*) colors::term_label "${id#term:}" name ;;
     *) name="${id#*:}" ;;
   esac
+  if [[ "$id" == term:* ]]; then
+    FZX_OPTS+=("--header=the terminal's $name: ${value:-(not set)}  type #rrggbb or r,g,b for your own")
+    return 0
+  fi
   FZX_OPTS+=("--header=$name: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzf:* ]] && echo "fzf's syntax" || echo SGR) for your own")
 }
 

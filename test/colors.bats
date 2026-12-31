@@ -71,7 +71,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'\\e[38;5;81m\n\\e[1;38;2;1;2;3m' ]
   # sgr and escape are offered where rows have SGR, not in presets
   ! grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q presets
-  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, names, custom, fzx, theme, pick:'
+  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, term, names, custom, fzx, theme, pick:'
 }
 
 @test "previews name no keys (they can be rebound; f1 lists them)" {
@@ -83,7 +83,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   stub_fzf
   run "$FZX" -m colors
   [ "$status" -eq 0 ]
-  [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {3} {4}" ]
+  [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {3} {4} {5} {6} {7}" ]
   [[ "$(fzf_bind alt-h)" == *'_cb notify hex {+3}'* ]]
   [[ "$(fzf_bind alt-e)" == *'_cb notify escape {+4}'* ]]
 }

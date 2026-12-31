@@ -16,9 +16,14 @@ colors::action() {
     escape) for v; do [[ -n "$v" ]] && out+=("\\e[${v}m"); done ;;
     # custom: alt-x deletes your own colors (the add row is none)
     reset)
-      if [[ "${FZX_MODE:-}" == custom ]]; then colors::custom_delete "$@"; else colors::theme_reset "$@"; fi
+      case "${FZX_MODE:-}" in
+        custom) colors::custom_delete "$@" ;;
+        term) colors::term_reset "$@" ;;
+        *) colors::theme_reset "$@" ;;
+      esac
       return
       ;;
+    edit) colors::term_edit "${1:-}"; return ;;
     revert) colors::theme_revert; return ;;
     save) colors::theme_save; return ;;
     colors)
@@ -35,13 +40,6 @@ colors::action() {
   # rows without the field (presets have no SGR): say so, not a copy of nothing
   ((${#out[@]})) || { printf 'colors: nothing to copy\n' >&2; return 1; }
   printf '%s\n' "${out[@]}" | fzx::clip
-}
-
-# colors::theme_dir <var>: the colors session's directory (the picker's parent from colors:pick)
-colors::theme_dir() {
-  local _f
-  colors::theme_pending_file _f || return 1
-  printf -v "$1" '%s' "${_f%/state/theme_pending}"
 }
 
 # colors::theme_reset <id...>: back to the value without the theme: a pending edit is dropped, a saved
@@ -196,6 +194,19 @@ colors::pick_value() {
     [[ " ${FZX_TOGGLES:-} " == *" ${_a%%:*} "* ]] && { _attrs+=("${_a%%:*}"); _codes+=("${_a#*:}"); }
   done
   [[ "$_row" == - ]] && { printf -v "$5" '%s' - && return 0; }
+  # a terminal's color is a plain #rrggbb: a palette color's, or typed in any form colors:custom takes
+  if [[ "$_id" == term:* ]]; then
+    if [[ "$_row" == \#* ]]; then
+      _hex="${_row#\#}"
+    elif [[ -n "$_row" ]]; then
+      _hex="$(awk -F'\t' -v n="$_row" '$1 == n { print substr($3, 2) }' "$COLORS_DIR/xterm-256.tsv")"
+    else
+      colors::custom_parse "$_q" _hex _a || return 1
+    fi
+    [[ "$_hex" =~ ^[0-9a-fA-F]{6}$ ]] || return 1
+    printf -v "$5" '#%s' "${_hex,,}"
+    return 0
+  fi
   if [[ "$_id" == fzf:* ]]; then
     if [[ -n "$_row" ]]; then
       _color="$_row"
@@ -269,7 +280,7 @@ colors::transform() {
 
 colors::_transform_edit() {
   local id="$1" value="$2" act child
-  [[ "$id" == fzf:* || "$id" == fzx:* ]] || { printf 'bell'; return 0; }
+  [[ "$id" == fzf:* || "$id" == fzx:* || "$id" == term:* ]] || { printf 'bell'; return 0; }
   fzx::require nav
   act="$(fzx::nav goto colors:pick --key "$id" --value "$value")" || return
   if [[ "$act" =~ --resume\ ([^ ]+) && -d "$FZX_SESSIONS_DIR/${BASH_REMATCH[1]}" ]]; then
@@ -282,7 +293,7 @@ colors::_transform_edit() {
 }
 
 colors::_transform_pick() {
-  local row="$1" value dir act
+  local row="$1" value dir act err
   # the picker's --key and --value: callbacks other than the source do not load the args
   fzx::session_args
   colors::_pick_args "${FZX_ARGS[@]}" || { printf 'bell'; return 0; }
@@ -292,7 +303,14 @@ colors::_transform_pick() {
     printf '%s' "$act"
     return 0
   fi
-  if [[ "$value" == - ]]; then
+  if [[ "$COLORS_PICK_ID" == term:* ]]; then
+    if ! colors::term_set "${COLORS_PICK_ID#term:}" "$value" err; then
+      fzx::require callback
+      fzx::note_fail "$err" act
+      printf '%s' "$act"
+      return 0
+    fi
+  elif [[ "$value" == - ]]; then
     colors::theme_reset "$COLORS_PICK_ID"
   else
     colors::theme_pend "$COLORS_PICK_ID" "$value"

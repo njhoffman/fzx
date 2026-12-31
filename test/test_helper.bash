@@ -46,6 +46,8 @@ setup_fzx() {
   export COUNTER_FILE="$BATS_TEST_TMPDIR/counter"
   # the keys page reads no tmux, i3 or terminal config of the host (test/keys_outside.bats sets its own)
   export FZX_KEYS_OUTSIDE=""
+  # colors:term neither asks the terminal the tests run in nor reads its config (test/colors_term.bats has its own)
+  export FZX_COLORS_TERM_ASK=0 FZX_COLORS_TERM_CONFIG=none:
   # go opens files in a running nvim; a test asks for it (test/go.bats), never the nvim it runs beside
   export FZX_GO_NVIM=off
   # a test that sets EDITOR means it

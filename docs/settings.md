@@ -150,6 +150,8 @@ policy) are in [design.md](design.md#configuration).
 ## colors
 
 - `FZX_COLORS_CUSTOM_FILE` = `${FZX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fzx}/colors.tsv`: your own colors (the custom mode; also listed in names and offered in pick): "#rrggbb<TAB>name" per line
+- `FZX_COLORS_TERM_ASK` = `1`: term mode: ask the terminal for its colors as the list opens (0: only what its config file says)
+- `FZX_COLORS_TERM_CONFIG` = `""`: term mode: the terminal and its config file as NAME:FILE (alacritty or kitty); empty: the terminal on screen and the file it runs with
 - `FZX_COLORS_RGB_TXT` = `/usr/share/X11/rgb.txt`: X11 color names (lines "R G B name")
 
 ## cron

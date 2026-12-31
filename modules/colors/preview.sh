@@ -151,7 +151,7 @@ colors::_opacity() {
     } }'
 }
 
-# colors::preview <id> <hex> <sgr> (theme: <id> <value> <sgr>)
+# colors::preview <id> <hex> <sgr> [<file> <line> <config's value>: term] (theme: <id> <value> <sgr>)
 colors::preview() {
   local id="${1:-}" hex="${2:-}" sgr="${3:-}" cols="${FZF_PREVIEW_COLUMNS:-60}" bg="" line rgb name hsl
   case "${FZX_MODE:-}" in
@@ -206,6 +206,18 @@ colors::preview() {
         BEGIN { palette(); split(rgb, c, ";"); n = nearest(c[1], c[2], c[3])
           printf "%snearest%s \033[48;5;%dm    \033[0m %d (%d,%d,%d)\n", D, R, n, n, pr[n], pg[n], pb[n] }'
       colors::gradient
+      ;;
+    term)
+      colors::term_label "${id#term:}" name
+      printf '%sname%s    %s\n%shex%s     %s\n' "$D" "$R" "$name" "$D" "$R" "$hex"
+      if [[ -n "${4:-}" ]]; then
+        printf '%sset in%s  %s, line %s\n' "$D" "$R" "${4/#"$HOME"/\~}" "${5:-}"
+        [[ -n "${6:-}" && "$6" != "$hex" ]] &&
+          printf '%sthere%s   \e[48;2;%d;%d;%dm    \e[0m %s (the terminal now has another value)\n' "$D" "$R" \
+            "$((16#${6:1:2}))" "$((16#${6:3:2}))" "$((16#${6:5:2}))" "$6"
+      else
+        printf '%sset in%s  no config file fzx reads\n' "$D" "$R"
+      fi
       ;;
     fzx) printf '%skey%s     FZX_COLORS[%s]\n%svalue%s   %s\n' "$D" "$R" "$id" "$D" "$R" "$sgr" ;;
   esac

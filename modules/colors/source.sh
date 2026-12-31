@@ -2,13 +2,15 @@
 # colors source. Lines are "id<TAB>display<TAB>hex<TAB>sgr": the id is the color number, the X11 name or
 # the FZX_COLORS key; hex is empty for fzx colors; sgr is the foreground's SGR parameters.
 # Mode from $FZX_MODE: 256 (xterm-256.tsv), 16 (the terminal's own 8 colors and their bright twins; no hex:
-# the terminal sets them), names (your own colors, then FZX_COLORS_RGB_TXT), custom (your own colors,
+# the terminal sets them), term (the terminal's own settings, with the config line of each; term.sh), names (your own colors, then FZX_COLORS_RGB_TXT), custom (your own colors,
 # FZX_COLORS_CUSTOM_FILE; a typed color is offered to add), fzx (every config layer), theme (every color setting,
 # fzf's and fzx's, to change; theme.sh), pick (the theme's value picker, `--key ID`) and presets (base16 schemes).
 
 COLORS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./theme.sh
 source "$COLORS_DIR/theme.sh"
+# shellcheck source=./term.sh
+source "$COLORS_DIR/term.sh"
 
 # awk functions: the 256 palette's rgb (16-231 the 6x6x6 cube, 232-255 the grays) and the nearest of
 # 16-255 to an rgb (0-15 are left out: terminals redefine them)
@@ -245,7 +247,9 @@ colors::pick() {
     name="${a%%:*}"
     [[ " ${FZX_TOGGLES:-} " == *" $name "* ]] && attrs+="${a#*:};"
   done
-  printf -- '-\t\e[%sm%-6s\e[0m reset: back to the value the config layers or fzf give\t\t\n' "${FZX_COLORS[dim]:-38;5;244}" reset
+  # a terminal's color has no layers below it to go back to
+  [[ " $* " == *" --key term:"* ]] ||
+    printf -- '-\t\e[%sm%-6s\e[0m reset: back to the value the config layers or fzf give\t\t\n' "${FZX_COLORS[dim]:-38;5;244}" reset
   # your own colors (colors:custom), the id their hex
   colors::custom_list | colors::_custom_rows hex 1 "$attrs"
   awk -F'\t' -v A="$attrs" '{
@@ -272,6 +276,7 @@ colors::source() {
   case "${FZX_MODE:-256}" in
     256) colors::palette ;;
     16) colors::sixteen ;;
+    term) colors::term ;;
     names) colors::names ;;
     custom) colors::custom ;;
     fzx) colors::fzx ;;

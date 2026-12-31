@@ -233,6 +233,13 @@ colors::theme_saved() {
   done < "$f"
 }
 
+# colors::theme_dir <var>: the colors session's directory (the picker's parent from colors:pick)
+colors::theme_dir() {
+  local _f
+  colors::theme_pending_file _f || return 1
+  printf -v "$1" '%s' "${_f%/state/theme_pending}"
+}
+
 # colors::theme_pending_file <var>: the pending edits of the colors session (the parent when called from
 # colors:pick or colors:presets)
 colors::theme_pending_file() {
