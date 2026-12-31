@@ -111,7 +111,23 @@ modes_of() { (cd "$1" && FZX_MODULE_DIR="$TODOS" FZX_ARGS_Q="${2:-}" "$TODOS/com
   printf '## A\n\n- [ ] **A item.** (p2) [bug] x\n' > "$D/a/TODO.md"
   printf '## H\n\n- [ ] **Hidden item.** (p2) [bug] x\n' > "$D/.hidden/TODO.md"
   printf '## Deep\n\n- [ ] **Too deep.** (p2) [bug] x\n' > "$D/1/2/3/4/5/TODO.md"
-  [ "$(modes_of "$D")" = "here a all " ]
+  # no project (a TODO.md, CLAUDE.md or VERSION in the directory itself): no child modes
+  [ "$(modes_of "$D")" = "here all " ]
+  local f
+  for f in TODO.md CLAUDE.md VERSION; do
+    touch "$D/$f"
+    [ "$(modes_of "$D")" = "here a all " ]
+    [ "$(modes_of "$Q" "--dir $(printf %q "$D")")" = "here a all " ]
+    # not one of a directory above
+    [ "$(modes_of "$D/1")" = "here all " ]
+    rm "$D/$f"
+  done
+  # the dotbare repository is not one either, even where git finds it from its work tree
+  git init -q "$D"
+  [[ "$(modes_of "$D")" == *" a "* ]]
+  [ "$(FZX_TODOS_DOTBARE_DIR="$D/.git" modes_of "$D")" = "here all " ]
+  rm -rf "$D/.git"
+  touch "$D/VERSION"
   # find's walk, without fd
   mkdir -p "$BATS_TEST_TMPDIR/nofd"
   local t

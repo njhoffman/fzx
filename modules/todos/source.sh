@@ -5,7 +5,8 @@
 # the title is still on that line), line the printable "TODO.md:LINE ☐  (Pn) [category] Title" and title
 # the plain title.
 # Modes: here (the nearest TODO.md in this format, up through the parents to ~), one per TODO.md below its
-# project, named for its directory (todos::children: ~/.shell's scripts/tools/test-progress), all (the TODO.md
+# project, named for its directory (todos::children: ~/.shell's scripts/tools/test-progress; only in a project,
+# todos::in_project), all (the TODO.md
 # at the top of every repository under ghq, under FZX_TODOS_ROOTS and directly under ~, the ones the
 # dotbare repository tracks, plus FZX_TODOS_FILES). Toggle done: completed
 # items too. Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
@@ -86,12 +87,25 @@ todos::tree() {
   fi
 }
 
-# todos::children [dir]: "mode<TAB>file" for each TODO.md below the project (todos::tree, its own left out): the mode
+# todos::in_project [dir]: <dir> (default: the current directory) is a project, whose TODO.md files below are worth a
+# mode each: it holds a TODO.md, CLAUDE.md or VERSION itself, or is in a git repository other than the dotbare one
+# (its git directory FZX_TODOS_DOTBARE_DIR). Not ~ or ~/.config, where they would be every project's
+todos::in_project() {
+  local dir git bare="${FZX_TODOS_DOTBARE_DIR-${DOTBARE_DIR:-$HOME/.cfg}}"
+  dir="$(cd -- "${1:-.}" 2> /dev/null && pwd -P)" || return 1
+  [[ -f "$dir/TODO.md" || -f "$dir/CLAUDE.md" || -f "$dir/VERSION" ]] && return 0
+  git="$(command git -C "$dir" rev-parse --absolute-git-dir 2> /dev/null)" || return 1
+  [[ -z "$bare" || ! "$git" -ef "$bare" ]]
+}
+
+# todos::children [dir]: "mode<TAB>file" for each TODO.md below the project (todos::tree, its own left out), none when
+# <dir> is not in one (todos::in_project): the mode
 # is named for the file's directory (spaces, colons and commas as -); a name taken (here, all, an earlier one) gets
 # its parent directory's name in front, then a number
 todos::children() {
   local root f d name base n
   local -A taken=([here]=1 [all]=1)
+  todos::in_project "${1:-}" || return 0
   root="$(todos::tree_root "${1:-}")" || return 0
   while IFS= read -r f; do
     d="${f%/TODO.md}"

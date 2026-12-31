@@ -90,7 +90,8 @@ FZX_COLORS[todos_updated]="38;5;180"
 # directories searched for TODO.md files in the all mode besides ghq's repositories, and single files
 FZX_TODOS_ROOTS=()
 # outside a git repository, the child modes come from a walk this many directories down for TODO.md files (fd's walk, else
-# find's; hidden directories and node_modules skipped)
+# find's; hidden directories and node_modules skipped), and only when the directory itself has a TODO.md, CLAUDE.md or
+# VERSION
 FZX_TODOS_TREE_DEPTH=4
 FZX_TODOS_FILES=()
 

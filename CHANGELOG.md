@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.230.0] - 2026-12-30
+
+### Changed
+
+- todos: the modes for the TODO.md files below the project are listed only when the directory is in a git repository
+  (not the dotbare one), or has a TODO.md, CLAUDE.md or VERSION itself; from `~` or `~/.config` there are none.
+
 ## [0.229.0] - 2026-12-30
 
 ### Added
@@ -4110,7 +4117,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.229.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.230.0...HEAD
+[0.230.0]: https://github.com/njhoffman/fzx/compare/v0.229.0...v0.230.0
 [0.229.0]: https://github.com/njhoffman/fzx/compare/v0.228.0...v0.229.0
 [0.228.0]: https://github.com/njhoffman/fzx/compare/v0.227.0...v0.228.0
 [0.227.0]: https://github.com/njhoffman/fzx/compare/v0.226.1...v0.227.0

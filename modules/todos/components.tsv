@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # todos components, computed: here, then a mode per TODO.md below the project, named for its directory
-# (todos::children, from the directory --dir names, else the current one), then all (see lib/components.sh
+# (todos::children, from the directory --dir names, else the current one; none outside a project), then all (see lib/components.sh
 # for the table format)
 here="${BASH_SOURCE[0]%/*}"
 command cat << 'ROWS'
