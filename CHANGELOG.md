@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.231.0] - 2026-12-30
+
+### Added
+
+- colors sorts by its columns: f11 and f12, or a click on a column's heading. 256, 16 and the picker by number, name or hue;
+  term, fzf and Claude Code's colors in their own order, by where each is set, by name or hue; fzx's by module, name or hue;
+  the presets by name or author. By hue goes from red to magenta, each dark to light, then the grays: settings that share a
+  color are together. The rows to add a color and to reset one stay first.
+
 ## [0.230.0] - 2026-12-30
 
 ### Changed
@@ -1115,7 +1124,6 @@ All notable changes to fzx are recorded here. The format follows
 ### Fixed
 
 - The fzftab seen preview's enter hint read "its gname".
-||||||| 59becf4
 
 ## [0.172.0] - 2026-12-11
 
@@ -4117,7 +4125,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.230.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.231.0...HEAD
+[0.231.0]: https://github.com/njhoffman/fzx/compare/v0.230.0...v0.231.0
 [0.230.0]: https://github.com/njhoffman/fzx/compare/v0.229.0...v0.230.0
 [0.229.0]: https://github.com/njhoffman/fzx/compare/v0.228.0...v0.229.0
 [0.228.0]: https://github.com/njhoffman/fzx/compare/v0.227.0...v0.228.0

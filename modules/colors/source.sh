@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # colors source. Lines are "id<TAB>display<TAB>hex<TAB>sgr": the id is the color number, the name of a color of yours, the
 # FZX_COLORS key or Claude Code's token; hex is empty for fzx colors; sgr is the foreground's SGR parameters.
-# Mode from $FZX_MODE: 256 (a row to add a typed color, your own colors, FZX_COLORS_CUSTOM_FILE, then xterm-256.tsv), 16 (the
+# In the order of $FZX_SORT (colors::sorted). Mode from $FZX_MODE: 256 (a row to add a typed color, your own colors, FZX_COLORS_CUSTOM_FILE, then xterm-256.tsv), 16 (the
 # terminal's own 8 colors and their bright twins; no hex: the terminal sets them), term (the terminal's own settings, with the
 # config line of each; term.sh), fzx (every config layer), fzf (every color setting, fzf's and fzx's, to change; theme.sh),
 # claude (Claude Code's theme; claude.sh), pick (the selector's value picker, `--key ID`) and presets (base16 schemes).
@@ -254,7 +254,7 @@ colors::presets() {
   awk -F'\t' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
     /^#/ || NF < 19 { next }
     {
-      a = $3; gsub(/ *[(<][^)>]*[)>]/, "", a); gsub(/ *https?:[^ ]*/, "", a)
+      a = $3; gsub(/&lt;/, "<", a); gsub(/&gt;/, ">", a); gsub(/ *[(<][^)>]*[)>]/, "", a); gsub(/ *https?:[^ ]*/, "", a)
       s = ""
       for (i = 4; i <= 19; i++) s = s sprintf("\033[48;2;%d;%d;%dm  ", hex(substr($i, 1, 2)), hex(substr($i, 3, 2)), hex(substr($i, 5, 2)))
       printf "%s\t%-28s %s%s %s%s%s\t\t\n", $1, substr($2, 1, 28), s, R, D, a, R
@@ -263,21 +263,127 @@ colors::presets() {
     "$(colors::presets_file)"
 }
 
+# colors::sort_column <mode> <sort>: the heading of the column the list is sorted by ("" for a mode's own order)
+colors::sort_column() {
+  case "$2" in
+    number) printf NUM ;;
+    hue) case "$1" in 256 | pick) printf HEX ;; 16) ;; *) printf VALUE ;; esac ;;
+    order) ;;
+    *) printf '%s' "${2^^}" ;;
+  esac
+}
+
+# colors::sorted <mode> <sort>: rows in the order of $FZX_SORT. A mode's rows come in their first order (number, order,
+# fzx's by layer, presets by name) and pass as they are. The header row and the rows "+" (add a color) and "-" (reset)
+# stay first. The keys are read off the row:
+#   name  a color's name, letters' case aside; a terminal color's dim and bright twins beside it
+#   hue   by the row's SGR: red to magenta in steps of 15 degrees, each dark to light, then the grays, then no color
+#   from  fzx: fzx's own, then by module; fzf: unsaved changes, the theme's, fzf's, fzx's, the modules', the defaults;
+#         claude: what a custom theme overrides first; term: by file and line
+#   author  presets: by author
+colors::sorted() {
+  case "$1:$2" in
+    *:number | *:order | *: | fzx:from | presets:name) cat; return ;;
+  esac
+  LC_ALL=C awk -F'\t' -v mode="$1" -v by="$2" -v hon="${FZX_SORT_HEADER:-0}" "$COLORS_AWK_PALETTE"'
+    # the foreground or background color an SGR list sets, as R, G, B; false for none (or the terminal default)
+    function rgb(sgr,   a, n, i, found) {
+      n = split(sgr, a, /[;:]/); found = 0
+      for (i = 1; i <= n; i++) {
+        if ((a[i] == 38 || a[i] == 48) && a[i + 1] == 5) { index256(a[i + 2] + 0); found = 1; i += 2 }
+        else if ((a[i] == 38 || a[i] == 48) && a[i + 1] == 2) { R = a[i + 2]; G = a[i + 3]; B = a[i + 4]; found = 1; i += 4 }
+        else if ((a[i] >= 30 && a[i] <= 37) || (a[i] >= 40 && a[i] <= 47)) { index256(a[i] % 10); found = 1 }
+        else if ((a[i] >= 90 && a[i] <= 97) || (a[i] >= 100 && a[i] <= 107)) { index256(a[i] % 10 + 8); found = 1 }
+      }
+      return found
+    }
+    # 0-15 as xterm has them: the terminal sets its own
+    function index256(i) {
+      if (i > 15) { R = pr[i]; G = pg[i]; B = pb[i]; return }
+      if (i == 7) R = G = B = 192
+      else if (i == 8) R = G = B = 128
+      else { R = i % 2; G = int(i / 2) % 2; B = int(i / 4) % 2; i = i > 8 ? 255 : 128; R *= i; G *= i; B *= i }
+    }
+    function hue(sgr,   mx, mn, h, l) {
+      if (!rgb(sgr)) return "2"
+      mx = R > G ? R : G; if (B > mx) mx = B
+      mn = R < G ? R : G; if (B < mn) mn = B
+      l = 299 * R + 587 * G + 114 * B
+      # too little color in it to see one
+      if (mx - mn < 16) return sprintf("1%06d", l)
+      if (mx == R) h = 60 * (G - B) / (mx - mn)
+      else if (mx == G) h = 120 + 60 * (B - R) / (mx - mn)
+      else h = 240 + 60 * (R - G) / (mx - mn)
+      return sprintf("0%02d%06d", int((h + 367.5) / 15) % 24, l)
+    }
+    # the display without its colors and the space before it
+    function plain(s) { gsub(/\033\[[0-9;:]*m/, "", s); sub(/^ +/, "", s); return s }
+    # a color of the terminal: 0-15 or "dim_red", its name with the plain one first
+    function ansi(k) {
+      if (k ~ /^dim_/ && k != "dim_foreground") return substr(k, 5) " 2"
+      if (k !~ /^[0-9]+$/) return k
+      return k < 16 ? names[k % 8 + 1] " " (k > 7) : sprintf("~%03d", k)
+    }
+    function name(   s) {
+      if (mode == "16") return ansi($1 % 10 + ($1 >= 90 ? 8 : 0))
+      s = $1; sub(/^(term|fzf|fzx):/, "", s)
+      if (mode == "term") return ansi(s)
+      if (mode != "256" && mode != "pick") return s
+      s = plain($2); sub(/ *#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].*/, "", s); sub(/^(-|[0-9]+) +/, "", s)
+      return s
+    }
+    function from(   s, n, w) {
+      if (mode == "term") return ($5 == "" ? "1" : "0") $5 sprintf(" %06d", $6)
+      s = plain($2)
+      if (mode == "claude") return s ~ /  (over |no color of )/ ? "0" : "1"
+      n = split(s, w, " "); s = w[n]
+      return s in rank ? rank[s] : "5" s
+    }
+    function author(   s) { s = plain($2); sub(/^.*        +/, "", s); return s == "" ? "~" : s }
+    BEGIN {
+      palette(); split("black red green yellow blue magenta cyan white", names, " ")
+      rank["pending"] = 0; rank["reset"] = 1; rank["theme"] = 2; rank["fzf"] = 3; rank["fzx"] = 4; rank["default"] = 6
+    }
+    {
+      if (hon == 1 && NR == 1) k = "0"
+      else if ($1 == "+" || $1 == "-") k = "1"
+      else k = "2" tolower(by == "hue" ? hue($4) : by == "name" ? name() : by == "from" ? from() : author())
+      print k "\t" $0
+    }' | LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-
+}
+
+# colors::header <mode> <sorted column>: the header row over a mode's columns (term prints its own, once it has rows)
+colors::header() {
+  case "$1" in
+    # NUM and its arrow need a cell wider than the number: it takes the swatch's last column
+    256) fzx::header_print 1 "$2" "" 5 0 NUM 4 1 NAME 20 0 HEX 7 0 RGB 0 0 ;;
+    pick) fzx::header_print 1 "$2" "" 5 0 NUM 4 1 NAME 20 0 HEX 0 0 ;;
+    16) fzx::header_print 1 "$2" "" 2 0 NUM 4 1 NAME 0 0 ;;
+    fzx) fzx::header_print 1 "$2" NAME 22 0 FROM 10 0 VALUE 0 0 ;;
+    fzf) fzx::header_print 1 "$2" "" 8 0 NAME 22 0 VALUE 24 0 FROM 0 0 ;;
+    claude) fzx::header_print 1 "$2" "" 6 0 NAME 27 0 VALUE 14 0 FROM 0 0 ;;
+    presets) fzx::header_print 1 "$2" NAME 28 0 COLORS 32 0 AUTHOR 0 0 ;;
+  esac
+}
+
 colors::source() {
-  case "${FZX_MODE:-256}" in
-    256) colors::palette ;;
-    16) colors::sixteen ;;
-    term) colors::term ;;
-    fzx) colors::fzx ;;
-    fzf) colors::theme ;;
-    claude) colors::claude ;;
-    pick) colors::pick "$@" ;;
-    presets) colors::presets ;;
+  local mode="${FZX_MODE:-256}" sort="${FZX_SORT:-}" rows=()
+  case "$mode" in
+    256) rows=(colors::palette) ;;
+    16) rows=(colors::sixteen) ;;
+    term) rows=(colors::term) ;;
+    fzx) rows=(colors::fzx) ;;
+    fzf) rows=(colors::theme) ;;
+    claude) rows=(colors::claude) ;;
+    pick) rows=(colors::pick "$@") ;;
+    presets) rows=(colors::presets) ;;
     *)
       printf 'colors: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2
       ;;
   esac
+  fzx::require header
+  { colors::header "$mode" "$(colors::sort_column "$mode" "$sort")"; "${rows[@]}"; } | colors::sorted "$mode" "$sort"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

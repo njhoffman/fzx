@@ -243,7 +243,7 @@ colors::term() {
     return 0
   fi
   fzx::require header
-  fzx::header_print 1 NAME " " 8 0 NAME 21 0 VALUE 8 0 "SET IN" 0 0
+  fzx::header_print 1 "$(colors::sort_column term "${FZX_SORT:-}")" "" 8 0 NAME 21 0 VALUE 8 0 FROM 0 0
   printf '%s\n' "$rows"
 }
 

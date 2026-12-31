@@ -483,7 +483,7 @@ and images (created, size, name), tmux sessions, windows and panes (order, recen
 name), systemd (name, state), recent (rank: the score, path), dirs bookmarks (name, path), logs files
 (recent, size, name), git branches (recent, name), github mine and starred (listed: mine's push age,
 stars, name), repos (recent, name), history (recent: the age, frequent: the count), claude (recent, name),
-cron (next), browser history (recent: the date; header only) and packages (name, apt's size). files (path,
+cron (next), colors (number, name, hue, from, author; header only), browser history (recent: the date; header only) and packages (name, apt's size). files (path,
 modification time) and todos (urgency, updated) sort without a column to mark.
 
 ### Actions

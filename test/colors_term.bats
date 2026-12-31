@@ -71,8 +71,8 @@ conf() { load_libs log config session; source "$COLORS/source.sh" || :; colors::
 }
 
 @test "term: the list: names, values and where they are set; the terminal's answer wins, the config's beside it" {
-  FZX_SORT_HEADER=1 FZX_SORT=name run src
-  [[ "${lines[0]}" == $'\t'*NAME*VALUE*"SET IN" ]]
+  FZX_SORT_HEADER=1 FZX_SORT=order run src
+  [[ "${lines[0]}" == $'\t'*NAME*VALUE*FROM ]]
   [ "${#lines[@]}" -eq 8 ]
   [[ "${lines[1]}" == "term:foreground"$'\t'*" foreground "*"#aabbcc  "*"themes/a.toml:3"$'\t#aabbcc\t38;2;170;187;204\t'"$A/themes/a.toml"$'\t3\t#aabbcc' ]]
   [[ "${lines[4]}" == "term:1"$'\t'*" 1 red "*"#220000"* ]]
@@ -87,6 +87,17 @@ conf() { load_libs log config session; source "$COLORS/source.sh" || :; colors::
   rm "$FZX_SESSION_DIR/state/term_live"
   FZX_COLORS_TERM_CONFIG=none: run src
   [[ "$output" == *"no colors to show"* ]]
+}
+
+@test "term: sorted by name a color's bright twin is beside it, extra palette entries last; from: by file and line; hue" {
+  FZX_SORT=name run src
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "term:background term:foreground term:1 term:selection_text term:15 term:16 term:17" ]
+  FZX_SORT=from run src
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "term:background term:foreground term:15 term:17 term:16 term:1 term:selection_text" ]
+  FZX_SORT_HEADER=1 FZX_SORT=hue run src
+  [[ "${lines[0]}" == *VALUE* ]]
+  [[ "${lines[1]}" == term:1$'\t'* ]]
+  [[ "${lines[7]}" == term:15$'\t'* ]]
 }
 
 @test "term: a new value goes over the old one in its file, and nothing else changes; alt-x puts it back" {

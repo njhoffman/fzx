@@ -313,3 +313,66 @@ claude_dir() {
     [ "$status" -eq 2 ]
   done
 }
+
+ids() { FZX_MODE="$1" FZX_SORT="$2" "$COLORS/source.sh" | cut -f1 | head -n "$3" | paste -sd' '; }
+
+@test "sorts: 256 by number, name and hue: the add row stays first, your own colors take their place" {
+  printf '#5f0001\tmy red\n#101010\tAa\n' > "$FZX_COLORS_CUSTOM_FILE"
+  [ "$(ids 256 number 4)" = "+ my red Aa 0" ]
+  [ "$(ids 256 name 4)" = "+ Aa 14 86" ]
+  # red from dark to light, the grays last
+  [ "$(ids 256 hue 4)" = "+ 52 my red 1" ]
+  [ "$(FZX_MODE=256 FZX_SORT=hue "$COLORS/source.sh" | tail -n 1 | cut -f1)" = 231 ]
+  # the picker's reset row stays first too
+  [ "$(ids pick hue 3)" = "- 52 #5f0001" ]
+  # a query that is a color still shows in the first row
+  [[ "$(FZF_QUERY='#112233 zz' FZX_SORT=name src 256 | head -1)" == *"+ zz "*"#112233"* ]]
+}
+
+@test "sorts: 16 by name puts bright beside normal; by hue the grays come last" {
+  [ "$(ids 16 number 3)" = "30 31 32" ]
+  [ "$(ids 16 name 4)" = "30 90 34 94" ]
+  [ "$(ids 16 hue 16)" = "31 91 33 93 32 92 36 96 34 94 35 95 30 90 37 97" ]
+}
+
+@test "sorts: fzx by layer, name and hue: keys of one color together, those without one last" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_COLORS[zz_a]="1;38;5;52"\nFZX_COLORS[zz_b]="38;2;95;0;0"\nFZX_COLORS[aa_bold]="1"\n' > "$FZX_CONFIG_DIR/config.sh"
+  [ "$(ids fzx from 1)" = aa_bold ]
+  [ "$(ids fzx name 1)" = aa_bold ]
+  [ "$(ids fzx hue 2)" = "zz_a zz_b" ]
+  FZX_SORT=hue run src fzx
+  [[ "$(tail -n 30 <<< "$output")" == *aa_bold* ]]
+}
+
+@test "sorts: fzf by where a color is set: the theme's before fzf's before the defaults" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  echo 'FZX_FZF_COLORS+="${FZX_FZF_COLORS:+,}border:#112233"' > "$FZX_CONFIG_DIR/theme.sh"
+  FZF_DEFAULT_OPTS="--color=hl:#445566" run ids fzf from 400
+  [[ "$output" == "fzf:border "* ]]
+  [[ "$output" == *"fzf:hl "* ]]
+  [[ "${output%%fzf:hl *}" != *"fzf:list-fg "* ]]
+}
+
+@test "sorts: presets by name, and by author with those that name none last" {
+  FZX_SORT=author run src presets
+  [ "${#lines[@]}" -gt 100 ]
+  [[ "$output" != *"&lt;"* ]]
+  [[ "${lines[-1]}" =~ \ +$'\t\t'$ ]]
+}
+
+@test "sorts: a header row names the columns over the rows, the sorted one marked" {
+  local m line row
+  export FZX_SORT_HEADER=1 FZX_SORTED_ARROWS="^ v"
+  FZX_SORT=number run src 256
+  [[ "${lines[0]}" == $'\t'*" NUM^ NAME "*" HEX "*RGB ]]
+  # the names start under NAME
+  line="${lines[0]#*$'\t'}" row="${lines[3]#*$'\t'}"
+  line="${line%%NAME*}"
+  [[ "${row:${#line}}" == Maroon* ]]
+  for m in 256 pick fzx fzf; do
+    [[ "$(FZX_SORT=hue src "$m" | head -1)" =~ (HEX|VALUE)\^ ]]
+  done
+  [[ "$(FZX_SORT=from src fzx | head -1)" == *"FROM^"* ]]
+  [[ "$(FZX_SORT=author src presets | head -1)" == *"AUTHOR^" ]]
+}

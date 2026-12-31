@@ -37,7 +37,7 @@ colors::summary() {
     colors:fzx)
       # shellcheck source=./source.sh
       source "$(dirname "${BASH_SOURCE[0]}")/source.sh" || :
-      printf '%s\n' "$(fzx::plural "$(FZX_MODE=fzx colors::source 2> /dev/null | wc -l)" color)"
+      printf '%s\n' "$(fzx::plural "$(colors::fzx 2> /dev/null | wc -l)" color)"
       ;;
     colors:claude)
       COLORS_DIR="$(dirname "${BASH_SOURCE[0]}")"

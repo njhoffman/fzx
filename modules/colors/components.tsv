@@ -12,7 +12,12 @@ toggle  dim        -  pick: dim           -
 toggle  italic     -  pick: italic        -
 toggle  underline  -  pick: underline     -
 toggle  reverse    -  pick: reverse video  -
-sort    slot   -     term: in the terminal's order  default,column=NAME
+sort    number  -    256, 16, pick: by number (in 256 and pick your own colors first)  default,column=NUM
+sort    order   -    term, fzf, claude: in the order the terminal, fzf or Claude Code lists them  -
+sort    from    -    fzx, fzf, claude, term: by where the value is set (fzf: unsaved changes first; claude: overrides first)  column=FROM
+sort    name    -    by name  column=NAME
+sort    hue     -    256, 16, term, fzx, fzf, claude, pick: by hue, dark to light, then the grays  column=HEX+VALUE
+sort    author  -    presets: by author  column=AUTHOR
 action  copy    ctrl-y  copy the selection (numbers, names, keys; term: hex values)    silent,builtin
 action  hex     alt-h   256, term, claude: copy the hex values              silent,notify
 action  sgr     -       256, 16, term, fzx, fzf, claude, pick: copy the SGR parameters (38;5;N), as FZX_COLORS takes them  silent,notify
