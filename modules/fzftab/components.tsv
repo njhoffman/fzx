@@ -1,6 +1,6 @@
 # fzftab components: kind  name  key  description  flags (see lib/components.sh)
 mode    colors   -  fzf-tab's colors: the group patterns (group:*name*; the first that matches a group colors it), the cycle the other groups take in turn (group:1, group:2, ...), then the global roles  default
-mode    settings  -  fzf-tab's settings (zstyles under ':fzf-tab:*'), with fzf-tab's default where unset   -
+mode    settings  -  fzf-tab's settings (zstyles under ':fzf-tab:*'), with the shell's own value or fzf-tab's default where unset   -
 mode    seen     -  every group name fzf-tab has met (its group-log), the color it gets; * when something else uses the name  -
 mode    sources  -  command lines whose list and preview an fzx module draws (fzf-tab-sources.tsv; read only)  -
 mode    values   -  a setting's values (--key set:NAME --value VALUE): enter sets it and goes back  hidden

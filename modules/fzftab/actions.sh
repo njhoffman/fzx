@@ -76,10 +76,13 @@ fzftab::revert() {
   rm -f -- "$FZFTAB_WORK" "$FZX_SESSION_DIR/state/theme_pending"
 }
 
+# fzftab::_set_names: the names of the set rows on stdin, sorted
+fzftab::_set_names() { awk -F'\t' '$1 == "set" { print $2 }' | LC_ALL=C sort -u; }
+
 # fzftab::save: the working copy into the colors file, under the file's leading comment lines; open shells
 # read it at their next prompt (fzf-tab.zsh checks the file's time)
 fzftab::save() {
-  local file="${FZX_FZFTAB_COLORS_FILE:-}" head="" rows
+  local file="${FZX_FZFTAB_COLORS_FILE:-}" head="" rows gone
   [[ -n "$file" ]] || { printf 'fzftab: FZX_FZFTAB_COLORS_FILE is not set\n' >&2; return 1; }
   fzftab::_load || return 1
   rows="$(cat "$FZFTAB_WORK")"
@@ -89,11 +92,16 @@ fzftab::save() {
   fi
   [[ -r "$file" ]] && head="$(awk '/^#/ { print; next } { exit }' "$file")"
   mkdir -p -- "$(dirname -- "$file")"
+  gone="$(LC_ALL=C comm -23 <(fzftab::_set_names < <(fzftab::saved)) <(fzftab::_set_names <<< "$rows"))"
   local tmp
   fzx::mktemp tmp || return 1
   if ! { printf '%s%s%s\n' "$head" "${head:+$'\n'}" "$rows" > "$tmp" && mv -f -- "$tmp" "$file"; }; then
     rm -f -- "$tmp"
     return 1
+  fi
+  # the zstyle dump holds a removed row's value until a shell writes it again (fzftab::live)
+  if [[ -n "$gone" && -n "${FZX_STATE_DIR:-}" ]]; then
+    mkdir -p -- "$FZX_STATE_DIR/fzftab" && printf '%s\n' "$gone" > "$FZX_STATE_DIR/fzftab/unset"
   fi
   fzftab::revert
   printf 'fzftab: saved %s\n' "$file"

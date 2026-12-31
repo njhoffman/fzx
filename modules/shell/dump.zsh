@@ -15,8 +15,8 @@
 # fzx-zstyles-dump prints the zstyles, in the order zsh tries them (by style, the most specific pattern first):
 #   zstyle<TAB>STYLE<TAB>PATTERN<TAB>1 when evaluated (zstyle -e), else 0<TAB>1 when masked, else 0<TAB>VALUES
 # STYLE, PATTERN and VALUES quoted as zsh reads them back; masked as parameters are, by the style's name with
-# its - as _. fzx-zstyles-dump-file writes them, owner-only, to $FZX_STATE_DIR/shell/zstyles.tsv: a file of its
-# own, since plugins loaded after the first prompt set most of them and it is written far more often.
+# its - as _, but for fzf-tab's *-key styles (keys to press). fzx-zstyles-dump-file writes them, owner-only, to
+# $FZX_STATE_DIR/shell/zstyles.tsv: a file of its own, since plugins loaded after the first prompt set most of them and it is written far more often.
 
 fzx-shell-dump() {
   emulate -L zsh
@@ -102,7 +102,8 @@ fzx-zstyles-dump() {
     if [[ "$w[1]" == -e ]]; then ev=1; shift w; fi
     [[ "$w[1]" == (-|--) ]] && shift w
     (($#w >= 2)) || continue
-    if [[ "${${(U)${(Q)w[2]}}//-/_}" =~ "$secrets" ]]; then masked=1 w=("$w[1]" "$w[2]"); fi
+    # (fzf-tab's help-key and the like name a key to press)
+    if [[ "${${(U)${(Q)w[2]}}//-/_}" =~ "$secrets" && "${(Q)w[1]} ${(Q)w[2]}" != ':fzf-tab:'*' '*-key ]]; then masked=1 w=("$w[1]" "$w[2]"); fi
     print -r -- "zstyle"$'\t'"$w[2]"$'\t'"$w[1]"$'\t'"$ev"$'\t'"$masked"$'\t'"${(j: :)w[3,-1]}"
   done
 }

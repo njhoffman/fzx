@@ -74,6 +74,32 @@ fzftab::catalog() {
 # fzftab::setting <name>: the catalog's row for the setting
 fzftab::setting() { fzftab::catalog | awk -F'\t' -v n="$1" '$1 == n { print; exit }'; }
 
+# fzftab::live: the settings a shell's zstyles hold under ':fzf-tab:*' that no set row gives, "NAME<TAB>VALUE", the
+# value as a set row has it: what fzf-tab.zsh, or anything else in the shell, sets. From the dump shell/fzx.zsh keeps
+# (the shell module's, state/shell/zstyles.tsv), never asked of a zsh here; "(evaluated)" for a zstyle -e, "(masked)"
+# where the dump left the value out. A name with a set row in the file is left out (removed but not saved, its value
+# there is the row's), and one whose row was saved away since the dump was written (state/fzftab/unset)
+fzftab::live() {
+  local dump="${FZX_STATE_DIR:-}/shell/zstyles.tsv" unset="${FZX_STATE_DIR:-}/fzftab/unset"
+  [[ -r "$dump" ]] || return 0
+  {
+    fzftab::saved | awk -F'\t' '$1 == "set" { print $2 }'
+    [[ -r "$unset" && ! "$dump" -nt "$unset" ]] && cat -- "$unset"
+    printf '\n'
+  } | awk -F'\t' -v OFS='\t' -v q="'" '
+    NR == FNR { skip[$1]; next }
+    $1 != "zstyle" || $3 != q ":fzf-tab:*" q || ($2 in skip) { next }
+    $4 == 1 { print $2, "(evaluated)"; next }
+    $5 == 1 { print $2, "(masked)"; next }
+    # a word quoted for zsh alone (alt-^): its quotes off; one with spaces, or empty, keeps them
+    { n = split($6, w, " "); v = ""
+      for (i = 1; i <= n; i++) {
+        if (w[i] ~ ("^" q "[^" q "]+" q "$")) w[i] = substr(w[i], 2, length(w[i]) - 2)
+        v = v (i > 1 ? " " : "") w[i]
+      }
+      print $2, v }' - "$dump"
+}
+
 # fzftab::unquote <value> <var>: a set row's value as fzf-tab gets it ('like this ' quoted for its edge spaces)
 fzftab::unquote() {
   local _v="$1"
@@ -488,12 +514,14 @@ fzftab::rows_colors() {
   done < <(fzftab::roles)
 }
 
-# fzftab::rows_settings: the catalog's settings: mark, name, the value (or fzf-tab's default, dim), what it does
+# fzftab::rows_settings: the catalog's settings: mark, name, the value (or, dim, the one the shell sets, tagged "set in
+# zsh", else fzf-tab's default), what it does
 fzftab::rows_settings() {
   local k a b name kind values def desc shown mark D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
-  local -A value=() marks=()
+  local -A value=() marks=() live=()
   fzftab::_marks marks
   while IFS=$'\t' read -r k a b _; do [[ "$k" == set ]] && value[$a]="$b"; done < <(fzftab::work)
+  while IFS=$'\t' read -r a b; do live[$a]="$b"; done < <(fzftab::live)
   local origin fork spec
   fzftab::spec spec || {
     fzx::note_row 1 "no fzf-tab zstyle spec (zstyles.tsv): set FZX_FZFTAB_SPEC, or FZF_TAB_HOME"
@@ -506,6 +534,10 @@ fzftab::rows_settings() {
     # padded before it is dimmed: printf would count the escapes
     if [[ -n "${value[$name]+x}" ]]; then
       printf -v shown '%-26s' "${value[$name]}"
+    elif [[ -n "${live[$name]+x}" ]]; then
+      printf -v shown '%-26s' "${live[$name]}"
+      shown="$D$shown$R"
+      desc="set in zsh: $desc"
     else
       [[ "$def" == - ]] && def="(none)"
       printf -v shown '%-26s' "$def"
@@ -532,6 +564,11 @@ fzftab::rows_values() {
   [[ -n "${name:-}" ]] || { printf 'fzftab: no such setting: %s\n' "${key#set:}" >&2; return 1; }
   [[ "$values" == - ]] && values=""
   [[ "$def" == - ]] && def=""
+  # no set row: the value the shell sets, where it can be read
+  if [[ -z "$value" ]]; then
+    value="$(fzftab::live | awk -F'\t' -v n="$name" '$1 == n { print $2; exit }')"
+    [[ "$value" == "(evaluated)" || "$value" == "(masked)" ]] && value=""
+  fi
   fzftab::unquote "$value" value
   case "$kind" in
     one | any)

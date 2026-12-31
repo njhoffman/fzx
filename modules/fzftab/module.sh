@@ -58,7 +58,9 @@ fzftab::_values_header() {
     one) kind="one of them" ;;
     *) kind="type your own" ;;
   esac
-  local unset="(fzf-tab's default)"
+  local unset
+  unset="$(fzftab::live | awk -F'\t' -v n="${key#set:}" '$1 == n { print $2 " (set in zsh)"; exit }')"
+  [[ -n "$unset" ]] || unset="(fzf-tab's default)"
   FZX_OPTS+=("--header=${key#set:}: ${value:-$unset}  $kind, enter sets it")
 }
 

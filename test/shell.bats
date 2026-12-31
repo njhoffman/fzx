@@ -509,6 +509,14 @@ dump_zstyles() {
   ! grep -q hunter2 "$f" || false
 }
 
+@test "zstyles: fzf-tab's -key styles name keys and are not masked; its other secret-looking ones are" {
+  run zsh -fc "source '$BATS_TEST_DIRNAME/../modules/shell/dump.zsh'
+    zstyle ':fzf-tab:*' help-key f1; zstyle ':fzf-tab:*' my-token hunter2; zstyle ':x:fzf-tab:' api-key hunter2
+    fzx-zstyles-dump"
+  [[ "$output" == *$'zstyle\thelp-key\t\':fzf-tab:*\'\t0\t0\tf1'* ]]
+  [[ "$output" != *hunter2* ]]
+}
+
 @test "zstyles: rows are whole commands; compsys keeps the completion system's; none set, a note" {
   dump_zstyles
   run src zstyles

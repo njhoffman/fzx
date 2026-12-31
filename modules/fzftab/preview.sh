@@ -250,9 +250,9 @@ fzftab::_role() {
 }
 
 # fzftab::_setting <name> <value>: a setting's catalog entry: what it does, the values it takes, fzf-tab's default,
-# its value and the saved one
+# its value (without a set row, the one the shell sets) and the saved one
 fzftab::_setting() {
-  local name kind values def desc origin took
+  local name kind values def desc origin took live
   IFS=$'\t' read -r name kind values def desc origin < <(fzftab::setting "$1")
   [[ -n "${name:-}" ]] || return 0
   [[ "$values" == - ]] && values=""
@@ -271,7 +271,13 @@ fzftab::_setting() {
     "$FZFTAB_R" "$desc"
   printf '%stakes%s   %s\n%sdefault%s %s\n' "$FZFTAB_D" "$FZFTAB_R" "$took" "$FZFTAB_D" "$FZFTAB_R" "$def"
   [[ "$origin" == fork ]] && printf '%sorigin%s  the fork (njhoffman/fzf-tab): upstream fzf-tab does not read it\n' "$FZFTAB_D" "$FZFTAB_R"
-  fzftab::_value "set:$name" "$2" "(fzf-tab's default)"
+  live="$(fzftab::live | awk -F'\t' -v n="$name" '$1 == n { print $2; exit }')"
+  if [[ -n "$live" ]]; then
+    live+="  $FZFTAB_D(set in zsh, not in ${FZX_FZFTAB_COLORS_FILE##*/})$FZFTAB_R"
+  else
+    live="(fzf-tab's default)"
+  fi
+  fzftab::_value "set:$name" "$2" "$live"
 }
 
 # fzftab::_keys <words...>: the key line, a bind's name (fzftab::key) and what it does alternately; up names

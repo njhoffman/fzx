@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.244.0] - 2026-12-31
+
+### Added
+
+- fzftab:settings shows the value your shell sets (fzf-tab.zsh's `help-key`, `switch-group`, `placements` and the like) for a
+  setting that is not in fzf-tab-colors.tsv, marked `set in zsh`; it showed fzf-tab's default. The preview and the values
+  list start from it too.
+
+### Changed
+
+- shell:zstyles no longer masks fzf-tab's `help-key`, `debug-key` and other `-key` styles: they name keys to press. Shells
+  opened before this version still mask them.
+
 ## [0.243.0] - 2026-12-31
 
 ### Added
@@ -4415,7 +4428,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.243.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.244.0...HEAD
+[0.244.0]: https://github.com/njhoffman/fzx/compare/v0.243.0...v0.244.0
 [0.243.0]: https://github.com/njhoffman/fzx/compare/v0.242.1...v0.243.0
 [0.242.1]: https://github.com/njhoffman/fzx/compare/v0.242.0...v0.242.1
 [0.242.0]: https://github.com/njhoffman/fzx/compare/v0.241.0...v0.242.0

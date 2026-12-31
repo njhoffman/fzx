@@ -533,3 +533,36 @@ more_rows() {
     [[ " ${FZF_ARGS[*]} " == *" --header=${k#*|}"* ]]
   done
 }
+
+@test "settings: a setting the shell sets and the file does not shows the shell's value; removed rows' old values do not" {
+  lib
+  mkdir -p "$FZX_STATE_DIR/shell"
+  local dump="$FZX_STATE_DIR/shell/zstyles.tsv"
+  printf 'set\tfzf-pad\t4\n' >> "$FZX_FZFTAB_COLORS_FILE"
+  printf 'zstyle\t%s\t%s\t%s\t%s\t%s\n' accept-line "':fzf-tab:*'" 0 0 "'alt-^'" switch-group "':fzf-tab:*'" 0 0 'alt-9 alt-0' \
+    fzf-pad "':fzf-tab:*'" 0 0 4 prefix "':fzf-tab:*'" 0 0 "''" popup-pad "':fzf-tab:complete:cd:*'" 0 0 '9 9' \
+    group-header-layout "':fzf-tab:*'" 1 0 "'reply=(x)'" > "$dump"
+  row() { FZX_MODE=settings "$FZFTAB/source.sh" | sed 's/\x1b\[[0-9;:]*m//g' | grep "^set:$1"$'\t'; }
+  [[ "$(row accept-line)" == *" alt-^ "*"set in zsh: the key"*$'\t\tkey\t\t' ]]
+  [[ "$(row switch-group)" == *" alt-9 alt-0 "*"set in zsh: "* ]]
+  [[ "$(row prefix)" == *" '' "*"set in zsh: "* ]]
+  [[ "$(row group-header-layout)" == *"(evaluated)"*"set in zsh: "* ]]
+  # a set row is the file's; another context's style is not this setting
+  [[ "$(row fzf-pad)" == *" 4 "* && "$(row fzf-pad)" != *"set in zsh"* ]]
+  [[ "$(row popup-pad)" == *" 0 0 "* && "$(row popup-pad)" != *"set in zsh"* ]]
+  run bash -c "'$FZFTAB/preview.sh' set:switch-group '' keys | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *"default F1 F2"*"value   alt-9 alt-0  (set in zsh, not in colors.tsv)"* ]]
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:switch-group --value '' | cut -f1"
+  [ "$output" = "value:alt-9 alt-0" ]
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:group-header-layout --value '' | grep -c ●"
+  [ "$output" = 0 ]
+  # its row removed and saved: the dump's old value does not pass for the shell's, until the dump is written again
+  touch -d '1 minute ago' "$dump"
+  fzftab::action remove set:fzf-pad
+  [[ "$(row fzf-pad)" != *"set in zsh"* ]]
+  fzftab::action save
+  ! grep -q fzf-pad "$FZX_FZFTAB_COLORS_FILE" || false
+  [[ "$(row fzf-pad)" == *" 2 "* && "$(row fzf-pad)" != *"set in zsh"* ]]
+  touch -d '1 minute' "$dump"
+  [[ "$(row fzf-pad)" == *" 4 "*"set in zsh: "* ]]
+}
