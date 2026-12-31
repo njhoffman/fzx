@@ -49,10 +49,10 @@ jobs:
           sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
           git config --global user.name ci && git config --global user.email ci@example.com
       # prettypath (github.com/njhoffman/prettypath) under Lua 5.1, as its own CI installs it
-      - uses: leafo/gh-actions-lua@v10
+      - uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.1"
-      - uses: leafo/gh-actions-luarocks@v4
+      - uses: leafo/gh-actions-luarocks@v6
       - name: Install prettypath
         run: |
           for try in 1 2 3 4 5; do

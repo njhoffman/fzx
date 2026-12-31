@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.225.1] - 2026-12-30
+
+### Fixed
+
+- The tests of the zsh completion no longer cut a listing short on a busy machine; CI's Lua actions run on Node 24.
+
 ## [0.225.0] - 2026-12-30
 
 ### Added
@@ -4048,7 +4054,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.225.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.225.1...HEAD
+[0.225.1]: https://github.com/njhoffman/fzx/compare/v0.225.0...v0.225.1
 [0.225.0]: https://github.com/njhoffman/fzx/compare/v0.224.0...v0.225.0
 [0.224.0]: https://github.com/njhoffman/fzx/compare/v0.223.0...v0.224.0
 [0.223.0]: https://github.com/njhoffman/fzx/compare/v0.222.1...v0.223.0

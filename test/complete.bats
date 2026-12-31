@@ -71,10 +71,13 @@ complete_line() {
     [[ "$out" == *"$2"* ]] && break
     sleep 0.2
   done
-  # the rest of the listing: read until it has been quiet for four polls (at most 10s)
-  local quiet=0
+  # the rest of the listing: the shell reads the next command once it has drawn all of it, so all that comes before that
+  # command's output (at most 20s)
+  zpty -w -n z $'\C-u'"print DO''NE"$'\n'
   for i in {1..100}; do
-    if zpty -r -t z chunk 2> /dev/null; then out+="$chunk" quiet=0; else ((++quiet >= 4)) && break; sleep 0.1; fi
+    while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+    [[ "$out" == *DONE* ]] && break
+    sleep 0.2
   done
   zpty -d z
   print -r -- "$out" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
@@ -137,10 +140,13 @@ complete_line() {
     [[ "$out" == *"$2"* || "$out" == *"command not found"* ]] && break
     sleep 0.2
   done
-  # the rest of the listing: read until it has been quiet for four polls (at most 10s)
-  local quiet=0
+  # the rest of the listing: the shell reads the next command once it has drawn all of it, so all that comes before that
+  # command's output (at most 20s)
+  zpty -w -n z $'\C-u'"print DO''NE"$'\n'
   for i in {1..100}; do
-    if zpty -r -t z chunk 2> /dev/null; then out+="$chunk" quiet=0; else ((++quiet >= 4)) && break; sleep 0.1; fi
+    while zpty -r -t z chunk 2> /dev/null; do out+="$chunk"; done
+    [[ "$out" == *DONE* ]] && break
+    sleep 0.2
   done
   zpty -d z
   print -r -- "$out" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
