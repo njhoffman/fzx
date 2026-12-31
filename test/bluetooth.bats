@@ -258,7 +258,7 @@ STUB
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* && " ${FZF_ARGS[*]} " == *" --header-lines=1 "* ]]
   [[ "$(fzf_bind alt-c)" == "alt-c:execute($FZX _cb action connect {+s1})+"*"+reload("* ]]
   [[ "$(fzf_bind alt-d)" == "alt-d:transform($FZX _cb notify disconnect {+s1})+"*"+reload("* ]]
-  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action remove {+s1})+"*"+reload("* ]]
+  [[ "$(fzf_bind alt-x)" == "alt-x:execute($FZX _cb action remove {+s1} --fzx-confirm-- {+2})+"*"+reload("* ]]
   [[ "$(fzf_bind alt-P)" == "alt-P:transform($FZX _cb notify power {+s1})+"*"+reload("* ]]
 }
 

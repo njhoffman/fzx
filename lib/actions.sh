@@ -26,6 +26,10 @@
 # field's leading and trailing blanks, which fzf otherwise trims; {+1} with no --delimiter) and
 # FZX_ACTION_ARGS_FOR[name] (one action, built-ins included). Built-ins default to copy {+s1},
 # copy-line {+} and view the preview's own arguments.
+# A confirm's question names the arguments; where those are ids nobody reads (tmux's $3, a container's hash), the hook
+# sets FZX_CONFIRM_ITEMS to the placeholder of what to name instead ({+3}), for one action FZX_CONFIRM_ITEMS_FOR[name];
+# "-": nothing, for an action that does not go by the selection (docker's prune). They follow FZX_CONFIRM_SEP
+# (lib/core.sh) in the binding, and are taken off before the action runs.
 # The actions menu says what enter does: the default action's row carries the mark, else an enter row
 # (meta/enter) names the module's own enter binding or FZX_ENTER_DESC (set in the opts hook).
 
@@ -45,6 +49,10 @@ fzx::action_args() {
     esac
   else
     _a="${FZX_ACTION_ARGS:-$_def}"
+  fi
+  if [[ ",$2," == *,confirm,* ]]; then
+    local _items="${FZX_CONFIRM_ITEMS_FOR[$1]:-${FZX_CONFIRM_ITEMS:-}}"
+    [[ -n "$_items" ]] && _a+=" $FZX_CONFIRM_SEP $_items"
   fi
   printf -v "$3" '%s' "$_a"
 }
@@ -69,7 +77,11 @@ fzx::_action_preview_args() {
 # fzx::_action_cmd <name> <flags> <args> <var>: the shell command an action binding runs
 # (locals __ac_: the caller passes _cmd)
 fzx::_action_cmd() {
-  local __ac_name="$1" __ac_flags=",$2," __ac_args="$3" __ac_cmd
+  local __ac_name="$1" __ac_flags=",$2," __ac_args="$3" __ac_cmd __ac_items="$3"
+  if ! fzx::in_session && [[ "$__ac_args" == *" $FZX_CONFIRM_SEP "* ]]; then
+    __ac_items="${__ac_args##*" $FZX_CONFIRM_SEP "}"
+    __ac_args="${__ac_args%" $FZX_CONFIRM_SEP "*}"
+  fi
   if fzx::in_session; then
     fzx::cb_to _FZX_CB action "$__ac_name" "$__ac_args"
     __ac_cmd="$_FZX_CB"
@@ -81,7 +93,7 @@ fzx::_action_cmd() {
   fi
   # under fzx the callback asks; standalone there is no callback, so the binding does
   if [[ "$__ac_flags" == *,confirm,* ]] && ! fzx::in_session; then
-    printf -v __ac_cmd '%q builtin confirm %s %s && %s' "$FZX_BIN" "$__ac_name" "$__ac_args" "$__ac_cmd"
+    printf -v __ac_cmd '%q builtin confirm %s %s && %s' "$FZX_BIN" "$__ac_name" "$__ac_items" "$__ac_cmd"
   fi
   printf -v "$4" '%s' "$__ac_cmd"
 }

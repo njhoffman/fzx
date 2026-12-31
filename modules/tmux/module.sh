@@ -9,6 +9,8 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # shellcheck disable=SC2034  # consumed by lib/actions.sh
 tmux::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS='{+2}'
   # fzf's popup/split can change TMUX_PANE; preserve the invoking pane for callbacks.
   export FZX_TMUX_PANE="${FZX_TMUX_PANE:-${TMUX_PANE:-}}"
   tmux::args "${FZX_ARGS[@]}" || return

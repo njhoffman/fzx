@@ -1184,7 +1184,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       all in one process, or make the name in bash.
 - [x] **workspaces, recent, dirs: git status without a time limit in previews** (p3) [perf] (added 2026-12-30) (done 2026-12-31 09:11): on
       every cursor move, twice in workspaces. One run under `timeout 2`, as repos and claude do.
-- [~] **Confirm questions name raw ids** (p2) [feature] (added 2026-12-30): tmux asks about `$3 @7`, i3 about con ids,
+- [x] **Confirm questions name raw ids** (p2) [feature] (added 2026-12-30) (done 2026-12-31 09:11): tmux asks about `$3 @7`, i3 about con ids,
       docker about hex ids, aws about instance ids, and docker prune names a selection it ignores. Let a module name
       the field to show.
 - [x] **systemd: the failed mode counts units it does not list** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): the menu counts every

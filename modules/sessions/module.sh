@@ -10,6 +10,8 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 source "$FZX_MODULE_DIR/source.sh"
 
 sessions::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS='{+3}'
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=3

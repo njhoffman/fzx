@@ -597,3 +597,44 @@ SCRIPT
   run -127 bash -c 'source "$1/lib/core.sh"; fzx::require builtin; fzx::spawn no-such-program x' _ "$FZX_REPO"
   [ "$output" = "no-such-program not found" ]
 }
+
+@test "confirm: the question names the items' own field, the action gets its arguments alone" {
+  kept
+  printf 'yyy' > "$BATS_TEST_TMPDIR/tty"
+  FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_SESSION="$SID" run "$FZX" _cb action zap id1 id2 --fzx-confirm-- $'\e[1mthe   first\e[0m' second
+  [ "$status" -eq 0 ]
+  [ "$(< "$COUNTER_FILE.actions")" = "zap id1 id2" ]
+  grep -qx '  the first' "$BATS_TEST_TMPDIR/tty"
+  grep -qx '  second' "$BATS_TEST_TMPDIR/tty"
+  ! grep -q id1 "$BATS_TEST_TMPDIR/tty" || false
+  # rows without the field: the arguments after all; "-": nothing
+  printf 'y' > "$BATS_TEST_TMPDIR/tty"
+  FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_SESSION="$SID" run "$FZX" _cb action zap id3 --fzx-confirm-- ''
+  grep -q id3 "$BATS_TEST_TMPDIR/tty"
+  printf 'y' > "$BATS_TEST_TMPDIR/tty"
+  FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_SESSION="$SID" run "$FZX" _cb action zap id4 --fzx-confirm-- -
+  ! grep -q id4 "$BATS_TEST_TMPDIR/tty" || false
+  [[ "$(tail -1 "$COUNTER_FILE.actions")" == "zap id4" ]]
+}
+
+@test "confirm_items: ten, then how many more; a long one cut" {
+  load_libs builtin
+  local out long
+  fzx::confirm_items out {1..12}
+  [ "$(grep -c . <<< "$out")" -eq 11 ]
+  [[ "$out" == *$'\n  10\n  and 2 more' ]]
+  printf -v long '%0150d' 0
+  fzx::confirm_items out "$long"
+  [ "${#out}" -eq 100 ]
+}
+
+@test "confirm: modules whose arguments are ids name the row; standalone the binding asks with it" {
+  local m
+  for m in tmux:'{+2}' i3:'{+2}' ps:'{+}' gpg:'{+2}'; do
+    run "$FZX" -m "${m%%:*}"
+    read_fzf_args
+    [[ "${FZF_ARGS[*]}" == *"--fzx-confirm-- ${m#*:}"* ]]
+  done
+  run "$FZX_REPO/modules/i3/module.sh"
+  [[ "$(fzf_bind ctrl-x)" == *"builtin confirm kill {+2} && "*"actions.sh kill {+s1})"* ]]
+}

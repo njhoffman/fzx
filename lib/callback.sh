@@ -562,7 +562,11 @@ fzx::_cb_trace() {
 # fzx::_cb_action <name> [args...]: an action row of the table (confirm first when flagged; built-ins from
 # lib/builtin.sh), or a name the module's actions.sh handles without a row
 fzx::_cb_action() {
-  local name="${1:-}" flags="" desc=""
+  local name="${1:-}" flags="" desc="" i named=()
+  # what a confirm names in place of the arguments (lib/actions.sh): not for the action
+  for ((i = 2; i <= $#; i++)); do
+    [[ "${!i}" == "$FZX_CONFIRM_SEP" ]] && { named=("${@:i+1}"); set -- "${@:1:i-1}"; break; }
+  done
   fzx::require components
   fzx::comp_load_session
   if fzx::comp_field action "$name" flags flags; then
@@ -582,11 +586,14 @@ fzx::_cb_action() {
     if [[ ",$flags," == *,confirm,* ]]; then
       fzx::require builtin
       # the selection only: module args before a "--" are not what is acted on
-      local shown=("${@:2}") i
+      local shown=("${@:2}") text=""
       for ((i = ${#shown[@]} - 1; i >= 0; i--)); do
         [[ "${shown[i]}" == -- ]] && { shown=("${shown[@]:i+1}"); break; }
       done
-      if ! fzx::confirm "${desc:-$name}" "${shown[@]}"; then
+      # (rows without the field named: the arguments after all)
+      [[ -z "${named[*]//[[:space:]]/}" ]] || shown=("${named[@]}")
+      fzx::confirm_items text "${shown[@]}"
+      if ! fzx::confirm "${desc:-$name}" "$text"; then
         fzx::log info "action $name: not confirmed"
         return 0
       fi

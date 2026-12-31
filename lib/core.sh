@@ -428,6 +428,9 @@ fzx::module_find() {
 fzx::comp_all() { [[ "${FZX_COMPONENTS_ALL:-}" == 1 ]]; }
 
 # true when running under fzx (with a session), false when a module runs standalone
+# between an action's arguments and what its confirm names (lib/actions.sh, FZX_CONFIRM_ITEMS)
+# shellcheck disable=SC2034  # read by lib/actions.sh and lib/callback.sh
+FZX_CONFIRM_SEP=--fzx-confirm--
 fzx::in_session() { [[ -z "${FZX_STANDALONE:-}" ]]; }
 
 # fzx::tmux_has_new_pane: this tmux makes floating panes (new-pane, tmux next-3.9). An older one's

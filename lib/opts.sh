@@ -657,6 +657,11 @@ fzx::opts_build() {
   FZX_ACTION_ARGS='{+s1}'
   # shellcheck disable=SC2034
   declare -gA FZX_ACTION_ARGS_FOR=()
+  # what a confirm names instead of the action's arguments (lib/actions.sh)
+  # shellcheck disable=SC2034
+  FZX_CONFIRM_ITEMS=""
+  # shellcheck disable=SC2034
+  declare -gA FZX_CONFIRM_ITEMS_FOR=()
   local own_enter=0
   # shellcheck disable=SC2034  # a module's opts hook sets it; read by fzx::output_binds
   FZX_OUTPUT_ENTER_ASKS=0

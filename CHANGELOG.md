@@ -6,6 +6,30 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.235.0] - 2026-12-31
+
+### Added
+
+- systemd: a `reset-failed` action in the actions menu clears a unit's failed state.
+
+### Changed
+
+- A question before an action names what the row shows (a tmux session, a window's title, a container's name) and not its
+  id, several items on a line each; actions that ignore the selection (docker's prune, ufw on and off) name nothing.
+- The menu lists its summaries sooner: their cache's names no longer take a process per entry.
+
+### Fixed
+
+- systemd: the failed mode lists failed units of every type, as its count in the menu has them.
+- git: restore takes a staged rename back to the original name, whose history the second preview shows; in grep mode the
+  editor opens each file once, the first at its match.
+- workspaces, recent: the preview gives up on a `git status` that takes over 2 seconds.
+- todos: a `TODO.md` under a directory with a name that is not ASCII is found.
+- capture, keybindings: the preview finds values and keys with a backslash.
+- capture, packages: an empty list counts 0 in the menu, not its note as 1.
+- `NO_COLOR` applies to `fzx preview` and `fzx keys`.
+- `fzx rows` and `fzx preview-item` print no error for files and git.
+
 ## [0.234.0] - 2026-12-31
 
 ### Added
@@ -4250,7 +4274,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.234.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.235.0...HEAD
+[0.235.0]: https://github.com/njhoffman/fzx/compare/v0.234.0...v0.235.0
 [0.234.0]: https://github.com/njhoffman/fzx/compare/v0.233.0...v0.234.0
 [0.233.0]: https://github.com/njhoffman/fzx/compare/v0.232.6...v0.233.0
 [0.232.6]: https://github.com/njhoffman/fzx/compare/v0.232.5...v0.232.6

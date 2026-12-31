@@ -12,6 +12,8 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # shellcheck disable=SC2034  # FZX_ACTION_ARGS_FOR: read by lib/actions.sh
 firewall::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS_FOR['enable']=- FZX_CONFIRM_ITEMS_FOR['disable']=-
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=3

@@ -9,6 +9,8 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 source "$FZX_MODULE_DIR/source.sh"
 
 ps::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS='{+}'
   FZX_OPTS+=(
     --header-lines=1
     --accept-nth=1

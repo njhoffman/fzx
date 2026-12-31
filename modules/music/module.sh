@@ -16,6 +16,8 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # shellcheck disable=SC2034  # FZX_ACTION_ARGS: read by lib/actions.sh
 music::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS_FOR['clear']=-
   music::args "${FZX_ARGS[@]}" || return
   local a=""
   ((${#FZX_ARGS[@]})) && printf -v a '%q ' "${FZX_ARGS[@]}"

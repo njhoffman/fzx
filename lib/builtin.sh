@@ -134,6 +134,28 @@ fzx::confirm() {
   [[ "$ans" == [yY] ]]
 }
 
+# fzx::confirm_items <var> <items...>: the items as a question names them: one beside it, several a line each (ten, and how
+# many more), their colors and the blanks that pad columns taken out, cut at 100 characters. "-" alone: nothing
+fzx::confirm_items() {
+  local _var="$1" _item _words _out="" _n=0
+  shift
+  if [[ $# == 1 && "$1" == - ]]; then
+    printf -v "$_var" ''
+    return 0
+  fi
+  for _item; do
+    _n=$((_n + 1))
+    ((_n > 10)) && continue
+    while [[ "$_item" =~ $'\e'\[[0-9\;:]*m ]]; do _item="${_item/"${BASH_REMATCH[0]}"/}"; done
+    read -ra _words <<< "${_item//$'\n'/ }"
+    _item="${_words[*]}"
+    ((${#_item} > 100)) && _item="${_item:0:97}..."
+    if (($# == 1)); then _out="$_item"; else _out+=$'\n  '"$_item"; fi
+  done
+  ((_n > 10)) && _out+=$'\n  and '"$((_n - 10)) more"
+  printf -v "$_var" '%s' "$_out"
+}
+
 # fzx::builtin <copy|copy-line|view|go|confirm> [args...]
 fzx::builtin() {
   local name="${1:-}"
@@ -168,7 +190,11 @@ fzx::builtin() {
       fzx::require go
       fzx::go "$@"
       ;;
-    confirm) fzx::confirm "$@" ;;
+    confirm)
+      local named=""
+      fzx::confirm_items named "${@:2}"
+      fzx::confirm "${1:-}" "$named"
+      ;;
     *)
       printf 'fzx: unknown builtin action: %s\n' "$name" >&2
       return 2
