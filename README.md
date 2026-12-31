@@ -237,7 +237,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | repos | git repositories with their branch, changes, ahead/behind and open TODOs |
 | sandbox | try fzf's options and actions on a live fzf in a split beside it, and watch the events it fires |
 | sessions | fzx's own session trees: resume kept ones, open a copy of live ones |
-| shell | commands on PATH, zsh builtins, aliases, functions, parameters and completions (zsh-complete) |
+| shell | commands on PATH, zsh builtins, aliases, functions, parameters, completions (zsh-complete) and zstyles |
 | stdin | lines piped into fzx that no module recognises (`cmd \| fzx`): pick some, they are printed |
 | ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch, list the files there |
 | snippets | named snippets you keep, and the history of what fzx pasted |

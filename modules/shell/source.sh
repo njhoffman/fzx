@@ -4,6 +4,7 @@
 #   aliases    kind: alias, galias (global) or salias (suffix)
 #   functions  kind: function; completion functions (_*) only with the completion toggle
 #   params     kind: param; exported ones only with the exported toggle
+#   zstyles    kind: zstyle; the name is the whole zstyle command; :completion: contexts only with the compsys toggle
 # Aliases, functions, parameters, builtins and reserved words come from the zsh dump (dump.zsh) that
 # shell/fzx.zsh writes at the first prompt and its shell widget before it opens the module, used while
 # younger than FZX_SHELL_DUMP_TTL (else read again from an interactive zsh). The environment is the one
@@ -102,6 +103,7 @@ shell::colors() {
     [picon]="${FZX_COLORS[shell_param_icon]:-38;5;66}"
     [value]="${FZX_COLORS[shell_value]:-38;5;250}" [dim]="${FZX_COLORS[dim]:-38;5;244}"
     [export]="${FZX_COLORS[shell_export]:-38;5;75}" [masked]="${FZX_COLORS[shell_masked]:-38;5;203}"
+    [context]="${FZX_COLORS[shell_context]:-38;5;109}"
   )
   local k
   for k in "${!c[@]}"; do
@@ -300,6 +302,37 @@ shell::completions() {
     }' | LC_ALL=C sort -t $'\t' -k1,1
 }
 
+# shell::zstyles_file <var>: the zstyles' dump. shell/fzx.zsh keeps it current (from the second prompt on, and
+# whenever fzx starts from the shell), so it is used at any age: an interactive zsh, asked only when there is none,
+# lacks what plugins set after the first prompt
+shell::zstyles_file() {
+  local _dir
+  shell::dump_dir _dir
+  printf -v "$1" '%s/zstyles.tsv' "$_dir"
+  [[ -s "$_dir/zstyles.tsv" ]] && return 0
+  command -v zsh > /dev/null || return 1
+  # setsid: as in shell::dump
+  timeout 20 setsid -w zsh -ic "source ${SHELL_MOD_DIR@Q}/dump.zsh; fzx-zstyles-dump-file" < /dev/null > /dev/null 2>&1
+  [[ -f "$_dir/zstyles.tsv" ]] || { printf 'shell: could not read the zstyles from zsh -ic\n' >&2; return 1; }
+}
+
+# awk: zcmd(), the zstyle command of a dump line (a masked one without its value), the row's id
+# shellcheck disable=SC2016  # awk's fields
+SHELL_AWK_ZCMD='function zcmd() { return "zstyle " ($4 == 1 ? "-e " : "") (unq($3) ~ /^-/ ? "- " : "") $3 " " $2 ($6 != "" ? " " $6 : "") }'
+
+# shell::zstyles: in the dump's order, which is the order zsh tries the patterns of a style in
+shell::zstyles() {
+  local file opts=() only=0
+  shell::zstyles_file file || return
+  [[ " ${FZX_TOGGLES:-} " == *" compsys "* ]] && only=1
+  mapfile -t opts < <(shell::colors)
+  awk -F'\t' "${opts[@]}" -v only="$only" "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"'
+    $1 != "zstyle" || (only && unq($3) !~ /^:completion:/) { next }
+    { printf "%s\tzstyle\t%s%s%s %s%s%s %s%s\n", zcmd(), c_name, pad(unq($2), 20), r, c_context, pad(unq($3), 32), r,
+        ($4 == 1 ? c_kind "eval " r : ""), ($5 == 1 ? c_masked "(masked)" r : c_value cut(unq($6)) r) }' "$file" |
+    fzx::or_note 2 "no zstyles set"
+}
+
 shell::source() {
   case "${FZX_MODE:-commands}" in
     commands) shell::commands ;;
@@ -307,6 +340,7 @@ shell::source() {
     functions) shell::functions ;;
     params) shell::params ;;
     completions) shell::completions ;;
+    zstyles) shell::zstyles ;;
     *)
       printf 'shell: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

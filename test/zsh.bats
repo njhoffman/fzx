@@ -33,6 +33,15 @@ zsh_run() {
   [ "$output" = "sub/x y ." ]
 }
 
+@test "fzx-format: zstyle commands go in as they are, joined by ;, unless a word is no plain literal" {
+  printf '%s\n' "zstyle ':x:*' multi 'a b' 'it'\\''s'" 'zstyle -e :x ev 1' > "$BATS_TEST_TMPDIR/l"
+  run zsh_run "fzx-format < '$BATS_TEST_TMPDIR/l'"
+  [ "$output" = "zstyle ':x:*' multi 'a b' 'it'\\''s'; zstyle -e :x ev 1" ]
+  printf '%s\n' 'zstyle x; rm y' 'zstyle $(id) a' > "$BATS_TEST_TMPDIR/l"
+  run zsh_run "fzx-format < '$BATS_TEST_TMPDIR/l'"
+  [ "$output" = "'zstyle x; rm y' 'zstyle \$(id) a'" ]
+}
+
 @test "fzx-format: pids and hashes pass through" {
   run zsh_run "printf '%s\n' 123 456 | fzx-format"
   [ "$output" = "123 456" ]

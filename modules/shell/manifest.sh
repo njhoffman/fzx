@@ -7,6 +7,7 @@ shell::manifest() {
   fzx::entry shell:functions "Shell functions"
   fzx::entry shell:params "Shell parameters and the environment"
   fzx::entry shell:completions "Zsh completions (zsh-complete)"
+  fzx::entry shell:zstyles "Zsh styles (zstyle), by style and context"
 }
 
 # aliases, functions and parameters are zsh's (from its dump, or zsh -ic)
@@ -42,6 +43,10 @@ shell::summary() {
       # from the cached list only (making it takes zsh-complete a while)
       local file="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/shell/completions.tsv"
       [[ -s "$file" ]] && awk -F'\t' "$FZX_AWK_PLURAL"'$1 == "active" { if (!($2 in c)) n++; c[$2] = 1; p[$3] = 1 } END { k = 0; for (x in p) k++; print plural(n, "command") ", " plural(k, "provider") }' "$file"
+      ;;
+    shell:zstyles)
+      dump="$FZX_STATE_DIR/shell/zstyles.tsv"
+      [[ -s "$dump" ]] && awk -F'\t' "$FZX_AWK_PLURAL"'{ n++; if ($3 ~ /^.?:completion:/) c++ } END { printf "%s, %d for completion\n", plural(n, "zstyle"), c }' "$dump"
       ;;
     shell:params)
       [[ -s "$dump" ]] && awk -F'\t' "$FZX_AWK_PLURAL"'$1 == "param" { n++; if ($3 ~ /export/) e++ } END { printf "%s, %d exported\n", plural(n, "parameter"), e }' "$dump"

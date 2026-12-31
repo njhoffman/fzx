@@ -218,11 +218,11 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   [[ "$(fzf_bind alt-3)" == *reveal* ]]
 }
 
-@test "menu: five entries; summaries from the saved dump only" {
+@test "menu: six entries; summaries from the saved dump only" {
   load_libs log config menu
   stub_zsh_complete
   fzx::menu_entries shell "$SH"
-  [ "${FZX_ENTRY_TARGETS[*]}" = "shell shell:aliases shell:functions shell:params shell:completions" ]
+  [ "${FZX_ENTRY_TARGETS[*]}" = "shell shell:aliases shell:functions shell:params shell:completions shell:zstyles" ]
   run shell::summary shell:aliases
   [ -z "$output" ]
   dump_shell
@@ -376,4 +376,89 @@ STUB
   [[ "$output" == *"size      3 elements"* && "$output" == *"arr=("* ]]
   run "$SH/preview.sh" PATH param
   [[ "$output" == *"tied to   path"* ]]
+}
+
+# dump_zstyles: a clean zsh's zstyles, written where the module reads them
+dump_zstyles() {
+  zsh -f -c "
+    source '$SH/dump.zsh'
+    zstyle ':completion:*' menu select; zstyle ':completion:*:cd:*' menu no
+    zstyle ':x:*' multi 'a b' \$'t\tn\nq' \"it's\"; zstyle ':x:*' api-key hunter2
+    zstyle -e ':x:*' ev 'reply=(1 2)'
+    fzx-zstyles-dump-file
+  " 2> /dev/null
+}
+
+@test "zstyles: the dump keeps zsh's order and quoting, owner-only, a secret style without its value" {
+  dump_zstyles
+  local f="$FZX_STATE_DIR/shell/zstyles.tsv"
+  [ "$(stat -c %a "$f")" = 600 ]
+  [ "$(wc -l < "$f")" -eq 5 ]
+  # the more specific pattern first
+  [ "$(grep $'\tmenu\t' "$f")" = $'zstyle\tmenu\t\':completion:*:cd:*\'\t0\t0\tno\nzstyle\tmenu\t\':completion:*\'\t0\t0\tselect' ]
+  grep -qxF $'zstyle\tmulti\t\':x:*\'\t0\t0\t\'a b\' $\'t\\tn\\nq\' \'it\'\\\'\'s\'' "$f"
+  grep -qxF $'zstyle\tev\t\':x:*\'\t1\t0\t\'reply=(1 2)\'' "$f"
+  grep -qxF $'zstyle\tapi-key\t\':x:*\'\t0\t1\t' "$f"
+  ! grep -q hunter2 "$f" || false
+}
+
+@test "zstyles: rows are whole commands; compsys keeps the completion system's; none set, a note" {
+  dump_zstyles
+  run src zstyles
+  [ "${#lines[@]}" -eq 5 ]
+  [[ "$output" == *$'zstyle -e \':x:*\' ev \'reply=(1 2)\'\tzstyle\tev '*'eval reply=(1 2)'* ]]
+  [[ "$output" == *$'zstyle \':x:*\' api-key\tzstyle\tapi-key '*'(masked)'* ]]
+  FZX_TOGGLES=compsys run src zstyles
+  [ "${#lines[@]}" -eq 2 ] && [[ "${lines[0]}" == *':completion:*:cd:*'* ]] || false
+  # an old dump is still used; an empty one asks a zsh, which has none here
+  touch -d '30 days ago' "$FZX_STATE_DIR/shell/zstyles.tsv"
+  run src zstyles
+  [ "${#lines[@]}" -eq 5 ]
+  : > "$FZX_STATE_DIR/shell/zstyles.tsv"
+  HOME="$BATS_TEST_TMPDIR/nohome" ZDOTDIR="$BATS_TEST_TMPDIR/nohome" run src zstyles
+  [[ "$output" == *"no zstyles set"* || "$output" == *$'\tzstyle\t'* ]]
+}
+
+@test "zstyles: preview: the command a value a line, evaluated code, the style's other patterns, zshcompsys" {
+  dump_zstyles
+  printf '#!/usr/bin/env bash\nprintf "ZSHCOMPSYS\\n       menu\\n              a tag\\n   Standard Styles\\n       menu\\n              Menu text.\\n\\n       multi\\n              Other text.\\nNEXT\\n"\n' > "$STUBS/man"
+  run "$SH/preview.sh" "zstyle ':x:*' multi 'a b' \$'t\\tn\\nq' 'it'\\''s'" zstyle
+  [[ "$output" == *"zstyle ':x:*' multi \\"*"  'a b' \\"*"  'it'\\''s'"* ]]
+  # another context's style of the same name is not the completion system's
+  [[ "$output" != *"Other text"* ]]
+  run "$SH/preview.sh" "zstyle ':completion:*' menu select" zstyle
+  [[ "$output" == *"  :completion:*:cd:* "*"> :completion:* "*"zshcompsys(1)"*"Menu text."* ]]
+  [[ "$output" != *"a tag"* && "$output" != *"Other text"* ]]
+  run "$SH/preview.sh" "zstyle -e ':x:*' ev 'reply=(1 2)'" zstyle
+  [[ "$output" == *"evaluated at each lookup:"$'\n'"reply=(1 2)"* ]]
+  run "$SH/preview.sh" "zstyle ':x:*' api-key" zstyle
+  [[ "$output" == *"masked"* ]]
+}
+
+@test "zstyles: edit finds the line that sets it, not a comment or another style; copy values, not masked ones" {
+  dump_zstyles
+  mkdir -p "$FZX_CONFIG_DIR/modules/shell" "$BATS_TEST_TMPDIR/zsh dir"
+  printf 'FZX_SHELL_ZSTYLE_PATHS=("%s")\n' "$BATS_TEST_TMPDIR/zsh dir" > "$FZX_CONFIG_DIR/modules/shell/config.sh"
+  printf '%s\n' "# zstyle ':completion:*' menu select" "zstyle ':completion:*' menu-x select" \
+    "zstyle ':completion:*' menu no" "  zstyle ':completion:*'   menu select" > "$BATS_TEST_TMPDIR/zsh dir/a:b.zsh"
+  FZX_MODE=zstyles "$SH/actions.sh" edit "zstyle ':completion:*' menu select"
+  [ "$(cat "$BATS_TEST_TMPDIR/editor.args")" = $'+4\n--\n'"$BATS_TEST_TMPDIR/zsh dir/a:b.zsh" ]
+  FZX_MODE=zstyles run "$SH/actions.sh" edit "zstyle -e ':x:*' ev 'reply=(1 2)'"
+  [[ "$output" == "shell: no line sets ev for :x:* in "* ]]
+  FZX_MODE=zstyles "$SH/actions.sh" value "zstyle ':x:*' api-key" "zstyle ':x:*' multi 'a b' \$'t\\tn\\nq' 'it'\\''s'"
+  [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'a b\nt\tn\nq\nit\'s' ]
+}
+
+@test "fzx.zsh: zstyles are dumped from the second prompt on and when fzx starts, off with FZX_ZSH_NO_SHELL_DUMP" {
+  local f="$FZX_STATE_DIR/shell/zstyles.tsv" i
+  zsh -f -i -c "source '$ZSH_INT'; zstyle ':a:*' s v; _fzx_zstyles_second_prompt; sleep 0.5" 2> /dev/null
+  [ ! -e "$f" ]
+  zsh -f -i -c "source '$ZSH_INT'; zstyle ':a:*' s v; _fzx_zstyles_second_prompt; _fzx_zstyles_second_prompt; sleep 1" 2> /dev/null
+  for ((i = 0; i < 50; i++)); do [[ -s "$f" ]] && break; sleep 0.2; done
+  grep -q ':a:' "$f"
+  rm -f "$f"
+  FZX_ZSH_NO_SHELL_DUMP=1 FZX_ZSH_BIN=true zsh -f -i -c "source '$ZSH_INT'; zstyle ':a:*' s v; fzx-run" 2> /dev/null
+  [ ! -e "$f" ]
+  FZX_ZSH_BIN=true zsh -f -i -c "source '$ZSH_INT'; zstyle ':a:*' s v; fzx-run" 2> /dev/null
+  grep -q ':a:' "$f"
 }

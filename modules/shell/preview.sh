@@ -2,7 +2,8 @@
 # shell preview, by kind: a command's locations on PATH, then its tldr page (else its man page); a zsh
 # builtin's entry in zshbuiltins(1); an alias's expansion and what its first word is; a function's
 # definition (else its source file); a parameter's type and whole value (arrays an element a line,
-# associations key -> value, *PATH scalars a directory a line)
+# associations key -> value, *PATH scalars a directory a line); a zstyle's command, the other patterns its style
+# is set for and its entry in zshcompsys(1)
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -21,17 +22,24 @@ shell::help() {
   fzx::render_text --language man --style plain <<< "$page"
 }
 
-# shell::builtin_doc <name>: the builtin's entry in zshbuiltins(1): from its heading to the next one
-# The rendered page is kept per width in $FZX_CACHE_DIR/shell (rendering it all takes ~0.4s), until zsh changes
-shell::builtin_doc() {
-  local w="${FZF_PREVIEW_COLUMNS:-80}" page zsh tmp
-  page="$FZX_CACHE_DIR/shell/zshbuiltins.$w"
-  zsh="$(type -P zsh 2> /dev/null)" || zsh=""
-  if [[ ! -s "$page" || (-n "$zsh" && "$zsh" -nt "$page") ]]; then
-    mkdir -p -- "${page%/*}" && fzx::mktemp tmp || return 0
-    MANWIDTH="$w" command man zshbuiltins 2> /dev/null | command col -bx > "$tmp"
-    if [[ -s "$tmp" ]]; then mv -f -- "$tmp" "$page"; else rm -f -- "$tmp"; return 0; fi
+# shell::man_page <page> <var>: the file with the man page rendered at the preview's width, kept in
+# $FZX_CACHE_DIR/shell (rendering zsh's takes ~0.4s) until zsh changes; fails when there is no such page
+shell::man_page() {
+  local _w="${FZF_PREVIEW_COLUMNS:-80}" _page _zsh _tmp
+  _page="$FZX_CACHE_DIR/shell/$1.$_w"
+  _zsh="$(type -P zsh 2> /dev/null)" || _zsh=""
+  if [[ ! -s "$_page" || (-n "$_zsh" && "$_zsh" -nt "$_page") ]]; then
+    mkdir -p -- "${_page%/*}" && fzx::mktemp _tmp || return 1
+    MANWIDTH="$_w" command man "$1" 2> /dev/null | command col -bx > "$_tmp"
+    if [[ -s "$_tmp" ]]; then mv -f -- "$_tmp" "$_page"; else rm -f -- "$_tmp"; return 1; fi
   fi
+  printf -v "$2" '%s' "$_page"
+}
+
+# shell::builtin_doc <name>: the builtin's entry in zshbuiltins(1): from its heading to the next one
+shell::builtin_doc() {
+  local page
+  shell::man_page zshbuiltins page || return 0
   awk -v n="$1" '
     /^       [^ ]/ { if (on && $1 != n) exit; if ($1 == n) on = 1 }
     on { sub(/^       /, ""); print }' "$page"
@@ -251,12 +259,74 @@ shell::preview_completion() {
   return 0
 }
 
+# shell::zstyle_line <command>: the zstyle dump's line whose command (the row's id) it is
+shell::zstyle_line() {
+  local file
+  shell::zstyles_file file 2> /dev/null || return 1
+  # through the environment: awk -v would read the backslashes
+  ZCMD="$1" awk -F'\t' "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"' zcmd() == ENVIRON["ZCMD"] { print; exit }' "$file"
+}
+
+# shell::zwords <zsh words>: each one unquoted, a line
+shell::zwords() {
+  # shellcheck disable=SC2016  # zsh's own variables
+  command zsh -f -c 'print -rl -- "${(@Q)${(@z)1}}"' _ "$1"
+}
+
+# shell::style_doc <style>: its entry under Standard Styles in zshcompsys(1); nothing when it has none
+shell::style_doc() {
+  local page
+  shell::man_page zshcompsys page || return 0
+  awk -v n="$1" '
+    /^   Standard Styles/ { in_styles = 1; next }
+    in_styles && /^[A-Z]/ { exit }
+    in_styles && /^       [^ ]/ { if (on) exit; if ($1 == n && NF == 1) on = 1 }
+    on { sub(/^       /, ""); print }' "$page"
+}
+
+shell::preview_zstyle() {
+  local line file style pattern ev hidden vals doc _k name b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' opts=()
+  [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
+  line="$(shell::zstyle_line "$1")"
+  [[ -n "$line" ]] || return 0
+  shell::split "$line" _k style pattern ev hidden vals
+  name="$(shell::zwords "$style")"
+  printf '%s%s%s\n\n' "$b" "$name" "$r"
+  # the command, a value a line
+  # shellcheck disable=SC2016  # zsh's own variables
+  command zsh -f -c '
+    w=("${(@z)2}"); [[ -n "$2" ]] || w=()
+    if (($#w < 2)); then print -r -- "$1${2:+ $2}"; else print -r -- "$1 \\"; print -rl -- "  "${^w[1,-2]}" \\" "  $w[-1]"; fi
+  ' _ "${1%" $vals"}" "$vals" | shell::zsh_code
+  if ((hidden)); then
+    printf '\n%smasked: the style matches FZX_SHELL_SECRETS%s\n' "$d" "$r"
+  elif ((ev)); then
+    printf '\n%sevaluated at each lookup:%s\n' "$d" "$r"
+    shell::zwords "$vals" | shell::zsh_code
+  fi
+  shell::zstyles_file file
+  mapfile -t opts < <(shell::colors)
+  ZCMD="$1" ZSTYLE="$style" awk -F'\t' "${opts[@]}" "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"'
+    $2 != ENVIRON["ZSTYLE"] { next }
+    { n++; cur = zcmd() == ENVIRON["ZCMD"]
+      out = out (cur ? "> " : "  ") c_context pad(unq($3), 40) r " " ($4 == 1 ? c_kind "eval " r : "") ($5 == 1 ? c_masked "(masked)" r : c_value cut(unq($6)) r) "\n" }
+    END { if (n > 1) printf "\n%spatterns for this style, the first that matches is used:%s\n%s", c_dim, r, out }' "$file"
+  # the completion system reads its styles in its own contexts only (vcs_info has a formats style too)
+  case "$(shell::zwords "$pattern")" in
+    :completion:* | '*') doc="$(shell::style_doc "$name")" ;;
+    *) doc="" ;;
+  esac
+  [[ -n "$doc" ]] && printf '\n%szshcompsys(1)%s\n%s\n' "$d" "$r" "$doc"
+  return 0
+}
+
 shell::preview() {
   case "${2:-}" in
     completion) shell::preview_completion "$1" ;;
     command | builtin | reserved) shell::preview_command "$1" "$2" ;;
     alias | galias | salias) shell::preview_alias "$1" ;;
     function) shell::preview_function "$1" ;;
+    zstyle) shell::preview_zstyle "$1" ;;
     param) shell::preview_param "$1" ;;
     *) return 0 ;;
   esac

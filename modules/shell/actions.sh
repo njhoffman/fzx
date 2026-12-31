@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shell actions on the selected names: edit (a function's file or a command's script in $EDITOR), help (the
-# tldr or man page in the pager; a builtin's zshbuiltins entry), value (copy the parameters' values);
+# tldr or man page in the pager; a builtin's zshbuiltins entry, a zstyle's zshcompsys one), value (copy the
+# parameters' or zstyles' values);
 # completions: rescan (zsh-complete's list again) and status (zsh-complete status in the pager)
 
 # shellcheck source=./preview.sh
@@ -23,9 +24,35 @@ shell::edit_at() {
   esac
 }
 
+# shell::zstyle_find <pattern> <style> <values>: "file:line" of the line that sets it in FZX_SHELL_ZSTYLE_PATHS:
+# one with zstyle, the pattern and the style in it, the first with the first value too when there is one.
+# Comments are left out
+shell::zstyle_find() {
+  local paths=() p first
+  for p in "${FZX_SHELL_ZSTYLE_PATHS[@]}"; do [[ -e "$p" ]] && paths+=("$p"); done
+  ((${#paths[@]})) || return 1
+  first="$(shell::zwords "$3" | head -n 1)"
+  # -Z: the file ends in a NUL, so any path is read right; the texts through the environment (awk -v reads
+  # backslashes). The style is the word after the pattern
+  grep -rnIHZF --exclude-dir=.git -e "$1" -- "${paths[@]}" 2> /dev/null |
+    ZPAT="$1" ZSTYLE="$2" ZVAL="$first" LC_ALL=C awk '
+      { z = index($0, "\0"); file = substr($0, 1, z - 1); rest = substr($0, z + 1)
+        c = index(rest, ":"); n = substr(rest, 1, c - 1); text = substr(rest, c + 1)
+        if (text ~ /^[ \t]*#/ || text !~ /zstyle/) next
+        t = text; found = 0
+        while (i = index(t, ENVIRON["ZPAT"])) {
+          t = substr(t, i + length(ENVIRON["ZPAT"])); s = t; sub(/^["'\'']?[ \t]+["'\'']?/, "", s)
+          if (s != t && index(s, ENVIRON["ZSTYLE"]) == 1 && substr(s, length(ENVIRON["ZSTYLE"]) + 1, 1) !~ /[A-Za-z0-9_-]/) { found = 1; s = substr(s, length(ENVIRON["ZSTYLE"]) + 1); break }
+        }
+        if (!found) next
+        if (any == "") any = file ":" n
+        if (ENVIRON["ZVAL"] != "" && index(s, ENVIRON["ZVAL"])) { best = file ":" n; exit } }
+      END { if (best != "") any = best; if (any == "") exit 1; print any }'
+}
+
 # shell::action <edit|help|value|rescan|status> <names...>
 shell::action() {
-  local action="${1:-}" name line file kind dir p value values=() _k _n _a _t editor=()
+  local action="${1:-}" name pattern line file kind dir p value values=() _k _n _a _t editor=()
   fzx::require go
   fzx::go_editor editor
   shift
@@ -61,6 +88,17 @@ shell::action() {
       [[ -r "$file" ]] || { shell::_say "shell: no completion file for $name"; return 0; }
       shell::edit_at "$file" "_$name"
       ;;
+    edit:zstyles)
+      line="$(shell::zstyle_line "$1")"
+      [[ -n "$line" ]] || return 0
+      shell::split "$line" _k name pattern _n _a value
+      name="$(shell::zwords "$name")" pattern="$(shell::zwords "$pattern")"
+      if p="$(shell::zstyle_find "$pattern" "$name" "$value")"; then
+        "${editor[@]}" "+${p##*:}" -- "${p%:*}"
+      else
+        shell::_say "shell: no line sets $name for $pattern in ${FZX_SHELL_ZSTYLE_PATHS[*]/#"$HOME"/\~} (FZX_SHELL_ZSTYLE_PATHS; one set in a loop or through a variable is not found)"
+      fi
+      ;;
     rescan:completions)
       # in the background: the list stays usable and reloads when zsh-complete is done
       if shell::completions_refresh_bg; then
@@ -76,6 +114,13 @@ shell::action() {
       ;;
     rescan:* | status:*) shell::_say "shell: $action is the completions mode's" ;;
     edit:*) shell::_say "shell: edit opens functions and scripts (zsh records no file for aliases)" ;;
+    help:zstyles)
+      line="$(shell::zstyle_line "$1")"
+      [[ -n "$line" ]] || return 0
+      shell::split "$line" _k name _n
+      name="$(shell::zwords "$name")"
+      MANPAGER="less -p '^       $name\$'" command man zshcompsys || shell::_say "shell: no zshcompsys man page"
+      ;;
     help:*)
       name="$1"
       # an alias: the command it runs
@@ -103,6 +148,14 @@ shell::action() {
         else
           values+=("$(shell::unquote "$value" "${kind%%-*}")")
         fi
+      done
+      ((${#values[@]})) && printf '%s\n' "${values[@]}" | fzx::clip
+      ;;
+    value:zstyles)
+      fzx::require builtin
+      for name; do
+        shell::split "$(shell::zstyle_line "$name")" _k _n pattern _t p value
+        [[ "$p" == 0 && -n "$value" ]] && values+=("$(shell::zwords "$value")")
       done
       ((${#values[@]})) && printf '%s\n' "${values[@]}" | fzx::clip
       ;;

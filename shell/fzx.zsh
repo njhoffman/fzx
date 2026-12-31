@@ -7,7 +7,7 @@
 # A plain `fzf` (no options, nothing piped in) opens the files module instead, unless FZX_ZSH_NO_FZF=1.
 # g and gg cd to frecent directories, v opens frecent files (fzx jump), unless FZX_ZSH_NO_JUMP=1.
 # The shell's key bindings are dumped for the keybindings module unless FZX_ZSH_NO_KEYS_DUMP=1.
-# Its aliases, functions and parameters are dumped for the shell module unless FZX_ZSH_NO_SHELL_DUMP=1.
+# Its aliases, functions, parameters and zstyles are dumped for the shell module unless FZX_ZSH_NO_SHELL_DUMP=1.
 # ghs and ghsc search GitHub, ghfetch downloads from a github.com URL, unless FZX_ZSH_NO_GITHUB=1.
 # **<TAB> after kill, ssh, docker, systemctl and git opens an fzx module, unless FZX_ZSH_NO_COMPLETE=1.
 # clone and repos clone repositories and keep their ~/git links, unless FZX_ZSH_NO_REPOS=1.
@@ -53,6 +53,21 @@ _fzx_shell_first_prompt() {
 }
 add-zsh-hook precmd _fzx_shell_first_prompt
 
+# Its zstyles are written at the second prompt, not the first: plugins loaded in the background (zinit's turbo
+# mode) set most of them after it, and a new shell's half list would replace a whole one. And again, at once (a
+# few ms), whenever fzx starts from the shell
+fzx-zstyles-refresh() {
+  [[ "${FZX_ZSH_NO_SHELL_DUMP:-0}" == 1 ]] || fzx-zstyles-dump-file 2> /dev/null
+  return 0
+}
+typeset -gi _fzx_zstyles_prompts=0
+_fzx_zstyles_second_prompt() {
+  ((++_fzx_zstyles_prompts < 2)) && return 0
+  add-zsh-hook -d precmd _fzx_zstyles_second_prompt
+  { fzx-zstyles-refresh > /dev/null 2>&1 } &!
+}
+add-zsh-hook precmd _fzx_zstyles_second_prompt
+
 # dirs: this shell's directory stack for the dirs module (dirs:stack): a widget and the fzx function pass it on
 # (FZX_DIRSTACK, one directory a line), and every cd writes it to a file, for fzx started elsewhere (the tmux popup)
 _fzx_dirstack_dump() {
@@ -85,6 +100,7 @@ _fzx_focus_restore() {
 # fzx prints, so it runs as a picker (FZX_PRINT=1): enter prints the selection instead of a default action.
 fzx-run() {
   local rc
+  fzx-zstyles-refresh
   _fzx_focus_off
   FZX_DIRSTACK="${(F)dirstack}" FZX_PRINT=1 command "${FZX_ZSH_BIN:-fzx}" "$@"
   rc=$?
@@ -95,11 +111,17 @@ fzx-run() {
 # fzx-format: selection lines on stdin -> one shell-quoted word each, space-separated; paths under the
 # current directory become relative (the directory itself becomes "."). Both the logical $PWD and its
 # resolved form count, since modules print resolved paths and $PWD may run through a symlink.
+# A zstyle command (the shell module's zstyles) goes in as it is, joined by "; ": only one whose words are all
+# literals quoted as zsh quotes them, so nothing else passes unquoted.
 fzx-format() {
   emulate -L zsh
-  local line dir out=() dirs=("${PWD%/}" "${${PWD:A}%/}")
+  local line dir sep=' ' out=() dirs=("${PWD%/}" "${${PWD:A}%/}")
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
+    if [[ "$line" == 'zstyle '* && "${(j: :)${(@q+)${(@Q)${(@z)line}}}}" == "$line" ]]; then
+      out+=("$line") sep='; '
+      continue
+    fi
     for dir in "${dirs[@]}"; do
       if [[ "$line" == "$dir" ]]; then
         line=.
@@ -111,7 +133,7 @@ fzx-format() {
     done
     out+=("${(q-)line}")
   done
-  print -rn -- "${(j: :)out}"
+  print -rn -- "${(pj:$sep:)out}"
 }
 
 # fzx-insert [fzx args...]: run fzx and insert its formatted output at the cursor
@@ -430,6 +452,7 @@ if [[ "${FZX_ZSH_NO_GO:-0}" != 1 ]]; then
   function fzx {
     emulate -L zsh
     local go dir rc
+    fzx-zstyles-refresh
     if [[ ! -t 1 ]] || ! go="$(command mktemp "${TMPDIR:-/tmp}/fzx-go.XXXXXX")"; then
       FZX_DIRSTACK="${(F)dirstack}" command "${FZX_ZSH_BIN:-fzx}" "$@"
       return

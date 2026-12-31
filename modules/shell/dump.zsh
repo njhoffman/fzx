@@ -12,6 +12,11 @@
 # fzx-shell-dump-functions prints the definitions of the loaded functions that are not completion
 # functions (no leading _), as `functions` does. fzx-shell-dump-file writes both, owner-only, to
 # $FZX_STATE_DIR/shell/{dump.tsv,functions.zsh}.
+# fzx-zstyles-dump prints the zstyles, in the order zsh tries them (by style, the most specific pattern first):
+#   zstyle<TAB>STYLE<TAB>PATTERN<TAB>1 when evaluated (zstyle -e), else 0<TAB>1 when masked, else 0<TAB>VALUES
+# STYLE, PATTERN and VALUES quoted as zsh reads them back; masked as parameters are, by the style's name with
+# its - as _. fzx-zstyles-dump-file writes them, owner-only, to $FZX_STATE_DIR/shell/zstyles.tsv: a file of its
+# own, since plugins loaded after the first prompt set most of them and it is written far more often.
 
 fzx-shell-dump() {
   emulate -L zsh
@@ -83,4 +88,29 @@ fzx-shell-dump-file() {
   [[ -d "$dir" ]] || mkdir -p -- "$dir" || return
   fzx-shell-dump > "$dir/dump.tsv.$$" && mv -f -- "$dir/dump.tsv.$$" "$dir/dump.tsv" &&
     fzx-shell-dump-functions > "$dir/functions.zsh.$$" && mv -f -- "$dir/functions.zsh.$$" "$dir/functions.zsh"
+}
+
+fzx-zstyles-dump() {
+  emulate -L zsh
+  local line secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$}"
+  local -a w
+  local -i ev masked
+  zstyle -L | while IFS= read -r line; do
+    # words as they are quoted: zstyle [-e] [-] PATTERN STYLE VALUES...
+    w=("${(@z)line}") ev=0 masked=0
+    shift w
+    if [[ "$w[1]" == -e ]]; then ev=1; shift w; fi
+    [[ "$w[1]" == (-|--) ]] && shift w
+    (($#w >= 2)) || continue
+    if [[ "${${(U)${(Q)w[2]}}//-/_}" =~ "$secrets" ]]; then masked=1 w=("$w[1]" "$w[2]"); fi
+    print -r -- "zstyle"$'\t'"$w[2]"$'\t'"$w[1]"$'\t'"$ev"$'\t'"$masked"$'\t'"${(j: :)w[3,-1]}"
+  done
+}
+
+fzx-zstyles-dump-file() {
+  emulate -L zsh
+  local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
+  umask 077
+  [[ -d "$dir" ]] || mkdir -p -- "$dir" || return
+  fzx-zstyles-dump > "$dir/zstyles.tsv.$$" && mv -f -- "$dir/zstyles.tsv.$$" "$dir/zstyles.tsv"
 }

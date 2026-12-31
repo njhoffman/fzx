@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # shell: commands on PATH and zsh's builtins, aliases, functions and parameters (the environment fzx started
 # in, and the zsh dump's), each with its man/tldr page, expansion, definition or value in the preview.
-# `fzx -m shell[:aliases|:functions|:params|:completions]` (completions: zsh-complete's bindings); shell/fzx.zsh's shell widget (alt-s) dumps the shell first,
-# so its local state shows, and inserts the names.
+# `fzx -m shell[:aliases|:functions|:params|:completions|:zstyles]` (completions: zsh-complete's bindings); shell/fzx.zsh's shell widget (alt-s) dumps the shell first,
+# so its local state shows, and inserts the names (a zstyle's whole command).
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh

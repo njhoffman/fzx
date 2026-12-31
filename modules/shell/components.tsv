@@ -4,13 +4,15 @@ mode    aliases     -       aliases (regular, global, suffix) and their expansio
 mode    functions   -       functions and their files (completion functions with the toggle)         -
 mode    params      -       parameters and the environment, with their values                        -
 mode    completions  -     zsh completions (zsh-complete): provider, function and file of each command  -
+mode    zstyles     -       zstyles: each style, the context pattern it is set for and its value       -
 toggle  completion  alt-1   functions: completion functions (_*) too                                 -
 toggle  exported    alt-2   params: exported ones only                                               -
 toggle  reveal      alt-3   params: show the values of exported secrets (FZX_SHELL_SECRETS)          -
 toggle  all         alt-4   completions: every binding, not only the commands you have               -
-action  edit        ctrl-e  functions: the file at the definition; commands: a script; completions: the completion file, in $EDITOR  foreground
+toggle  compsys     alt-5   zstyles: the completion system's only (contexts starting :completion:)  -
+action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions: the completion file, in $EDITOR  foreground
 action  rescan      reload  completions: ask zsh-complete for the list again, in the background (reloads when done)  notify
 action  status      alt-i   completions: zsh-complete status (provider, origin, errors) in the pager  foreground
-action  help        alt-h   the tldr or man page in the pager (an alias: its command's; a builtin: zshbuiltins)  foreground
-action  value       alt-Y   params: copy the values (masked ones skipped)                            silent,notify
-action  copy        ctrl-y  copy the names                                                          silent,builtin
+action  help        alt-h   the tldr or man page in the pager (an alias: its command's; a builtin: zshbuiltins; a zstyle: zshcompsys)  foreground
+action  value       alt-Y   params, zstyles: copy the values (masked ones skipped)                       silent,notify
+action  copy        ctrl-y  copy the names (zstyles: the commands)                                                        silent,builtin

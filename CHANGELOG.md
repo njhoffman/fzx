@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.215.0] - 2026-12-30
+
+### Added
+
+- shell:zstyles: the shell's zstyles, each style with its context pattern and value, in the order zsh tries them. The
+  preview shows the command, the other patterns the style is set for and its entry in `man zshcompsys`. Enter inserts
+  the whole `zstyle` command, alt-Y copies the value, alt-5 keeps `:completion:` contexts only, and ctrl-e opens the
+  line that sets it, searched for in `FZX_SHELL_ZSTYLE_PATHS` (your .zshrc by default). Values of styles whose names
+  match `FZX_SHELL_SECRETS` are masked. The list is current whenever fzx starts from the shell, and is saved for
+  other places (a tmux popup) from the second prompt after `shell/fzx.zsh` loads. A shell already open needs that
+  file sourced again.
+
 ## [0.214.0] - 2026-12-30
 
 ### Added
@@ -3927,7 +3939,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.214.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.215.0...HEAD
+[0.215.0]: https://github.com/njhoffman/fzx/compare/v0.214.0...v0.215.0
 [0.214.0]: https://github.com/njhoffman/fzx/compare/v0.213.1...v0.214.0
 [0.213.1]: https://github.com/njhoffman/fzx/compare/v0.213.0...v0.213.1
 [0.213.0]: https://github.com/njhoffman/fzx/compare/v0.212.0...v0.213.0
