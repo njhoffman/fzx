@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.238.0] - 2026-12-31
+
+### Added
+
+- sandbox: `sandbox:changes`, fzf's changelog from the installed version back, with its examples as rows. Enter shows an
+  example in full and, on a second enter, runs it in the split; alt-e copies it; the examples toggle leaves only them.
+  Fetched from GitHub once per fzf version.
+
+### Fixed
+
+- A list could come up cut short or empty, with "source failed", on a busy machine: the tee of uutils (Ubuntu's coreutils)
+  aborts when your pipes are near the kernel's limit. fzx uses GNU's (`gnutee`) where it is installed.
+
 ## [0.237.0] - 2026-12-31
 
 ### Added
@@ -4310,7 +4323,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.237.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.238.0...HEAD
+[0.238.0]: https://github.com/njhoffman/fzx/compare/v0.237.0...v0.238.0
 [0.237.0]: https://github.com/njhoffman/fzx/compare/v0.236.1...v0.237.0
 [0.236.1]: https://github.com/njhoffman/fzx/compare/v0.236.0...v0.236.1
 [0.236.0]: https://github.com/njhoffman/fzx/compare/v0.235.0...v0.236.0

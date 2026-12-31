@@ -140,7 +140,7 @@ Reviewed: 2026-12-30
       CHANGELOG and runs its code examples.
       Done (0.139.0): the sandbox module (`fzx -m sandbox`): options, actions, events; the target in a tmux
       split, relaunched for options fzf cannot change while running. The walkthrough is its own item below.
-- [ ] **fzf sandbox: CHANGELOG walkthrough** (p3) [feature] (added 2026-12-02): a sandbox mode stepping through fzf's CHANGELOG
+- [x] **fzf sandbox: CHANGELOG walkthrough** (p3) [feature] (added 2026-12-02) (done 2026-12-31 11:05): a sandbox mode stepping through fzf's CHANGELOG
       (fetched once per fzf version into the cache): versions, then each one's entries and fenced examples; an
       example is shown first and runs in the sandbox's target split only on enter (it is code from the
       network). Starts from the installed version and goes back.
@@ -1074,11 +1074,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
       an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
-- [~] **ps.bats: "load callback produces ps output" failed once under load** (p3) [test] (added 2026-12-31): a status other
-      than 0 in a full run at load 24; alone, and 100 times in 4 parallel loops, it passes. The test prints the output
-      and the log's end when it fails again: start from those.
-- [~] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31):
-      in a full run at load 40 and more; alone it passes 13 of 13 times. Cause unknown.
+- [x] **ps.bats: "load callback produces ps output" failed once under load** (p3) [test] (added 2026-12-31) (done 2026-12-31 11:05): a list's
+      `tee` died: uutils 0.10's panics ("2nd pipe should have enough spare", uutils/coreutils#15709) when the user's pipes
+      are near fs.pipe-user-pages-soft, and the source ended with 141. Reproduced (20 of 356 loads, eight at a time);
+      none of 445 with GNU's (`fzx::tee`, lib/core.sh).
+- [x] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31) (done 2026-12-31 11:05):
+      its rows go through the same `tee` (the item above), whose panic cuts them short. Not reproduced itself (296 runs).
 - [x] **shell:completions preview: counts, dates, usage** (p2) [feature] (added 2026-12-31) (done 2026-12-31 07:53): the table and the command
       highlighted; subcommands and switches of the completion in use and of each other source, a line each with its last
       upstream change; how often it was used and its average time, weighed by the load (zsh-complete has to record it).
