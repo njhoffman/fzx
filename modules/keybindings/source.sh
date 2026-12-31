@@ -277,7 +277,7 @@ keybindings::keys_rows() {
         if ((4, key) in act) { shown = shown (shown == "" ? "" : "  ") (from ~ /yours/ ? cd "over fzf" r : cd "fzf  " r) " " act[4, key]; from = from (from == "" ? "" : ",") "fzf" }
         if (from != "" && free) continue
         if (from == "") { from = "free"; shown = cd "free" r }
-        printf "%s\t%s%-22s%s %s%-24s%s %s\t%s\n", key, ck, key, r, cd, names[key], r, shown, from
+        printf "%s\t%s%-22s%s %s%s\t%s\n", key, ck, key, r, shown, (names[key] == "" ? "" : "  " cd "(" names[key] ")" r), from
       }
     }' pass=1 <(printf '%s\n' "$keys") pass=2 <(keybindings::fzx_binds) pass=3 <(fzx::user_binds 2> /dev/null) \
     pass=4 <(printf '%s\n' "$FZX_FZF_DEFAULT_BINDS") | fzx::or_note 2 "no free key"

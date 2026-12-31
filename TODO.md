@@ -27,7 +27,7 @@ Reviewed: 2026-12-30
       alacritty's bindings in place of autokey (no longer used: keys are remapped in the terminal), `chars`
       decoded into the key fzf gets (FZX_KEYS_REMAP_SHOW=original|target). Their own section and color in f1
       and the grid, left out of the free keys; a fzx or fzf key they take is marked.
-- [~] **All keys list** (p3) [feature] (added 2026-10-24): a mode of the keybindings module listing fzf's `--keys` names (every
+- [x] **All keys list** (p3) [feature] (added 2026-10-24) (done 2026-12-31 10:38): a mode of the keybindings module listing fzf's `--keys` names (every
       key fzf knows), marking the bound ones with their action.
 - [x] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:03):
       `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
@@ -599,7 +599,7 @@ Reviewed: 2026-12-30
       number, name, hue, where the value is set, a preset's author; a header row whose columns can be clicked.
 - [x] **A base palette for fzx's colors** (p2) [feature] (added 2026-12-30) (done 2026-12-30 23:43): FZX_COLORS' ~390 keys take their defaults from
       a few named roles in one place, so that modules agree and one change recolors all of them.
-- [~] **colors:fzf: change the palette there** (p3) [feature] (added 2026-12-30): the palette's names as rows of the theme
+- [x] **colors:fzf: change the palette there** (p3) [feature] (added 2026-12-30) (done 2026-12-31 10:38): the palette's names as rows of the theme
       selector, saved to theme.sh as FZX_PALETTE lines, and FZX_THEME chosen from the presets; now both are set by hand in
       config.sh.
 
@@ -849,16 +849,6 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       re-reading what it sources, on one core (115s at 0.108.6, 2026-11-10; each file alone takes 0.1-0.4s). Run it
       in parallel batches (`printf '%s\0' "${files[@]}" | xargs -0 -P"$(nproc)" -n 16 shellcheck`), keeping one
       exit status for CI.
-- [ ] **A split-pane menu that would not close** (p2) [bug] (added 2026-11-10): on 2026-11-10 a split (`todos:here`, then
-      nav goto `menu:list`; lib/run.sh fzx::_fzf_pane) stayed open about 52 minutes until
-      its pane was killed by hand; the keys tried are unknown. Not a test: it ran under the real runtime dir and
-      history. In the pane fzx execs fzf, so any fzf exit should end it.
-      Found live (0.110.1): esc from the menu in a split while its summaries still ran left the pane blank,
-      the terminal cooked and keys echoed for 3-5s (the refresh kept running beside the next screen): fixed,
-      the refresh now runs in its own group and leaving the menu stops it (1.6s+2s down to 50ms+170ms).
-      Not reproduced: a pane stuck for good; every run recovered. The fzf found was the menu's own, alive,
-      so keys may not have reached it (focus back in the Claude pane next to it?). Still open: ask what was
-      pressed when it happens again; check `tmux display -p '#{pane_active}'` on the split.
 - [x] **design.md: broken table under Reloading and navigation** (p3) [docs] (done 2026-11-10 20:20): docs/design.md:119-122 has two
       header rows, a stale two-column one above the three-column one, so the table renders wrongly. Delete lines
       119-120.
@@ -1084,10 +1074,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
       an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
-- [ ] **ps.bats: "load callback produces ps output" failed once under load** (p3) [test] (added 2026-12-31): a status other
+- [~] **ps.bats: "load callback produces ps output" failed once under load** (p3) [test] (added 2026-12-31): a status other
       than 0 in a full run at load 24; alone, and 100 times in 4 parallel loops, it passes. The test prints the output
       and the log's end when it fails again: start from those.
-- [ ] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31):
+- [~] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31):
       in a full run at load 40 and more; alone it passes 13 of 13 times. Cause unknown.
 - [x] **shell:completions preview: counts, dates, usage** (p2) [feature] (added 2026-12-31) (done 2026-12-31 07:53): the table and the command
       highlighted; subcommands and switches of the completion in use and of each other source, a line each with its last

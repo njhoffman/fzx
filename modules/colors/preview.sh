@@ -24,7 +24,15 @@ colors::gradient() {
 colors::theme_preview() {
   local id="$1" value="$2" sgr="$3" key="${1#*:}" desc="" parent="" cols="${FZF_PREVIEW_COLUMNS:-60}" line
   local D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
-  if [[ "$id" == fzf:* ]]; then
+  if [[ "$id" == pal:* ]]; then
+    IFS=$'\t' read -r _ desc < <(printf '%s\n' "$COLORS_PALETTE_NAMES" | awk -F'\t' -v k="$key" '$1 == k')
+    if [[ "$key" == THEME ]]; then
+      printf "%sfzx%s FZX_THEME\nthe scheme the palette's hues and grays are taken from: the terminal's own colors or a base16 scheme;\nthe palette's rows win over it\n" "$D" "$R"
+      printf '\n%svalue%s   %s\n\n%senter chooses it%s\n' "$D" "$R" "${value:-(none: fzx colors)}" "$D" "$R"
+      return 0
+    fi
+    printf '%sfzx%s FZX_PALETTE[%s]\n%s\n' "$D" "$R" "$key" "${desc:-a name of yours}"
+  elif [[ "$id" == fzf:* ]]; then
     IFS=$'\t' read -r _ parent desc < <(awk -F'\t' -v k="$key" '$1 == k' <<< "$COLORS_FZF_KEYS")
     printf '%sfzf --color%s %s\n%s\n' "$D" "$R" "$key" "$desc"
     [[ "$parent" != - && -n "$parent" ]] && printf '%swhen unset it is drawn as %s%s\n' "$D" "$parent" "$R"
@@ -43,6 +51,13 @@ colors::theme_preview() {
       printf '  \e[%s;48;5;254m %s \e[0m\n\n' "$sgr" "$text"
     fi
   fi
+  if [[ "$id" == pal:* ]]; then
+    printf '%susers%s   ' "$D" "$R"
+    colors::fzx_table_first | awk -F'\t' -v n="$key" -v w="$((cols - 8))" '
+      { s = $4; hit = 0; while (match(s, /@[A-Za-z0-9_]+/)) { if (substr(s, RSTART + 1, RLENGTH - 1) == n) hit = 1; s = substr(s, RSTART + RLENGTH) } }
+      hit { c++; if (length(l) + length($1) + 2 < w * 3) l = l (l == "" ? "" : " ") $1; else more++ }
+      END { printf "%d of FZX_COLORS%s\n%s%s\n\n", c, (c ? ":" : ""), l, (more ? " and " more " more" : "") }' | fold -s -w "$cols"
+  fi
   # (no key names: they can be rebound; f1 lists them)
   printf '%senter changes it; f1 lists the keys to reset, save and sample%s\n' "$D" "$R"
 }
@@ -52,6 +67,7 @@ colors::preset_preview() {
   local row slug name author key hex i w="${FZF_PREVIEW_COLUMNS:-60}" D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   local -a c=()
   local -A v=()
+  [[ "$1" == terminal ]] && { printf "The terminal's own 16 colors, as its theme sets them.\n"; return 0; }
   colors::preset_row "$1" row || return 0
   IFS=$'\t' read -r slug name author _ <<< "$row"
   IFS=$'\t' read -r -a c <<< "$(cut -f4- <<< "$row")"

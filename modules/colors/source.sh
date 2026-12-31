@@ -155,6 +155,8 @@ colors::fzx_table() {
 colors::_fzx_table_build() {
   local dir mod
   (
+    # this process may have read a theme.sh the table leaves out
+    colors::palette_own
     unset FZX_COLORS
     declare -gA FZX_COLORS FZX_COLOR_REFS=()
     _FZX_KEEP_REFS=1
@@ -165,6 +167,7 @@ colors::_fzx_table_build() {
     dir="${dir%/}" mod="${dir##*/}"
     [[ -f "$dir/config.sh" ]] || continue
     (
+      colors::palette_own
       unset FZX_COLORS
       declare -gA FZX_COLORS FZX_COLOR_REFS=()
       _FZX_KEEP_REFS=1
@@ -172,6 +175,7 @@ colors::_fzx_table_build() {
       for k in "${!FZX_COLORS[@]}"; do printf '%s\t%s\t%s\t%s\n' "$k" "${FZX_COLORS[$k]}" "$mod" "${FZX_COLOR_REFS[$k]:-}"; done | LC_ALL=C sort
     )
   done | awk -F'\t' 'NR == FNR { global[$1] = $2; next } !(($1 in global) && global[$1] == $2)' <(
+    colors::palette_own
     unset FZX_COLORS
     declare -gA FZX_COLORS
     fzx::config_load "" ""
@@ -204,8 +208,9 @@ colors::theme() {
   [[ -z "${NO_COLOR:+x}" ]] && M=$'\e['"${FZX_COLORS[title_loop]:-1;38;5;214}m"
   while IFS=$'\t' read -r key parent _; do parents[$key]="$parent"; done <<< "$COLORS_FZF_KEYS"
   # read splits on a separator that is not whitespace, or the empty values would run together
-  while IFS=$'\x1f' read -r id val org _ _; do
+  while IFS=$'\x1f' read -r id val org _ _ sgr; do
     key="${id#*:}" shown="$val"
+    [[ "$id" == pal:THEME ]] && key="palette scheme" shown="${val:-(none: fzx colors)}"
     # an unset fzf key shows the one it falls back to, the nearest that is set
     if [[ "$id" == fzf:* && -z "$val" ]]; then
       parent="${parents[$key]:--}" shown="(fzf's default)"
@@ -215,8 +220,7 @@ colors::theme() {
       done
     fi
     [[ "$id" == fzf:* && -n "$val" ]] && eff[$key]="$val"
-    sgr=""
-    [[ -n "$val" ]] && colors::theme_sgr "$id" "$val" sgr
+    [[ "$id" != pal:* && -n "$val" ]] && colors::theme_sgr "$id" "$val" sgr
     if [[ -z "$sgr" ]]; then
       swatch="      "
     elif [[ "$id" == fzf:* ]] && colors::_is_bg "$key"; then
@@ -250,9 +254,14 @@ colors::pick() {
     "$COLORS_DIR/xterm-256.tsv"
 }
 
+# colors::presets_for_palette: the picker's setting is the palette's scheme (--key pal:THEME)
+colors::presets_for_palette() { [[ " $* " == *" --key pal:THEME "* ]]; }
+
 # colors::presets: the base16 presets, "slug<TAB>display<TAB><TAB>": the name, its 16 colors, the author
 # (without the links and addresses)
 colors::presets() {
+  colors::presets_for_palette "$@" &&
+    printf 'terminal\t%-28s %s\t\t\n' "Terminal" $'\e['"${FZX_COLORS[dim]:-38;5;244}m"$'the terminal\x27s own 16 colors\e[0m'
   awk -F'\t' -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' '
     /^#/ || NF < 19 { next }
     {
@@ -328,7 +337,7 @@ colors::sorted() {
     }
     function name(   s) {
       if (mode == "16") return ansi($1 % 10 + ($1 >= 90 ? 8 : 0))
-      s = $1; sub(/^(term|fzf|fzx):/, "", s)
+      s = $1; sub(/^(term|fzf|fzx|pal):/, "", s)
       if (mode == "term") return ansi(s)
       if (mode != "256" && mode != "pick") return s
       s = plain($2); sub(/ *#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].*/, "", s); sub(/^(-|[0-9]+) +/, "", s)
@@ -378,7 +387,7 @@ colors::source() {
     fzf) rows=(colors::theme) ;;
     claude) rows=(colors::claude) ;;
     pick) rows=(colors::pick "$@") ;;
-    presets) rows=(colors::presets) ;;
+    presets) rows=(colors::presets "$@") ;;
     *)
       printf 'colors: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

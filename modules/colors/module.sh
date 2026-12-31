@@ -44,6 +44,11 @@ colors::opts() {
       fzx::bind alt-t "transform:$(fzx::cb transform presets)" "presets: a base16 color scheme for fzf's keys"
       ;;
     presets)
+      if colors::presets_for_palette "${FZX_ARGS[@]}"; then
+        fzx::bind enter "transform:$(fzx::cb transform preset '{1}')" "take the palette's hues and grays from this scheme (pending until saved)"
+        FZX_OPTS+=("--header=the scheme fzx's palette is taken from")
+        return 0
+      fi
       fzx::bind enter "transform:$(fzx::cb transform preset '{1}')" \
         "set fzf's keys to this scheme (pending until alt-s saves); the theme's other fzf keys are reset"
       ;;
@@ -92,7 +97,12 @@ colors::_pick_header() {
     FZX_OPTS+=("--header=the terminal's $name: ${value:-(not set)}  type #rrggbb or r,g,b for your own")
     return 0
   fi
-  FZX_OPTS+=("--header=$name: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzf:* ]] && echo "fzf's syntax" || echo SGR) for your own")
+  local syntax=SGR
+  case "$id" in
+    fzf:*) syntax="fzf's syntax" ;;
+    pal:*) syntax="@NAME (another palette color)" ;;
+  esac
+  FZX_OPTS+=("--header=$name: ${value:-(not set)}  type #rrggbb, 0-255 or $syntax for your own")
 }
 
 fzx::module_main "$@"

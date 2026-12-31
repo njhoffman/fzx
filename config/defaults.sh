@@ -185,7 +185,8 @@ FZX_BENCH_TIMEOUT="${FZX_BENCH_TIMEOUT:-20}"
 
 # The palette: the colors by name, which FZX_COLORS takes its defaults from, here and in every module. First the hues and
 # grays, then the roles, which name one of them (@NAME). A color is 0-255, #rrggbb, @NAME, or SGR parameters that may hold
-# @NAME ("1;@indigo": bold). To change one everywhere, set it in FZX_PALETTE in ~/.config/fzx/config.sh:
+# @NAME ("1;@indigo": bold). To change one everywhere, use fzx -m colors:fzf (its first rows), or set it in
+# FZX_PALETTE in ~/.config/fzx/config.sh:
 #   FZX_PALETTE[green]=#a6e3a1   FZX_PALETTE[ok]=@teal
 declare -gA FZX_PALETTE_BASE=(
   [red]="38;5;203" [brown]="38;5;173" [orange]="38;5;214" [yellow]="38;5;221" [gold]="38;5;180" [green]="38;5;114"

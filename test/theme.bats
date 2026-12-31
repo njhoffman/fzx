@@ -342,3 +342,77 @@ EOF2
   [[ "$output" == *';48;5;52man'*'mana bread'* ]]
   [[ "$output" == *';48;2;51;68;85man'*'taloupe'* && "$output" == *';48;2;51;68;85man'*'ge marmalade'* ]]
 }
+
+@test "palette rows: names, origins and drawn colors; an edit recolors what is made of it; saved into theme.sh and read back" {
+  printf 'FZX_PALETTE[steel]=4\nFZX_PALETTE[mine]="#0a0b0c"\n' > "$FZX_CONFIG_DIR/config.sh"
+  lib
+  [ "$(row pal:THEME | cut -f2,3)" = $'\tdefault' ]
+  [ "$(row pal:green | cut -f2,3,6)" = $'38;5;114\tdefault\t38;5;114' ]
+  [ "$(row pal:ok | cut -f2,3,6)" = $'@green\tdefault\t38;5;114' ]
+  [ "$(row pal:steel | cut -f2,3,6)" = $'4\tfzx\t38;5;4' ]
+  [ "$(row pal:mine | cut -f3,4)" = $'fzx\tyours' ]
+  [ "$(row fzx:ok | cut -f2)" = "38;5;114" ]
+  colors::theme_pend pal:green "#010203"
+  [ "$(row pal:green | cut -f2,3,5)" = $'#010203\tpending\t38;5;114' ]
+  [ "$(row pal:ok | cut -f2,3,6)" = $'@green\tdefault\t38;2;1;2;3' ]
+  [ "$(row fzx:ok | cut -f2,3)" = $'38;2;1;2;3\tdefault' ]
+  # a key set on its own keeps its value
+  colors::theme_pend fzx:ok "1;31"
+  [ "$(row fzx:ok | cut -f2)" = "1;31" ]
+  colors::theme_unpend fzx:ok
+  # the scheme: the hues and grays not set by hand
+  colors::theme_pend pal:THEME nord
+  [ "$(row pal:red | cut -f2,3)" = $'#bf616a\tnord' ]
+  [ "$(row pal:green | cut -f2)" = "#010203" ]
+  [ "$(row pal:steel | cut -f2)" = 4 ]
+  colors::theme_save
+  grep -qx 'FZX_THEME="nord"' "$FZX_CONFIG_DIR/theme.sh"
+  grep -qx 'FZX_PALETTE\[green\]="#010203"' "$FZX_CONFIG_DIR/theme.sh"
+  run bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config; fzx::config_load '' ''; printf '%s %s' \"\${FZX_COLORS[ok]}\" \"\${FZX_COLORS[bad]}\""
+  [ "$output" = "38;2;1;2;3 38;2;191;97;106" ]
+  # a process that has read theme.sh still tells what the layers alone give
+  fzx::config_load "" ""
+  rm -f "$FZX_SESSION_DIR/state/theme_fzx_table"
+  [ "$(row pal:green | cut -f2,3,5)" = $'#010203\ttheme\t38;5;114' ]
+  colors::theme_reset pal:green pal:THEME
+  [ "$(row pal:green | cut -f2,3)" = $'38;5;114\treset' ]
+  [ "$(row pal:THEME | cut -f2,3)" = $'\treset' ]
+  [ "$(row fzx:ok | cut -f2)" = "38;5;114" ]
+  colors::theme_save
+  ! grep -q 'FZX_THEME=\|FZX_PALETTE\[' "$FZX_CONFIG_DIR/theme.sh" || false
+}
+
+@test "palette values in the picker: a color, @NAME with attributes; no unknown name, none that leads back; surface is a background" {
+  lib
+  local v
+  colors::pick_value pal:ok "" 81 "" v && [ "$v" = "38;5;81" ]
+  colors::pick_value pal:ok "" "" "@teal" v && [ "$v" = "@teal" ]
+  colors::pick_value pal:name "" "" "1;@teal" v && [ "$v" = "1;@teal" ]
+  colors::pick_value pal:surface "" 81 "" v && [ "$v" = "48;5;81" ]
+  ! colors::pick_value pal:ok "" "" "@nosuch" v || false
+  ! colors::pick_value pal:ok "" "" "@ok" v || false
+  ! colors::pick_value pal:green "" "" "@ok" v || false
+  colors::theme_pend pal:ok "@teal"
+  colors::pick_value pal:green "" "" "@ok" v && [ "$v" = "@ok" ]
+  # an fzx key takes no palette name here: theme.sh would keep it, the list could not draw it
+  ! colors::pick_value fzx:ok "" "" "@teal" v || false
+}
+
+@test "palette scheme: enter opens the presets for it, the terminal's among them; enter there sets the scheme, fzf's keys stay" {
+  lib
+  local act child parent="$FZX_SESSION_DIR"
+  act="$(colors::transform edit pal:THEME "")"
+  [[ "$act" == *"--resume "*":presets"* ]]
+  child="${act#*--resume }" child="${child%% *}"
+  mapfile -d '' -t args < "$FZX_RUNTIME_DIR/sessions/$child/meta/args"
+  [ "${args[*]}" = "--key pal:THEME" ]
+  FZX_MODE=presets run "$COLORS/source.sh" --key pal:THEME
+  [[ "$output" == $'terminal\t'* && "$output" == *$'\nnord\t'* ]]
+  FZX_MODE=presets run "$COLORS/source.sh"
+  [[ "$output" != *$'terminal\t'* && "$output" == *$'\nnord\t'* ]]
+  # the mode its launch gives it (-m :presets)
+  printf presets > "$FZX_RUNTIME_DIR/sessions/$child/state/mode"
+  FZX_SESSION="$child" run "$FZX" _cb transform preset nord
+  [[ "$output" == *"--resume"* ]]
+  [ "$(< "$parent/state/theme_pending")" = $'pal:THEME\tnord' ]
+}

@@ -66,7 +66,7 @@ colors::theme_revert() {
 # colors::theme_save: the saved overrides with the pending edits on top, into theme.sh; pending is emptied
 colors::theme_save() {
   local f pending saved fzf="" line id val
-  local -a fzx=()
+  local -a fzx=() pal=()
   colors::theme_pending_file f || return 1
   pending="$(colors::theme_pending)"
   [[ -n "$pending" ]] || { printf 'colors: nothing to save\n' >&2; return 1; }
@@ -75,6 +75,10 @@ colors::theme_save() {
     [[ -n "$id" && "$val" != - ]] || continue
     if [[ "$id" == fzf:* ]]; then
       fzf+="${fzf:+,}${id#fzf:}:$val"
+    elif [[ "$id" == pal:THEME ]]; then
+      pal+=("FZX_THEME=\"$val\"")
+    elif [[ "$id" == pal:* ]]; then
+      pal+=("FZX_PALETTE[${id#pal:}]=\"$val\"")
     else
       fzx+=("FZX_COLORS[${id#fzx:}]=\"$val\"")
     fi
@@ -86,10 +90,10 @@ colors::theme_save() {
     printf '# fzx colors:fzf writes this file when you save there: it is a config layer after config.sh, so what\n'
     printf '# it sets wins over it. Saving again rewrites it: keep hand-made settings in config.sh.\n'
     printf '# shellcheck disable=SC2034\n'
-    printf 'declare -gA FZX_COLORS\n'
+    printf 'declare -gA FZX_COLORS FZX_PALETTE\n'
     # shellcheck disable=SC2016  # written as is: theme.sh expands it when it is loaded
     [[ -n "$fzf" ]] && printf 'FZX_FZF_COLORS+="${FZX_FZF_COLORS:+,}%s"\n' "$fzf"
-    for line in "${fzx[@]}"; do printf '%s\n' "$line"; done
+    for line in "${pal[@]}" "${fzx[@]}"; do printf '%s\n' "$line"; done
   } > "$(colors::theme_file).tmp" && mv -- "$(colors::theme_file).tmp" "$(colors::theme_file)" || return 1
   rm -f -- "$f"
   colors::theme_sample refresh
@@ -221,6 +225,14 @@ colors::pick_value() {
     printf -v "$5" '%s' "${_color}${_attrs[*]:+:${_attrs[*]}}"
     return 0
   fi
+  # the palette takes its own names too, attributes before them: not one that leads back to this
+  if [[ "$_id" == pal:* && -z "$_row" && "$_q" =~ ^([0-9;]*;)?@([A-Za-z0-9_]+)$ ]]; then
+    _a="${BASH_REMATCH[2]}"
+    # shellcheck disable=SC2031  # (only colors::palette_state changes it, in a subshell of its own)
+    [[ -n "${FZX_PALETTE_BASE[$_a]:-${FZX_PALETTE[$_a]:-}}" ]] || return 1
+    ! colors::palette_loops "${_id#pal:}" "$_a" || return 1
+    printf -v "$5" '%s' "$_q" && return 0
+  fi
   # fzx: SGR parameters, the attributes first; the current value's background stays
   [[ "$_cur" =~ (^|;)(48;(5;[0-9]+|2;[0-9]+;[0-9]+;[0-9]+))($|;) ]] && _bg="${BASH_REMATCH[2]}"
   if [[ "$_row" =~ ^#[0-9a-fA-F]{6}$ ]]; then
@@ -238,8 +250,26 @@ colors::pick_value() {
   else
     return 1
   fi
+  # the palette's one background
+  if [[ "$_id" == pal:surface ]]; then
+    printf -v "$5" '48%s' "${_color#38}"
+    return 0
+  fi
   local IFS=';'
   printf -v "$5" '%s' "${_codes[*]}${_codes[*]:+;}$_color${_bg:+;$_bg}"
+}
+
+# colors::palette_loops <name> <other>: the palette as it is now, edits and all, leads from other to name
+colors::palette_loops() {
+  local at="$2" id val n=0
+  local -A v=()
+  while IFS=$'\t' read -r id val; do v[${id#pal:}]="$val"; done < <(colors::theme_values | awk -F'\t' '/^pal:/ && $2 ~ /@/ { print $1 "\t" $2 }')
+  while ((n++ < 40)); do
+    [[ "$at" == "$1" ]] && return 0
+    val="${v[$at]:-}"
+    [[ "$val" == *@* ]] || return 1
+    at="${val#*@}" at="${at%%[!A-Za-z0-9_]*}"
+  done
 }
 
 # colors::_pick_args <args...>: the picker's --key ID and --value VALUE into COLORS_PICK_ID, COLORS_PICK_VALUE
@@ -280,8 +310,12 @@ colors::transform() {
 
 colors::_transform_edit() {
   local id="$1" value="$2" act child
-  [[ "$id" == fzf:* || "$id" == fzx:* || "$id" == term:* ]] || { printf 'bell'; return 0; }
+  [[ "$id" == fzf:* || "$id" == fzx:* || "$id" == term:* || "$id" == pal:* ]] || { printf 'bell'; return 0; }
   fzx::require nav
+  if [[ "$id" == pal:THEME ]]; then
+    fzx::nav goto colors:presets --key "$id"
+    return
+  fi
   act="$(fzx::nav goto colors:pick --key "$id" --value "$value")" || return
   if [[ "$act" =~ --resume\ ([^ ]+) && -d "$FZX_SESSIONS_DIR/${BASH_REMATCH[1]}" ]]; then
     child="$FZX_SESSIONS_DIR/${BASH_REMATCH[1]}"
@@ -299,7 +333,7 @@ colors::_transform_pick() {
   colors::_pick_args "${FZX_ARGS[@]}" || { printf 'bell'; return 0; }
   if ! colors::pick_value "$COLORS_PICK_ID" "$COLORS_PICK_VALUE" "$row" "${FZF_QUERY:-}" value; then
     fzx::require callback
-    fzx::note_fail "not a color: ${FZF_QUERY:-} (#rrggbb, 0-255, or fzf's or SGR syntax)" act
+    fzx::note_fail "not a color: ${FZF_QUERY:-} (#rrggbb, 0-255, fzf's or SGR syntax; for the palette also @NAME)" act
     printf '%s' "$act"
     return 0
   fi
@@ -324,7 +358,13 @@ colors::_transform_pick() {
 
 colors::_transform_preset() {
   local dir
-  colors::theme_preset "$1" 2> /dev/null || { printf 'bell'; return 0; }
+  fzx::session_args
+  if colors::presets_for_palette "${FZX_ARGS[@]}"; then
+    [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || { printf 'bell'; return 0; }
+    colors::theme_pend pal:THEME "$1"
+  else
+    colors::theme_preset "$1" 2> /dev/null || { printf 'bell'; return 0; }
+  fi
   colors::theme_sample refresh
   colors::theme_dir dir && fzx::_kv_set "$dir/state/fresh" 1
   fzx::require nav

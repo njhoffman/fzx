@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.237.0] - 2026-12-31
+
+### Added
+
+- keybindings: `keybindings:keys`, every key fzf knows with what fzx, your fzf options and fzf bind it to, or free; alt-u
+  leaves the free ones. The preview says what takes the key before fzf sees it, and the modules that use it.
+- colors:fzf: the palette's colors are its first rows. Changing one (to a color, or `@NAME` for another of them) recolors
+  everything made of it; the palette scheme row takes them from a base16 scheme or the terminal's colors. Saved into
+  `theme.sh` with the rest.
+
 ## [0.236.1] - 2026-12-31
 
 ### Fixed
@@ -4300,7 +4310,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.236.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.237.0...HEAD
+[0.237.0]: https://github.com/njhoffman/fzx/compare/v0.236.1...v0.237.0
 [0.236.1]: https://github.com/njhoffman/fzx/compare/v0.236.0...v0.236.1
 [0.236.0]: https://github.com/njhoffman/fzx/compare/v0.235.0...v0.236.0
 [0.235.0]: https://github.com/njhoffman/fzx/compare/v0.234.0...v0.235.0

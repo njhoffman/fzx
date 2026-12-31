@@ -4,7 +4,8 @@
 # the colors session's state/theme_pending until saved to ~/.config/fzx/theme.sh, a config layer of its own
 # (after config.sh) that only this screen writes.
 #
-# Ids are fzf:KEY and fzx:KEY. fzf values are fzf's syntax (`214:bold`, `#17a9b3`, `-1`, `red:italic`),
+# Ids are pal:THEME (FZX_THEME), pal:NAME (FZX_PALETTE), fzf:KEY and fzx:KEY. Palette values are FZX_PALETTE's
+# (`#rrggbb`, 0-255, `@NAME`, SGR parameters that may hold @NAME), fzf values are fzf's syntax (`214:bold`, `#17a9b3`, `-1`, `red:italic`),
 # fzx values SGR parameters (`1;38;5;214`). A pending value "-" resets the key: it drops the saved override.
 
 # fzf's --color keys: name, the key it falls back to ("-": none), what it colors (fzf 0.77's COLOR NAMES)
@@ -63,6 +64,107 @@ header	-	the header
 footer	-	the footer
 nth	-	the --nth parts of a line (attributes only)
 nomatch	-	non-matching items in raw mode'
+
+# the palette's names as the list shows them (FZX_PALETTE_BASE), with what each is for
+COLORS_PALETTE_NAMES='red	a hue
+brown	a hue
+orange	a hue
+yellow	a hue
+gold	a hue
+green	a hue
+teal	a hue
+cyan	a hue
+mist	a hue
+sky	a hue
+blue	a hue
+indigo	a hue
+steel	a hue
+purple	a hue
+pink	a hue
+white	a gray: the brightest text
+text	a gray: text
+dim	a gray: what matters less
+faint	a gray: rules, what is nearly hidden
+surface	a gray: a background
+accent	what fzx highlights: the mode, the sort, the loaded prompt
+header	the columns of a header row the list is not sorted by
+ok	a state: fine, on
+bad	a state: failed, dangerous
+warn	a state: needs a look
+busy	a state: under way
+name	an item name
+label	the label before a value
+number	a number'
+
+# colors::palette_own: the palette back to what the layers alone give: this process has read theme.sh already (in a subshell)
+colors::palette_own() {
+  unset FZX_PALETTE
+  declare -gA FZX_PALETTE
+  # one from the environment stays
+  [[ "${FZX_THEME@a}" == *x* ]] || FZX_THEME=""
+}
+
+# colors::palette_state <edits>: the palette with the theme's and the pending edits ("S|P<TAB>id<TAB>value" lines). Prints
+# "L<TAB>id<TAB>value<TAB>origin<TAB>description<TAB>value without the theme<TAB>sgr" per name, then, when the edits change the
+# palette, "C<TAB>key<TAB>value<TAB>owner" for each FZX_COLORS key made of its names, as it is with them
+colors::palette_state() {
+  (
+    unset FZX_COLORS
+    # shellcheck disable=SC2034  # the layers fill it
+    declare -gA FZX_COLORS
+    colors::palette_own
+    FZX_THEME_SKIP=1 fzx::config_load "" "" > /dev/null 2>&1
+    declare -A org=() base=() set=() conf=() made=()
+    kind="" id="" val="" scheme="${FZX_THEME:-}" was="${FZX_THEME:-}" torg=default name="" desc="" sgr="" key="" owner="" refs=""
+    [[ -n "$scheme" ]] && torg=fzx
+    for name in "${!FZX_PALETTE[@]}"; do conf[$name]="${FZX_PALETTE[$name]}"; done
+    # what each is without the edits
+    _FZX_PALETTE_THEME=()
+    [[ -z "$was" ]] || fzx::_palette_theme
+    for name in "${!FZX_PALETTE_BASE[@]}" "${!conf[@]}"; do
+      base[$name]="${conf[$name]:-${_FZX_PALETTE_THEME[$name]:-${FZX_PALETTE_BASE[$name]:-}}}"
+    done
+    while IFS=$'\t' read -r kind id val; do
+      [[ "$id" == pal:* ]] || continue
+      name="${id#pal:}"
+      if [[ "$name" == THEME ]]; then
+        if [[ "$val" == - ]]; then scheme="$was" torg=reset; else scheme="$val" torg="$([[ "$kind" == S ]] && echo theme || echo pending)"; fi
+      elif [[ "$val" == - ]]; then
+        unset "set[$name]"
+        org[$name]=reset
+      else
+        set[$name]="$val" org[$name]="$([[ "$kind" == S ]] && echo theme || echo pending)"
+      fi
+    done <<< "$1"
+    FZX_THEME="$scheme"
+    _FZX_PALETTE_THEME=()
+    [[ -z "$scheme" ]] || fzx::_palette_theme
+    for name in "${!set[@]}"; do printf -v "FZX_PALETTE[$name]" '%s' "${set[$name]}"; done
+    printf 'L\tpal:THEME\t%s\t%s\tthe scheme the hues and grays are taken from\t%s\t\n' "$scheme" "$torg" "$was"
+    while IFS=$'\t' read -r name desc; do
+      val="${FZX_PALETTE[$name]:-${_FZX_PALETTE_THEME[$name]:-${FZX_PALETTE_BASE[$name]:-}}}"
+      if [[ -z "${org[$name]:-}" ]]; then
+        if [[ -n "${conf[$name]:-}" ]]; then org[$name]=fzx
+        elif [[ -n "${_FZX_PALETTE_THEME[$name]:-}" ]]; then org[$name]="$scheme"
+        else org[$name]=default; fi
+      fi
+      fzx::palette_sgr "@$name" sgr 2> /dev/null
+      printf 'L\tpal:%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$val" "${org[$name]}" "$desc" "${base[$name]:-}" "$sgr"
+    done < <(
+      printf '%s\n' "$COLORS_PALETTE_NAMES"
+      # names of your own
+      for name in "${!conf[@]}" "${!set[@]}"; do [[ -n "${FZX_PALETTE_BASE[$name]:-}" ]] || printf '%s\tyours\n' "$name"; done | LC_ALL=C sort -u
+    )
+    ((${#org[@]})) && [[ "$1" == *pal:* ]] || exit 0
+    while IFS=$'\x1f' read -r key val owner refs; do
+      [[ "$refs" == *@* ]] || continue
+      # hundreds of keys are made of a few dozen values
+      [[ -n "${made[$refs]:-}" ]] || { fzx::palette_sgr "$refs" sgr 2> /dev/null; made[$refs]="$sgr"; }
+      sgr="${made[$refs]}"
+      [[ "$sgr" == "$val" ]] || printf 'C\t%s\t%s\t%s\n' "$key" "$sgr" "$owner"
+    done < <(colors::fzx_table_first | tr '\t' '\037')
+  )
+}
 
 # the picker's attribute toggles, in table order, with their SGR codes and fzf names
 # shellcheck disable=SC2034  # read by source.sh and actions.sh
@@ -218,7 +320,7 @@ colors::_fzf_specs() {
 
 # colors::theme_saved: the saved overrides in theme.sh, "id<TAB>value" (it is read, not sourced, here)
 colors::theme_saved() {
-  local f line re_fzf re_fzx
+  local f line re_fzf re_fzx re_pal='^FZX_PALETTE\[([A-Za-z0-9_]+)\]="(.*)"$' re_theme='^FZX_THEME="([A-Za-z0-9_-]*)"$'
   f="$(colors::theme_file)"
   [[ -r "$f" ]] || return 0
   re_fzf='^FZX_FZF_COLORS\+="\$\{FZX_FZF_COLORS:\+,\}(.*)"$'
@@ -228,6 +330,10 @@ colors::theme_saved() {
       printf '%s\n' "${BASH_REMATCH[1]}" | colors::_color_items | awk -F'\t' '$1 != "base" { print "fzf:" $1 "\t" $2 }'
     elif [[ "$line" =~ $re_fzx ]]; then
       printf 'fzx:%s\t%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+    elif [[ "$line" =~ $re_pal ]]; then
+      printf 'pal:%s\t%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+    elif [[ "$line" =~ $re_theme ]]; then
+      printf 'pal:THEME\t%s\n' "${BASH_REMATCH[1]}"
     fi
   done < "$f"
 }
@@ -344,26 +450,31 @@ colors::_fzx_fzf_colors_base() {
 }
 
 # colors::theme_values: every setting with what it is now and where that comes from,
-# "id<TAB>value<TAB>origin<TAB>description<TAB>value without the theme", value empty for a key nothing
+# "id<TAB>value<TAB>origin<TAB>description<TAB>value without the theme<TAB>sgr (the palette's)", value empty for a key nothing
 # sets. origin: pending, reset (pending), theme (saved), fzx (FZX_FZF_COLORS in config.sh), fzf (the
 # user's fzf options), default (fzx's defaults), or the module whose config sets it.
 colors::theme_values() {
-  local saved pending fzfopts fzxopts
+  local saved pending fzfopts fzxopts edits=""
   saved="$(colors::theme_saved)"
   pending="$(colors::theme_pending)"
   fzfopts="$(colors::_fzf_specs | colors::_color_items)"
   fzxopts="$(colors::_fzx_fzf_colors_base | colors::_color_items)"
+  [[ -n "$saved" ]] && edits=$'S\t'"${saved//$'\n'/$'\n'S$'\t'}"$'\n'
+  [[ -n "$pending" ]] && edits+=$'P\t'"${pending//$'\n'/$'\n'P$'\t'}"
   {
     printf '%s\n' "$COLORS_FZF_KEYS" | sed 's/^/K\t/'
     [[ -n "$fzfopts" ]] && printf '%s\n' "$fzfopts" | sed 's/^/F\t/'
     [[ -n "$fzxopts" ]] && printf '%s\n' "$fzxopts" | sed 's/^/X\t/'
     colors::fzx_table_first | sed 's/^/C\t/'
-    [[ -n "$saved" ]] && printf '%s\n' "$saved" | sed 's/^/S\t/'
-    [[ -n "$pending" ]] && printf '%s\n' "$pending" | sed 's/^/P\t/'
-  } | awk -F'\t' '
+    colors::palette_state "$edits"
+    [[ -n "$edits" ]] && printf '%s\n' "$edits"
+  } | awk -F'\t' -v OFS='\t' '
     $1 == "K" { n++; id[n] = "fzf:" $2; desc[id[n]] = $4 }
     $1 == "F" && $2 != "base" { v["fzf:" $2] = $3; o["fzf:" $2] = "fzf" }
     $1 == "X" && $2 != "base" { v["fzf:" $2] = $3; o["fzf:" $2] = "fzx" }
+    $1 == "L" { print $2, $3, $4, $5, $6, $7; next }
+    # again, as an edited palette makes it
+    $1 == "C" && (("fzx:" $2) in desc) { v["fzx:" $2] = $3; next }
     $1 == "C" { k = "fzx:" $2; n++; id[n] = k; desc[k] = "FZX_COLORS[" $2 "]"; v[k] = $3; o[k] = ($4 == "fzx" ? "default" : $4) }
     $1 == "S" { sv[$2] = $3 }
     $1 == "P" { pv[$2] = $3 }
