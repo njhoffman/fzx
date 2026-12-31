@@ -202,8 +202,7 @@ src() {
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "feature main origin/feature origin/main " ]
   grep -q $'\e\[32;4mfeature' "$BATS_TEST_TMPDIR/src.out"
   run src branches
-  # the age short: now, 5m, 3h, 12d, 4mo, 2y
-  grep -q $'\e\[38;5;244;4m\(now\|[0-9]\+\(m\|h\|d\|mo\|y\)\)' "$BATS_TEST_TMPDIR/src.out"
+  grep -q $'\e\[38;5;244;4m\(now\|[0-9]\+ minutes\?\)' "$BATS_TEST_TMPDIR/src.out"
   # a header row (FZX_SORTED_SHOW=header): the columns named over the rows, the sorted one marked
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT_DESC=1 FZX_SORTED_ARROWS='^ v' run src branches
   [[ "${lines[0]}" == $'\t  BRANCH '*'UPSTREAM '*'COMMITTEDv '*SUBJECT ]]
@@ -217,7 +216,9 @@ src() {
   run src stash
   [ "${#lines[@]}" -eq 1 ]
   [[ "$output" == "stash@{0}"$'\t'"stash@{0} "* ]]
-  [[ "$output" == *"now  WIP on "* ]]
+  [[ "$output" == *"now        WIP on "* ]]
+  FZX_TOGGLES=dates=ago-compact run src stash
+  [[ "$output" == *"} now   WIP on "* ]]
 }
 
 @test "subjects and names are drawn without what misaligns a row; a failure keeps its status" {
@@ -405,6 +406,105 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   [[ "$output" == *"checkout: moving from feature to main"* ]]
   run src reflog --rev feature
   [[ "${lines[0]}" == *"feature@{0}"* ]]
+}
+
+# at <days ago> <message> [author]: an empty commit made then
+at() {
+  local when="@$((EPOCHSECONDS - $1 * 86400 - 60)) +0000"
+  GIT_AUTHOR_NAME="${3:-T}" GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git commit -q --allow-empty -m "$2"
+}
+
+@test "dates: ago by default, then as the toggle has it: ago-compact, the day, or no column; the header row over them" {
+  git stash -q
+  at 2 "two days"
+  GIT_COMMITTER_DATE="@$((EPOCHSECONDS - 86400 - 60)) +0000" git tag -a v1 -m "a day old"
+  local day m
+  day="$(TZ=UTC date -d "@$((EPOCHSECONDS - 2 * 86400 - 60))" +%F)"
+  run -0 src log
+  [[ "${lines[0]}" == *" 2 days     T "* ]]
+  FZX_TOGGLES=dates=ago run -0 src log
+  [[ "${lines[0]}" == *" 2 days     T "* ]]
+  FZX_TOGGLES=dates=ago-compact run -0 src log
+  [[ "${lines[0]}" == *" 2d    T "* ]]
+  FZX_TOGGLES=dates=date run -0 src log
+  [[ "${lines[0]}" == *" $day T "* ]]
+  FZX_TOGGLES="" run -0 src log
+  [[ "${lines[0]}" =~ ^[0-9a-f]+$'\t'[0-9a-f]+\ T\  ]]
+  FZX_TOGGLES=dates=ago run -0 src tags
+  [[ "${lines[0]}" == *" 1 day      a day old" ]]
+  FZX_TOGGLES=dates=date run -0 src branches
+  [[ "$(printf '%s\n' "${lines[@]}" | grep $'^main\t')" == *" $day two days" ]]
+  for m in log tags branches stash reflog; do
+    FZX_SORT_HEADER=1 FZX_TOGGLES="" run -0 src "$m"
+    [[ "${lines[0]}" != *DATE* && "${lines[0]}" != *COMMITTED* ]]
+    FZX_SORT_HEADER=1 FZX_TOGGLES=dates=ago-compact run -0 src "$m"
+    [[ "${lines[0]}" == *DATE* || "${lines[0]}" == *COMMITTED* ]]
+  done
+}
+
+@test "reflog: the date is when HEAD moved, not the commit's; a ref@{N} keeps its numbers" {
+  git stash -q
+  at 40 "old work"
+  git switch -q feature && git switch -q main
+  FZX_TOGGLES=dates=ago-compact run -0 src reflog
+  [[ "${lines[0]}" == *" HEAD@{0}     now   checkout: moving from feature to main"* ]]
+  [[ "${lines[2]}" == *" HEAD@{2}     40d   commit: old work"* ]]
+  FZX_TOGGLES=dates=ago-compact run -0 src reflog --rev 'HEAD@{2}'
+  [[ "${lines[0]}" == *" HEAD@{2}     40d   commit: old work"* ]]
+}
+
+@test "sorts: log by author, flat; tags by version; branches by upstream; stash and worktrees by branch; reflog by action" {
+  git stash -q
+  at 0 "by zed" Zed
+  at 0 "by al" al
+  at 0 "zed again" Zed
+  FZX_TOGGLES="tree dates=ago" FZX_SORT=author FZX_SORT_HEADER=1 FZX_SORTED_ARROWS='^ v' run -0 src log
+  [[ "${lines[0]}" == *AUTHOR^* && "${lines[1]}" == *"by al" && "${lines[1]}" != *'*'* ]]
+  [[ "${lines[-2]}" == *"zed again" && "${lines[-1]}" == *"by zed" ]]
+  header_aligned 1 "${lines[0]}" AUTHOR^ "${lines[1]}" "al  "
+  git tag v1.9 && git tag v1.10 && git tag v1.2
+  FZX_SORT=version run -0 src tags
+  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "v1.10 v1.9 v1.2 " ]
+  # made at the same time: the highest first by date too
+  FZX_SORT=recent run -0 src tags
+  [[ "${lines[0]}" == v1.10* ]]
+  FZX_SORT=upstream run -0 src branches
+  [[ "${lines[0]}" == main$'\t'*"[ahead"* ]]
+  git switch -q feature && echo more >> f.txt && git stash -q
+  FZX_SORT=branch run -0 src stash
+  [[ "${lines[0]}" == *"WIP on feature"* && "${lines[1]}" == *"WIP on main"* ]]
+  git worktree add -q -b aaa "$BATS_TEST_TMPDIR/wt"
+  FZX_SORT=branch FZX_SORT_HEADER=1 FZX_SORTED_ARROWS="" run -0 src worktrees
+  [[ "${lines[0]}" == *BRANCH && "${lines[1]}" == *" aaa "* && "${lines[2]}" == *" feature "* ]]
+  FZX_SORT=action run -0 src reflog
+  [ "$(printf '%s\n' "${lines[@]}" | sed -E 's/.*\} +([0-9]+ [a-z]+|now) +//; s/[: ].*//' | uniq | sort | uniq -d)" = "" ]
+}
+
+@test "sorts: changed files by state, or by path as git lists them; the header row over the state and the path" {
+  FZX_SORT=state FZX_SORT_HEADER=1 FZX_ICONS=unicode FZX_SORTED_ARROWS='^ v' run -0 src status
+  [[ "${lines[0]}" == $'\tST^  PATH' ]]
+  [[ "${lines[1]}" == *"/s.txt"$'\t'"A  "* && "${lines[2]}" == *"/a.txt"$'\t'" M "* && "${lines[3]}" == *$'\t'"?? "* ]]
+  header_aligned 1 "${lines[0]}" PATH "${lines[1]}" s.txt
+  FZX_SORT=path FZX_ICONS=unicode run -0 src status
+  [[ "${lines[0]}" == *"/a.txt"$'\t'* ]]
+  git add -A && git commit -qm three && git rm -q a.txt && echo z > z.txt && echo y >> s.txt && git add -A && git commit -qm mix
+  FZX_SORT=state FZX_ICONS=unicode FZX_SORT_HEADER=1 run -0 src commit --rev HEAD
+  [ "$(printf '%s\n' "${lines[@]:1}" | cut -f2 | cut -c1 | tr -d '\n')" = ADM ]
+  header_aligned 1 "${lines[0]}" PATH "${lines[1]}" z.txt
+}
+
+@test "under fzx: alt-d brings the next way to write the dates, only where there are any; the footer names it" {
+  load_libs log session
+  fzx::session_create git "$GIT_DIR_MOD"
+  printf '%s\0' status log branches > "$FZX_SESSION_DIR/meta/modes"
+  fzx::state_set mode log
+  fzx::state_set toggles "tree dates=ago"
+  run -0 "$FZX" _cb toggle dates
+  [[ "$output" == *"dates:date"* ]]
+  [ "$(< "$FZX_SESSION_DIR/state/toggles")" = "tree dates=date" ]
+  fzx::state_set mode status
+  run -0 "$FZX" _cb toggle dates
+  [ "$output" = ignore ]
 }
 
 @test "worktrees: every work tree, the current one marked, its branch" {

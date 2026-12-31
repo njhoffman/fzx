@@ -227,9 +227,9 @@ fzx::_nav_apply() {
   fzx::_nav_refresh
 }
 
-# fzx::nav_toggle <name>: flip a toggle
+# fzx::nav_toggle <name>: flip a toggle, or bring its next value
 fzx::nav_toggle() {
-  local name="${1:-}" on=() t found=0
+  local name="${1:-}" on=() t to
   fzx::require config opts components
   fzx::comp_load_session
   fzx::session_modes
@@ -247,13 +247,19 @@ fzx::nav_toggle() {
     return 0
   fi
   fzx::comp_current
+  fzx::comp_next_value "$name" to
   for t in $FZX_TOGGLES; do
-    if [[ "$t" == "$name" ]]; then found=1; else on+=("$t"); fi
+    [[ "${t%%=*}" == "$name" ]] || on+=("$t")
   done
-  ((found)) || on+=("$name")
+  [[ -n "$to" ]] && on+=("$to")
   fzx::state_set toggles "${on[*]}"
-  fzx::log info "toggle $name $( ((found)) && echo off || echo on)"
-  _FZX_STAT=(toggle - "$name:$( ((found)) && echo off || echo on)" "$FZX_MODE")
+  case "$to" in
+    "") to=off ;;
+    *=*) to="${to#*=}" ;;
+    *) to=on ;;
+  esac
+  fzx::log info "toggle $name $to"
+  _FZX_STAT=(toggle - "$name:$to" "$FZX_MODE")
   fzx::_nav_apply toggle "$name"
 }
 
@@ -328,7 +334,7 @@ fzx::_nav_clicked_sort() {
 # with one name (a mode and a sort), the one at that place: as many of them as the line has before it
 fzx::nav_click() {
   local LC_ALL=C.UTF-8
-  local word="${FZF_CLICK_FOOTER_WORD:-}" col="${FZF_CLICK_FOOTER_COLUMN:-0}" line="" w nth=0 items=() m on=()
+  local word="${FZF_CLICK_FOOTER_WORD:-}" col="${FZF_CLICK_FOOTER_COLUMN:-0}" line="" w nth=0 items=() m on=() toggle=""
   # a pill's ends, an icon
   word="${word//[^A-Za-z0-9_-]/}"
   [[ -n "$word" && "$col" =~ ^[0-9]+$ && "${FZF_CLICK_FOOTER_LINE:-1}" == 1 ]] || { printf 'ignore'; return 0; }
@@ -349,12 +355,16 @@ fzx::nav_click() {
   ((${#FZX_MODES[@]} > 1)) && for m in "${FZX_MODES[@]}"; do [[ "$m" == "$word" ]] && items+=(mode); done
   on=()
   fzx::comp_toggle_names on
-  for m in "${on[@]}"; do [[ "$m" == "$word" ]] && items+=(toggle); done
+  for m in "${on[@]}"; do
+    # one at a value is NAME:VALUE there
+    fzx::comp_value "$m" w
+    [[ "$m$w" == "$word" ]] && items+=(toggle) && toggle="$m"
+  done
   [[ "${FZX_SORT:-}" == "$word" ]] && items+=(sort)
   fzx::comp_has scope && [[ "${FZX_SCOPE:-}" == "$word" ]] && items+=(scope)
   case "${items[nth]:-}" in
     mode) if [[ "$word" == "$FZX_MODE" ]]; then printf 'ignore'; else fzx::nav_mode "$word"; fi ;;
-    toggle) fzx::nav_toggle "$word" ;;
+    toggle) fzx::nav_toggle "$toggle" ;;
     sort) fzx::nav_sort next ;;
     scope) fzx::nav_scope next ;;
     *) printf 'ignore' ;;

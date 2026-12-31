@@ -6,6 +6,26 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.241.0] - 2026-12-31
+
+### Added
+
+- git: a header row and sort orders (f11/f12, or a click on a column) in every mode with a column worth sorting by: status,
+  diff and commit by path or state, log by date or author, branches by date, name or upstream, tags by date or version, stash
+  by date or branch, reflog by date or action, worktrees by path or branch.
+- git: alt-d changes how dates show in log, branches, tags, stash and reflog: `2 days` (the default), `2026-12-31`, off, `2d`.
+- Components: a toggle can have several values (`values=A+B+C`, and `on=B` for the one it starts at); its key goes through them.
+
+### Changed
+
+- git: dates show as an age in words. For the day, or another default, set the `dates` row in
+  `~/.config/fzx/modules/git/components.tsv` (`toggle  dates  =  =  values=ago-compact+ago+date,on=date`).
+
+### Fixed
+
+- git:reflog: the time is when HEAD moved, not the commit's own.
+- git:tags: tags made in the same second are listed highest version first.
+
 ## [0.240.0] - 2026-12-31
 
 ### Added
@@ -4357,7 +4377,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.240.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.241.0...HEAD
+[0.241.0]: https://github.com/njhoffman/fzx/compare/v0.240.0...v0.241.0
 [0.240.0]: https://github.com/njhoffman/fzx/compare/v0.239.1...v0.240.0
 [0.239.1]: https://github.com/njhoffman/fzx/compare/v0.239.0...v0.239.1
 [0.239.0]: https://github.com/njhoffman/fzx/compare/v0.238.0...v0.239.0

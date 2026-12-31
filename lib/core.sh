@@ -349,6 +349,22 @@ FZX_AWK_AGE='
       s < 86400 * 730 ? int(s / 2592000) "mo" : int(s / 31536000) "y"
   }
 '
+# the ways a list writes a date, for awk (needs FZX_AWK_AGE): date_text(style, seconds ago, YYYY-MM-DD), "2 days" for ago,
+# "2d" for ago-compact, the day for date, nothing for off. At most FZX_DATE_WIDTHS[style] columns, DATE and a sort's
+# arrow included
+# shellcheck disable=SC2034  # read by the sources
+declare -gA FZX_DATE_WIDTHS=([off]=0 [ago-compact]=5 [ago]=10 [date]=10)
+# shellcheck disable=SC2016,SC2034  # awk, not shell; read by the sources
+FZX_AWK_DATE='
+  function _plural(n, unit) { return n " " unit (n == 1 ? "" : "s") }
+  function date_text(style, s, day) {
+    if (style == "off") return ""
+    if (style == "date") return day
+    if (style == "ago-compact") return age_short(s)
+    return s < 60 ? "now" : s < 3600 ? _plural(int(s / 60), "minute") : s < 86400 ? _plural(int(s / 3600), "hour") :
+      s < 86400 * 60 ? _plural(int(s / 86400), "day") : s < 86400 * 365 ? _plural(int(s / 2592000), "month") : _plural(int(s / 31536000), "year")
+  }
+'
 # for awk under a UTF-8 locale: cells(s), the columns s takes on screen (East Asian wide characters and emoji count
 # two, combining marks and zero-width characters none); cell_pad(s, w), s padded to w columns, or cut to w with an
 # ellipsis. Prepend it as FZX_AWK_AGE. The ranges as UTF-8 bytes: $'\u...' would depend on the locale bash parses in

@@ -99,6 +99,54 @@ git::split() {
   git::args "${args[@]}"
 }
 
+# git::dates: how the rows write their dates, from the dates toggle (FZX_TOGGLES; ago when nothing set it, off when it is
+# not on): GIT_DATES (off, ago-compact, ago or date), and GIT_DATE_VARS, the awk variables of FZX_AWK_DATE's callers
+# (dates, datew: the column's width, now), with the header row's (lib/header.sh), and GIT_DATE_HEAD, the column's cell for
+# fzx::header_print
+git::dates() {
+  local _t
+  GIT_DATES=off
+  [[ -n "${FZX_TOGGLES+set}" ]] || GIT_DATES=ago
+  for _t in ${FZX_TOGGLES:-}; do
+    case "$_t" in
+      dates) GIT_DATES=ago ;;
+      dates=*) GIT_DATES="${_t#*=}" ;;
+    esac
+  done
+  [[ -n "${FZX_DATE_WIDTHS[$GIT_DATES]:-}" ]] || GIT_DATES=ago
+  GIT_DATE_HEAD=()
+  [[ "$GIT_DATES" == off ]] || GIT_DATE_HEAD=(DATE "${FZX_DATE_WIDTHS[$GIT_DATES]}" 0)
+  fzx::require header
+  fzx::header_vars
+  GIT_DATE_VARS=(-v "dates=$GIT_DATES" -v "datew=${FZX_DATE_WIDTHS[$GIT_DATES]}" -v "now=${EPOCHSECONDS:-$(date +%s)}"
+    -v "sort=${FZX_SORT:-}" -v "hl=${FZX_COLORS[sorted]:-4}" -v "dimc=${FZX_COLORS[dim]:-38;5;244}" "${FZX_HEADER_VARS[@]}")
+}
+# for awk, after FZX_AWK_AGE, FZX_AWK_DATE and FZX_HEADER_AWK: cell(color, text, width, on), a padded column, marked when
+# the list is sorted by it; date_cell(color, epoch, day, on) and date_head(name, on), the date column with the space after
+# it, nothing when dates are off
+# shellcheck disable=SC2016  # awk
+GIT_AWK_CELLS='
+  function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
+  function date_cell(color, at, day, on) { return dates == "off" ? "" : cell(color, date_text(dates, now - at, day), datew, on) " " }
+  function date_head(name, on) { return dates == "off" ? "" : hcell(name, datew, 0, on) " " }
+'
+
+# git::by_key [KEYED]: "key<TAB>row" lines in the order of their keys, equal ones as they came, a header row (whose key is
+# empty) first; without KEYED the lines are rows already and pass as they come
+git::by_key() {
+  if [[ -n "${1:-}" ]]; then
+    LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-
+  else
+    command cat
+  fi
+}
+
+# git::file_header <width>: the header row of the lists of changed files: the state, <width> wide with its icon, the path
+git::file_header() {
+  fzx::require header
+  fzx::header_print 1 "$([[ "${FZX_SORT:-path}" == state ]] && echo ST || echo PATH)" ST "$1" 0 PATH 0 0
+}
+
 # git::status_icon <XY> <var>: the icon for the entry's state, colored by kind (conflict, deleted, renamed,
 # added, modified, untracked), with a space after it; empty with FZX_ICONS=none
 git::status_icon() {
@@ -122,8 +170,11 @@ git::status_icon() {
 # status --porcelain -z: "XY path" entries; renames and copies are followed by the original path, which goes in the
 # row's third field: what unstages or stashes a rename names both
 git::source_status() {
-  local entry xy path orig x y icon
+  local entry xy path orig x y icon key="" keyed="" clr="" pclr="" rst=""
   fzx::require icons
+  if [[ "${FZX_SORT:-path}" == state ]]; then keyed=1 clr=";${FZX_COLORS[sorted]:-4}"; else pclr=$'\e['"${FZX_COLORS[sorted]:-4}m" rst=$'\e[0m'; fi
+  git::status_icon ' M' icon
+  git::file_header "$((2 + (${#icon} ? 2 : 0)))"
   # the dotbare work tree is the home directory: tracked files only (dotbare's status.showUntrackedFiles no)
   local untracked=all
   ((${GIT_DOTFILES:-0})) && untracked=no
@@ -133,34 +184,54 @@ git::source_status() {
       [[ "$xy" == R* || "$xy" == C* ]] && IFS= read -r -d '' orig
       x="${xy:0:1}" y="${xy:1:1}"
       git::status_icon "$xy" icon
+      # by state: conflicts, what is staged, what is not, untracked files
+      if [[ -n "$keyed" ]]; then
+        case "$xy" in
+          '??') key=$'4\t' ;;
+          U? | ?U | AA | DD) key=$'1\t' ;;
+          ' '?) key=$'3\t' ;;
+          *) key=$'2\t' ;;
+        esac
+      fi
       if [[ "$xy" == '??' ]]; then
-        printf '%s/%s\t\e[31m??\e[0m %s%s\n' "$GIT_TOP" "$path" "$icon" "$path"
+        printf '%s%s/%s\t\e[31%sm??\e[0m %s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$icon" "$pclr" "$path" "$rst"
       else
-        printf '%s/%s\t\e[32m%s\e[31m%s\e[0m %s%s%s%s\n' "$GIT_TOP" "$path" "$x" "$y" "$icon" "$path" \
+        printf '%s%s/%s\t\e[32%sm%s\e[31%sm%s\e[0m %s%s%s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$x" "$clr" "$y" "$icon" "$pclr" "$path" "$rst" \
           "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
       fi
-    done | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
+    done | git::by_key "$keyed" | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
 }
 
+# the log: hash, date, author, refs and subject. FZX_SORT recent (git's order) or author, whose rows are no graph; the
+# header row is made with the first one, whose hash and graph give the columns' places
 git::source_log() {
-  local scope=() fmt=$'%C(white)%h%C(reset) %C(green)%ad%C(reset) %C(blue)%<(14,trunc)%an%C(reset)\xc2\xa0%C(auto)%d%C(reset) %s'
-  ((GIT_ALL)) && scope=(--all)
-  [[ -n "$GIT_REV" ]] && scope+=("$GIT_REV")
-  if [[ " ${FZX_TOGGLES:-} " != *" tree "* ]]; then
-    git::g log "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
-      --format=$'%H\t'"$fmt" -- | git::emoji
-    return "${PIPESTATUS[0]}"
-  fi
-  # tree: git's graph in front of each row; a commit's row starts its own text with \x1f HASH \t, a line that is
-  # only graph has none (an empty id: the actions and the preview pass it by)
-  git::g log --graph "${scope[@]}" --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --date=short --color=always \
-    --format=$'\x1f%H\t'"$fmt" -- |
-    LC_ALL=C.UTF-8 awk '{
-      i = index($0, "\037")
-      if (!i) { print "\t" $0; fflush(); next }
-      rest = substr($0, i + 1); t = index(rest, "\t")
-      print substr(rest, 1, t - 1) "\t" substr($0, 1, i - 1) substr(rest, t + 1); fflush()
-    }' | git::emoji
+  local args=(--max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always) keyed=""
+  ((GIT_ALL)) && args+=(--all)
+  [[ -n "$GIT_REV" ]] && args+=("$GIT_REV")
+  [[ "${FZX_SORT:-recent}" == author ]] && keyed=1
+  # tree: git's graph in front of each row; a line that is only graph has none of the fields (an empty id: the actions
+  # and the preview pass it by)
+  [[ " ${FZX_TOGGLES:-} " == *" tree "* && -z "$keyed" ]] && args+=(--graph)
+  git::dates
+  git::g log "${args[@]}" --format=$'\x1f%H\x1f%h\x1f%at\x1f%as\x1f%<(14,trunc)%an\x1f%C(auto)%d%C(reset)\x1f%s' -- |
+    LC_ALL=C.UTF-8 awk -F '\037' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+      function head(graph, w) {
+        gsub(/\033\[[0-9;:]*m/, "", graph)
+        print (keyed ? "\t" : "") "\t" sprintf("%" length(graph) "s", "") hcell("HASH", w, 0, 0) " " date_head("DATE", !keyed) \
+          hcell("AUTHOR", 14, 0, keyed) "\302\240 " hcell("SUBJECT", 0, 0, 0)
+        hon = 0
+      }
+      NF < 2 { print "\t" $0; fflush(); next }
+      {
+        if (hon) head($1, length($3))
+        s = $8; for (i = 9; i <= NF; i++) s = s " " $i
+        gsub(/\t/, " ", s); gsub(/\t/, " ", $6)
+        name = $6; sub(/ +$/, "", name)
+        printf "%s%s\t%s\033[37m%s\033[0m %s%s\302\240%s %s\n", keyed ? "k" tolower(name) "\t" : "", $2, $1, $3,
+          date_cell("32", $4, $5, !keyed), cell("34", name, 14, keyed), $7, s
+        fflush()
+      }
+      END { if (hon) head("", 7) }' | git::by_key "$keyed" | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
@@ -174,72 +245,121 @@ git::emoji() {
   fi
 }
 
-# FZX_SORT: recent (last commit first, default) or name; the sorted column is drawn in FZX_COLORS[sorted] too,
-# and a header row (FZX_SORT_HEADER, lib/header.sh) names the columns
+# FZX_SORT: recent (last commit first, default), name or upstream (the ones ahead of, behind or without theirs first)
 git::source_branches() {
-  local sort=-committerdate
-  [[ "${FZX_SORT:-recent}" == name ]] && sort=refname
+  local order=-committerdate keyed=""
+  case "${FZX_SORT:-recent}" in
+    name) order=refname ;;
+    upstream) keyed=1 ;;
+  esac
+  git::dates
   # filtered on the full ref name: newer git shortens refs/remotes/origin/HEAD to just "origin"
-  fzx::require header
-  fzx::header_print 1 "$([[ "${FZX_SORT:-recent}" == name ]] && echo BRANCH || echo COMMITTED)" \
-    "" 1 0 BRANCH 40 0 UPSTREAM 16 0 COMMITTED 10 0 SUBJECT 0 0
-  git::g for-each-ref --sort="$sort" refs/heads refs/remotes \
-    --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:unix)\t%(subject)' |
-    awk -F'\t' -v sort="${FZX_SORT:-recent}" -v hl="${FZX_COLORS[sorted]:-4}" -v dimc="${FZX_COLORS[dim]:-38;5;244}" \
-      -v now="${EPOCHSECONDS:-$(date +%s)}" "$FZX_AWK_AGE"'
-      function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
+  git::g for-each-ref --sort="$order" refs/heads refs/remotes \
+    --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:unix)\t%(committerdate:short)\t%(subject)' |
+    LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+      BEGIN {
+        if (sort == "") sort = "recent"
+        # COMMITTED and its arrow
+        if (dates != "off" && datew < 10) datew = 10
+        if (hon) print (keyed ? "\t" : "") "\t  " hcell("BRANCH", 40, 0, sort == "name") " " hcell("UPSTREAM", 16, 0, sort == "upstream") " " \
+          date_head("COMMITTED", sort == "recent") hcell("SUBJECT", 0, 0, 0)
+      }
       $1 ~ /\/HEAD$/ { next }
       { cur = $3 == "*" ? "\033[32m*\033[0m" : " "
         clr = $1 ~ /^refs\/remotes\// ? "31" : "32"
-        printf "%s\t%s %s \033[36m%-16s\033[0m %s %s\n", $2, cur, cell(clr, $2, 40, sort == "name"), $4,
-          cell(dimc, age_short(now - $5), 10, sort == "recent"), $6 }' | git::emoji
+        printf "%s%s\t%s %s %s %s%s\n", keyed ? ($4 == "" ? "2\t" : "1\t") : "", $2, cur, cell(clr, $2, 40, sort == "name"),
+          cell("36", $4, 16, sort == "upstream"), date_cell(dimc, $5, $6, sort == "recent"), $7 }' | git::by_key "$keyed" | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
-# stashes: the third field is the commit, which the actions find again wherever the stash has moved to
+# stashes: the third field is the commit, which the actions find again wherever the stash has moved to. FZX_SORT: recent
+# (git's order) or branch (the one each was made on)
 git::source_stash() {
-  git::g stash list --format=$'%gd\t%ct\t%H\t%s' |
-    awk -F'\t' -v now="${EPOCHSECONDS:-$(date +%s)}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$FZX_AWK_AGE"'
-      { s = substr($0, length($1 $2 $3) + 4)
-        printf "%s\t\033['"${FZX_COLORS[white]:-38;5;255}"'m%s\033[0m %s%-4s\033[0m %s\t%s\n", $1, $1, dim, age_short(now - $2), s, $3 }' |
-    git::emoji | fzx::or_note 1 "no stashes"
+  local keyed=""
+  [[ "${FZX_SORT:-recent}" == branch ]] && keyed=1
+  git::dates
+  fzx::header_print 1 "$([[ -n "$keyed" ]] && echo MESSAGE || echo DATE)" STASH 9 0 \
+    "${GIT_DATE_HEAD[@]}" MESSAGE 0 0
+  git::g stash list --format=$'%gd\t%ct\t%cs\t%H\t%s' |
+    LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+      { s = substr($0, length($1 $2 $3 $4) + 5); gsub(/\t/, " ", s)
+        b = s; sub(/^(WIP on|On) /, "", b); sub(/: .*/, "", b)
+        printf "%s%s\t%s %s%s\t%s\n", keyed ? "k" tolower(b) "\t" : "", $1, cell("'"${FZX_COLORS[white]:-38;5;255}"'", $1, 9, 0),
+          date_cell(dimc, $2, $3, !keyed), keyed ? cell("0", s, 0, 1) : s, $4 }' |
+    git::by_key "$keyed" | git::emoji | fzx::or_note 1 "no stashes"
   return "${PIPESTATUS[0]}"
 }
 
+# FZX_SORT: recent (newest first, default) or version (the highest first: v1.10 over v1.9)
 git::source_tags() {
   # creatordate: the tagger's date for annotated tags, the commit's for lightweight ones
-  git::g for-each-ref --sort=-creatordate refs/tags \
-    --format=$'%(refname:lstrip=2)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
-    awk -F'\t' -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '{ kind = $3 == "tag" ? "" : dim "lightweight\033[0m "
-      printf "%s\t\033['"${FZX_COLORS[name]:-1;38;5;117}"'m%-24s\033[0m \033[32m%s\033[0m %s%s\n", $1, $1, $2, kind, $4 }' | git::emoji
+  # (made in the same second, as a push of several makes them: the highest version first)
+  local by_ref=(--sort=-version:refname --sort=-creatordate) by=DATE
+  [[ "${FZX_SORT:-recent}" == version ]] && by_ref=(--sort=-version:refname) by=TAG
+  git::dates
+  fzx::header_print 1 "$by" TAG 24 0 "${GIT_DATE_HEAD[@]}" SUBJECT 0 0
+  git::g for-each-ref "${by_ref[@]}" refs/tags \
+    --format=$'%(refname:lstrip=2)\t%(creatordate:unix)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
+    LC_ALL=C.UTF-8 awk -F'\t' "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+      { kind = $4 == "tag" ? "" : "\033[" dimc "mlightweight\033[0m "
+        printf "%s\t%s %s%s%s\n", $1, cell("'"${FZX_COLORS[name]:-1;38;5;117}"'", $1, 24, sort == "version"),
+          date_cell("32", $2, $3, sort != "version"), kind, $5 }' | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
-# reflog of HEAD, or of --rev REF
+# reflog of HEAD, or of --rev REF: when it moved and what moved it. FZX_SORT: recent (newest first, as the reflog is) or
+# action (commit, checkout, rebase, ...)
 git::source_reflog() {
-  git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always \
-    --format=$'%H\t%ct\t%C(white)%h%C(reset) %C(cyan)%<(12)%gd%C(reset)\t%gs' \
-    "${GIT_REV:-HEAD}" -- |
-    # the age short, newest first as the reflog is; the fourth field tells apart the entries of one commit: which of
-    # them it is, from the oldest
-    awk -F '\t' -v now="${EPOCHSECONDS:-$(date +%s)}" "$FZX_AWK_AGE"'
-      { s = substr($0, length($1 $2 $3) + 4)
-        row[NR] = sprintf("%s\t%s \033[32m%-4s\033[0m %s", $1, $3, age_short(now - $2), s); id[NR] = $1 }
-      END { for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
-      for (i = 1; i <= NR; i++) print row[i] "\t\t" nth[i] }' | git::emoji
+  local keyed=""
+  [[ "${FZX_SORT:-recent}" == action ]] && keyed=1
+  git::dates
+  # --date puts the time of the move in the selector (HEAD@{TIME DAY}), in place of its number, which is the line's;
+  # a REF@{N} keeps the numbers, and has only its commits' times
+  git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always --date='format:%s %Y-%m-%d' \
+    --format=$'%H\t%ct\t%cs\t%h\t%gd\t%gs' "${GIT_REV:-HEAD}" -- |
+    # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
+    LC_ALL=C.UTF-8 awk -F '\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+      { id[NR] = $1; at[NR] = $2; day[NR] = $3; hash[NR] = $4; sel = $5
+        text[NR] = substr($0, length($1 $2 $3 $4 $5) + 6)
+        if (match(sel, /@[{][0-9]+ [0-9-]+[}]$/)) {
+          split(substr(sel, RSTART + 2, RLENGTH - 3), when, " "); at[NR] = when[1]; day[NR] = when[2]
+          sel = substr(sel, 1, RSTART) "{" (NR - 1) "}"
+        }
+        name[NR] = sel
+        if (length(sel) > sw) sw = length(sel)
+        if (length($4) > hw) hw = length($4) }
+      END {
+        if (sw < 12) sw = 12
+        if (hw < 7) hw = 7
+        if (hon) print (keyed ? "\t" : "") "\t" hcell("HASH", hw, 0, 0) " " hcell("ENTRY", sw, 0, 0) " " date_head("DATE", !keyed) hcell("ACTION", 0, 0, keyed)
+        for (i = NR; i > 0; i--) nth[i] = ++n[id[i]]
+        for (i = 1; i <= NR; i++) {
+          act = text[i]; sub(/[: ].*/, "", act); rest = substr(text[i], length(act) + 1)
+          printf "%s%s\t%s %s %s%s%s\t\t%d\n", keyed ? "k" tolower(act) "\t" : "", id[i], cell("37", hash[i], hw, 0), cell("36", name[i], sw, 0),
+            date_cell("32", at[i], day[i], !keyed), keyed ? cell("0", act, 0, 1) : act, rest, nth[i]
+        }
+      }' | git::by_key "$keyed" | git::emoji
   return "${PIPESTATUS[0]}"
 }
 
-# worktree list --porcelain: records of "key value" lines, a blank line after each
+# worktree list --porcelain: records of "key value" lines, a blank line after each. FZX_SORT: path (git's order, the main
+# one first) or branch
 git::source_worktrees() {
+  local keyed=""
+  [[ "${FZX_SORT:-path}" == branch ]] && keyed=1
+  fzx::require header
+  fzx::header_print 1 "$([[ -n "$keyed" ]] && echo BRANCH || echo PATH)" "" 1 0 PATH 50 0 BRANCH 0 0
   git::g worktree list --porcelain |
-    awk -v top="$GIT_TOP" -v home="$HOME" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
-      function flush() {
+    awk -v top="$GIT_TOP" -v home="$HOME" -v keyed="$keyed" -v hl="${FZX_COLORS[sorted]:-4}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
+      function flush(  on) {
         if (path == "") return
         shown = path; if (index(shown, home "/") == 1) shown = "~" substr(shown, length(home) + 1)
-        cur = path == top ? "\033[32m*\033[0m" : " "
-        ref = bare ? dim "bare\033[0m" : branch != "" ? "\033[32m" branch "\033[0m" : dim "detached\033[0m"
-        printf "%s\t%s %-50s %s \033['"${FZX_COLORS[text]:-38;5;252}"'m%s\033[0m%s\n", path, cur, shown, ref, substr(head, 1, 8), flags
+        cur = path == top ? "\033[32m*\033[0m" : " "; on = keyed ? ";" hl : ""
+        ref = bare ? dim "bare\033[0m" : branch != "" ? "\033[32" on "m" branch "\033[0m" : dim "detached\033[0m"
+        pad = sprintf("%" (50 > length(shown) ? 50 - length(shown) : 0) "s", "")
+        if (!keyed) shown = "\033[" hl "m" shown "\033[0m"
+        printf "%s%s\t%s %s%s %s \033['"${FZX_COLORS[text]:-38;5;252}"'m%s\033[0m%s\n", keyed ? (branch == "" ? "2" : "1" tolower(branch)) "\t" : "",
+          path, cur, shown, pad, ref, substr(head, 1, 8), flags
         path = ""; branch = ""; head = ""; bare = 0; flags = ""
       }
       /^worktree / { flush(); path = substr($0, 10); next }
@@ -247,7 +367,8 @@ git::source_worktrees() {
       /^branch / { branch = $2; sub(/^refs\/heads\//, "", branch); next }
       /^bare$/ { bare = 1; next }
       /^(locked|prunable)/ { flags = flags " \033['"${FZX_COLORS[bad]:-38;5;203}"'m" $1 "\033[0m"; next }
-      END { flush() }'
+      END { flush() }' | git::by_key "$keyed"
+  return "${PIPESTATUS[0]}"
 }
 
 # git::commit_base <var>: the --rev commit's first parent, or empty for a root commit
@@ -281,8 +402,11 @@ git::source_commit() {
 # git::name_status_rows: `--name-status -z` on stdin -> "ABSPATH<TAB>display<TAB>ORIG" rows: the change's letter
 # and icon, the path, a rename's or copy's original path after it (ORIG, the third field, empty otherwise)
 git::name_status_rows() {
-  local st path orig icon
+  local st path orig icon key="" keyed="" clr="" pclr="" rst=""
   fzx::require icons
+  if [[ "${FZX_SORT:-path}" == state ]]; then keyed=1 clr=";${FZX_COLORS[sorted]:-4}"; else pclr=$'\e['"${FZX_COLORS[sorted]:-4}m" rst=$'\e[0m'; fi
+  git::status_icon 'M ' icon
+  git::file_header "$((1 + (${#icon} ? 2 : 0)))"
   while IFS= read -r -d '' st; do
     orig=""
     if [[ "$st" == R* || "$st" == C* ]]; then
@@ -292,9 +416,10 @@ git::name_status_rows() {
     st="${st:0:1}"
     [[ "$st" == T ]] && st=M
     git::status_icon "$st " icon
-    printf '%s/%s\t\e[32m%s\e[0m %s%s%s\t%s\n' "$GIT_TOP" "$path" "$st" "$icon" "$path" \
+    [[ -n "$keyed" ]] && key="$st"$'\t'
+    printf '%s%s/%s\t\e[32%sm%s\e[0m %s%s%s%s%s\t%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$st" "$icon" "$pclr" "$path" "$rst" \
       "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "$orig"
-  done
+  done | git::by_key "$keyed"
 }
 
 # git::diff_range <var>: what the diff mode compares, as `git diff` arguments: --rev A..B (or A...B) the two

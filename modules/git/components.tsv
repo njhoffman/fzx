@@ -19,10 +19,18 @@ mode  grep       -  search tracked files as you type (git grep; --rev REV: at a 
 mode  clean      -  what git clean would remove               -
 toggle  tree     alt-T  log: the branch graph (git log --graph), else a flat list   on
 toggle  ignored  -  clean: ignored files too                  -
+toggle  dates    alt-d  log, branches, tags, stash, reflog: how dates show: off, ago-compact (2d), ago (2 days), date  values=ago-compact+ago+date,on=ago
 mode  commit     -  the files a commit (--rev) changed       hidden
 mode  templates  -  GitHub's .gitignore templates             hidden
-sort  recent     -  branches: last commit first              default,desc,column=COMMITTED
+sort  path       -  status, diff, commit, worktrees: by path (status: untracked files last)  default,column=PATH
+sort  state      -  status: conflicts, staged, unstaged, untracked; diff, commit: by what changed   column=ST
+sort  recent     -  log, tags, stash, reflog: newest first; branches: last commit first              default,desc,column=COMMITTED+DATE
+sort  author     -  log: by author (a flat list)             column=AUTHOR
 sort  name       -  branches: by name                        column=BRANCH
+sort  upstream   -  branches: the ones ahead of or behind their upstream first   column=UPSTREAM
+sort  version    -  tags: the highest version first          desc,column=TAG
+sort  branch     -  worktrees: by branch; stash: by the branch they were made on   column=BRANCH+MESSAGE
+sort  action     -  reflog: by what moved it (commit, checkout, rebase)   column=ACTION
 action  reset    alt-X   log, reflog: reset the branch to the selected commit (asks soft or mixed; hard with FZX_GIT_DESTRUCTIVE=1)  foreground,restart
 action  stage    alt-s   status: stage the selected files                                         foreground,reload
 action  unstage  alt-u   status: unstage the selected files                                       foreground,reload

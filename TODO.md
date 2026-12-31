@@ -261,6 +261,9 @@ Reviewed: 2026-12-30
       selector, saved to theme.sh as FZX_PALETTE lines, and FZX_THEME chosen from the presets; now both are set by hand in
       config.sh.
 
+- [x] **git: sort columns and a date style** (p2) [feature] (added 2026-12-31) (done 2026-12-31 14:27): sorts and a header row for the modes with a
+      column worth sorting by, and a toggle through off, ago-compact (2d), ago (2 days, the default) and date where dates show.
+
 ## 6. New modules
 
 Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, vendored widgets and

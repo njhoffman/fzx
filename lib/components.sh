@@ -6,7 +6,8 @@
 #   mode    user    f3      your processes           default
 #   toggle  threads alt-t   include threads          on
 #   action  term    ctrl-x  send SIGTERM             silent,reload
-# kind: mode | toggle | scope | sort | action; key and flags may be "-". If the file is executable it is run
+# kind: mode | toggle | scope | sort | action; key and flags may be "-". A toggle's flag values=A+B+C gives it several
+# states: its key goes off, A, B, C, off; on=B starts it there. If the file is executable it is run
 # and its output read as the table (rows can then depend on what is installed or configured).
 # ~/.config/fzx/modules/<module>/components.tsv replaces rows by kind+name: a field of "=" keeps the
 # module's value, the flag "off" removes the row, rows with new names are added.
@@ -160,7 +161,8 @@ fzx::comp_flag() {
   fzx::comp_field "$1" "$2" flags __cf_flags && [[ ",$__cf_flags," == *",$3,"* ]]
 }
 
-# fzx::comp_current: resolve and export FZX_TOGGLES (names that are on, space-separated, table order)
+# fzx::comp_current: resolve and export FZX_TOGGLES (names that are on, space-separated, table order;
+# NAME=VALUE for one with several values)
 # and FZX_SORT. Session state wins (state/toggles, state/sort); otherwise the environment (a standalone
 # run), otherwise the table's defaults (toggles flagged "on", the sort flagged "default", else the first).
 fzx::comp_current() {
@@ -176,8 +178,10 @@ fzx::comp_current() {
   for _row in "${FZX_COMP[@]}"; do
     [[ "$_row" == toggle$'\t'* || "$_row" == sort$'\t'* ]] || continue
     IFS=$'\t' read -r _k _n _ _ _f <<< "$_row"
-    if [[ "$_k" == toggle ]] && ((!_have_state)) && [[ ",$_f," == *,on,* ]]; then
+    if [[ "$_k" == toggle ]] && ((!_have_state)) && [[ ",$_f," == *,on,* || ",$_f," == *,on=* ]]; then
       _t+="${_t:+ }$_n"
+      # one of several values: the one named, else the first
+      if [[ ",$_f," =~ ,on=([^,]+), || ",$_f," =~ ,values=([^,+]+) ]]; then _t+="=${BASH_REMATCH[1]}"; fi
     elif [[ "$_k" == sort && " ${_sorts[*]} " == *" $_n "* ]]; then
       [[ -n "$_first_sort" ]] || _first_sort="$_n"
       [[ -z "$_def_sort" && ",$_f," == *,default,* ]] && _def_sort="$_n"
@@ -270,9 +274,38 @@ fzx::comp_scope_nth() {
   printf -v "$2" '%s' "$__sn_out"
 }
 
-# fzx::comp_on <toggle>: the toggle is on (expects comp_current)
+# fzx::comp_on <toggle>: the toggle is on, at any of its values (expects comp_current)
 fzx::comp_on() {
-  [[ " $FZX_TOGGLES " == *" $1 "* ]]
+  [[ " $FZX_TOGGLES " == *" $1 "* || " $FZX_TOGGLES " == *" $1="* ]]
+}
+
+# fzx::comp_value <toggle> <var>: the value a toggle with several (flag values=A+B+C) is at; empty when it is off or
+# has none
+fzx::comp_value() {
+  local _cv_t
+  printf -v "$2" '%s' ""
+  for _cv_t in $FZX_TOGGLES; do
+    [[ "$_cv_t" == "$1="* ]] && printf -v "$2" '%s' "${_cv_t#*=}"
+  done
+  return 0
+}
+
+# fzx::comp_next_value <toggle> <var>: the state its key brings: off, then each of its values in turn, off again. As
+# FZX_TOGGLES has it: "NAME", "NAME=VALUE", or empty for off
+fzx::comp_next_value() {
+  local _nv_flags="" _nv_now _nv_all=() _nv_i _nv_next=""
+  fzx::comp_field toggle "$1" flags _nv_flags || :
+  if [[ ",$_nv_flags," =~ ,values=([^,]+), ]]; then
+    IFS=+ read -ra _nv_all <<< "${BASH_REMATCH[1]}"
+    fzx::comp_value "$1" _nv_now
+    [[ -n "$_nv_now" ]] || _nv_next="$1=${_nv_all[0]}"
+    for ((_nv_i = 0; _nv_i < ${#_nv_all[@]} - 1; _nv_i++)); do
+      [[ "${_nv_all[_nv_i]}" == "$_nv_now" ]] && _nv_next="$1=${_nv_all[_nv_i + 1]}"
+    done
+  else
+    fzx::comp_on "$1" || _nv_next="$1"
+  fi
+  printf -v "$2" '%s' "$_nv_next"
 }
 
 # fzx::data_key <var>: cache key for the current view: the mode, plus "+toggles" and "@sort" when the
@@ -281,10 +314,12 @@ fzx::data_key() {
   local _key="$FZX_MODE"
   # only what matters to this mode: a toggle it ignores must not make it read its list again
   if fzx::comp_has toggle; then
-    local _here=() _n _on=""
+    local _here=() _n _on="" _val
     fzx::comp_toggle_names _here
     for _n in "${_here[@]}"; do
-      fzx::comp_on "$_n" && _on+="${_on:+,}$_n"
+      fzx::comp_on "$_n" || continue
+      fzx::comp_value "$_n" _val
+      _on+="${_on:+,}$_n${_val:+=$_val}"
     done
     _key+="+$_on"
   fi

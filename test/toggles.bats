@@ -59,6 +59,34 @@ kept() {
   [ "$status" -eq 2 ]
 }
 
+@test "a toggle with several values: starts at on=, its key goes through them and off; the view and the footer have the value" {
+  printf 'toggle\tshade\t-\thow dark\tvalues=light+mid+dark-er,on=mid\n' >> "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  kept
+  [ "$(< "$DIR/state/toggles")" = "big shade=mid" ]
+  FZX_SESSION="$SID" "$FZX" _cb load > /dev/null
+  [ -f "$DIR/data/one+big,shade=mid@size" ]
+  FZX_SESSION="$SID" run "$FZX" _cb toggle shade
+  [[ "$output" == *"shade:dark-er"* ]]
+  [ "$(< "$DIR/state/toggles")" = "big shade=dark-er" ]
+  FZX_SESSION="$SID" run "$FZX" _cb toggle shade
+  [ "$(< "$DIR/state/toggles")" = big ]
+  # a click on it in the footer, off and then at a value
+  local want
+  for want in light mid; do
+    FZX_SESSION="$SID" FZF_CLICK_FOOTER_WORD="$([[ "$want" == light ]] && echo shade || echo shade:light)" FZF_CLICK_FOOTER_COLUMN=1 \
+      run "$FZX" _cb click
+    [ "$(< "$DIR/state/toggles")" = "big shade=$want" ]
+  done
+  # without on=, or on alone: off, or the first value
+  sed -i 's/,on=mid/,on/' "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  unset FZX_TOGGLES FZX_SESSION FZX_SESSION_DIR
+  FZX_MODULE=counter FZX_MODULE_DIR="$FZX_ROOT/modules/counter"
+  load_libs log config components
+  fzx::comp_load "$DIR" counter
+  fzx::comp_current
+  [[ " $FZX_TOGGLES " == *" shade=light "* ]]
+}
+
 @test "a toggle flagged restart restarts fzf" {
   kept
   FZX_SESSION="$SID" FZF_QUERY=q run "$FZX" _cb toggle slow

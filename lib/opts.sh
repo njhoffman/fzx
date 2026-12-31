@@ -225,10 +225,11 @@ fzx::component_line() {
     done
   fi
   # the toggles this mode has (a row scoped to other modes does nothing here)
-  local _toggles=()
+  local _toggles=() _val
   fzx::comp_toggle_names _toggles
   for _n in "${_toggles[@]}"; do
-    if fzx::comp_on "$_n"; then _items+=($'2\ton\ttoggle\t'"${_on:+$_on }$_n"); else _items+=($'2\toff\ttoggle\t'"${_off:+$_off }$_n"); fi
+    fzx::comp_value "$_n" _val
+    if fzx::comp_on "$_n"; then _items+=($'2\ton\ttoggle\t'"${_on:+$_on }$_n${_val:+:$_val}"); else _items+=($'2\toff\ttoggle\t'"${_off:+$_off }$_n"); fi
   done
   [[ -n "${FZX_SORT:-}" ]] && _items+=($'3\ton\tsort\t'"${_sort:-↓} $FZX_SORT")
   # the columns the query matches, where there is a choice
