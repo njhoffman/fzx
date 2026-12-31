@@ -497,9 +497,9 @@ fzx::_cb_source() {
     # a popup sized to its rows (lib/fit.sh) measures them on the way
     fzx::require fit
     if fzx::fit_on; then
-      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee) | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | fzx::tee /dev/fd/3 >(fzx::_cb_header_row) >(fzx::_cb_fit_tee) | fzx::_cb_count > "$count"; } 3>&1
     else
-      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
+      { fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") 3>&- | fzx::freeze_rows | fzx::tee /dev/fd/3 >(fzx::_cb_header_row) | fzx::_cb_count > "$count"; } 3>&1
     fi
     rc="${PIPESTATUS[0]}"
     lines=-
@@ -517,9 +517,9 @@ fzx::_cb_source() {
   tmp="$data.$BASHPID"
   fzx::require fit
   if fzx::fit_on; then
-    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | tee -- "$tmp" >(fzx::_cb_fit_tee)
+    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | fzx::tee -- "$tmp" >(fzx::_cb_fit_tee)
   else
-    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | tee -- "$tmp"
+    fzx::_cb_rows 2> >(fzx::_cb_stderr "$err") | fzx::freeze_rows | fzx::tee -- "$tmp"
   fi
   # the source's status, else the first of the others to fail: tee (a full disk) leaves the rows cut short
   local ps=("${PIPESTATUS[@]}")

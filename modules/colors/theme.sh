@@ -434,7 +434,7 @@ colors::fzx_table_first() {
     return
   fi
   if [[ -n "$cache" ]]; then
-    FZX_THEME_SKIP=1 colors::fzx_table | awk -F'\t' '!seen[$1]++' | tee -- "$cache"
+    FZX_THEME_SKIP=1 colors::fzx_table | awk -F'\t' '!seen[$1]++' | fzx::tee -- "$cache"
   else
     FZX_THEME_SKIP=1 colors::fzx_table | awk -F'\t' '!seen[$1]++'
   fi

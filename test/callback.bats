@@ -333,7 +333,8 @@ set_modes() {
   grep -q 'more lines left out' "$FZX_STATE_DIR/fzx.log"
   [ "$(wc -c < "$FZX_STATE_DIR/fzx.log")" -lt 20000 ]
   printf '#!/bin/sh\ncat > /dev/null\nexit 1\n' > "$BATS_TEST_TMPDIR/b/tee"
-  chmod +x "$BATS_TEST_TMPDIR/b/tee"
+  cp "$BATS_TEST_TMPDIR/b/tee" "$BATS_TEST_TMPDIR/b/gnutee"
+  chmod +x "$BATS_TEST_TMPDIR/b/tee" "$BATS_TEST_TMPDIR/b/gnutee"
   PATH="$BATS_TEST_TMPDIR/b:$PATH" run "$FZX" _cb source reload
   [ "$status" -ne 0 ]
   grep -q 'source failed' "$FZX_STATE_DIR/fzx.log"
@@ -381,4 +382,22 @@ set_modes() {
     [ ! -e "$FZX_SESSION_DIR/$f.$dead" ]
     [ -e "$FZX_SESSION_DIR/$f.$$" ]
   done
+}
+
+@test "a tee that aborts (uutils' under load) takes no list with it where GNU's is installed; none is called by its name" {
+  load_libs log session
+  local real
+  real="$(command -v gnutee || command -v tee)"
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho panicked >&2\nexit 134\n' > "$BATS_TEST_TMPDIR/bin/tee"
+  printf '#!/bin/sh\nexec %s "$@"\n' "$real" > "$BATS_TEST_TMPDIR/bin/gnutee"
+  chmod +x "$BATS_TEST_TMPDIR/bin/tee" "$BATS_TEST_TMPDIR/bin/gnutee"
+  fzx::session_create ps "$FZX_REPO/modules/ps"
+  printf '%s\0' user all tree > "$FZX_SESSION_DIR/meta/modes"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$FZX" _cb load
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" =~ ^\ *PID ]]
+  run grep -rnE '(^|[|;&(] *)(command )?tee ' "$FZX_REPO/lib" "$FZX_REPO/modules" --include='*.sh'
+  # comments, and the one in fzx::tee
+  [ "$(grep -vE ':[0-9]+: *#|command gnutee' <<< "$output")" = "" ]
 }

@@ -91,7 +91,7 @@ dirs::all_listed() {
   mkdir -p -- "${file%/*}"
   fzx::mktemp tmp || return 1
   # -p: kept whole though fzf stops reading
-  dirs::all | tee -p -- "$tmp" 2> /dev/null
+  dirs::all | fzx::tee -p -- "$tmp" 2> /dev/null
   ps=("${PIPESTATUS[@]}")
   # fd fails for a directory it may not read; a list came all the same
   if [[ -s "$tmp" && "${ps[0]}" == [01] ]]; then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi

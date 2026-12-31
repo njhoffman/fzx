@@ -148,14 +148,14 @@ history::raw_cached() {
     {
       history::raw "$where" recent "history.command_id in (select history.command_id from history
         join places on places.id = history.place_id where history.id >= $cached and $where)" |
-        tee -p -- "$tmp.new"
+        fzx::tee -p -- "$tmp.new"
       [[ "${PIPESTATUS[*]}" == "0 0" ]] || exit 1
       awk -F'\x1f' 'FILENAME == ARGV[1] { seen[$2] = 1; next } !($2 in seen)' "$tmp.new" "$rows"
-    } | tee -p -- "$tmp"
+    } | fzx::tee -p -- "$tmp"
     ps=("${PIPESTATUS[@]}")
     rm -f -- "$tmp.new"
   else
-    history::raw "$where" recent | tee -p -- "$tmp"
+    history::raw "$where" recent | fzx::tee -p -- "$tmp"
     ps=("${PIPESTATUS[@]}")
   fi
   if [[ "${ps[*]}" == "0 0" ]]; then

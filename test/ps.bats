@@ -296,8 +296,7 @@ stub() {
   fzx::session_create ps "$PS_DIR"
   printf '%s\0' user all tree > "$FZX_SESSION_DIR/meta/modes"
   run "$FZX" _cb load
-  # failed once under load, cause unknown (TODO.md): what it said
-  [ "$status" -eq 0 ] || { printf 'status %s\n%s\n' "$status" "$output" | head -20; tail -5 "$FZX_STATE_DIR/fzx.log"; return 1; }
+  [ "$status" -eq 0 ]
   [[ "${lines[0]}" =~ ^\ *PID ]]
   # the cache key carries toggles and sort: mode "user", no toggles on, sort cpu
   [ -s "$FZX_SESSION_DIR/data/user+@cpu" ]

@@ -305,6 +305,12 @@ fzx::glyphs_plain() {
   fi
 }
 
+# fzx::tee <tee's arguments>: GNU's tee where it goes by another name (Ubuntu, whose tee is uutils'): that of uutils 0.10
+# aborts, the list cut short with it, when the user's pipes are near the kernel's limit and new ones come small
+fzx::tee() {
+  if command -v gnutee > /dev/null; then command gnutee "$@"; else command tee "$@"; fi
+}
+
 # fzx::sgr_strip: stdin with its SGR escapes (colors, bold, underline) taken out, line by line as it comes. fzx
 # honours NO_COLOR here, once, for every module's rows and previews (lib/callback.sh, lib/rows.sh), so a module
 # that colors without asking (git --color=always) is plain too. Other escapes (images, hyperlinks) pass.

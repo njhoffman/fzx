@@ -109,7 +109,7 @@ fzx::_rows_source() {
   if [[ -n "$file" ]]; then
     local tmp
     fzx::mktemp tmp || return 1
-    fzx::_rows_timed | tee -- "$tmp"
+    fzx::_rows_timed | fzx::tee -- "$tmp"
     rc="${PIPESTATUS[0]}"
     if ((rc == 0)); then mv -f -- "$tmp" "$file"; else rm -f -- "$tmp"; fi
     return "$rc"
@@ -251,7 +251,7 @@ fzx::_rows_listed() {
 # times leave the listing out (fzx rows writes it, fzx preview-item reads it)
 fzx::_rows_kept() {
   if [[ -n "${_FZX_BENCH_RAW:-}" ]]; then
-    fzx::_rows_source | tee -- "$_FZX_BENCH_RAW"
+    fzx::_rows_source | fzx::tee -- "$_FZX_BENCH_RAW"
     return "${PIPESTATUS[0]}"
   fi
   fzx::_rows_source
