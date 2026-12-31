@@ -27,16 +27,12 @@ browser::_firefox_cmd() {
   return 0
 }
 
-# browser::_spawn <command> <args...>: run detached from fzx and its terminal
-browser::_spawn() {
-  command setsid -f "$@" > /dev/null 2>&1 < /dev/null
-}
-
 # browser::open <src<TAB>url...>: each profile's URLs in one call to its browser
 browser::open() {
   local item src url name prof rc=0 cmd
   local -A urls=()
   local -a order=()
+  fzx::require builtin
   for item; do
     [[ "$item" == *$'\t'* ]] || continue
     src="${item%%$'\t'*}" url="${item#*$'\t'}"
@@ -54,7 +50,7 @@ browser::open() {
         rc=1
         continue
       fi
-      browser::_spawn "$BROWSER_CMD" --profile "${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/$prof" "${list[@]}" || rc=1
+      fzx::spawn "$BROWSER_CMD" --profile "${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/$prof" "${list[@]}" || rc=1
     else
       cmd="${FZX_BROWSER_CHROMIUM_CMDS[$name]:-}"
       if [[ -z "$cmd" ]] || ! command -v "$cmd" > /dev/null; then
@@ -62,7 +58,7 @@ browser::open() {
         rc=1
         continue
       fi
-      browser::_spawn "$cmd" "--profile-directory=$prof" "${list[@]}" || rc=1
+      fzx::spawn "$cmd" "--profile-directory=$prof" "${list[@]}" || rc=1
     fi
   done
   return "$rc"
@@ -75,7 +71,8 @@ browser::action() {
   case "$action" in
     open | open-stay) browser::open "$@" ;;
     xdg)
-      for a; do [[ -n "$a" ]] && { browser::_spawn xdg-open "$a" || rc=1; }; done
+      fzx::require builtin
+      for a; do [[ -n "$a" ]] && { fzx::spawn -w 10 xdg-open "$a" || rc=1; }; done
       return "$rc"
       ;;
     copy-title)

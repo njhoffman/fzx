@@ -48,6 +48,37 @@ fzx::_clip_owner() {
   fi
 }
 
+# fzx::spawn [-w TENTHS] [-n NAME] <command...>: a program detached from fzx and its terminal, so it outlives both.
+# Fails, saying why on stderr, when the program is not there or ends with an error within TENTHS of a second (3; more
+# for a launcher such as xdg-open, which ends by itself): later than that it is on its own. NAME: what to call it
+fzx::spawn() {
+  local _tenths=3 _name="" _pid _i _rc=0
+  while [[ "${1:-}" == -[wn] ]]; do
+    if [[ "$1" == -w ]]; then _tenths="$2"; else _name="$2"; fi
+    shift 2
+  done
+  _name="${_name:-${1##*/}$( (($# > 1)) && printf ' %s' "${@: -1}")}"
+  type -P -- "$1" > /dev/null || { printf '%s not found\n' "$1" >&2; return 127; }
+  # bash starts a background command with ctrl-c ignored, which a terminal would pass on to all that runs in it
+  if command -v setsid > /dev/null && env --default-signal=INT,QUIT true 2> /dev/null; then
+    env --default-signal=INT,QUIT setsid "$@" > /dev/null 2>&1 < /dev/null &
+  else
+    nohup "$@" > /dev/null 2>&1 < /dev/null &
+  fi
+  _pid=$!
+  for ((_i = 0; _i < _tenths * 5; _i++)); do
+    kill -0 "$_pid" 2> /dev/null || break
+    sleep 0.02
+  done
+  if kill -0 "$_pid" 2> /dev/null; then
+    disown "$_pid" 2> /dev/null
+    return 0
+  fi
+  wait "$_pid" 2> /dev/null || _rc=$?
+  ((_rc == 0)) || printf '%s failed (exit %s)\n' "$_name" "$_rc" >&2
+  return "$_rc"
+}
+
 # fzx::open_url <url...>: each in the default browser (xdg-open, else macOS open); false if one failed
 fzx::open_url() {
   local opener u rc=0

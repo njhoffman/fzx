@@ -263,7 +263,7 @@ google-chrome|--profile-directory=Profile 2|https://w/|https://w2/|" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* && " ${FZF_ARGS[*]} " == *" --with-nth=3 "* ]]
   [[ "$(fzf_bind enter)" == "enter:become($FZX _cb action open {+1..2})"* ]]
-  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:execute-silent($FZX _cb action open-stay {+1..2})"* ]]
+  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform($FZX _cb notify open-stay {+1..2})"* ]]
   [[ "$(fzf_bind alt-Y)" == *"notify copy-title {+4}"* ]]
 }
 
@@ -276,4 +276,12 @@ google-chrome|--profile-directory=Profile 2|https://w/|https://w2/|" ]
   [ "$(browser::summary browser)" = "chrome, firefox" ]
   FZX_BROWSER_CHROMIUM_DIRS=() FZX_BROWSER_FIREFOX_DIR="$BATS_TEST_TMPDIR/none"
   ! browser::applicable || false
+}
+
+@test "actions: a browser that ends with an error at once is a failure" {
+  printf '#!/usr/bin/env bash\nexit 3\n' | tee "$(command -v xdg-open)" > "$(command -v google-chrome)"
+  run "$BR/actions.sh" xdg "https://x/"
+  [ "$status" -eq 1 ] && [[ "$output" == *"xdg-open https://x/ failed (exit 3)"* ]]
+  run "$BR/actions.sh" open $'chrome:Profile 2\thttps://w/'
+  [ "$status" -eq 1 ] && [[ "$output" == *"google-chrome https://w/ failed (exit 3)"* ]]
 }

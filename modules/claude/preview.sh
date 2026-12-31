@@ -89,7 +89,7 @@ claude::preview() {
     ((${p1:-0})) && printf ', %s P1' "$p1"
     ((${overdue:-0})) && printf ', %s overdue' "$overdue"
     printf ')%s\n' "$R"
-    grep -n '^- \[[ ~]\]' "$todo" | sed -E 's/^([0-9]+):- \[[ ~]\] \*\*([^*]+)\*\*.*\((p[123])\).*/\3\t\2\t\1/' |
+    grep -n '^- \[[ ~]\]' "$todo" | sed -E 's/^([0-9]+):- \[[ ~]\] \*\*(([^*]|\*[^*])+)\*\*.*\((p[123])\).*/\4\t\2\t\1/' |
       grep -E '^p[123]'$'\t' | sort -s -k1,1 | head -n 6 |
       awk -F'\t' -v d="$D" -v r="$R" -v c1=$'\e['"${FZX_COLORS[claude_p1]:-38;5;203}m" '
         { p = ($1 == "p1") ? c1 : ($1 == "p2") ? "\033['"${FZX_COLORS[white]:-38;5;255}"'m" : d; printf "  %s%s%s %s %s:%s%s\n", p, toupper($1), r, $2, d, $3, r }'

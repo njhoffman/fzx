@@ -94,7 +94,10 @@ youtube::action() {
   done
   ((${#urls[@]})) || return 0
   case "$action" in
-    play) nohup "${FZX_YOUTUBE_PLAYER[@]:-mpv}" -- "${urls[@]}" > /dev/null 2>&1 & ;;
+    play)
+      fzx::require builtin
+      fzx::spawn -w 5 "${FZX_YOUTUBE_PLAYER[@]:-mpv}" -- "${urls[@]}"
+      ;;
     audio)
       trap : INT
       "${FZX_YOUTUBE_PLAYER[@]:-mpv}" --no-video -- "${urls[@]}"

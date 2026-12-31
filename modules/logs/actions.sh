@@ -8,9 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/preview.sh"
 logs::action() {
   case "${1:-}" in
     follow)
-      trap : INT
-      logs::view "${2:-}" "${3:-}" 1
-      return 0
+      fzx::follow logs::view "${2:-}" "${3:-}" 1
       ;;
     *)
       printf 'logs: unknown action: %s\n' "${1:-}" >&2

@@ -27,9 +27,9 @@ applications::run_action() {
   dir="$(applications::_field "$file" Path)"
   [[ -d "$dir" ]] || dir="$PWD"
   if [[ "$(applications::_field "$file" Terminal)" == true ]]; then
-    (cd "$dir" && command setsid -f "${TERMINAL:-x-terminal-emulator}" -e sh -c "$line" > /dev/null 2>&1 < /dev/null)
+    (cd "$dir" && fzx::spawn -n "$line" "${TERMINAL:-x-terminal-emulator}" -e sh -c "$line")
   else
-    (cd "$dir" && command setsid -f sh -c "$line" > /dev/null 2>&1 < /dev/null)
+    (cd "$dir" && fzx::spawn -n "$line" sh -c "$line")
   fi
 }
 
@@ -37,6 +37,7 @@ applications::run_action() {
 # applications directory, as every listed one does), else dex by its path; detached from fzx
 applications::launch() {
   local file id rc=0 dir
+  fzx::require builtin
   for file; do
     if [[ "$file" == *"#action:"* ]]; then
       applications::run_action "$file" || rc=1
@@ -49,9 +50,9 @@ applications::launch() {
         [[ "$file" == "$dir"/* ]] && { id="${file#"$dir"/}" && id="${id//\//-}"; break; }
       done < <(applications::dirs)
       [[ -n "$id" ]] || id="${file##*/}"
-      command setsid -f gtk-launch "$id" > /dev/null 2>&1 < /dev/null || rc=1
+      fzx::spawn -w 10 gtk-launch "$id" || rc=1
     elif command -v dex > /dev/null; then
-      command setsid -f dex "$file" > /dev/null 2>&1 < /dev/null || rc=1
+      fzx::spawn -w 10 dex "$file" || rc=1
     else
       printf 'applications: needs gtk-launch or dex\n' >&2
       return 1

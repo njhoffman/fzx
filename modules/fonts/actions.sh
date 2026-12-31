@@ -20,14 +20,10 @@ fonts::action() {
       ;;
     folder)
       local opened=0
+      fzx::require builtin
       for a; do
         [[ -f "$a" ]] || continue
-        if command setsid -f xdg-open "${a%/*}" > /dev/null 2>&1 < /dev/null; then
-          opened=$((opened + 1))
-        else
-          printf 'fonts: xdg-open could not open %s\n' "${a%/*}" >&2
-          rc=1
-        fi
+        if fzx::spawn -w 10 xdg-open "${a%/*}"; then opened=$((opened + 1)); else rc=1; fi
       done
       ((opened || rc)) || { printf 'fonts: no font file to open the folder of\n' >&2; return 1; }
       return "$rc"

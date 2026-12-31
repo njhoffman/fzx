@@ -140,6 +140,9 @@ logs::view() {
         logs::show "$kind" "$target" 0 | fzx::render_text --language log --style plain
       else
         logs::show "$kind" "$target" "$follow" | logs::colorize
+        # following, the follower's status, not the colorizer's
+        local ps=("${PIPESTATUS[@]}")
+        ((follow == 0)) || return "${ps[0]}"
       fi
       ;;
     unit-user | unit-system)

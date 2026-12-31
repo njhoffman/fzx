@@ -37,13 +37,10 @@ ps::_trace() {
   local pid="$1"
   shift
   command -v strace > /dev/null || {
-    printf 'ps: strace is not installed (press a key)\n' >&2
-    read -r -s -n 1 2> /dev/null || :
+    printf 'ps: strace is not installed\n' >&2
     return 1
   }
-  trap : INT
-  ps::_as_tracer "$pid" strace -f "$@" -p "$pid"
-  return 0
+  fzx::follow ps::_as_tracer "$pid" strace -f "$@" -p "$pid"
 }
 
 # ps::action <term|kill|sudo-term|sudo-kill|trace|trace-errors> <pid...> (trace: the first pid)

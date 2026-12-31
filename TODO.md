@@ -1120,7 +1120,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       not expand a leading ~/ as files::new does (reproduced).
 - [x] **git diff: ranges whose end has a dot break the blame and history previews** (p2) [bug] (added 2026-12-30) (done 2026-12-31 03:58):
       `${GIT_REV##*.}` turns v1.0..v1.1 into 1 (reproduced; modules/git/preview.sh, twice). `##*..`.
-- [ ] **todos: a title with a * in it is not read as the title** (p2) [bug] (added 2026-12-30): `[^*]+` in the title
+- [x] **todos: a title with a * in it is not read as the title** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:14): `[^*]+` in the title
       regex (todos source, preview and actions, repos and claude previews), so the whole line shows, asterisks
       included (reproduced; items in five of the TODO.md files have one). ~/.shell's todo-status has the same regex
       and claims go by title: change both together.
@@ -1151,7 +1151,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **bluetooth: a device name that is not ASCII can empty the list** (p2) [bug] (added 2026-12-30): in the text
       fallback busctl writes such bytes as octal, which bluetooth::text_json passes on as invalid JSON (the parse
       failure is reproduced, the empty list not on real devices).
-- [ ] **applications, browser, fonts: a failed launch says nothing** (p2) [bug] (added 2026-12-30): `setsid -f`
+- [x] **applications, browser, fonts: a failed launch says nothing** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:14): `setsid -f`
       returns 0 whatever the program does, so the error branches never run (reproduced). Check the command first, and
       wait briefly for an early failure of gtk-launch and xdg-open. youtube's play has the same gap with a missing
       player.
@@ -1159,7 +1159,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       once, since clearing the query fires `change`; and typing hides the question but leaves it pending, so the next
       enter sends without asking (both reproduced, nothing sent). One transform for change that skips the send's own
       and clears state/chat_pending.
-- [ ] **ps, docker, logs, systemd: a follower's error flashes by** (p2) [bug] (added 2026-12-30): follow actions
+- [x] **ps, docker, logs, systemd: a follower's error flashes by** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:14): follow actions
       return 0 when strace, docker logs or journalctl fail, so nothing pauses on the message (reproduced for ps and
       docker). One helper that keeps the status and takes ctrl-c's 130 as fine, which also fixes aws's log tail
       reporting a failure after ctrl-c.

@@ -122,11 +122,8 @@ fzx::go_open() {
     printf 'fzx: go: no opener found (xdg-open or open) for %s\n' "$1" >&2
     return 1
   fi
-  if command -v setsid > /dev/null; then
-    command setsid -f "$opener" "$1" > /dev/null 2>&1 < /dev/null
-  else
-    nohup "$opener" "$1" > /dev/null 2>&1 < /dev/null &
-  fi
+  fzx::require builtin
+  fzx::spawn -w 10 "$opener" "$1"
 }
 
 # fzx::go_editor <var>: $VISUAL or $EDITOR as words (a shell function's name falls back to nvim, then vi)

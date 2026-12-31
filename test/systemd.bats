@@ -306,3 +306,11 @@ stub_systemctl() {
   FZX_MODE=system run "$MODS/systemd/source.sh"
   [[ "$output" == *"Love "$'\xe2\x9d\xa4'* && "$output" != *$'\xef\xb8\x8f'* ]]
 }
+
+@test "systemd: a journal that cannot be followed is a failure" {
+  stub_cmd systemctl ':'
+  stub_cmd journalctl 'echo "no journal" >&2; exit 1'
+  run "$MODS/systemd/actions.sh" journal user:u1.service
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no journal"* ]]
+}

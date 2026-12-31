@@ -316,3 +316,17 @@ STUB
   [[ "${lines[-2]}" == *"a-very-long-container-name-…"* ]]
   [ "$(LC_ALL=C.UTF-8 awk -F'\t' '{ print index($2, "busybox") }' <<< "${lines[-2]}")" = "$(LC_ALL=C.UTF-8 awk -F'\t' '{ print index($2, "busybox") }' <<< "${lines[-1]}")" ]
 }
+
+@test "logs: a follower that fails is a failure, one container or several; ctrl-c's status is not" {
+  printf '#!/usr/bin/env bash\n[[ "$1" == inspect ]] && { echo "/n"; exit; }\n[[ "${@: -1}" == bad ]] || exit 0\necho "no such container"\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/docker"
+  FZX_MODE=containers run "$DOCKER/actions.sh" logs bad
+  [ "$status" -eq 1 ]
+  FZX_MODE=containers run "$DOCKER/actions.sh" logs bad c1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no such container"* ]]
+  FZX_MODE=containers run "$DOCKER/actions.sh" logs c1 c2
+  [ "$status" -eq 0 ]
+  printf '#!/usr/bin/env bash\nexit 130\n' > "$BATS_TEST_TMPDIR/bin/docker"
+  FZX_MODE=containers run "$DOCKER/actions.sh" logs c1
+  [ "$status" -eq 0 ]
+}

@@ -169,7 +169,7 @@ gtk-launch kde-tool.desktop" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=2 "* ]]
   [[ "$(fzf_bind enter)" == "enter:become($FZX _cb action launch {+s1})"* ]]
-  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:execute-silent($FZX _cb action launch-stay {+s1})"* ]]
+  [[ "$(fzf_bind ctrl-o)" == "ctrl-o:transform($FZX _cb notify launch-stay {+s1})"* ]]
   [[ "$(fzf_bind ctrl-y)" == *"copy {+2}"* ]]
 }
 
@@ -187,4 +187,16 @@ gtk-launch kde-tool.desktop" ]
   row="$(grep heart.desktop <<< "$output")"
   [ "$(cut -f4 <<< "$row")" = "Love $(printf '\u2764')" ]
   [[ "$(cut -f3 <<< "$row")" != *$'\xef\xb8\x8f'* ]]
+}
+
+@test "actions: a launch that fails says why; an action's command that is not there too" {
+  printf '#!/usr/bin/env bash\nexit 2\n' > "$STUBS/gtk-launch"
+  run "$APPS/actions.sh" launch "$H/browser.desktop"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"gtk-launch browser.desktop failed (exit 2)"* ]]
+  entry "$S/act.desktop" "[Desktop Entry]" "Type=Application" "Name=Act" "Exec=x" "Actions=go;" "" \
+    "[Desktop Action go]" "Name=Go" "Exec=no-such-program --go"
+  run "$APPS/actions.sh" launch "$S/act.desktop#action:go"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no-such-program --go failed (exit 127)"* ]]
 }

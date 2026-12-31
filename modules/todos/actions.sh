@@ -27,12 +27,12 @@ todos::_mark() {
       at = 0
       if (match(t, /\(added [0-9-]+\)/)) at = RSTART + RLENGTH - 1
       if (!at) {
-        off = match(t, /^- \[[ ~xX]\] \*\*[^*]+\*\*/) ? RLENGTH : 6
+        off = match(t, /^- \[[ ~xX]\] \*\*([^*]|\*[^*])+\*\*/) ? RLENGTH : 6
         rest = substr(t, off + 1)
         if (match(rest, /^[^[]*\[[a-z][a-z0-9-]*\]/)) at = off + RLENGTH
       }
       if (!at && match(t, /\(p[123]\)/)) at = RSTART + RLENGTH - 1
-      if (!at && match(t, /^- \[[ ~xX]\] \*\*[^*]+\*\*/)) at = RLENGTH
+      if (!at && match(t, /^- \[[ ~xX]\] \*\*([^*]|\*[^*])+\*\*/)) at = RLENGTH
       if (!at) return t " (" tag ")"
       return substr(t, 1, at) " (" tag ")" substr(t, at + 1)
     }

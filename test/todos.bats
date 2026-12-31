@@ -1053,3 +1053,12 @@ EOF
   run lines_of "$Q"
   [[ "$output" == *'◌'* ]]
 }
+
+@test "titles: an asterisk inside the bold title is part of it, in rows, the preview and a tick" {
+  printf -- '# TODO\n\n## A\n\n- [ ] **Text in /* */ and `click.*` hooks** (p1) [bug] (added 2026-12-01): the **rest** of it\n' > "$P/TODO.md"
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" == *'Text in /* */ and `click.*` hooks' ]]
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/preview.sh' \"\$(NO_COLOR=1 '$TODOS/source.sh' | sed -n 1p | cut -f1)\""
+  [ "$(grep -c 'click' <<< "$output")" -eq 1 ]
+  [[ "$output" == *'the rest of it'* || "$output" == *'the **rest** of it'* ]]
+}

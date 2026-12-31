@@ -9,7 +9,7 @@ toggle  firefox    -       Firefox profiles                                     
 sort    recent     -       history: last visited first                                  default,desc,column=VISITED
 sort    visits     -       history: most visited first                                  desc,column=VISITS
 action  open       -       open in the row's browser and profile, then close            become,default
-action  open-stay  ctrl-o  open in the row's browser and profile                        silent
-action  xdg        alt-O   open in the default browser (xdg-open)                        silent
+action  open-stay  ctrl-o  open in the row's browser and profile                        notify
+action  xdg        alt-O   open in the default browser (xdg-open)                        notify
 action  copy       ctrl-y  copy the URLs                                                silent,builtin
 action  copy-title  alt-Y   copy the titles                                             notify

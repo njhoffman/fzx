@@ -102,7 +102,7 @@ todos::preview() {
   printf '%s%s%s\n' "$DIM" "${rule// /─}" "$R"
   md="$(sed -n "${start},${end}p" "$file" | awk '
     NR == 1 {
-      sub(/^- \[[ xX~]\] /, ""); sub(/^\*\*[^*]+\*\* */, "")
+      sub(/^- \[[ xX~]\] /, ""); sub(/^\*\*([^*]|\*[^*])+\*\* */, "")
       gsub(/\(p[123]\) */, ""); gsub(/\(due [0-9-]+\) */, ""); gsub(/\(added [0-9-]+\) */, ""); gsub(/\(done [0-9-]+[ 0-9:]*\) */, ""); gsub(/\[[a-z][a-z0-9-]*\] */, ""); sub(/^: */, "")
       if ($0 ~ /[^ ]/) { printf "%s", $0; prev = $0 }
       next

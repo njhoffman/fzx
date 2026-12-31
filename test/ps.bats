@@ -335,3 +335,14 @@ stub() {
   run env -u NO_COLOR bash -c "source '$FZX_REPO/lib/core.sh'; source '$PS_DIR/source.sh'; USER=me ps::color 1 <<< \"\$1\" | tail -1" _ "$table"
   [[ "$output" == *$'\e[38;5;81m[kworker/0:1]'* ]]
 }
+
+@test "actions: a trace that fails says so by its status; ctrl-c's is fine" {
+  stub sudo '"$@"'
+  stub strace 'echo "ptrace: not permitted" >&2; exit 1'
+  run "$PS_DIR/actions.sh" trace 1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not permitted"* ]]
+  stub strace 'exit 130'
+  run "$PS_DIR/actions.sh" trace 1
+  [ "$status" -eq 0 ]
+}

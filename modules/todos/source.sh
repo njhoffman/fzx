@@ -184,7 +184,7 @@ todos::parse() {
       return substr(t, 1, k - 1) substr(t, k + length(c) + 2)
     }
     function title(t) {
-      if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4)
+      if (match(t, /^\*\*([^*]|\*[^*])+\*\*/)) t = substr(t, 3, RLENGTH - 4)
       else t = nocat(t)
       sub(/ *\(p[123]\) */, " ", t); sub(/ *\(added [0-9-]+\) */, " ", t); sub(/ *\(done [0-9-]+[ 0-9:]*\) */, " ", t); sub(/^ +/, "", t); sub(/ +$/, "", t); sub(/\.$/, "", t)
       return t

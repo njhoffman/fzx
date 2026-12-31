@@ -582,3 +582,18 @@ SCRIPT
   [ "$(fzf_bind alt-n)" = "alt-n:toggle+down" ]
   [ "$(fzf_bind alt-p)" = "alt-p:toggle+up" ]
 }
+
+@test "spawn: outlives its caller with ctrl-c at its default, in a session of its own; says what is missing" {
+  local out="$BATS_TEST_TMPDIR/spawned" pid i
+  run bash -c 'source "$1/lib/core.sh"; fzx::require builtin; fzx::spawn sh -c "echo \$\$ > \"\$1\"; exec sleep 30" _ "$2"' _ "$FZX_REPO" "$out"
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  for ((i = 0; i < 50; i++)); do [ -s "$out" ] && break; sleep 0.1; done
+  pid="$(< "$out")"
+  kill -0 "$pid"
+  [ "$(ps -o sid= -p "$pid" | tr -d ' ')" = "$pid" ]
+  # bit 2 of SigIgn is SIGINT
+  (( (16#$(awk '/^SigIgn/ { print $2 }' "/proc/$pid/status") & 2) == 0 ))
+  kill "$pid"
+  run -127 bash -c 'source "$1/lib/core.sh"; fzx::require builtin; fzx::spawn no-such-program x' _ "$FZX_REPO"
+  [ "$output" = "no-such-program not found" ]
+}

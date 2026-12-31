@@ -33,22 +33,27 @@ aws::console_url() {
 # aws::logs_merged <group...>: follow several log groups at once, each line prefixed with its group's name
 # in its own color; ctrl-c stops them all
 aws::logs_merged() {
-  local id i=0 pids=() colors=(81 114 255 147 117 159) prefix
+  local id i=0 rc=0 pids=() colors=(81 114 255 147 117 159) prefix
   for id in "$@"; do
     printf -v prefix '\e[38;5;%sm[%s]\e[0m ' "${colors[i % 6]}" "$id"
-    aws::cli logs tail "$id" --follow --format short --since "${FZX_AWS_TAIL_SINCE:-1h}" 2>&1 |
-      awk -v p="$prefix" '{ print p $0; fflush() }' &
+    (
+      set -o pipefail
+      aws::cli logs tail "$id" --follow --format short --since "${FZX_AWS_TAIL_SINCE:-1h}" 2>&1 |
+        awk -v p="$prefix" '{ print p $0; fflush() }'
+    ) &
+    pids+=("$!")
     i=$((i + 1))
   done
   printf '\e[2mfollowing %s log groups (ctrl-c returns)\e[0m\n' "$#"
-  # the followers, not what colors their lines ($!): that would leave a quiet one following for good
-  # shellcheck disable=SC2207
-  pids=($(jobs -p))
-  ((${#pids[@]} == 0)) || wait "${pids[@]}" 2> /dev/null
+  # each follower's status; over 128 is ctrl-c, which leaves the others following: stopped below
+  for id in "${pids[@]}"; do
+    wait "$id" 2> /dev/null || { rc=$?; ((rc > 128)) && break; }
+  done
   for id in "${pids[@]}"; do
     pkill -TERM -P "$id" 2> /dev/null
     kill "$id" 2> /dev/null
   done
+  return "$rc"
 }
 
 # aws::_json_or_err <aws args...>: one call's answer, its JSON colored when jq is there and it parses (else as it
@@ -154,15 +159,12 @@ aws::action() {
       ((st == 0)) || rc="$st"
       ;;
     logs:logs)
-      # ctrl-c ends the follow, not fzx
-      trap : INT
       if ((${#ids[@]} == 1)); then
         printf '\e[2maws logs tail %s --follow (ctrl-c returns)\e[0m\n' "${ids[0]}"
-        aws::cli logs tail "${ids[0]}" --follow --format short --since "${FZX_AWS_TAIL_SINCE:-1h}" || rc=$?
+        fzx::follow aws::cli logs tail "${ids[0]}" --follow --format short --since "${FZX_AWS_TAIL_SINCE:-1h}" || rc=$?
       else
-        aws::logs_merged "${ids[@]}"
+        fzx::follow aws::logs_merged "${ids[@]}" || rc=$?
       fi
-      trap - INT
       ;;
     inspect:*) aws::_inspect "$mode" "${ids[@]}" || rc=$? ;;
     start:ec2 | stop:ec2 | reboot:ec2)

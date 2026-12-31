@@ -60,23 +60,28 @@ docker::cmd_run() {
 # docker::logs_merged <container...>: follow several containers at once, each line prefixed with its
 # container's name in its own color (docker-fzf's dla); ctrl-c stops them all
 docker::logs_merged() {
-  local id name i=0 pids=() colors=(81 114 255 147 117 159)
+  local id name i=0 rc=0 pids=() colors=(81 114 255 147 117 159)
   for id in "$@"; do
     name="$(command docker inspect --format '{{.Name}}' "$id" 2> /dev/null)"
     name="${name#/}"
-    command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$id" 2>&1 |
-      fzx::sed_lines "s/^/$(printf '\e[38;5;%sm' "${colors[i % 6]}")[${name//\//_}]$(printf '\e[0m') /" &
+    (
+      set -o pipefail
+      command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$id" 2>&1 |
+        fzx::sed_lines "s/^/$(printf '\e[38;5;%sm' "${colors[i % 6]}")[${name//\//_}]$(printf '\e[0m') /"
+    ) &
+    pids+=("$!")
     i=$((i + 1))
   done
   printf '\e[2mfollowing %s containers (ctrl-c returns)\e[0m\n' "$#"
-  # the followers, not what colors their lines ($!): that would leave a quiet one following for good
-  # shellcheck disable=SC2207
-  pids=($(jobs -p))
-  ((${#pids[@]} == 0)) || wait "${pids[@]}" 2> /dev/null
+  # each follower's status; over 128 is ctrl-c, which leaves the others following: stopped below
+  for id in "${pids[@]}"; do
+    wait "$id" 2> /dev/null || { rc=$?; ((rc > 128)) && break; }
+  done
   for id in "${pids[@]}"; do
     pkill -TERM -P "$id" 2> /dev/null
     kill "$id" 2> /dev/null
   done
+  return "$rc"
 }
 
 # docker::_compose <project> <command...>: docker compose on a project, by the files it was made from: without -f it reads
@@ -135,21 +140,16 @@ docker::action() {
     # disk use by images, containers, volumes and the build cache, then per item; any mode
     df:*) { command docker system df && printf '\n' && command docker system df -v; } | ${PAGER:-less -R} ;;
     logs:containers)
-      # ctrl-c ends the follow, not fzx
-      trap : INT
       if (($# == 1)); then
         printf '\e[2mdocker logs -f %s (ctrl-c returns)\e[0m\n' "$1"
-        command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$1"
+        fzx::follow command docker logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" "$1" || rc=$?
       else
-        docker::logs_merged "$@"
+        fzx::follow docker::logs_merged "$@" || rc=$?
       fi
-      trap - INT
       ;;
     logs:compose)
       printf '\e[2mdocker compose -p %s logs -f (ctrl-c returns)\e[0m\n' "$1"
-      trap : INT
-      docker::_compose "$1" logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}"
-      trap - INT
+      fzx::follow docker::_compose "$1" logs -f --tail "${FZX_DOCKER_LOG_LINES:-40}" || rc=$?
       ;;
     inspect:containers | inspect:images | inspect:volumes | inspect:networks)
       local kind="${mode%s}"

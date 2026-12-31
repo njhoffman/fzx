@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.5] - 2026-12-31
+
+### Changed
+
+- applications ctrl-o, browser ctrl-o and alt-O, youtube alt-enter: the footer says what was opened, or why it was not.
+
+### Fixed
+
+- applications, browser, fonts, youtube and `fzx go`: a launch that fails says so (a program that is not there, or one
+  that ends with an error at once) instead of nothing.
+- ps, docker, logs, systemd: when following fails (strace, docker logs, journalctl), its message waits for a key instead
+  of flashing by. aws: ctrl-c in a log tail is no longer reported as a failure.
+- todos, and the repos and claude previews: a title with a `*` in it (`click.*`) is read as the title; the whole line
+  showed.
+
 ## [0.232.4] - 2026-12-31
 
 ### Fixed
@@ -4195,7 +4210,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.4...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.5...HEAD
+[0.232.5]: https://github.com/njhoffman/fzx/compare/v0.232.4...v0.232.5
 [0.232.4]: https://github.com/njhoffman/fzx/compare/v0.232.3...v0.232.4
 [0.232.3]: https://github.com/njhoffman/fzx/compare/v0.232.2...v0.232.3
 [0.232.2]: https://github.com/njhoffman/fzx/compare/v0.232.1...v0.232.2

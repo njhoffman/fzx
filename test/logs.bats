@@ -134,7 +134,12 @@ CFG
   run "$MODS/logs/actions.sh" follow docker abc
   [ "$(cut -d' ' -f2- "$BATS_TEST_TMPDIR/calls" | tr '\n' '|')" = "-n 50 -F -- /var/log/x.log|logs --tail 200 -f abc|" ]
   run "$MODS/logs/actions.sh" follow bogus x
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 2 ]
+  # what failed is known, through the colorizer too: the list waits for a key then
+  stub_cmd docker 'echo "no such container" >&2; exit 1'
+  run "$MODS/logs/actions.sh" follow docker gone
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no such container"* ]]
   run "$MODS/logs/actions.sh" explode file x
   [ "$status" -eq 2 ]
 }

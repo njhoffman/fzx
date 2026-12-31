@@ -56,12 +56,10 @@ systemd::action() {
       return "$rc"
       ;;
     journal)
-      trap : INT
       id="$1"
       local unit
       systemd::_journal_unit "${id%%:*}" "${id#*:}" unit
-      SYSTEMD_COLORS=1 command journalctl "--${id%%:*}" -u "$unit" -n 100 -f
-      return 0
+      SYSTEMD_COLORS=1 fzx::follow command journalctl "--${id%%:*}" -u "$unit" -n 100 -f
       ;;
     edit)
       id="$1"

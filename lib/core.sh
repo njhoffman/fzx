@@ -253,6 +253,18 @@ fzx::pause() {
   return "$rc"
 }
 
+# fzx::follow <command...>: a command that runs until ctrl-c (strace, docker logs -f, journalctl -f), or a function
+# running one: ctrl-c ends it, not fzx, and is no failure; its status otherwise, so that what it said when it
+# failed is read before the list comes back (the action callback pauses on a failure)
+fzx::follow() {
+  local _rc=0 _int=0
+  trap '_int=1' INT
+  "$@" || _rc=$?
+  trap - INT
+  ((_int || _rc == 130)) && return 0
+  return "$_rc"
+}
+
 # fzx::sed_lines <sed args...>: sed writing each line as it is done (a preview drawing as it comes, a log
 # followed). stdbuf -oL, not sed -u: -u also reads a byte per syscall, 5 to 30 times slower on a long input
 fzx::sed_lines() {

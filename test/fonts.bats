@@ -117,3 +117,10 @@ STUB
   fonts::applicable
   [ "$(fonts::summary fonts)" = "3 families" ]
 }
+
+@test "actions: a folder xdg-open cannot open is a failure" {
+  printf '#!/usr/bin/env bash\nexit 4\n' > "$STUBS/xdg-open"
+  run "$FONTS/actions.sh" folder "$BATS_TEST_TMPDIR/f/Mono.ttf"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"xdg-open $BATS_TEST_TMPDIR/f failed (exit 4)"* ]]
+}
