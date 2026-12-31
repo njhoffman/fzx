@@ -1137,10 +1137,12 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       the panes fzx opens itself (lib/run.sh: split-window, new-pane, fzf at --height=100%). There, bind it to
       `tmux resize-pane -Z`, or to a new-pane resize. alt-z is an action of git, colors and fzftab, which hides
       the zoom on those screens: pick another key for one of the two.
-- [~] **wait: one redraw for a reload and what follows it** (p3) [refactor] (added 2026-12-30): since fzf 0.77 `wait` holds the list and preview
+- [x] **wait: one redraw for a reload and what follows it** (p3) [refactor] (added 2026-12-30) (done 2026-12-30 22:06): since fzf 0.77 `wait` holds the list and preview
       until the actions around it are done (junegunn/fzf#4989), e.g. `reload-sync(...)+change-query(...)+wait+first`.
       Look at mode and toggle switches (they show the old list filtered, and run its preview) and at
       `track-current+reload-sync` in tests, dirs and shell. Before 0.77 `wait` does not group updates.
+      Done for mode switches: reload-sync and wait when the search columns or the header row change and the new list is cached
+      (measured: 23 old rows redrawn and one stale preview before, none after). A plain reload showed neither, so it stays.
 - [x] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30) (done 2026-12-30 21:54): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
       set in colors:theme, but modules/colors/preview.sh's small fzf draws matches without them, and
       modules/colors/sample.sh has no second preview for the preview2 keys. A saved one makes fzf 0.75 and 0.76

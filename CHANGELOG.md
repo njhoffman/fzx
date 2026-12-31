@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.226.1] - 2026-12-30
+
+### Fixed
+
+- Switching to a mode whose list is cached no longer shows the old rows filtered by the new mode's search columns, or draws
+  their preview, for a moment first.
+
 ## [0.226.0] - 2026-12-30
 
 ### Added
@@ -4061,7 +4068,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.226.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.226.1...HEAD
+[0.226.1]: https://github.com/njhoffman/fzx/compare/v0.226.0...v0.226.1
 [0.226.0]: https://github.com/njhoffman/fzx/compare/v0.225.1...v0.226.0
 [0.225.1]: https://github.com/njhoffman/fzx/compare/v0.225.0...v0.225.1
 [0.225.0]: https://github.com/njhoffman/fzx/compare/v0.224.0...v0.225.0

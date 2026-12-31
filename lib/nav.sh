@@ -56,7 +56,10 @@ fzx::nav_mode() {
   _FZX_STAT=(mode - "$current>$mode" "$current")
   local h_own=""
   fzx::meta_get header_own h_own 2> /dev/null || :
-  ((h_from != h_to)) && [[ "$h_own" != 1 ]] && printf 'change-header-lines(%s)+' "$h_to"
+  if ((h_from != h_to)) && [[ "$h_own" != 1 ]]; then
+    printf 'change-header-lines(%s)+' "$h_to"
+    _FZX_NAV_WAIT=1
+  fi
   fzx::_nav_refresh moved
 }
 
@@ -77,8 +80,18 @@ fzx::_nav_refresh() {
   if [[ -n "$moved" ]] && fzx::comp_has scope; then
     fzx::comp_scope_nth "$FZX_SCOPE" nth
     nth="+change-nth($nth)"
+    _FZX_NAV_WAIT=1
   fi
   fzx::reload_action "$(fzx::cb load)" reload "$moved" keep
+  # other columns to match, or a header row more or less, apply to the old list at once: it showed filtered by them, and
+  # its preview ran, until the new list was in. reload-sync and wait draw it all together. Not for a list still to be made:
+  # nothing can be typed while fzf waits
+  if [[ -n "${_FZX_NAV_WAIT:-}" ]]; then
+    local view data
+    fzx::data_key view
+    fzx::data_path data "$view"
+    [[ -f "$data" && ! -e "$FZX_SESSION_DIR/state/fresh" ]] && reload="${reload/reload(/reload-sync(}+wait"
+  fi
   printf 'change-border-label( %s )+%s%s%s+%s' "$label" "$place" "$nth" "$extra" "$reload"
 }
 

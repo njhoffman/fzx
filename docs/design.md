@@ -131,6 +131,12 @@ follow the query (`files:grep`), so a later launch must not start with the last 
 | Escape | `esc` (`FZX_KEYS[escape]`) | `transform(fzx _cb nav escape)`: `become` the parent; `abort` at the root. The root of a tree that is not kept binds plain `abort`, no callback (the owner's exit row records it). fzf acts on Esc after `ESCDELAY` ms, exported from `FZX_ESCDELAY` (25; fzf's default 100). Ctrl-C keeps fzf's abort behavior. Standalone modules keep fzf's Escape behavior. |
 | Placement | `ctrl-^` | `transform(fzx _cb nav placement next)`: the next `FZX_PLACEMENTS` entry that can run here into the root's `state/placement`, save query/pos; inline/popup: `become(fzx --resume <sid>)`; into or out of a tmux pane (split, float): `state/relaunch` + `abort`, and the owner relaunches; `bell` when there is nowhere to go |
 | Popup or inline | `alt-^` (`FZX_KEYS[popup_toggle]`) | `transform(fzx _cb nav placement popup-toggle)`: from a popup to inline, from anywhere else (inline, a split, a float) to the first popup entry of `FZX_PLACEMENTS` (none: a plain popup), as the placement key moves; `bell` where no popup can run. Terminals send ESC ^ for alt-shift-6 |
+| Zoom | `alt-z` (`FZX_KEYS[zoom]`) | fzf's `toggle-zoom` (an inline `--height`, a popup); in a split or float fzx made, where fzf has the whole pane already, `tmux resize-pane -Z` on that pane |
+
+**One redraw on a mode switch.** Actions that change how the list reads (`change-nth` for a search scope, `change-header-lines`)
+apply to the old rows at once: they showed filtered by the new columns, and their preview ran, until the new list was in. With the
+new list cached, `fzx::_nav_refresh` sends `reload-sync(...)+wait` instead of `reload(...)`, and fzf draws it all together. Not for a
+list still to be made: while fzf waits nothing can be typed. A reload alone keeps the old rows by itself and needs neither.
 
 **Placement** belongs to the session tree (`state/placement` on the root): `inline`, `popup[:OPTS]`, `fit`,
 `split:DIR[,SIZE]` (DIR up/down/left/right) or `float[:OPTS]`. `fzx -m ps --popup[=OPTS]`, `--fit`,
