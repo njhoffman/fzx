@@ -507,9 +507,9 @@ EOF2
     tree_signal HUP "$(< "$BATS_TEST_TMPDIR/pane.pid")" ) &
   SECONDS=0
   # a watchdog too slow to be what ends it
-  FZX_PANE_WATCH=30 STUB_FZF_RUN='exec sleep 30' run timeout 15 "$FZX" -m counter --split
+  FZX_PANE_WATCH=90 STUB_FZF_RUN='exec sleep 90' run timeout 60 "$FZX" -m counter --split
   [ "$status" -eq 130 ]
-  ((SECONDS < 10))
+  ((SECONDS < 60))
   # the race a loaded machine shows: the shell reaps fzf, ended by the hangup, and records its 129 first
   STUB_FZF_RC=129 run "$FZX" -m counter --split
   [ "$status" -eq 130 ]

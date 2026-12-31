@@ -180,14 +180,16 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
 }
 
 @test "services: nothing browsed yet in time (a completion's limit) says so; the browse goes on and the next has it" {
+  # it answers only when told to, so a busy machine cannot make it early or late
   stub avahi-browse << 'EOF'
-sleep 2.5
+for ((i = 0; i < 1200; i++)); do [[ -e "$BATS_TEST_TMPDIR/answer" ]] && break; sleep 0.05; done
 printf '=;eth0;IPv4;Late;_http._tcp;local;late.local;10.0.0.9;80;\n'
 EOF
   FZX_NETWORK_SERVICES_TIMEOUT=0 run src services
   [[ "$output" == *"no services yet"* ]]
+  touch "$BATS_TEST_TMPDIR/answer"
   local i
-  for ((i = 0; i < 60; i++)); do [ -s "$FZX_CACHE_DIR/network/services" ] && break; sleep 0.1; done
+  for ((i = 0; i < 300; i++)); do [ -s "$FZX_CACHE_DIR/network/services" ] && break; sleep 0.1; done
   run src services
   [[ "${lines[1]}" == *"late.local:80"* ]]
 }

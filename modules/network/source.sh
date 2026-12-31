@@ -238,6 +238,8 @@ network::services_refresh() {
   # what a browse stopped midway (a reboot) left
   local f
   for f in "$file".[0-9]*; do [[ -d "/proc/${f##*.}" ]] || rm -f -- "$f"; done
+  # taken at once, by this pid until the browse writes its own: another listing meanwhile starts none
+  printf '%s\n' "$BASHPID" > "$file.browsing"
   fzx::detach network::_services_browse "$file"
 }
 

@@ -250,10 +250,10 @@ STUB
   mkdir -p "$BATS_TEST_TMPDIR/comp"
   printf '#compdef tool\n_arguments -s\n' > "$BATS_TEST_TMPDIR/comp/_tool"
   {
-    printf 'kind\tcommand\tsource\tfunction\tpath\tupstream\trevision\n'
-    printf 'active\ttool\tstatic\t_tool\t%s\thttps://example.com/_tool\tabc123\n' "$BATS_TEST_TMPDIR/comp/_tool"
+    printf 'kind\tcommand\tsource\tfunction\tpath\tupstream\trevision\tupdated\tsources\n'
+    printf 'active\ttool\tstatic\t_tool\t%s\thttps://example.com/_tool\tabc123\tunknown\tstatic,oh-my-zsh,system\n' "$BATS_TEST_TMPDIR/comp/_tool"
     printf 'active\tlinked\tsystem\t_compadd\t/usr/share/zsh/_compadd\tunknown\tunknown\n'
-    printf 'active\tlinked\tsystem\t_linked\t/usr/share/zsh/_linked\tunknown\tunknown\n'
+    printf 'active\tlinked\tsystem\t_linked\t/usr/share/zsh/_linked\tunknown\tunknown\tunknown\tsystem\n'
     printf 'active\tnotinstalled\tzsh-more-completions\t_notinstalled\t/x/_notinstalled\tunknown\tunknown\n'
     printf 'active\tll\tcarapace\t_sc_carapace\t/x/_sc_carapace\tunknown\tunknown\n'
     printf 'list-summary\t5\tstandalone\n'
@@ -291,6 +291,15 @@ STUB
   [ "$(grep -c $'\tcompletion\t' <<< "$output")" -eq 3 ]
   for ((i = 0; i < 100; i++)); do [[ ! -d "$file.lock" ]] && break; sleep 0.1; done
   grep -q $'^active\ttool\t' "$file"
+  # one just starting has the lock and no pid in it yet: no second one beside it
+  local calls
+  calls="$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")"
+  mkdir "$file.lock"
+  run src completions
+  [ -d "$file.lock" ]
+  [ ! -e "$file.lock/pid" ]
+  [ "$(grep -c '^zsh-complete list --tsv' "$BATS_TEST_TMPDIR/zc.calls")" -eq "$calls" ]
+  rmdir "$file.lock"
   # a lock left by a refresh that died is taken over
   rm -f "$BATS_TEST_TMPDIR/zc.fail"
   mkdir "$file.lock" && echo 999999 > "$file.lock/pid"
@@ -321,7 +330,7 @@ STUB
   run src completions
   run "$SH/preview.sh" tool completion
   [ "${lines[0]}" = tool ]
-  [[ "$output" == *"source    static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"lines     2"*"updated   "*"(just now)"*"#compdef tool"* ]]
+  [[ "$output" == *"source    static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"lines     2"*"updated   "*"(just now)"*"also in   oh-my-zsh, system"*"#compdef tool"* ]]
   # the file's comments only, not its code
   [[ "$output" != *_arguments* ]]
   run "$SH/preview.sh" linked completion
@@ -356,7 +365,9 @@ STUB
   [ "$(FZX_SORT=source src completions | cut -f1 | paste -sd' ')" = "ll tool linked notinstalled" ]
   FZX_SORT_HEADER=1 run src completions
   [ "${#lines[@]}" -eq 5 ]
-  [[ "${lines[0]}" == $'\t\t'NAME*SOURCE*FILE ]]
+  [[ "${lines[0]}" == $'\t\t'NAME*SOURCE*SRCS*FILE ]]
+  # how many sources have one; empty when zsh-complete does not say
+  [[ "${lines[4]}" == *" static "*" 3  "* && "${lines[1]}" == *" system "*" 1  "* && "${lines[2]}" != *[0-9]* ]]
   # under fzx the mode has its own sorts, zstyles' among none of them
   export FZX_SORTED_SHOW=header
   stub_fzf
@@ -386,6 +397,9 @@ STUB
   touch "$d/fetched/.provenance.tsv"
   shell::completion_updated "$d/fetched/_x" zsh-completions u
   [ "$u" = "unknown (a fetched copy)" ]
+  # but with the date zsh-complete has from upstream
+  shell::completion_updated "$d/fetched/_x" zsh-completions u "$(date -d '20 days ago' +%s)"
+  [ "$u" = "$(date -d '20 days ago' +%F) (20d ago)" ]
   shell::completion_updated "$d/plain/_x" generated u
   [ "$u" = "unknown (generated here)" ]
   [ "$(shell::head_comments "$d/plain/_x")" = $'#compdef x\n\n# more' ]

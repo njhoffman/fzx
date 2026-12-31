@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.220.0] - 2026-12-30
+
+### Added
+
+- shell:completions counts the sources that have a completion for each command, the one in use among them (SRCS); the
+  preview names the others. Needs zsh-complete 0.6.
+- Its preview shows when a fetched completion function last changed upstream, in place of "unknown (a fetched copy)".
+
+### Fixed
+
+- Two listings of shell:completions close together no longer start two refreshes, nor two of network:services two
+  browses.
+- Four tests no longer fail on a busy machine.
+
 ## [0.219.0] - 2026-12-30
 
 ### Added
@@ -3983,7 +3997,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.219.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.220.0...HEAD
+[0.220.0]: https://github.com/njhoffman/fzx/compare/v0.219.0...v0.220.0
 [0.219.0]: https://github.com/njhoffman/fzx/compare/v0.218.0...v0.219.0
 [0.218.0]: https://github.com/njhoffman/fzx/compare/v0.217.0...v0.218.0
 [0.217.0]: https://github.com/njhoffman/fzx/compare/v0.216.0...v0.217.0

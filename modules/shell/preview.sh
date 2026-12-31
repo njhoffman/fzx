@@ -232,13 +232,16 @@ shell::preview_param() {
   [[ "$code" == *$'\n'* ]] && printf '%s\n' "${code#*$'\n'}" | shell::zsh_code
 }
 
-# shell::completion_updated <file> <source> <var>: when the function itself last changed, "DATE (AGE ago)": the last commit
-# for a file git tracks, else the file's date (packages keep it). A fetched or generated copy's date is only when
-# it was made, so those say that it is not known
+# shell::completion_updated <file> <source> <var> [epoch]: when the function itself last changed, "DATE (AGE ago)": the
+# epoch when zsh-complete knows it (the last upstream commit of a fetched file), else the last commit for a file git
+# tracks, else the file's date (packages keep it). A generated copy's date, or a fetched one's without the epoch, is
+# only when it was made, so those say that it is not known
 shell::completion_updated() {
   local _f _t="" _age
   _f="$(readlink -f -- "$1")" || _f="$1"
-  if [[ -e "${_f%/*}/.provenance.tsv" || "$2" == zinit ]]; then
+  if [[ "${4:-}" =~ ^[0-9]+$ ]]; then
+    _t="$4"
+  elif [[ -e "${_f%/*}/.provenance.tsv" || "$2" == zinit ]]; then
     printf -v "$3" 'unknown (a fetched copy)'
     return 0
   elif [[ "$2" == generated ]]; then
@@ -246,7 +249,7 @@ shell::completion_updated() {
     return 0
   fi
   # one with changes not committed yet has the file's date
-  if command git -C "${_f%/*}" diff --quiet HEAD -- "$_f" 2> /dev/null; then
+  if [[ -z "$_t" ]] && command git -C "${_f%/*}" diff --quiet HEAD -- "$_f" 2> /dev/null; then
     _t="$(command git -C "${_f%/*}" log -1 --format=%ct -- "$_f" 2> /dev/null)"
   fi
   [[ -n "$_t" ]] || _t="$(stat -c %Y -- "$_f" 2> /dev/null)" || { printf -v "$3" unknown; return 0; }
@@ -261,13 +264,13 @@ shell::head_comments() {
 }
 
 # shell::preview_completion <command>: its bindings from zsh-complete's cached list (source, function, file, upstream
-# and revision, the file's lines and when the function changed), then the comments the main function's file begins with
+# and revision, the file's lines, when the function changed and the other sources that have one), then the comments the main function's file begins with
 shell::preview_completion() {
-  local file b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' main="" k c src fn path up rev lines updated top
+  local file b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' main="" k c src fn path up rev at from lines updated top
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   shell::completions_file file
   printf '%s%s%s\n\n' "$b" "$1" "$r"
-  while IFS=$'\t' read -r k c src fn path up rev; do
+  while IFS=$'\t' read -r k c src fn path up rev at from; do
     [[ "$k" == active && "$c" == "$1" ]] || continue
     [[ -z "$main" || "$fn" == "_$1" ]] && main="$path"
     printf '%ssource%s    %s\n%sfunction%s  %s\n%sfile%s      %s\n' "$d" "$r" "$src" "$d" "$r" "$fn" "$d" "$r" "${path/#"$HOME"/\~}"
@@ -275,8 +278,12 @@ shell::preview_completion() {
     [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s\n' "$d" "$r" "$rev"
     if [[ -r "$path" ]]; then
       lines="$(awk 'END { print NR }' "$path")"
-      shell::completion_updated "$path" "$src" updated
+      shell::completion_updated "$path" "$src" updated "$at"
       printf '%slines%s     %s\n%supdated%s   %s\n' "$d" "$r" "$lines" "$d" "$r" "$updated"
+    fi
+    if [[ "$from" == *,* ]]; then
+      from="${from#*,}"
+      printf '%salso in%s   %s\n' "$d" "$r" "${from//,/, }"
     fi
     printf '\n'
   done < <(grep -F $'\t'"$1"$'\t' "$file" 2> /dev/null)

@@ -274,13 +274,16 @@ EOF
   local n
   n="$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")"
   touch -d '2 hours ago' "$FZX_CACHE_DIR/packages/snap-info/yq@7"
-  flock "$FZX_CACHE_DIR/packages/snap-info/.lock-yq" sleep 2 &
+  # held until the end of the check, however long a busy machine takes (-o: the lock ends with flock itself)
+  flock -o "$FZX_CACHE_DIR/packages/snap-info/.lock-yq" sleep 60 &
+  local holder=$!
   timeout 5 bash -c "while flock -n '$FZX_CACHE_DIR/packages/snap-info/.lock-yq' true; do sleep 0.05; done"
   run "$MODS/packages/preview.sh" snap:yq
   run "$MODS/packages/preview.sh" snap:yq
   sleep 0.5
   [ "$(grep -c '^snap info' "$BATS_TEST_TMPDIR/calls")" -eq "$n" ]
-  wait
+  pkill -P "$holder" sleep
+  wait "$holder" || :
   # another revision: asked at once
   STUB_SNAP_REV=8 STUB_SNAP_INFO=c run "$MODS/packages/preview.sh" snap:yq
   [ "$(printf '%s\n' "$output" | plain)" = "name: yq c" ]

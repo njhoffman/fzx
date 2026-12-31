@@ -213,7 +213,7 @@ shell::zsh_complete() {
 shell::completions_file() { printf -v "$1" '%s/shell/completions.tsv' "${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}"; }
 
 # shell::completions_refresh: ask zsh-complete for every binding (`list --tsv`: kind, command, source,
-# function, path, upstream, revision) into the cache; the old list stays when it fails
+# function, path, upstream, revision, updated, sources) into the cache; the old list stays when it fails
 shell::completions_refresh() {
   local z file tmp
   shell::zsh_complete z || { printf 'shell: zsh-complete not found (FZX_SHELL_ZSH_COMPLETE)\n' >&2; return 1; }
@@ -230,16 +230,21 @@ shell::completions_refresh() {
 }
 
 # shell::completions_refresh_bg: shell::completions_refresh detached (a session of its own: fzf ending a reload
-# does not end it), once at a time (the lock holds its pid; a dead one's lock is taken over); when it is done
+# does not end it), once at a time (the lock holds its pid, written a moment after the lock is made: one without a
+# pid is a refresh just starting; a dead one's, or one still without after 10s, is taken over); when it is done
 # the session's fzf, if it is still there, reloads. False when one is already running
 shell::completions_refresh_bg() {
-  local file lock pid="" sock=""
+  local file lock pid="" sock="" made
   shell::completions_file file
   lock="$file.lock"
   mkdir -p -- "${file%/*}" || return 1
   if ! mkdir -- "$lock" 2> /dev/null; then
     read -r pid < "$lock/pid" 2> /dev/null
-    [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null && return 1
+    if [[ -n "$pid" ]]; then
+      kill -0 "$pid" 2> /dev/null && return 1
+    else
+      made="$(stat -c %Y -- "$lock" 2> /dev/null)" && ((EPOCHSECONDS - made < 10)) && return 1
+    fi
     rm -rf -- "$lock"
     mkdir -- "$lock" 2> /dev/null || return 1
   fi
@@ -258,7 +263,7 @@ shell::completions_refresh_bg() {
 }
 
 # shell::completions_rows: the cached list, one row per command: "name<TAB>provider<TAB>function<TAB>path<TAB>
-# upstream<TAB>revision<TAB>bindings", the main function the command's own (_name) when it has several. Older
+# upstream<TAB>revision<TAB>bindings<TAB>sources", the main function the command's own (_name) when it has several. Older
 # than FZX_SHELL_COMPLETIONS_TTL it is served still and read again in the background (zsh-complete takes
 # minutes); only a missing list is waited for
 shell::completions_rows() {
@@ -275,13 +280,14 @@ shell::completions_rows() {
     {
       if (!($2 in n)) order[++k] = $2
       n[$2]++
-      if (!($2 in main) || $4 == "_" $2) { main[$2] = $4; prov[$2] = $3; path[$2] = $5; up[$2] = $6; rev[$2] = $7 }
+      if (!($2 in main) || $4 == "_" $2) { main[$2] = $4; prov[$2] = $3; path[$2] = $5; up[$2] = $6; rev[$2] = $7; from[$2] = $9 }
     }
-    END { for (i = 1; i <= k; i++) { c = order[i]; print c, prov[c], main[c], path[c], up[c], rev[c], n[c] } }' "$file"
+    END { for (i = 1; i <= k; i++) { c = order[i]; print c, prov[c], main[c], path[c], up[c], rev[c], n[c], from[c] } }' "$file"
 }
 
 # shell::completions: the rows, the commands you have (on PATH, aliases, functions) unless the all toggle
-# is on: name, source (curated ones and the system's in their colors), file; by name (FZX_SORT=name, the default) or
+# is on: name, source (curated ones and the system's in their colors), how many sources have a completion for it
+# (this one among them; empty with a zsh-complete before 0.6), file; by name (FZX_SORT=name, the default) or
 # by source, the names of each in order. The function is in the preview
 shell::completions() {
   local dump="" opts=() all=0 sort="${FZX_SORT:-name}" by=("-k2,2") own="${FZX_COLORS[shell_provider_own]:-38;5;114}" sys="${FZX_COLORS[shell_provider_system]:-38;5;244}"
@@ -291,7 +297,7 @@ shell::completions() {
   mapfile -t opts < <(shell::colors)
   [[ "$sort" == source ]] && by=("-k1,1" "-k2,2")
   fzx::require header
-  fzx::header_print 2 "${sort^^}" NAME 29 0 SOURCE 21 0 FILE 0 0
+  fzx::header_print 2 "${sort^^}" NAME 29 0 SOURCE 21 0 SRCS 4 1 "" 0 0 FILE 0 0
   ((all)) || shell::dump dump 2> /dev/null || dump=""
   {
     if ((!all)); then
@@ -306,7 +312,9 @@ shell::completions() {
       p = $5; if (index(p, home "/") == 1) p = "~" substr(p, length(home) + 1)
       pc = $3 ~ /^(static|generated|local|source)$/ ? own : $3 == "system" ? sys : other
       pc = (pc == "" ? "" : "\033[" pc "m") (sort == "source" ? on : "")
-      printf "%s\t%s\tcompletion\t%s %s %s%s%s\n", $3, $2, cell(c_name, $2, 28), cell(pc, $3, 20), c_dim, p, r
+      n = $9 == "" ? "" : split($9, from, ",")
+      printf "%s\t%s\tcompletion\t%s %s %s%4s%s  %s%s%s\n", $3, $2, cell(c_name, $2, 28), cell(pc, $3, 20),
+        (n > 1 ? "" : c_dim), n, (n > 1 ? "" : r), c_dim, p, r
     }' | LC_ALL=C sort -t $'\t' "${by[@]}" | cut -f2-
 }
 
