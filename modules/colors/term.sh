@@ -327,6 +327,14 @@ colors::term_set() {
       printf '%s\t%s\n' "$_name" "$_old" >> "$_dir/state/term_orig"
     [[ "$_new" == - ]] || fzx::_kv_set "$_dir/state/term_wait" "$_name"$'\t'"$_new"
   fi
+  # a tmux with a palette of its own (pane-colours) draws from that: it gets the color too
+  if [[ -n "${TMUX:-}" && "$_name" =~ ^[0-9]+$ && -n "$(command tmux show-options -gwv "pane-colours[$_name]" 2> /dev/null)" ]]; then
+    if [[ "$_new" == - ]]; then
+      command tmux set-option -gwu "pane-colours[$_name]"
+    else
+      command tmux set-option -gw "pane-colours[$_name]" "$_new"
+    fi
+  fi
   # kitty reads its config again on SIGUSR1
   [[ "$_kind" == kitty && -n "$_pid" ]] && kill -USR1 "$_pid" 2> /dev/null
   return 0

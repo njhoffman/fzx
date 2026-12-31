@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.222.1] - 2026-12-30
+
+### Fixed
+
+- colors:term: a color changed there also goes to a tmux that has a palette of its own (`pane-colours`), which would
+  keep showing the old one.
+
 ## [0.222.0] - 2026-12-30
 
 ### Changed
@@ -4019,7 +4026,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.222.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.222.1...HEAD
+[0.222.1]: https://github.com/njhoffman/fzx/compare/v0.222.0...v0.222.1
 [0.222.0]: https://github.com/njhoffman/fzx/compare/v0.221.0...v0.222.0
 [0.221.0]: https://github.com/njhoffman/fzx/compare/v0.220.0...v0.221.0
 [0.220.0]: https://github.com/njhoffman/fzx/compare/v0.219.0...v0.220.0

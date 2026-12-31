@@ -132,6 +132,21 @@ conf() { load_libs log config session; source "$COLORS/source.sh" || :; colors::
   grep -qx 'color1 #121212' "$A/sub/more.conf"
 }
 
+@test "term: a tmux with a palette of its own gets the new color, any other tmux is left alone" {
+  load_libs log config session
+  source "$COLORS/actions.sh" || :
+  local err
+  printf '#!/bin/sh\ncase "$1 $3" in "show-options pane-colours[1]") echo "#220000" ;; set-option*) echo "$*" >> "%s/tmux" ;; esac\n' \
+    "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/norender/tmux"
+  chmod +x "$BATS_TEST_TMPDIR/norender/tmux"
+  export TMUX=/nowhere,1,0
+  colors::term_set 1 '#445566' err
+  colors::term_set 15 '#445566' err
+  colors::term_set background '#445566' err
+  colors::term_set 1 - err
+  [ "$(cat "$BATS_TEST_TMPDIR/tmux")" = $'set-option -gw pane-colours[1] #445566\nset-option -gwu pane-colours[1]' ]
+}
+
 @test "term: what cannot be written says why, and the file stays" {
   load_libs log config session
   source "$COLORS/actions.sh" || :
