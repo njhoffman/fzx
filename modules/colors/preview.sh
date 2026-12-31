@@ -91,8 +91,8 @@ colors::preset_preview() {
   _line $'\e['"$(_sgr 38 header)mthe header" 10
   _line $'\e['"$(_sgr 48 bg+);$(_sgr 38 pointer)m▌"$'\e['"$(_sgr 38 fg+)m b"$'\e['"$(_sgr 38 hl+)${hbc:+;$hbc}man"$'\e['"$(_sgr 48 bg+);$(_sgr 38 fg+)mana bread  $bg" 16
   _line $'\e['"$(_sgr 48 gutter);$(_sgr 38 marker)m┃"$'\e['"$(_sgr 48 selected-bg);$(_sgr 38 selected-fg)m c"$'\e['"$(_sgr 38 selected-hl)${hbs:+;$hbs}man"$'\e['"$(_sgr 48 selected-bg);$(_sgr 38 selected-fg)mtaloupe  $bg" 14
-  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m or"$'\e['"$(_sgr 38 hl)${hb:+;$hb}man"$bg$'\e['"$(_sgr 38 fg)mge marmalade" 18
-  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m p"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma"$bg$'\e['"$(_sgr 38 fg)mp"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma"$bg$'\e['"$(_sgr 38 fg)mya salsa" 14
+  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m or"$'\e['"$(_sgr 38 hl)${hb:+;$hb}man$bg"$'\e['"$(_sgr 38 fg)mge marmalade" 18
+  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m p"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma$bg"$'\e['"$(_sgr 38 fg)mp"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma$bg"$'\e['"$(_sgr 38 fg)mya salsa" 14
   _line $'\e['"$(_sgr 38 spinner)m⠋ "$'\e['"$(_sgr 38 footer)mthe footer" 12
   printf ' %s%s╰%s╯%s\n\n' "$bg" "$B" "${fill// /─}" "$R"
   printf '%sit sets%s\n' "$D" "$R"

@@ -1227,3 +1227,19 @@ STUB
   [ "$status" -eq 0 ] && [[ "$output" == "become:"* ]] || false
   [ "$(child_args "$output")" = "--rev side --dotfiles" ]
 }
+
+@test "second preview: the file's commits, up to --rev; other modes say it is for files" {
+  p2() { FZX_MODE="$1" run bash -c 'source "$1/../../lib/core.sh"; source "$1/preview.sh"; shift; git::preview2 "$@"' _ "$GIT_DIR_MOD" "${@:2}"; }
+  local n real="$(pwd -P)"
+  n="$(git -C "$real" log --follow --format=%h -- a.txt | wc -l)"
+  p2 status -- "$real/a.txt"
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq "$n" ]
+  [[ "$output" == *"$(git -C "$real" log -1 --format=%s -- a.txt)"* ]]
+  local first
+  first="$(git -C "$real" log --follow --format=%H -- a.txt | tail -n 1)"
+  p2 commit --rev "$first" -- "$real/a.txt"
+  [ "${#lines[@]}" -eq 1 ]
+  p2 branches -- main
+  [[ "$output" == *"history: for files"* ]]
+}

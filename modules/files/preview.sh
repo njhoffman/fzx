@@ -69,6 +69,21 @@ files::replace_preview() {
     { printf "%s%5d%s   %s\n", dim, NR, rst, $0 }' "$path"
 }
 
+# files::preview2 <path>: the commits that changed the file (across renames) or anything in the directory, newest first,
+# FZX_FILES_HISTORY_MAX (50) at most
+files::preview2() {
+  local path="${1:-}" dir name out flags=(--follow) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
+  [[ -n "$path" && -e "$path" ]] || return 0
+  if [[ -d "$path" ]]; then dir="$path" name=. flags=(); else dir="${path%/*}" name="${path##*/}"; fi
+  if [[ "$(git -C "${dir:-/}" rev-parse --is-inside-work-tree 2> /dev/null)" != true ]]; then
+    printf '%snot in a git repository%s\n' "$dim" "$rst"
+    return 0
+  fi
+  out="$(git -C "${dir:-/}" --literal-pathspecs log "${flags[@]}" --color=always --date=short --max-count="${FZX_FILES_HISTORY_MAX:-50}" \
+    --format='%C(yellow)%h%C(reset) %C(green)%ad%C(reset) %s %C(blue)%an%C(reset)' -- "$name" 2> /dev/null)"
+  if [[ -n "$out" ]]; then printf '%s\n' "$out"; else printf '%sno commits: untracked or ignored%s\n' "$dim" "$rst"; fi
+}
+
 # files::preview <path> [line]
 files::preview() {
   local path="${1:-}" line="${2:-}" lines="${FZF_PREVIEW_LINES:-40}"

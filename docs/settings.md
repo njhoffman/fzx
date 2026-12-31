@@ -45,6 +45,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_STATS_PREVIEW_SAMPLE` = `5` (as above)
 - `FZX_BENCH_NAMED_ONLY` = `(aws github youtube torrents kdeconnect bluetooth pass gpg firewall sandbox tests menu actions fzx sessions stdin fzftab)`: fzx bench: what a bare run leaves out (they are timed only when named): the network, a password prompt or a privileged command, side effects, fzx's own screens; and the seconds one run may take
 - `FZX_BENCH_TIMEOUT` = `20` (as above)
+- `FZX_PREVIEW2_WINDOW` = `35%`: the second preview's share of the preview (fzf's --preview2-window syntax); it starts hidden: FZX_KEYS[preview2] shows and hides it
 - `FZX_SORTED_STYLE` = `underdashed`: how the column a list is sorted by (ps, docker, tmux, ...) is drawn on top of its own color: decorations, space-separated, from   bold dim italic underline blink reverse overline underdouble undercurl underdotted underdashed The last four need a terminal that has underline styles (kitty, WezTerm, foot, ...; tmux passes them on), others show a plain underline; fzf drops overline. "" adds nothing. Setting FZX_COLORS[sorted] (raw SGR parameters) instead overrides both settings.
 - `FZX_SORTED_UNDERLINE_COLOR` = `#6e6e6e`: the color of its underline: #rrggbb, a 256-color number, or "" for the text's own color
 - `FZX_SORTED_SHOW` = `header`: where the sort shows: header (a header row naming the columns, the sorted one marked; the rows plain), rows (the sorted column in every row, as above, and no header rows), or both. With header or both, every module that sorts by a column shows a header row in the modes that have a sort (switching between modes with and without one restarts fzf, which cannot change its header lines in place)
@@ -190,6 +191,7 @@ policy) are in [design.md](design.md#configuration).
 
 - `FZX_FILES_EXCLUDES` = `(.git .ruff_cache .mypy_cache .pytest_cache __pycache__ .hypothesis .tox)`: never listed or searched, whatever the toggles: tool caches that ignore their own contents (their own .gitignore holds "*") but would still show up as directories
 - `FZX_FILES_IMAGE_FORMAT` = `symbols`: image previews through chafa: symbols works everywhere (tmux popups included); sixels or kitty draw real pixels where the terminal (and tmux's allow-passthrough) supports them
+- `FZX_FILES_HISTORY_MAX` = `50`: the second preview (the path's git log): how many commits at most
 - `FZX_FILES_LOCATE_LIMIT` = `2000`: locate mode: the most paths it lists, and the database whose age the header shows (empty: plocate's, else mlocate's)
 - `FZX_FILES_LOCATE_DB` = `""` (as above)
 - `FZX_FILES_REPLACE_KEEP` = `20`: replace: how many replacements keep their backups (under $FZX_STATE_DIR/files/replace; undo puts the newest back)
@@ -227,6 +229,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_GIT_DOTBARE_TREE` = `${DOTBARE_TREE:-$HOME}` (as above)
 - `FZX_GIT_EMOJI` = `1`: gitmoji's :name: notation in subjects (log, reflog, stash, branches, tags) drawn as emoji when emojify is installed; 0 leaves the text
 - `FZX_GIT_LOG_LIMIT` = `1000`: commits listed in log mode
+- `FZX_GIT_HISTORY_MAX` = `50`: the second preview (a file's history): how many commits at most
 - `FZX_GIT_DIFF_FILTER` = `auto`: diffs in the preview are piped through this command: "auto" is delta when it is installed (at the preview's width), "" none, anything else a command line, e.g. "diff-so-fancy"
 - `FZX_GIT_DESTRUCTIVE` = `0`: the destructive verbs (drop, fixup, squash, reword, rebase; components.tsv) are bound only when 1, and ask first even then; amend of a pushed commit is allowed too. Exported: the components table is a script
 - `FZX_GIT_COLOR_CONFIG` = `("color.decorate.tag=bold 117" "color.diff.commit=252")`: git color settings applied to every git call here (`-c KEY=VALUE`), over the user's: git's defaults draw tags, commit hashes and the decoration parentheses in yellow; cool colors instead

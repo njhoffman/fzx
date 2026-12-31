@@ -20,6 +20,8 @@ declare -gA FZX_KEYS=(
   # told otherwise): alacritty.toml sends it as alt-w, which is the key to name here
   [wrap]=ctrl-w
   [preview_wrap]=alt-w
+  # a second preview under (or beside) the first, in the modules that have one (git, files)
+  [preview2]="alt-;"
   [back]=alt-left
   # marking several items: mark the one under the cursor and move down or up (with tab and shift-tab, which
   # move the other way round); reserved, so no module takes them
@@ -233,6 +235,10 @@ declare -gA FZX_COLORS=(
   [output_target]="1;38;5;214"
   [output_pane]="38;5;244"
 )
+
+# the second preview's share of the preview (fzf's --preview2-window syntax); it starts hidden: FZX_KEYS[preview2] shows
+# and hides it
+FZX_PREVIEW2_WINDOW="${FZX_PREVIEW2_WINDOW:-35%}"
 
 # how the column a list is sorted by (ps, docker, tmux, ...) is drawn on top of its own color: decorations,
 # space-separated, from

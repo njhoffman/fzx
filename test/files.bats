@@ -766,3 +766,30 @@ names() {
   [ "$(cut -f1 <<< "$output")" = "$d/x$heart/f" ]
   [[ "$(cut -f3- <<< "$output")" == *"needle $(printf '\u2764')"$'\t'"after $(printf '\u2764')" ]]
 }
+
+@test "second preview: the path's commits, hidden until its key; a directory's; outside a repository and untracked it says so" {
+  stub_fzf
+  "$FZX" -m files "$B"
+  [ "$(fzf_flag --preview2)" = "$FZX _cb preview2 {1}" ]
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *' --preview2-window=35%,hidden '* ]]
+  [[ "$(fzf_bind 'alt-;')" == *toggle-preview2* ]]
+  # none of its own: neither the key nor the window
+  "$FZX" -m counter
+  ! fzf_bind 'alt-;' || false
+  load_libs log config
+  source "$FILES/preview.sh"
+  mkdir "$BATS_TEST_TMPDIR/plain" && : > "$BATS_TEST_TMPDIR/plain/f"
+  run files::preview2 "$BATS_TEST_TMPDIR/plain/f"
+  [[ "$output" == *"not in a git repository"* ]]
+  local r="$BATS_TEST_TMPDIR/repo"
+  git init -q "$r" && mkdir "$r/d" && echo 1 > "$r/d/[x].txt" && echo 1 > "$r/d/new"
+  git -C "$r" add "d/[x].txt" && git -C "$r" -c user.name=me -c user.email=me@x commit -qm "first one"
+  git -C "$r" mv "d/[x].txt" d/y.txt && git -C "$r" -c user.name=me -c user.email=me@x commit -qm "moved it"
+  run files::preview2 "$r/d/y.txt"
+  [[ "${lines[0]}" == *"moved it"* && "${lines[1]}" == *"first one"* ]]
+  run files::preview2 "$r/d"
+  [ "${#lines[@]}" -eq 2 ]
+  run files::preview2 "$r/d/new"
+  [[ "$output" == *"no commits: untracked or ignored"* ]]
+}

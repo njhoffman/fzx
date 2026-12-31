@@ -37,6 +37,9 @@ FZX_FILES_EXCLUDES=(.git .ruff_cache .mypy_cache .pytest_cache __pycache__ .hypo
 # pixels where the terminal (and tmux's allow-passthrough) supports them
 FZX_FILES_IMAGE_FORMAT=symbols
 
+# the second preview (the path's git log): how many commits at most
+FZX_FILES_HISTORY_MAX="${FZX_FILES_HISTORY_MAX:-50}"
+
 # locate mode: the most paths it lists, and the database whose age the header shows (empty: plocate's, else
 # mlocate's)
 FZX_FILES_LOCATE_LIMIT="${FZX_FILES_LOCATE_LIMIT:-2000}"

@@ -77,6 +77,21 @@ fzx::_prompt_binds() {
   fi
 }
 
+# fzx::_preview2_opts: a module whose opts gave a --preview2 (usually "$(fzx::cb preview2 ...)": <module>::preview2 in
+# preview.sh) gets its window, hidden at every launch, and the key that shows it. fzf shows it only beside a preview,
+# so the key shows that one too
+fzx::_preview2_opts() {
+  local _o _has=0
+  for _o in "${FZX_OPTS[@]}"; do [[ "$_o" == --preview2 || "$_o" == --preview2=* ]] && _has=1; done
+  ((_has)) || return 0
+  FZX_OPTS+=("--preview2-window=${FZX_PREVIEW2_WINDOW:+$FZX_PREVIEW2_WINDOW,}hidden")
+  [[ -n "${FZX_KEYS[preview2]:-}" ]] || return 0
+  # shellcheck disable=SC2016  # expanded by the bash fzf runs
+  fzx::bind "${FZX_KEYS[preview2]}" \
+    'transform([[ -n "${FZF_PREVIEW_COLUMNS:-}" ]] && echo toggle-preview2 || echo show-preview+show-preview2)' \
+    "the second preview, and back"
+}
+
 # fzx::action_arg <action> <text> [var]: action(text) with a delimiter pair fzf accepts that the text does
 # not close, into var when given, else printed; fails when the text holds every closing delimiter
 fzx::action_arg() {
@@ -684,6 +699,7 @@ fzx::opts_build() {
     fzx::comp_scope_nth "$FZX_SCOPE" scope_nth
     FZX_OPTS+=("--nth=$scope_nth")
   fi
+  fzx::_preview2_opts
   fzx::require actions
   fzx::actions_bind "$module"
   # the menus have no actions, but the yank keys still report in the footer rather than reach fzfrc's, which

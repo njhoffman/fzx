@@ -164,6 +164,41 @@ git::preview_template() {
   fi
 }
 
+# git::preview2 [module args...] -- <id>: under the preview, the commits that changed the file (across renames), newest
+# first; in commit, and in grep and blame at a --rev, those up to that revision
+git::preview2() {
+  git::split "$@" || return
+  local id="${GIT_IDS[0]:-}" rel dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m' out at=()
+  case "${FZX_MODE:-status}" in
+    status | diff | commit | blame | grep) ;;
+    *)
+      printf '%shistory: for files (status, diff, commit, blame, grep)%s\n' "$dim" "$rst"
+      return 0
+      ;;
+  esac
+  [[ -n "$id" ]] || return 0
+  rel="${id#"$GIT_TOP"/}"
+  # (a range's second revision, or the work tree's history)
+  if [[ "$GIT_REV" == *..* ]]; then
+    [[ -n "${GIT_REV##*.}" ]] && at=("${GIT_REV##*.}")
+  elif [[ -n "$GIT_REV" && "${FZX_MODE:-}" != diff ]]; then
+    at=("$GIT_REV")
+  fi
+  git::file_log out "$rel" "${at[@]}"
+  if [[ -n "$out" ]]; then printf '%s\n' "$out"; else printf '%sno commits yet%s\n' "$dim" "$rst"; fi
+}
+
+# git::file_log <var> <path in the work tree> [rev]: its commits, FZX_GIT_HISTORY_MAX (50) at most. --follow takes one
+# file, so a directory (or a file it finds nothing for) goes without
+git::file_log() {
+  local _var="$1" _rel="$2" _commits="" _flags=(--follow)
+  shift 2
+  [[ -d "$GIT_TOP/$_rel" ]] && _flags=()
+  _commits="$(git::paths log "${_flags[@]}" --color=always --date=short --max-count="${FZX_GIT_HISTORY_MAX:-50}" \
+    --format='%C(yellow)%h%C(reset) %C(green)%ad%C(reset) %s %C(blue)%an%C(reset)' "$@" -- "$_rel" 2> /dev/null)"
+  printf -v "$_var" '%s' "$_commits"
+}
+
 git::preview() {
   git::split "$@" || return
   local id="${GIT_IDS[0]:-}" view

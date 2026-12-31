@@ -748,6 +748,10 @@ name: docker's and tmux's rows carry a field of their own for it, since their id
 built-in `copy-line` is alt-y everywhere, copying the display as it shows rather than fzf's `{}`, which holds
 the hidden fields. Other copies a module offers use alt-Y.
 
+**Second preview.** A module whose opts hook gives fzf a `--preview2` (`fzx::cb preview2 ARGS`, answered by `<name>::preview2`
+in preview.sh; git and files have one, a file's commits) gets `--preview2-window` from `FZX_PREVIEW2_WINDOW`, hidden at every launch,
+and `FZX_KEYS[preview2]` (alt-;) to show and hide it. fzf puts it under a preview on the side and beside one above or below.
+
 **Wrapping keys.** `FZX_KEYS[wrap]` (ctrl-w) toggles word wrap in the list and `[preview_wrap]` (alt-w) the
 preview's, in every module; both are in `FZX_RESERVED_KEYS`. fzf has no ctrl-shift-w: the terminal has to send
 something else for it, and alacritty.toml sends alt-w. The sort keys are bound in every module too, to `ignore`

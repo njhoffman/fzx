@@ -2,7 +2,8 @@
 # callback: handlers behind `fzx _cb <verb>`, invoked by fzf binds. Keep the load path minimal:
 # preview runs on every focus change, so it loads only log and session.
 
-# fzx::callback <load|source|search|preview|action|transform|mode|nav|layout|prompt> [args...]
+# fzx::callback <load|source|search|preview|preview2|action|transform|mode|nav|layout|prompt> [args...]
+# preview2: the second preview, <module>::preview2 from preview.sh (lib/opts.sh)
 # search: source for a live search (a change:reload bind, once per keystroke), its stats row a search event
 # transform <name> [args]: <module>::transform from actions.sh, which prints fzf actions
 # Handlers describe their stats row in _FZX_STAT=(event count detail [mode]); a preview's is the dispatcher's
@@ -21,23 +22,23 @@ fzx::callback() {
     load) fzx::_cb_load ;;
     source) fzx::_cb_source reload ;;
     search) fzx::_cb_source search ;;
-    preview)
+    preview | preview2)
       # (no return here: the stats row is recorded after the case)
       if [[ "${FZX_BORDERLESS:-}" == 1 ]]; then
         # no side border: a column of margin each side, the renderers told of the narrower width
         local _pcols="${FZF_PREVIEW_COLUMNS:-}"
         [[ "$_pcols" =~ ^[0-9]+$ ]] && ((_pcols > 4)) && export FZF_PREVIEW_COLUMNS=$((_pcols - 2))
         if fzx::no_color; then
-          fzx::_cb_call preview preview "$@" | fzx::sgr_strip | fzx::sed_lines 's/^/ /'
+          fzx::_cb_call preview "$verb" "$@" | fzx::sgr_strip | fzx::sed_lines 's/^/ /'
         else
-          fzx::_cb_call preview preview "$@" | fzx::sed_lines 's/^/ /'
+          fzx::_cb_call preview "$verb" "$@" | fzx::sed_lines 's/^/ /'
         fi
         (exit "${PIPESTATUS[0]}")
       elif fzx::no_color; then
-        fzx::_cb_call preview preview "$@" | fzx::sgr_strip
+        fzx::_cb_call preview "$verb" "$@" | fzx::sgr_strip
         (exit "${PIPESTATUS[0]}")
       else
-        fzx::_cb_call preview preview "$@"
+        fzx::_cb_call preview "$verb" "$@"
       fi
       ;;
     action)
@@ -143,7 +144,7 @@ fzx::callback() {
 
   fzx::now_ms end
   local level=info
-  [[ "$verb" == preview || "$verb" == trace || "$verb" == prompt ]] && level=debug
+  [[ "$verb" == preview || "$verb" == preview2 || "$verb" == trace || "$verb" == prompt ]] && level=debug
   # the target check runs on every cursor move while there is a target
   [[ "$verb" == output && "${1:-}" == check ]] && level=debug
   # and the fit on every query

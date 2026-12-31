@@ -49,6 +49,8 @@ git::opts() {
     --preview "$(fzx::cb preview "$a" '{1}' '{3}')"
     "--preview-window=right,60%,nohidden"
   )
+  # the file's history under its diff (fzx's preview2 key; the modes that list no files say so)
+  FZX_OPTS+=(--preview2 "$(fzx::cb preview2 "$a" '{1}')" "--preview2-label= history ")
   # the actions (components.tsv) get the module args too
   FZX_ACTION_ARGS="$a {+s1}"
   # these act on stashes too: the commits as well (git::_stash_commits); in status the field is a renamed file's

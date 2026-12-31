@@ -30,6 +30,9 @@ FZX_GIT_EMOJI="${FZX_GIT_EMOJI:-1}"
 # commits listed in log mode
 FZX_GIT_LOG_LIMIT="${FZX_GIT_LOG_LIMIT:-1000}"
 
+# the second preview (a file's history): how many commits at most
+FZX_GIT_HISTORY_MAX="${FZX_GIT_HISTORY_MAX:-50}"
+
 # diffs in the preview are piped through this command: "auto" is delta when it is installed (at the
 # preview's width), "" none, anything else a command line, e.g. "diff-so-fancy"
 FZX_GIT_DIFF_FILTER="${FZX_GIT_DIFF_FILTER-auto}"

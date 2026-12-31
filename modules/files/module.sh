@@ -112,6 +112,8 @@ files::opts() {
     fzx::bind "${FZX_KEYS[files.flags]}" "transform:$(fzx::cb transform flags)" \
       "files, dirs, grep: the $tool flags to add (a screen: type them, enter applies)"
   fi
+  # the path's commits under its contents (fzx's preview2 key)
+  FZX_OPTS+=(--preview2 "$(fzx::cb preview2 '{1}')" "--preview2-label= git log ")
   if fzx::in_session; then
     local parent="${FILES_BASE%/*}"
     fzx::bind "${FZX_KEYS[files.move]}" "transform:$(fzx::cb transform put move '{+s1}')" \

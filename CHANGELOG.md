@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.228.0] - 2026-12-30
+
+### Added
+
+- git and files have a second preview, a file's commits: alt-; (`FZX_KEYS[preview2]`) shows it under the first, or beside
+  it when the preview is below the list, and hides it. It is hidden at each launch; `FZX_PREVIEW2_WINDOW` is its size.
+- Modules can have one with a `--preview2` in their opts hook and a `<name>::preview2` in preview.sh.
+
 ## [0.227.0] - 2026-12-30
 
 ### Added
@@ -4079,7 +4087,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.227.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.228.0...HEAD
+[0.228.0]: https://github.com/njhoffman/fzx/compare/v0.227.0...v0.228.0
 [0.227.0]: https://github.com/njhoffman/fzx/compare/v0.226.1...v0.227.0
 [0.226.1]: https://github.com/njhoffman/fzx/compare/v0.226.0...v0.226.1
 [0.226.0]: https://github.com/njhoffman/fzx/compare/v0.225.1...v0.226.0
