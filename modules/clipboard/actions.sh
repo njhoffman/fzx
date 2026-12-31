@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# clipboard actions on the selected ids (clipd's entry numbers, or clipboard, primary, tmux in the now mode):
+#   pick, copy: the text copied again, where clipd's history route says; several joined, a line break between them
+#   paste:      into the pane fzx was opened from, else printed
+#   oneline:    copied as one line        edit: edited in $EDITOR, then copied
+#   open:       the web addresses in it   save: kept as a snippet
+#   remove, clear: forgotten by clipd (the clipboard itself keeps what it holds)
+
+# shellcheck source=./source.sh
+source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
+
+# clipboard::texts <ids...>: the texts, a line break between them
+clipboard::texts() {
+  local id first=1
+  for id; do
+    ((first)) || printf '\n'
+    first=0
+    clipboard::text "$id" || return
+  done
+}
+
+# clipboard::_detached <clipd args...>: clipd in a session of its own: the tool it leaves serving the clipboard would end
+# with the popup (fzx::_clip_owner, lib/builtin.sh)
+clipboard::_detached() {
+  command -v clipd > /dev/null || { clipboard::clipd; return; }
+  if command -v setsid > /dev/null; then setsid -w clipd "$@"; else command clipd "$@"; fi
+}
+
+# clipboard::set: stdin copied, as an entry from the history
+clipboard::set() { clipboard::_detached yank --source history; }
+
+# clipboard::copy <ids...>
+clipboard::copy() {
+  # one entry goes back as itself (clipd counts it); more, or a selection's text, are a new copy
+  if (($# == 1)) && [[ "$1" =~ ^[0-9]+$ ]]; then clipboard::_detached history --copy "$1"; else clipboard::texts "$@" | clipboard::set; fi
+}
+
+# clipboard::action <name> [ids...]
+clipboard::action() {
+  local action="${1:-}" text name id n=0 urls=()
+  shift
+  # rows without an id (a note) are none
+  local ids=()
+  for id; do [[ -n "$id" ]] && ids+=("$id"); done
+  set -- "${ids[@]}"
+  (($#)) || [[ "$action" == clear ]] || return 0
+  case "$action" in
+    pick | copy) clipboard::copy "$@" ;;
+    paste)
+      if [[ -n "${FZX_ORIGIN_PANE:-}" && -n "${TMUX:-}" ]]; then
+        # a bracketed paste the server makes once the popup is gone
+        clipboard::texts "$@" | command tmux load-buffer -b fzx-clipboard - &&
+          command tmux run-shell -b -d 0.3 "tmux paste-buffer -p -d -b fzx-clipboard -t $FZX_ORIGIN_PANE"
+      else
+        clipboard::texts "$@"
+      fi
+      ;;
+    oneline)
+      text="$(clipboard::texts "$@" | tr -s '[:space:]' ' ')"
+      text="${text# }" text="${text% }"
+      printf '%s' "$text" | clipboard::set
+      ;;
+    edit)
+      fzx::require builtin
+      fzx::edit_text text < <(clipboard::texts "$@") || return 0
+      printf '%s' "$text" | clipboard::set
+      ;;
+    open)
+      mapfile -t urls < <(clipboard::texts "$@" | command jq -Rrs "$CLIPBOARD_JQ"'[match(link; "g").string | sub("[.,;:!?]+$"; "")]
+        | reduce .[] as $u ([]; if index($u) then . else . + [$u] end)[]' --arg home "$HOME")
+      ((${#urls[@]})) || { printf 'clipboard: no web address in it\n' >&2; return 1; }
+      fzx::require builtin
+      fzx::open_url "${urls[@]}"
+      ;;
+    save)
+      fzx::require ask snippets builtin
+      fzx::ask "$FZX_STATE_DIR/snippets/.names" "keep it as the snippet named:" name || return 0
+      fzx::snippet_id "$name" id
+      fzx::snippets_dir text
+      [[ ! -e "$text/saved/$id" ]] || fzx::confirm "replace the snippet:" "$name" || return 0
+      clipboard::texts "$@" | fzx::snippet_save "$name"
+      ;;
+    remove)
+      for id; do
+        [[ "$id" =~ ^[0-9]+$ ]] || { printf 'clipboard: only the history can be forgotten\n' >&2; return 1; }
+        clipboard::clipd history --delete "$id" || n=1
+      done
+      return "$n"
+      ;;
+    clear)
+      [[ "${FZX_MODE:-history}" == history ]] || { printf 'clipboard: only the history can be forgotten\n' >&2; return 1; }
+      clipboard::clipd history --clear
+      ;;
+    *)
+      printf 'clipboard: unknown action: %s\n' "$action" >&2
+      return 2
+      ;;
+  esac
+}
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && {
+  source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
+  fzx::require log config
+  fzx::config_load "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" clipboard
+  clipboard::action "$@"
+}

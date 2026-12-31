@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.239.0] - 2026-12-31
+
+### Added
+
+- `fzx -m clipboard`: the clipboard history clipd keeps, with where each copy came from. Enter copies an entry again and
+  leaves, ctrl-y stays, alt-v pastes into the pane fzx was opened from, alt-Y copies as one line, ctrl-e edits first, alt-O
+  opens its web addresses, alt-s keeps it as a snippet, alt-x forgets it; several marked are joined. Toggles for this
+  project's copies, those of several lines and those with links; sorts by age, times copied, lines and source.
+- `clipboard:now`: what the clipboard, the primary selection and tmux's newest buffer hold.
+
 ## [0.238.0] - 2026-12-31
 
 ### Added
@@ -4323,7 +4333,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.238.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.239.0...HEAD
+[0.239.0]: https://github.com/njhoffman/fzx/compare/v0.238.0...v0.239.0
 [0.238.0]: https://github.com/njhoffman/fzx/compare/v0.237.0...v0.238.0
 [0.237.0]: https://github.com/njhoffman/fzx/compare/v0.236.1...v0.237.0
 [0.236.1]: https://github.com/njhoffman/fzx/compare/v0.236.0...v0.236.1

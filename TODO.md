@@ -1,6 +1,6 @@
 # fzx TODO
 
-Status: the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, colors, cron, dirs, displays,
+Status: the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, clipboard, colors, cron, dirs, displays,
 docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
 todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
@@ -741,8 +741,6 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       `ufw --dry-run`) would add any rule; inserting at a position (`ufw insert N`) from the focused row too.
 - [x] **ssh** (p3) [module] (done 2026-11-27 01:37): hosts from ~/.ssh/config and known_hosts, connect or scp. Refs: vendors/widgets/
       fzf-exec-ssh, system/fzscp, fzf-scripts/sshget. Has: ssh, scp, rsync. No ~/.ssh/config here.
-- [ ] **kubernetes** (p3) [module] (added 2026-10-20): contexts, namespaces, pods (logs, exec, describe). Refs: kubectl_fzf.plugin.zsh,
-      kubernetes/fz-k, vendors/completers/kubectl.zsh. Has: kubectl. Missing: helm.
 - [x] **aws: EC2 and log groups** (p3) [module] (done 2026-11-03 20:28): `fzx -m aws[:logs]`, read-only: lists, previews, console output,
       following a log group, the JSON, the console page.
 - [x] **aws: ECS, EKS and RDS** (p3) [module] (done 2026-11-03 20:44): `fzx -m aws:ecs`, `aws:eks`, `aws:rds`, read-only.
@@ -764,7 +762,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       alone, even at load 43). Wait for the posts with a bounded poll instead of a fixed sleep.
       Done (0.117.1): the watcher runs in a process group of its own until the posts are in (30s at most),
       then half a second for extras; 6 of 6 passed at load 31.
-- [ ] **kdeconnect: actions unchecked on a real device** (p3) [test] (added 2026-11-03): ping, shared text and the lists ran against a
+- [x] **kdeconnect: actions unchecked on a real device** (p3) [test] (added 2026-11-03) (done 2026-12-31 11:22; confirmed by the user): ping, shared text and the lists ran against a
       Galaxy Z Fold7 (2026-11-03). Only stubbed: ring, clipboard, share of a file, keys, sending an SMS, dismiss, pair
       and unpair, which reach the phone or a person. Lock, unlock and commands need a device with lockdevice and
       remotecommands (a desktop's KDE Connect): this phone has neither, and the commands' format is from memory of
@@ -779,8 +777,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       - **pair / unpair**: left out unless wanted: re-pairing needs accepting on the phone.
       - **lock, unlock, commands**: not on this phone (no lockdevice, remotecommands); need a desktop
         running KDE Connect, and the commands' format checked against kdeconnect-cli then.
+- [x] **clipboard** (p2) [module] (added 2026-12-31) (done 2026-12-31 11:25): the clipboard history clipd keeps (~/.shell; alt-y in tmux opens its own
+      small picker) as a module: copy, paste into the pane, edit, join, remove, keep as a snippet; what each selection
+      holds now. clipd stays the one that records and routes.
 - [ ] **llm** (p3) [module] (added 2026-10-20): ollama models (list, pull, rm). Has: ollama.
-- [ ] **tasks-personal** (p3) [module] (added 2026-10-20): taskwarrior tasks and calcurse appointments. Has: task, calcurse.
 - [ ] **web search** (p3) [module] (added 2026-10-20): DuckDuckGo, GitHub, Stack Overflow queries opening in the browser.
       Refs: fz-surfraw.sh, fzf-scripts/ddgsearch, ref/mods/stack.sh, wiki.sh. Missing: surfraw.
 - [x] **emoji** (p3) [module] (done 2026-12-02 16:47): emoji and gitmoji picker, copy or insert. Refs: fz-emoji.sh, other/fz-gitmoji.

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# clipboard: the history of what you copied, and what each clipboard holds now, on top of clipd (~/.shell), which
+# records and routes the copies. `fzx -m clipboard[:now]`. Enter copies an entry again and leaves, ctrl-y stays, alt-v
+# pastes into the pane fzx was opened from, alt-Y copies as one line, ctrl-e edits first, alt-O opens its links, alt-s
+# keeps it as a snippet, alt-x forgets it.
+
+FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/core.sh
+source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
+# shellcheck source=./source.sh
+source "$FZX_MODULE_DIR/source.sh"
+
+clipboard::opts() {
+  # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
+  FZX_CONFIRM_ITEMS='{+3}'
+  # shellcheck disable=SC2034
+  FZX_CONFIRM_ITEMS_FOR['clear']=-
+  FZX_OPTS+=(
+    --delimiter=$'\t'
+    --with-nth=2
+    --accept-nth=1
+    --tiebreak=index
+    --preview "$(fzx::cb preview '{1}')"
+  )
+}
+
+fzx::module_main "$@"

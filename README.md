@@ -206,6 +206,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | browser | Chrome, Chromium, Brave, Vivaldi and Firefox history and bookmarks, opened in their own profile |
 | claude | Claude Code projects: git state, version, open TODOs and sessions; enter goes to Claude there (or starts it), alt-enter resumes |
 | capture | URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, its window or session |
+| clipboard | the clipboard history clipd keeps: copy again, paste into the pane, edit, join, keep as a snippet; what each selection holds now |
 | colors | the 256-color palette with your own colors, the terminal's 16 colors, fzx's own and Claude Code's theme; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
 | cron | crontab and system cron entries with their next runs, anacron jobs and cron scripts |
 | dirs | directories under ~, bookmarks, the directories above this one, zsh's directory stack and named directories |
