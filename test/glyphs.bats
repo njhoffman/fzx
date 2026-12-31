@@ -254,3 +254,22 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   run src nerd
   [ "${#lines[@]}" -eq 120 ]
 }
+
+@test "palette: the marked glyphs side by side in one argument; a block, or no program, says so" {
+  printf '#!/usr/bin/env bash\nprintf "<%%s>" "$@"\n' > "$BATS_TEST_TMPDIR/bin/colors.print"
+  chmod +x "$BATS_TEST_TMPDIR/bin/colors.print"
+  run "$GLYPHS/actions.sh" palette EB99 "1F468 200D 1F469" 002D
+  [ "$status" -eq 0 ]
+  [ "$output" = "<-g><"$'\uEB99\U0001F468\u200D\U0001F469'"->" ]
+  run "$GLYPHS/actions.sh" palette 0000..007F
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no glyph selected"* ]]
+  mkdir -p "$FZX_CONFIG_DIR/modules/glyphs"
+  echo 'FZX_GLYPHS_PALETTE_CMD=(fzx-no-such-program)' > "$FZX_CONFIG_DIR/modules/glyphs/config.sh"
+  run "$GLYPHS/actions.sh" palette EB99
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fzx-no-such-program not found"* ]]
+  rm "$FZX_CONFIG_DIR/modules/glyphs/config.sh"
+  run "$FZX" -m glyphs:gitmoji --dry-run
+  [[ "$output" == *alt-P* ]]
+}

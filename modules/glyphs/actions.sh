@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# glyphs actions: copy the selection's code points, names or UTF-8 escapes; update the Nerd Font names
+# glyphs actions: copy the selection's code points, names or UTF-8 escapes; show it in all 256 colors; update the
+# Nerd Font names
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -56,8 +57,31 @@ glyphs::chars() {
   printf '%s\n' "$out"
 }
 
-# glyphs::action <code|name|escape|emoji|update> <values...> (code, escape, emoji: the code point fields; name:
-# the names)
+# glyphs::palette <code point fields...>: the glyphs, side by side, in each of the 256 colors with the colors' numbers
+# (FZX_GLYPHS_PALETTE_CMD), in the pager
+glyphs::palette() {
+  local cp chars="" rc
+  # a block's row has a range, no glyph
+  for cp; do [[ "$cp" =~ ^[0-9A-Fa-f]+(\ [0-9A-Fa-f]+)*$ ]] && chars+="$(glyphs::chars "$cp")"; done
+  [[ -n "$chars" ]] || { printf 'glyphs: no glyph selected\n' >&2; return 1; }
+  if ! command -v -- "${FZX_GLYPHS_PALETTE_CMD[0]:-}" > /dev/null; then
+    printf 'glyphs: %s not found (FZX_GLYPHS_PALETTE_CMD)\n' "${FZX_GLYPHS_PALETTE_CMD[0]:-no command}" >&2
+    return 1
+  fi
+  if [[ -t 1 ]]; then
+    # less writes private use characters, which Nerd Fonts' are, as <U+EB99> unless told they are printable
+    "${FZX_GLYPHS_PALETTE_CMD[@]}" "$chars" |
+      LESSUTFCHARDEF="${LESSUTFCHARDEF:-E000-F8FF:p,F0000-FFFFD:p,100000-10FFFD:p}" ${PAGER:-less -RS}
+    rc="${PIPESTATUS[0]}"
+    # 141: the pager was closed before it had read everything
+    ((rc == 141)) && rc=0
+    return "$rc"
+  fi
+  "${FZX_GLYPHS_PALETTE_CMD[@]}" "$chars"
+}
+
+# glyphs::action <code|name|escape|emoji|palette|update> <values...> (code, escape, emoji, palette: the code point
+# fields; name: the names)
 glyphs::action() {
   local action="${1:-}" v out=()
   shift
@@ -66,6 +90,10 @@ glyphs::action() {
     name) for v; do [[ -n "$v" ]] && out+=("$v"); done ;;
     escape) for v; do [[ -n "$v" ]] && out+=("$(glyphs::escape "$v")"); done ;;
     emoji) for v; do [[ -n "$v" ]] && out+=("$(glyphs::chars "$v")"); done ;;
+    palette)
+      glyphs::palette "$@"
+      return
+      ;;
     update)
       if [[ "${FZX_MODE:-}" == gitmoji ]]; then glyphs::gitmoji_update; else glyphs::update; fi
       local rc=$?

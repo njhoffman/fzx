@@ -10,4 +10,5 @@ action  code     alt-c   copy the code points (U+EB99)                          
 action  name     alt-m   copy the names (nerd: nf-cod-account)                                      silent,notify
 action  escape   alt-e   copy them as escapes (, \U0001F600 above FFFF)                       silent,notify
 action  emoji    alt-Y   gitmoji: copy the emoji itself (enter and ctrl-y give its :code:)         silent,notify
+action  palette  alt-P   nerd, unicode, emoji, gitmoji: the glyphs in all 256 colors (colors.print -g)  foreground
 action  update   alt-U   nerd, gitmoji: download the latest Nerd Font glyph names or gitmoji table   foreground,reload

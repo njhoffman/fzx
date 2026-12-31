@@ -54,6 +54,16 @@ section() {
   [[ "$output" == *"actions  term [ctrl-x]  kill"* ]]
 }
 
+@test "f1: the line of actions has this mode's only (glyphs: no palette of a block)" {
+  run "$FZX" -m glyphs:blocks
+  # (the session, which has the mode, ended with the stub)
+  FZX_MODE=blocks run help_text
+  [[ "$output" == *"actions  copy "* && "$output" != *palette* ]]
+  run "$FZX" -m glyphs:nerd
+  FZX_MODE=nerd run help_text
+  [[ "$output" == *"palette [alt-P]"* ]]
+}
+
 @test "rebinding a key changes both the binding and the help" {
   mkdir -p "$FZX_CONFIG_DIR"
   echo 'FZX_KEYS[help]=f3' > "$FZX_CONFIG_DIR/config.sh"

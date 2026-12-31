@@ -254,6 +254,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_GLYPHS_UNICODE_DIR` = `/usr/share/unicode`: where the Unicode data is (UnicodeData.txt, Blocks.txt, emoji/emoji-test.txt; the unicode-data package)
 - `FZX_GLYPHS_NERD_URL` = `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json`: what the update action downloads (into $FZX_STATE_DIR/glyphs, used instead of the module's own copy)
 - `FZX_GLYPHS_GITMOJI_URL` = `https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json` (as above)
+- `FZX_GLYPHS_PALETTE_CMD` = `(colors.print -g)`: what the palette action runs, with the marked glyphs as its last argument
 
 ## history
 
@@ -410,6 +411,9 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SHELL_ZSTYLE_PATHS` = `("${ZDOTDIR:-$HOME}/.zshrc")`: where the zstyles mode's edit (ctrl-e) looks for the line that sets a style: files, and directories searched whole. zsh does not record where a style was set, so one set in a loop or through a variable is not found
 - `FZX_SHELL_ZSH_COMPLETE` = `""`: the completions mode lists zsh-complete's bindings (~/.shell's completion manager): the command (empty: zsh-complete on PATH, else $SHELL_ROOT or ~/.shell's scripts/zsh-complete). Listing them takes it 15s or more, so its list is kept in $FZX_CACHE_DIR/shell/completions.tsv this many seconds; the reload key (ctrl-r) asks again
 - `FZX_SHELL_COMPLETIONS_TTL` = `86400` (as above)
+- `FZX_SHELL_COMPLETION_SOURCES` = `${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions/sources`: where zsh-complete keeps the completions it downloads, a directory per source (the other sources in the preview)
+- `FZX_SHELL_COMPLETIONS_OWN` = `$HOME/.shell/zsh/completions`: where your own completions (its source static) are
+- `FZX_SHELL_LOAD_MAX` = `4`: the preview's average time leaves out completions made at a load per CPU above this, unless there are no others
 
 ## snippets
 

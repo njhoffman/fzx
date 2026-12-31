@@ -432,8 +432,8 @@ fzx::keys_page() {
       for row in "${comps[@]}"; do
         IFS=$'\t' read -r k name a desc <<< "$row"
         [[ "$k" == "$kind" ]] || continue
-        # a sort order or scope of other modes only (scoped like actions): not this screen's
-        [[ "$k" == sort || "$k" == scope ]] && ((${#modes[@]})) && ! fzx::mode_desc "$desc" "$cur_mode" scoped "${modes[@]}" && continue
+        # a sort order, scope or action of other modes only: not this screen's
+        [[ "$k" == sort || "$k" == scope || "$k" == action ]] && ((${#modes[@]})) && ! fzx::mode_desc "$desc" "$cur_mode" scoped "${modes[@]}" && continue
         line+="${line:+  }$name"
         if [[ -n "$a" && "$a" != - ]]; then
           local ks=() kl=() kk

@@ -26,6 +26,9 @@ FZX_GLYPHS_UNICODE_DIR="${FZX_GLYPHS_UNICODE_DIR:-/usr/share/unicode}"
 FZX_GLYPHS_NERD_URL="${FZX_GLYPHS_NERD_URL:-https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json}"
 FZX_GLYPHS_GITMOJI_URL="${FZX_GLYPHS_GITMOJI_URL:-https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json}"
 
+# what the palette action runs, with the marked glyphs as its last argument
+FZX_GLYPHS_PALETTE_CMD=(colors.print -g)
+
 # the lists are built once into $FZX_CACHE_DIR/glyphs by the module itself
 FZX_PERSIST=session
 

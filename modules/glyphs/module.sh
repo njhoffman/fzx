@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # glyphs: Nerd Font glyphs, Unicode characters and blocks, and emoji, by name. `fzx -m glyphs[:unicode|:blocks|
 # :emoji|:gitmoji]`, `fzx -m glyphs:unicode --block NAME`. Enter prints the glyph; alt-c, alt-m and alt-e copy its code
-# points, name or escape; in blocks enter opens the block.
+# points, name or escape, alt-P shows it in all 256 colors; in blocks enter opens the block.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
@@ -26,6 +26,7 @@ glyphs::opts() {
   FZX_ACTION_ARGS_FOR['name']='{+3}'
   FZX_ACTION_ARGS_FOR['escape']='{+2}'
   FZX_ACTION_ARGS_FOR['emoji']='{+2}'
+  FZX_ACTION_ARGS_FOR['palette']='{+2}'
   if fzx::in_session; then
     # with --to or --loop the transform answers with the action that sends (lib/output.sh)
     # shellcheck disable=SC2034  # read by fzx::output_binds

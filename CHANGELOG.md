@@ -6,6 +6,24 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.234.0] - 2026-12-31
+
+### Added
+
+- glyphs: alt-P shows the marked glyphs side by side in all 256 colors, with the colors' numbers (`colors.print -g`;
+  another program with `FZX_GLYPHS_PALETTE_CMD`).
+- shell:completions, in the preview: how many subcommands and switches a completion has, how often it was used and its
+  average time, in which a busy computer's count for less (`FZX_SHELL_LOAD_MAX`; from zsh-complete's lookups).
+
+### Changed
+
+- shell:completions: the preview is in color, and the other sources of a completion are a line each, with their last
+  upstream change and what they complete.
+
+### Fixed
+
+- f1: the line of actions leaves out those of other modes, as the list of keys and the actions menu do.
+
 ## [0.233.0] - 2026-12-31
 
 ### Added
@@ -4232,7 +4250,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.233.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.234.0...HEAD
+[0.234.0]: https://github.com/njhoffman/fzx/compare/v0.233.0...v0.234.0
 [0.233.0]: https://github.com/njhoffman/fzx/compare/v0.232.6...v0.233.0
 [0.232.6]: https://github.com/njhoffman/fzx/compare/v0.232.5...v0.232.6
 [0.232.5]: https://github.com/njhoffman/fzx/compare/v0.232.4...v0.232.5
