@@ -595,6 +595,10 @@ Reviewed: 2026-12-30
 - [x] **Standalone module scripts that do not load config** (p3) [chore] (added 2026-12-30) (done 2026-12-30 09:25): About 38 preview.sh/actions.sh guards (todos, git, files, packages, ps, tmux, ...) source lib/core.sh but
       never fzx::config_load, so `modules/X/preview.sh` run directly ignores config (callbacks are fine). logs was
       fixed in 0.207.0; do the rest the same way.
+- [x] **colors: sort by column** (p2) [feature] (added 2026-12-30) (done 2026-12-30 23:28): every mode sorts by the columns that make sense:
+      number, name, hue, where the value is set, a preset's author; a header row whose columns can be clicked.
+- [~] **A base palette for fzx's colors** (p2) [feature] (added 2026-12-30): FZX_COLORS' ~390 keys take their defaults from
+      a few named roles in one place, so that modules agree and one change recolors all of them.
 
 ## 6. New modules
 
@@ -1079,6 +1083,124 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
 - [x] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29) (done 2026-12-30 03:17):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
+- [ ] **pass: a copied secret stays on the clipboard when the pane closes** (p1) [bug] (added 2026-12-30): the timer
+      that gives the clipboard back runs in fzx's own session, so closing the popup or pane within FZX_PASS_CLIP_TIME
+      hangs it up (reproduced; pass's own --clip too). Run it through setsid, as fzx::_clip_owner does, for tmux's
+      buffer and `show --clip` as well (modules/pass/actions.sh).
+- [ ] **pass: copying a second secret brings the first one back for good** (p1) [bug] (added 2026-12-30): the second
+      copy saves the first secret as the text to restore, and its timer puts it back (reproduced). Keep the pending
+      timer and its original text in the runtime dir; a new copy ends that timer and takes the text over.
+- [ ] **History: a reopened screen sends to the old --to pane** (p1) [bug] (added 2026-12-30): an entry keeps
+      state/output_pane, output_loop and output_auto (fzx::_snap_keeps), so enter's output goes to a pane id that may
+      be gone or another pane by now (reproduced). Leave out output_*, resize_hook, float_* and parent_select.
+- [ ] **Opening a hidden mode takes over the module's own screen** (p2) [bug] (added 2026-12-30): `nav goto
+      MODULE:MODE` calls fzx::comp_load without `fzx::require components`, so a hidden mode's session is not kept
+      apart: from the menu git:templates, back, then git opens the templates again (reproduced; lib/nav.sh
+      fzx::_nav_goto; "comp_load: command not found" in the log).
+- [ ] **The typed query is lost on restart where a module sets --query** (p2) [bug] (added 2026-12-30): the saved
+      query is added before the module's options, so theirs wins: repl, history, todos and files with args, on alt-r,
+      a placement change, a reopened entry and --query on the command line (reproduced with --dry-run). Add it after
+      them (lib/opts.sh).
+- [ ] **Colored and NO_COLOR runs share the persistent cache** (p2) [bug] (added 2026-12-30): whichever ran first
+      decides for the other until the TTL ends (reproduced). A no-color part in fzx::data_key, or store colored rows
+      and strip them when served.
+- [ ] **alt-z zooms with tmux when a split fell back to inline** (p2) [bug] (added 2026-12-30): it reads the root's
+      state/placement, not fzx::placement's answer: outside tmux with --split, or --float on a tmux without floating
+      panes, fzf's own zoom is replaced (seen with --dry-run; lib/opts.sh).
+- [ ] **files: moving two files of one name leaves one behind, silently** (p2) [bug] (added 2026-12-30): `mv -n` skips
+      the second with status 0 (reproduced; files::put). Refuse names that repeat, or check afterwards that each
+      source is gone.
+- [ ] **files: renaming to ~/name makes a directory called ~** (p2) [bug] (added 2026-12-30): files::rename_pairs does
+      not expand a leading ~/ as files::new does (reproduced).
+- [ ] **git diff: ranges whose end has a dot break the blame and history previews** (p2) [bug] (added 2026-12-30):
+      `${GIT_REV##*.}` turns v1.0..v1.1 into 1 (reproduced; modules/git/preview.sh, twice). `##*..`.
+- [ ] **todos: a title with a * in it is not read as the title** (p2) [bug] (added 2026-12-30): `[^*]+` in the title
+      regex (todos source, preview and actions, repos and claude previews), so the whole line shows, asterisks
+      included (reproduced; items in five of the TODO.md files have one). ~/.shell's todo-status has the same regex
+      and claims go by title: change both together.
+- [ ] **todos: finished-not-pushed items stay hidden after the file's first commit** (p2) [bug] (added 2026-12-30):
+      the cache's "<commit> none" entry is keyed by the upstream commit alone, but says the file is not in HEAD
+      either; once it is committed the entry is stale (reproduced). Check a "none" entry again when HEAD moved.
+- [ ] **colors:fzf: saving drops saved colors whose key has a hyphen** (p2) [bug] (added 2026-12-30): re_fzx in
+      colors::theme_saved takes [A-Za-z0-9_] only: aws_icon_cache-subnets and aws_icon_db-subnets are lost by the next
+      save (reproduced).
+- [ ] **glyphs: gc deletes the downloaded tables after 7 days** (p2) [bug] (added 2026-12-30): alt-U saves them under
+      the cache dir, which gc sweeps by age, and the bundled ones come back unsaid (reproduced). Keep them in the
+      state dir.
+- [ ] **i3: actions hit the wrong workspace with workspace_auto_back_and_forth** (p2) [bug] (added 2026-12-30): on
+      here: `workspace X` on the focused one goes to the previous, so alt-O moves that and enter leaves (reproduced in
+      a private i3). `--no-auto-back-and-forth` in all three commands (modules/i3/actions.sh).
+- [ ] **network: ctrl-x on a process that has ended goes to sudo** (p2) [bug] (added 2026-12-30): `-O /proc/PID` is
+      false for a missing pid too, so a stale row runs `sudo kill` on it (reproduced with a stub). Say it is gone;
+      signal each pid once.
+- [ ] **pass: alt-N without a display makes the entry, then fails** (p2) [bug] (added 2026-12-30): `pass generate
+      --clip` writes the entry before its clip fails (read in both scripts, not run). Generate without --clip, then
+      copy through pass::clip_secret; FZX_PASS_CLIP_TIME should hold for pass's own --clip too.
+- [ ] **firewall: route rules cannot be deleted while ufw is off, nor added** (p2) [bug] (added 2026-12-30): `ufw
+      delete route allow ...` is refused, `ufw route delete allow ...` is what it takes (checked with ufw's parser);
+      the add prompt refuses `route`.
+- [ ] **packages: the upgradable list drops the architecture** (p2) [bug] (added 2026-12-30): `apt list`'s i386 rows
+      get the id apt:NAME, so upgrade and remove act on the amd64 package (reproduced with a stub). Append :ARCH when
+      it is neither native nor all.
+- [ ] **bluetooth: a device name that is not ASCII can empty the list** (p2) [bug] (added 2026-12-30): in the text
+      fallback busctl writes such bytes as octal, which bluetooth::text_json passes on as invalid JSON (the parse
+      failure is reproduced, the empty list not on real devices).
+- [ ] **applications, browser, fonts: a failed launch says nothing** (p2) [bug] (added 2026-12-30): `setsid -f`
+      returns 0 whatever the program does, so the error branches never run (reproduced). Check the command first, and
+      wait briefly for an early failure of gtk-launch and xdg-open. youtube's play has the same gap with a missing
+      player.
+- [ ] **kdeconnect chat: the change bind breaks sending** (p2) [bug] (added 2026-12-30): "sent to X" is blanked at
+      once, since clearing the query fires `change`; and typing hides the question but leaves it pending, so the next
+      enter sends without asking (both reproduced, nothing sent). One transform for change that skips the send's own
+      and clears state/chat_pending.
+- [ ] **ps, docker, logs, systemd: a follower's error flashes by** (p2) [bug] (added 2026-12-30): follow actions
+      return 0 when strace, docker logs or journalctl fail, so nothing pauses on the message (reproduced for ps and
+      docker). One helper that keeps the status and takes ctrl-c's 130 as fine, which also fixes aws's log tail
+      reporting a failure after ctrl-c.
+- [ ] **sandbox: --bind on a letter key is dropped** (p2) [bug] (added 2026-12-30): write_target takes ctrl-a, enter,
+      tab for event names and never writes them (reproduced). Only names in the events list are events.
+- [ ] **repl: piped lines with tabs are cut at the first one** (p2) [bug] (added 2026-12-30): repl::stdin_rows splits
+      on every tab (reproduced). Split at the first only and keep the raw line.
+- [ ] **quick: an empty field shifts the ones after it** (p2) [bug] (added 2026-12-30): with FZX_QUICK_DELIM=tab
+      `read` joins tabs in a row, so {2} is the third field in the preview and in FZX_QUICK_RUN (reproduced;
+      quick::fill). `mapfile -d`.
+- [ ] **Menu: rows open entries by their place in the manifest** (p3) [bug] (added 2026-12-30): ids are MODULE#N, so a
+      menu left open while a module's entries change opens another one. Read in the code; use the entry's target and
+      args as the id.
+- [ ] **Menu: an md5sum per entry on every listing** (p2) [perf] (added 2026-12-30): fzx::summary_path forks one for
+      each of ~65 entries, about 0.2-0.5s of the listing on a busy machine (the menu's p50 is 1.5s in the stats). Hash
+      all in one process, or make the name in bash.
+- [ ] **workspaces, recent, dirs: git status without a time limit in previews** (p3) [perf] (added 2026-12-30): on
+      every cursor move, twice in workspaces. One run under `timeout 2`, as repos and claude do.
+- [ ] **Confirm questions name raw ids** (p2) [feature] (added 2026-12-30): tmux asks about `$3 @7`, i3 about con ids,
+      docker about hex ids, aws about instance ids, and docker prune names a selection it ignores. Let a module name
+      the field to show.
+- [ ] **systemd: the failed mode counts units it does not list** (p3) [bug] (added 2026-12-30): the menu counts every
+      type, the list only services (reproduced with a stub). List all types; add a reset-failed action.
+- [ ] **git: smaller gaps** (p3) [bug] (added 2026-12-30): restore refuses a staged rename; its history preview says
+      "no commits yet" (both need the original path); git:grep's ctrl-e opens line 1 instead of the match (all
+      reproduced).
+- [ ] **todos: TODO.md files under directories that are not ASCII** (p3) [bug] (added 2026-12-30): `git ls-files`
+      quotes the path, which is then taken as it is (reproduced; also dotbare's call). `-c core.quotePath=false`.
+- [ ] **Previews: values with a backslash through awk -v** (p3) [bug] (added 2026-12-30): capture's highlight and
+      keybindings' "same key in each keymap" miss them (reproduced). ENVIRON, as capture::extract does.
+- [ ] **Menu summaries count the note row** (p3) [bug] (added 2026-12-30): capture says "1 URL" and packages "1
+      installed" for an empty list (reproduced): `wc -l` counts the row that says it is empty. Check the other
+      manifests that count so (tmux, logs).
+- [ ] **NO_COLOR is ignored by fzx preview and fzx keys** (p3) [bug] (added 2026-12-30): only the preview callback
+      strips colors (reproduced).
+- [ ] **fzx rows and preview-item print an error for files and git** (p3) [bug] (added 2026-12-30): "callback verb not
+      available standalone: preview2", since 0.228.0 (reproduced). Add --preview2 only in a session.
+- [ ] **Smaller module bugs** (p3) [bug] (added 2026-12-30): youtube: alt-d on a recent search runs yt-dlp on the word
+      "search". browser: Firefox profiles outside ~/.mozilla/firefox open with the wrong path. man: content search
+      lists nothing when `man -k .` is empty. tests: the list fails when the failures pass 128 KB (an awk argument).
+      colors: the picker's preview of your own color lacks its name and rgb (all reproduced). network: a saved wifi
+      with a colon in its name does not connect (read only).
+- [ ] **Docs: keys and pointers that no longer hold** (p3) [docs] (added 2026-12-30): docs/design.md: browser's and
+      applications' alt-y is alt-Y, youtube's alt-F is ctrl-o, FZX_RESERVED_KEYS lacks alt-n, alt-p and ctrl-], "no
+      module asks for wrap", "29 modules whole". README does not name docs/settings.md. snippets' saved mode says
+      alt-n for alt-N; gpg's module.sh alt-e for alt-Y. A test comparing the module table's keys with components.tsv
+      would catch these.
 
 ## 8. Upstream fzf
 
