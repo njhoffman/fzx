@@ -232,20 +232,52 @@ shell::preview_param() {
   [[ "$code" == *$'\n'* ]] && printf '%s\n' "${code#*$'\n'}" | shell::zsh_code
 }
 
-# shell::preview <name> <kind>
-# shell::preview_completion <command>: its bindings from zsh-complete's cached list (provider, function,
-# file, upstream and revision), then the main function's file
+# shell::completion_updated <file> <source> <var>: when the function itself last changed, "DATE (AGE ago)": the last commit
+# for a file git tracks, else the file's date (packages keep it). A fetched or generated copy's date is only when
+# it was made, so those say that it is not known
+shell::completion_updated() {
+  local _f _t="" _age
+  _f="$(readlink -f -- "$1")" || _f="$1"
+  if [[ -e "${_f%/*}/.provenance.tsv" || "$2" == zinit ]]; then
+    printf -v "$3" 'unknown (a fetched copy)'
+    return 0
+  elif [[ "$2" == generated ]]; then
+    printf -v "$3" 'unknown (generated here)'
+    return 0
+  fi
+  # one with changes not committed yet has the file's date
+  if command git -C "${_f%/*}" diff --quiet HEAD -- "$_f" 2> /dev/null; then
+    _t="$(command git -C "${_f%/*}" log -1 --format=%ct -- "$_f" 2> /dev/null)"
+  fi
+  [[ -n "$_t" ]] || _t="$(stat -c %Y -- "$_f" 2> /dev/null)" || { printf -v "$3" unknown; return 0; }
+  fzx::age_short $((EPOCHSECONDS - _t)) _age
+  if [[ "$_age" == now ]]; then _age="just now"; else _age+=" ago"; fi
+  printf -v "$3" '%(%F)T (%s)' "$_t" "$_age"
+}
+
+# shell::head_comments <file>: the comment lines it begins with (blank ones between them kept), up to the first code
+shell::head_comments() {
+  awk '/^[ \t]*$/ { gap = gap "\n"; next } !/^[ \t]*#/ { exit } { printf "%s%s\n", (n++ ? gap : ""), $0; gap = "" }' "$1"
+}
+
+# shell::preview_completion <command>: its bindings from zsh-complete's cached list (source, function, file, upstream
+# and revision, the file's lines and when the function changed), then the comments the main function's file begins with
 shell::preview_completion() {
-  local file b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' main="" k c src fn path up rev
+  local file b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' main="" k c src fn path up rev lines updated top
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   shell::completions_file file
   printf '%s%s%s\n\n' "$b" "$1" "$r"
   while IFS=$'\t' read -r k c src fn path up rev; do
     [[ "$k" == active && "$c" == "$1" ]] || continue
     [[ -z "$main" || "$fn" == "_$1" ]] && main="$path"
-    printf '%sprovider%s  %s\n%sfunction%s  %s\n%sfile%s      %s\n' "$d" "$r" "$src" "$d" "$r" "$fn" "$d" "$r" "${path/#"$HOME"/\~}"
-    [[ "$up" != unknown && -n "$up" ]] && printf '%supstream%s  %s\n' "$d" "$r" "$up"
+    printf '%ssource%s    %s\n%sfunction%s  %s\n%sfile%s      %s\n' "$d" "$r" "$src" "$d" "$r" "$fn" "$d" "$r" "${path/#"$HOME"/\~}"
+    [[ -n "$up" && "$up" != unknown && "$up" != - ]] && printf '%supstream%s  %s\n' "$d" "$r" "$up"
     [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s\n' "$d" "$r" "$rev"
+    if [[ -r "$path" ]]; then
+      lines="$(awk 'END { print NR }' "$path")"
+      shell::completion_updated "$path" "$src" updated
+      printf '%slines%s     %s\n%supdated%s   %s\n' "$d" "$r" "$lines" "$d" "$r" "$updated"
+    fi
     printf '\n'
   done < <(grep -F $'\t'"$1"$'\t' "$file" 2> /dev/null)
   if [[ -z "$main" ]]; then
@@ -255,7 +287,9 @@ shell::preview_completion() {
     printf 'no completion for %s (any more): %s asks zsh-complete again\n' "$1" "$key"
     return 0
   fi
-  [[ -r "$main" ]] && head -n "${FZF_PREVIEW_LINES:-60}" -- "$main" | shell::zsh_code
+  [[ -r "$main" ]] || return 0
+  top="$(shell::head_comments "$main")"
+  [[ -n "$top" ]] && shell::zsh_code <<< "$top"
   return 0
 }
 
@@ -320,6 +354,7 @@ shell::preview_zstyle() {
   return 0
 }
 
+# shell::preview <name> <kind>
 shell::preview() {
   case "${2:-}" in
     completion) shell::preview_completion "$1" ;;

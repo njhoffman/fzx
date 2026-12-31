@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.219.0] - 2026-12-30
+
+### Added
+
+- shell:completions sorts by name (the default) or by source, and has a header row.
+- Its preview shows how many lines a completion function's file has and when the function last changed, with its age. A
+  fetched or generated copy says that is unknown: its date is only when the copy was made.
+
+### Changed
+
+- shell:completions lists name, source and file; the function's name is in the preview. The preview shows the comments
+  the file begins with, not its code (ctrl-e opens the file).
+
 ## [0.218.0] - 2026-12-30
 
 ### Added
@@ -3970,7 +3983,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.218.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.219.0...HEAD
+[0.219.0]: https://github.com/njhoffman/fzx/compare/v0.218.0...v0.219.0
 [0.218.0]: https://github.com/njhoffman/fzx/compare/v0.217.0...v0.218.0
 [0.217.0]: https://github.com/njhoffman/fzx/compare/v0.216.0...v0.217.0
 [0.216.0]: https://github.com/njhoffman/fzx/compare/v0.215.0...v0.216.0

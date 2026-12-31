@@ -118,7 +118,9 @@ shell::colors() {
 SHELL_AWK_LIB='
   function unq(v) { if (v ~ /^'"'"'[^'"'"']*'"'"'$/) return substr(v, 2, length(v) - 2); return v }
   function cut(v) { gsub(/\t/, " ", v); return length(v) > 160 ? substr(v, 1, 159) "…" : v }
-  function pad(s, w) { return length(s) >= w ? s " " : s sprintf("%" (w - length(s) + 1) "s", "") }'
+  function pad(s, w) { return length(s) >= w ? s " " : s sprintf("%" (w - length(s) + 1) "s", "") }
+  # padded, the color ending with the text, so the sorted column'"'"'s underline does not run through the padding
+  function cell(c, s, w,   p) { p = pad(s, w); return c s r substr(p, length(s) + 1) }'
 
 shell::commands() {
   local dump="" opts=()
@@ -279,13 +281,17 @@ shell::completions_rows() {
 }
 
 # shell::completions: the rows, the commands you have (on PATH, aliases, functions) unless the all toggle
-# is on: name, provider (curated ones and the system's in their colors), function, file
+# is on: name, source (curated ones and the system's in their colors), file; by name (FZX_SORT=name, the default) or
+# by source, the names of each in order. The function is in the preview
 shell::completions() {
-  local dump="" opts=() all=0 own="${FZX_COLORS[shell_provider_own]:-38;5;114}" sys="${FZX_COLORS[shell_provider_system]:-38;5;244}"
+  local dump="" opts=() all=0 sort="${FZX_SORT:-name}" by=("-k2,2") own="${FZX_COLORS[shell_provider_own]:-38;5;114}" sys="${FZX_COLORS[shell_provider_system]:-38;5;244}"
   local other="${FZX_COLORS[shell_provider]:-38;5;180}"
   [[ " ${FZX_TOGGLES:-} " == *" all "* ]] && all=1
   [[ -n "${NO_COLOR:+x}" ]] && own="" sys="" other=""
   mapfile -t opts < <(shell::colors)
+  [[ "$sort" == source ]] && by=("-k1,1" "-k2,2")
+  fzx::require header
+  fzx::header_print 2 "${sort^^}" NAME 29 0 SOURCE 21 0 FILE 0 0
   ((all)) || shell::dump dump 2> /dev/null || dump=""
   {
     if ((!all)); then
@@ -293,14 +299,15 @@ shell::completions() {
       [[ -n "$dump" ]] && awk -F'\t' '$1 == "alias" { print "H\t" $3 } $1 == "function" && substr($2, 1, 1) != "_" { print "H\t" $2 }' "$dump"
     fi
     shell::completions_rows | sed 's/^/R\t/'
-  } | awk -F'\t' "${opts[@]}" -v all="$all" -v home="$HOME" -v own="$own" -v sys="$sys" -v other="$other" "$SHELL_AWK_LIB"'
+  } | awk -F'\t' "${opts[@]}" -v all="$all" -v home="$HOME" -v own="$own" -v sys="$sys" -v other="$other" -v sort="$sort" -v hl="${FZX_COLORS[sorted]:-}" "$SHELL_AWK_LIB"'
+    BEGIN { on = hl != "" && r != "" ? "\033[" hl "m" : ""; if (sort != "source") c_name = c_name on }
     $1 == "H" { have[$2] = 1; next }
     all || ($2 in have) {
       p = $5; if (index(p, home "/") == 1) p = "~" substr(p, length(home) + 1)
       pc = $3 ~ /^(static|generated|local|source)$/ ? own : $3 == "system" ? sys : other
-      pv = pc == "" ? pad($3, 20) : "\033[" pc "m" pad($3, 20) r
-      printf "%s\tcompletion\t%s%s%s %s%s%s%s %s%s%s\n", $2, c_name, pad($2, 28), r, pv, c_kind, pad($4, 24), r, c_dim, p, r
-    }' | LC_ALL=C sort -t $'\t' -k1,1
+      pc = (pc == "" ? "" : "\033[" pc "m") (sort == "source" ? on : "")
+      printf "%s\t%s\tcompletion\t%s %s %s%s%s\n", $3, $2, cell(c_name, $2, 28), cell(pc, $3, 20), c_dim, p, r
+    }' | LC_ALL=C sort -t $'\t' "${by[@]}" | cut -f2-
 }
 
 # shell::zstyles_file <var>: the zstyles' dump. shell/fzx.zsh keeps it current (from the second prompt on, and
@@ -334,8 +341,6 @@ shell::zstyles() {
   # the sort key (the pattern) goes first, and is cut off after
   awk -F'\t' "${opts[@]}" -v only="$only" -v sort="$sort" -v hl="${FZX_COLORS[sorted]:-}" "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"'
     BEGIN { on = hl != "" && r != "" ? "\033[" hl "m" : ""; if (sort == "pattern") c_context = c_context on; else c_name = c_name on }
-    # the color ends with the text, so an underline does not run through the padding
-    function cell(c, s, w,   p) { p = pad(s, w); return c s r substr(p, length(s) + 1) }
     $1 != "zstyle" || (only && unq($3) !~ /^:completion:/) { next }
     { printf "%s\t%s\tzstyle\t%s %s %s%s\n", unq($3), zcmd(), cell(c_name, unq($2), 20), cell(c_context, unq($3), 32),
         ($4 == 1 ? c_kind "eval " r : ""), ($5 == 1 ? c_masked "(masked)" r : c_value cut(unq($6)) r) }' "$file" |

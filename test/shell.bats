@@ -267,7 +267,7 @@ STUB
   [ "$status" -eq 0 ]
   # tool and linked are on PATH, ll an alias; notinstalled only with the toggle
   [ "$(cut -f1,2 <<< "$output" | tr '\t\n' '| ')" = "linked|completion ll|completion tool|completion " ]
-  [[ "${lines[0]}" == $'linked\tcompletion\tlinked '*" system "*" _linked "*" /usr/share/zsh/_linked" ]]
+  [[ "${lines[0]}" == $'linked\tcompletion\tlinked '*" system "*" /usr/share/zsh/_linked" && "$output" != *" _linked "* ]]
   FZX_TOGGLES=all run src completions
   [ "${#lines[@]}" -eq 4 ] && [[ "$output" == *notinstalled* ]] || false
   # one zsh-complete call: the list is kept; once older than the TTL it is served still and asked again in the
@@ -321,7 +321,9 @@ STUB
   run src completions
   run "$SH/preview.sh" tool completion
   [ "${lines[0]}" = tool ]
-  [[ "$output" == *"provider  static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"#compdef tool"* ]]
+  [[ "$output" == *"source    static"*"function  _tool"*"upstream  https://example.com/_tool"*"revision  abc123"*"lines     2"*"updated   "*"(just now)"*"#compdef tool"* ]]
+  # the file's comments only, not its code
+  [[ "$output" != *_arguments* ]]
   run "$SH/preview.sh" linked completion
   [[ "$output" == *"function  _compadd"*"function  _linked"* ]]
   run "$SH/preview.sh" gone completion
@@ -343,6 +345,50 @@ STUB
   rm -f "$FZX_CACHE_DIR/shell/completions.tsv"
   FZX_SHELL_ZSH_COMPLETE="$BATS_TEST_TMPDIR/none" run src completions
   [ "$output" = "shell: zsh-complete not found (FZX_SHELL_ZSH_COMPLETE)" ]
+}
+
+@test "completions: sorted by name or by source, with a header row" {
+  stub_zsh_complete
+  dump_shell
+  export FZX_TOGGLES=all
+  [ "$(src completions | cut -f1 | paste -sd' ')" = "linked ll notinstalled tool" ]
+  # carapace, static, system, zsh-more-completions
+  [ "$(FZX_SORT=source src completions | cut -f1 | paste -sd' ')" = "ll tool linked notinstalled" ]
+  FZX_SORT_HEADER=1 run src completions
+  [ "${#lines[@]}" -eq 5 ]
+  [[ "${lines[0]}" == $'\t\t'NAME*SOURCE*FILE ]]
+  # under fzx the mode has its own sorts, zstyles' among none of them
+  export FZX_SORTED_SHOW=header
+  stub_fzf
+  run "$FZX" -m shell:completions
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --header-lines=1 "* ]]
+}
+
+@test "completions: when a function changed: its commit, else the file's date; a fetched or generated copy's is unknown" {
+  load_libs log config
+  source "$SH/preview.sh" || :
+  local d="$BATS_TEST_TMPDIR/upd" u
+  mkdir -p "$d/plain" "$d/repo" "$d/fetched"
+  printf '#compdef x\n\n# more\n\ncode\n# not this\n' | tee "$d/plain/_x" "$d/repo/_x" > "$d/fetched/_x"
+  touch -d '10 days ago' "$d/plain/_x"
+  shell::completion_updated "$d/plain/_x" system u
+  [ "$u" = "$(date -d '10 days ago' +%F) (10d ago)" ]
+  # tracked: the commit's date, not the checkout's; changed since: the file's
+  git -C "$d/repo" init -q
+  git -C "$d/repo" add _x
+  GIT_COMMITTER_DATE="$(date -d '100 days ago' -R)" git -C "$d/repo" -c user.name=t -c user.email=t@t commit -qm x
+  shell::completion_updated "$d/repo/_x" static u
+  [[ "$u" == *" (3mo ago)" ]]
+  echo more >> "$d/repo/_x"
+  shell::completion_updated "$d/repo/_x" static u
+  [[ "$u" == *" (just now)" ]]
+  touch "$d/fetched/.provenance.tsv"
+  shell::completion_updated "$d/fetched/_x" zsh-completions u
+  [ "$u" = "unknown (a fetched copy)" ]
+  shell::completion_updated "$d/plain/_x" generated u
+  [ "$u" = "unknown (generated here)" ]
+  [ "$(shell::head_comments "$d/plain/_x")" = $'#compdef x\n\n# more' ]
 }
 
 @test "fzx.zsh: the dump at the first prompt and in the widget, off with FZX_ZSH_NO_SHELL_DUMP" {

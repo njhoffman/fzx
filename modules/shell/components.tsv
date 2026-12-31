@@ -3,13 +3,15 @@ mode    commands    -       commands on PATH, then zsh builtins and reserved wor
 mode    aliases     -       aliases (regular, global, suffix) and their expansions                   -
 mode    functions   -       functions and their files (completion functions with the toggle)         -
 mode    params      -       parameters and the environment, with their values                        -
-mode    completions  -     zsh completions (zsh-complete): provider, function and file of each command  -
+mode    completions  -     zsh completions (zsh-complete): the source and file of each command's  -
 mode    zstyles     -       zstyles: each style, the context pattern it is set for and its value       -
 toggle  completion  alt-1   functions: completion functions (_*) too                                 -
 toggle  exported    alt-2   params: exported ones only                                               -
 toggle  reveal      alt-3   params: show the values of exported secrets (FZX_SHELL_SECRETS)          -
 toggle  all         alt-4   completions: every binding, not only the commands you have               -
 toggle  compsys     alt-5   zstyles: the completion system's only (contexts starting :completion:)  -
+sort    name        -       completions: by command                                                    default,column=NAME
+sort    source      -       completions: by source, then command                                       column=SOURCE
 sort    style       -       zstyles: by style, then the order zsh tries its patterns in                default,column=STYLE
 sort    pattern     -       zstyles: by context pattern, then style                                   column=PATTERN
 action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions: the completion file, in $EDITOR  foreground
