@@ -206,6 +206,9 @@ STUB
   grep -qxF "tmux new-window -c $P/beta -n beta -- claude" "$BATS_TEST_TMPDIR/calls"
   TMUX=1 run "$CLAUDE/actions.sh" resume "$P/alpha"
   grep -qxF "tmux new-window -c $P/alpha -n alpha -- claude --continue" "$BATS_TEST_TMPDIR/calls"
+  mkdir -p "$P/x#(id)"
+  TMUX=1 run "$CLAUDE/actions.sh" claude "$P/x#(id)"
+  grep -qxF "tmux new-window -c $P/x##(id) -n x##(id) -- claude" "$BATS_TEST_TMPDIR/calls"
 }
 
 @test "claude action outside tmux: runs here in the first project; bad paths are refused" {

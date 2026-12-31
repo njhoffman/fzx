@@ -51,6 +51,7 @@ tmux::scratch() {
   fzx::tmux_has_new_pane || { tmux::helper popup-shell.sh; return; }
   [[ -z "$TMUX_TARGET_PANE" ]] || at=(-t "$TMUX_TARGET_PANE")
   dir="$(command tmux display-message -p "${at[@]}" '#{pane_current_path}')" || return
+  fzx::tmux_literal "$dir" dir
   if ! command tmux has-session -t "=$session:" 2> /dev/null; then
     command tmux new-session -d -s "$session" -c "$dir" || return
     command tmux set-option -t "=$session:" status off > /dev/null

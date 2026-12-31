@@ -12,6 +12,10 @@ todos::_mark() {
   local file start title found tmp from="$2" to="$3" tag="${5:-}"
   IFS=$'\x1f' read -r file start title <<< "$1"
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: not an item id: %s\n' "$1" >&2; return 2; }
+  if todos::archived "$file"; then
+    printf 'todos: "%s" is finished and in %s, which is not edited here\n' "$title" "${file/#"$HOME"/\~}" >&2
+    return 1
+  fi
   found="$(todos::parse "$file" | awk -F'\t' -v n="$start" '$1 == n { print $4 }')"
   if [[ "$found" != "$title" ]] || ! grep -qE "^- \\[($from)\\] " <<< "$(sed -n "${start}p" "$file")"; then
     printf 'todos: %s:%s is no longer the %s item "%s" (the file changed; reload)\n' "$file" "$start" "$4" "$title" >&2
@@ -160,6 +164,8 @@ todos::add() {
     file="$(todos::here "${TODOS_DIR:-}")" || file=""
   fi
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: no TODO.md to add to\n' >&2; return 1; }
+  # focused on a finished item moved to TODO.done.md: the first section of the TODO.md beside it
+  todos::archived "$file" && file="${file%/*}/TODO.md" start=0
   # focused on a finished item under Completed (the done toggle): the first open section instead
   [[ "$(awk -v n="$start" 'NR > n { exit } /^## / { h = $0 } END { print h }' "$file")" =~ ^'## Completed'[[:space:]]*$ ]] && start=0
   read -ra more <<< "$(sed -n 's/^Categories: *//p;/^## /q' "$file")"

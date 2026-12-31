@@ -708,7 +708,7 @@ fzx::float_geometry() {
 # up), and a watchdog checks every FZX_PANE_WATCH seconds (default 2) that the pane is still there and has not
 # finished, for an end no trap sees (a SIGKILL) or a signal that did not arrive
 fzx::_fzf_pane() {
-  local tmux_cmd="$1" pane rc=130 base="$FZX_SESSION_DIR/split" cmd chan watch
+  local tmux_cmd="$1" cwd pane rc=130 base="$FZX_SESSION_DIR/split" cmd chan watch
   shift
   rm -f -- "$base".out "$base".rc
   chan="fzx-$FZX_SESSION-$BASHPID"
@@ -716,7 +716,8 @@ fzx::_fzf_pane() {
   export -p | grep -vE '^declare -x (PWD|OLDPWD|SHLVL|TMUX_PANE|_)=' > "$base.env"
   printf -v cmd 'trap %q EXIT; source %q; %q --resume %q > %q; echo $? > %q' \
     "tmux wait-for -S $chan" "$base.env" "$FZX_BIN" "$FZX_SESSION" "$base.out" "$base.rc"
-  if ! pane="$(tmux "$tmux_cmd" -P -F '#{pane_id}' -c "$PWD" "$@" "bash -c $(printf '%q' "$cmd")")"; then
+  fzx::tmux_literal "$PWD" cwd
+  if ! pane="$(tmux "$tmux_cmd" -P -F '#{pane_id}' -c "$cwd" "$@" "bash -c $(printf '%q' "$cmd")")"; then
     fzx::log error "tmux $tmux_cmd failed, running inline"
     fzf "${FZX_OPTS[@]}" < /dev/null
     return

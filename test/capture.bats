@@ -395,7 +395,7 @@ shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" 
   stub_fingers
   printf '#!/bin/sh\necho "$FZX_CAPTURE_SPLIT $FZX_ORIGIN_PANE $*" > "%s/split"; sleep 5\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/fzx-stub"
   chmod +x "$BATS_TEST_TMPDIR/bin/fzx-stub"
-  FZX_BIN="$BATS_TEST_TMPDIR/bin/fzx-stub" run bash -c "source '$CAP/actions.sh'; capture::transform split --pane '$PANE' --"
+  run bash -c "source '$CAP/../../lib/core.sh'; FZX_BIN='$BATS_TEST_TMPDIR/bin/fzx-stub'; source '$CAP/actions.sh'; capture::transform split --pane '$PANE' --"
   [ "$output" = abort ]
   wait_until test -s "$BATS_TEST_TMPDIR/split"
   [ "$(cat "$BATS_TEST_TMPDIR/split")" = "1 $PANE -m capture:fingers --pane $PANE" ]

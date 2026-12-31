@@ -103,12 +103,13 @@ capture::transform() {
 # capture::split: the fingers mode in a split below CAPTURE_ORIGIN (FZX_CAPTURE_SPLIT_SIZE), with fzx's own places
 # (FZX_STATE_DIR and the like) and as if opened from that pane (FZX_ORIGIN_PANE)
 capture::split() {
-  local env=() v pane
+  local env=() v pane cwd
+  fzx::tmux_literal "$PWD" cwd
   for v in FZX_RUNTIME_DIR FZX_STATE_DIR FZX_CONFIG_DIR FZX_CACHE_DIR FZX_MODULE_PATH FZX_CAPTURE_FINGERS_CMD \
     FZF_DEFAULT_OPTS_FILE PATH; do
     [[ -n "${!v:-}" ]] && env+=(-e "$v=${!v}")
   done
-  pane="$(command tmux split-window -v -P -F '#{pane_id}' -l "${FZX_CAPTURE_SPLIT_SIZE:-40%}" -t "$CAPTURE_ORIGIN" -c "$PWD" "${env[@]}" \
+  pane="$(command tmux split-window -v -P -F '#{pane_id}' -l "${FZX_CAPTURE_SPLIT_SIZE:-40%}" -t "$CAPTURE_ORIGIN" -c "$cwd" "${env[@]}" \
     -e FZX_CAPTURE_SPLIT=1 -e "FZX_ORIGIN_PANE=$CAPTURE_ORIGIN" -e "FZF_DEFAULT_OPTS=${FZF_DEFAULT_OPTS:+$FZF_DEFAULT_OPTS }--height=100%" \
     "$FZX_BIN" -m capture:fingers --pane "$CAPTURE_ORIGIN" 2> /dev/null)" || return
   # a popup that closes gives the keys back to the pane under it: the server selects the split after that

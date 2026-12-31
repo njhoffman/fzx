@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.236.0] - 2026-12-31
+
+### Added
+
+- todos: the done toggle also lists the items that `todo-status --rotate` moved to a `TODO.done.md` beside the file, as
+  done. The done and wip actions leave them alone, and add goes to the `TODO.md`.
+
+### Fixed
+
+- A directory name with `#(command)` in it no longer runs that command in tmux when fzx opens a window or pane there
+  (go, splits and floats, claude, tests, tmux, capture).
+
 ## [0.235.0] - 2026-12-31
 
 ### Added
@@ -4274,7 +4286,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.235.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.236.0...HEAD
+[0.236.0]: https://github.com/njhoffman/fzx/compare/v0.235.0...v0.236.0
 [0.235.0]: https://github.com/njhoffman/fzx/compare/v0.234.0...v0.235.0
 [0.234.0]: https://github.com/njhoffman/fzx/compare/v0.233.0...v0.234.0
 [0.233.0]: https://github.com/njhoffman/fzx/compare/v0.232.6...v0.233.0

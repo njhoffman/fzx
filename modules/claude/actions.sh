@@ -26,6 +26,7 @@ claude::launch() {
       return 0
     fi
     for dir in "$@"; do
+      fzx::tmux_literal "$dir" dir
       tmux new-window -c "$dir" -n "${dir##*/}" -- "${cmd[@]}" >&2
     done
     return 0

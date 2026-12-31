@@ -305,5 +305,6 @@ fzx::_go_pane() {
     wdir="${wdir%/*}"
   fi
   fzx::log info "go: $pane runs $cur: a new window in $wdir${1:+ running $*}"
+  fzx::tmux_literal "$wdir" wdir
   tmux new-window -a -t "$pane" -c "$wdir" "$@"
 }

@@ -99,15 +99,18 @@ tests::action() {
         seen+="$project:$kind "
         root="$(tests::start "$dir" .root)"
         [[ -d "$root" ]] || { printf 'tests: %s: no project directory (%s)\n' "$project" "${root:-none recorded}" >&2; rc=1; continue; }
+        local at name
+        fzx::tmux_literal "$root" at
+        fzx::tmux_literal "$kind:$project" name
         if [[ "$action" == rerun && "$kind" == lint ]]; then
-          command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" -n "lint:$project" \
+          command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$at" -n "$name" \
             -- "$cmd" lint -C "$root" || rc=1
         elif [[ "$action" == rerun ]]; then
-          command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$root" -n "tests:$project" \
+          command tmux new-window -a ${FZX_ORIGIN_PANE:+-t "$FZX_ORIGIN_PANE"} -c "$at" -n "$name" \
             -- "$cmd" -C "$root" || rc=1
         else
           fzx::require sidepane
-          fzx::side_pane "${FZX_ORIGIN_PANE:-}" 45% -c "$root" -- "$cmd" watch --follow "$project" || rc=1
+          fzx::side_pane "${FZX_ORIGIN_PANE:-}" 45% -c "$at" -- "$cmd" watch --follow "$project" || rc=1
         fi
       done
       ;;

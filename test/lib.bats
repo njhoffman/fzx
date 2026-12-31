@@ -649,3 +649,17 @@ STUB
   [ "$output" = ok ]
   [ -z "$stderr" ]
 }
+
+@test "tmux_literal: each # doubled, but not right before a [" {
+  local out
+  while IFS='|' read -r text want; do
+    fzx::tmux_literal "$text" out
+    [ "$out" = "$want" ] || { echo "$text: $out"; false; }
+  done << 'EOF'
+/plain/dir|/plain/dir
+/x#(id)/y|/x##(id)/y
+/a#|/a##
+/#[b]#c|/#[b]##c
+/##{pid}|/####{pid}
+EOF
+}

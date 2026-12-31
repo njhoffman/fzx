@@ -12,7 +12,8 @@
 # its line "◌" too: submitted, the new session takes it over). The done toggle (alt-d) adds the finished
 # items, after the open ones; those finished since the system booted (FZX_TODOS_SINCE overrides the time) come
 # first among them, in a bright filled box with the title undimmed (FZX_TODOS_FRESH_ICON), the rest in an
-# outline box (FZX_TODOS_DONE_ICON). When an item was finished is its "(done YYYY-MM-DD HH:MM)" tag, which the
+# outline box (FZX_TODOS_DONE_ICON); the ones moved to a TODO.done.md beside the file (~/.shell's todo-status
+# --rotate) are listed too, and no action edits them. When an item was finished is its "(done YYYY-MM-DD HH:MM)" tag, which the
 # done action (ctrl-d) writes, else when its checkbox line last changed (git blame, cached per file). The updated
 # sort keeps those three groups (open, finished since boot, done) and orders each by its items' last change
 # (git blame over their lines). The icons toggle (alt-i, on at start) draws the category column as Nerd Font

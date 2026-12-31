@@ -1070,3 +1070,49 @@ EOF
   run bash -c 'source "$1/lib/core.sh"; source "$2/source.sh"; todos::tree "$3"' _ "$FZX_REPO" "$TODOS" "$r"
   [[ "$output" == *"$r/día/TODO.md"* ]]
 }
+
+@test "archive: with the done toggle, the items moved to TODO.done.md are listed as done; no action edits them" {
+  local id before
+  printf '# Done\n\n## 1. Roadmap: what comes next\n\n- [x] **Old module.** (p2) [module] (added 2026-09-01) (done 2026-09-02 10:00) long gone\n' > "$P/TODO.done.md"
+  before="$(cat "$P/TODO.done.md")"
+  run lines_of "$P"
+  [[ "$output" != *'Old module'* ]]
+  FZX_TOGGLES=done run lines_of "$P"
+  [[ "$output" == *'TODO.done.md:5 ☑  (P2) [module] Old module'* && "$output" == *'TODO.md:14 ☑  (P1) [feature] Shipped'* ]]
+  # in file order it comes after the file's own items; all mode names the project
+  FZX_SORT=file FZX_TOGGLES=done run lines_of "$P"
+  [[ "${lines[-1]}" == 'TODO.done.md:5 '* ]]
+  FZX_TOGGLES=done run bash -c "cd '$P' && FZX_MODE=all NO_COLOR=1 '$TODOS/source.sh' | grep 'Old module'"
+  [[ "$(cut -f2 <<< "$output")" == *'module'*' proj '*'Old module' && "$(cut -f3 <<< "$output")" == 'proj/TODO.done.md:5 '* ]]
+  id="$P/TODO.done.md"$'\x1f5\x1fOld module'
+  run "$TODOS/preview.sh" "$id"
+  [[ "$(plain <<< "$output")" == *'completed 2026-09-02 10:00'* ]]
+  for a in done wip; do
+    run "$TODOS/actions.sh" "$a" "$id"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'is finished and in '*'TODO.done.md'* ]]
+  done
+  # add goes to the TODO.md beside it
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'New one\n\n\n' > "$FZX_TTY"
+  FZF_CURRENT_ITEM="$id"$'\trest' run "$TODOS/actions.sh" add --
+  [ "$status" -eq 0 ]
+  grep -qF -- '- [ ] **New one** (p2) [feature]' "$P/TODO.md"
+  [ "$(cat "$P/TODO.done.md")" = "$before" ]
+}
+
+@test "archive: an item moved there in a commit not pushed is done, not unpushed" {
+  local g=(git -C "$P" -c user.name=t -c user.email=t@t -c commit.gpgsign=false)
+  git init -q --bare "$BATS_TEST_TMPDIR/origin.git"
+  "${g[@]}" add TODO.md && "${g[@]}" commit -qm one && "${g[@]}" branch -qM main
+  "${g[@]}" remote add origin "$BATS_TEST_TMPDIR/origin.git" && "${g[@]}" push -q -u origin main 2> /dev/null
+  printf '## 1. Roadmap\n\n- [x] **Shipped.** (p1) [feature] done already\n' > "$P/TODO.done.md"
+  sed -i '/Shipped/d' "$P/TODO.md"
+  "${g[@]}" add -A && "${g[@]}" commit -qm rotate
+  run bash -c "cd '$P' && NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" != *Shipped* ]]
+  run bash -c "cd '$P' && FZX_TOGGLES=done NO_COLOR=1 '$TODOS/source.sh' | cut -f2"
+  [[ "$output" == *Shipped* && "$output" != *'●'* ]]
+  run "$TODOS/preview.sh" "$P/TODO.done.md"$'\x1f3\x1fShipped'
+  [[ "$output" != *'not pushed'* ]]
+}

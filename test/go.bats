@@ -113,6 +113,10 @@ go_log() {
   : > "$GO_LOG"
   TMUX=x FZX_ORIGIN_PANE=%7 TMUX_INFO=$'zsh\t' run "$FZX" builtin go dir
   [ "$(go_log | tail -1)" = "tmux new-window -a -t %7 -c $W/dir" ]
+  # tmux expands -c as a format: a directory named for one stays a name
+  mkdir -p "$W/x#(id)"
+  TMUX=x FZX_ORIGIN_PANE=%7 TMUX_INFO=$'zsh\t' run "$FZX" builtin go 'x#(id)'
+  [ "$(go_log | tail -1)" = "tmux new-window -a -t %7 -c $W/x##(id)" ]
 }
 
 @test "session: the owner carries out go once fzf is gone; fzx prints nothing" {

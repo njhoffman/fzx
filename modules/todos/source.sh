@@ -9,8 +9,8 @@
 # todos::in_project), all (the TODO.md
 # at the top of every repository under ghq, under FZX_TODOS_ROOTS and directly under ~, the ones the
 # dotbare repository tracks, plus FZX_TODOS_FILES). Toggle done: completed
-# items too. Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
-# finished since boot, then done; each most recently changed first: todos::updated) or file (file order).
+# items too, with those moved to a TODO.done.md beside a file (todos::archives). Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
+# finished since boot, then done; each most recently changed first: todos::updated) or file (file order, a TODO.done.md last).
 
 # todos::fits <file>: a TODO.md in this format (a "## " heading and at least one checkbox item)
 todos::fits() {
@@ -148,6 +148,17 @@ todos::files() {
   esac
 }
 
+# todos::archives <files...>: the TODO.done.md beside each, where there is one: the finished items that ~/.shell's
+# `todo-status --rotate` moved there two weeks after they were done, under the same sections
+todos::archives() {
+  local f
+  for f in "$@"; do [[ -f "${f%/*}/TODO.done.md" ]] && printf '%s\n' "${f%/*}/TODO.done.md"; done
+  return 0
+}
+
+# todos::archived <file>: the file is such an archive, which no action edits
+todos::archived() { [[ "${1##*/}" == TODO.done.md ]]; }
+
 # todos::parse [--with-file] <file>...: "start<TAB>end<TAB>section<TAB>title<TAB>due<TAB>overdue<TAB>priority<TAB>
 # category<TAB>done<TAB>wip<TAB>added<TAB>doneat" per item (todo-status -l's fields minus the checkbox, then whether
 # it is being worked on: "- [~]", open, its "(added YYYY-MM-DD)" day and, done, its "(done YYYY-MM-DD HH:MM)"
@@ -168,6 +179,16 @@ todos::parse() {
     FNR == 1 {
       flush(); cur = FILENAME; nsec = 0; head = ""; top = ""; fence = ""
       delete iscat; for (i = 1; i <= ncat; i++) iscat[cats[i]] = 1
+      if (cur ~ /(^|\/)TODO\.done\.md$/) beside(cur)
+    }
+    # beside(f): an archive has no Categories line of its own: the one of the TODO.md beside it
+    function beside(f,  l, a, k, m) {
+      sub(/done\.md$/, "md", f)
+      while ((getline l < f) > 0) {
+        if (l ~ /^## /) break
+        if (l ~ /^Categories:/) { m = split(l, a, " "); for (k = 2; k <= m; k++) iscat[a[k]] = 1; break }
+      }
+      close(f)
     }
     function category(t,  w) {
       while (match(t, /\[[a-z][a-z0-9-]*\]/)) {
@@ -345,6 +366,8 @@ todos::_pushed_cache() {
 # todos::unpushed <file> <title>: the item of that title in the file is ticked but not pushed (todos::pushed)
 todos::unpushed() {
   local _e _c _t
+  # (only pushed items are moved there)
+  todos::archived "$1" && return 1
   _e="$(todos::pushed "$1")"
   [[ -n "$_e" ]] || return 1
   _c="${_e#*$'\037'}"
@@ -352,14 +375,14 @@ todos::unpushed() {
   return 0
 }
 
-# todos::label <file> <var>: how a file is named in rows, into <var>: TODO.md in here mode, else its repository's
+# todos::label <file> <var>: how a file is named in rows, into <var>: TODO.md (TODO.done.md) in here mode, else its repository's
 # name and the file's path in it (the nearest directory up with a .git, file or directory: no process per file;
 # outside a repository, the file's own directory)
 todos::label() {
   local _top="" _dir="${1%/*}"
   # one file (here, a child mode): TODO.md
   if [[ "${FZX_MODE:-here}" != all ]]; then
-    printf -v "$2" 'TODO.md'
+    if todos::archived "$1"; then printf -v "$2" 'TODO.done.md'; else printf -v "$2" 'TODO.md'; fi
     return
   fi
   while [[ -n "$_dir" ]]; do
@@ -426,9 +449,13 @@ todos::_source() {
   # turns them done
   local pushed
   pushed="$(todos::pushed "${files[@]}")"
+  # with the done toggle, the finished items moved to a TODO.done.md too
+  if [[ " ${FZX_TOGGLES:-} " == *" done "* ]]; then
+    showdone=1
+    mapfile -t -O "${#files[@]}" files < <(todos::archives "${files[@]}")
+  fi
   todos::watch_start "${files[@]}" "${TODOS_PUSHED_REFS[@]}"
   claims="$(todos::claims "")"
-  [[ " ${FZX_TOGGLES:-} " == *" done "* ]] && showdone=1
   if [[ "${FZX_ICONS:-nerd}" == nerd ]]; then doneicon=$'\U000f0135' freshicon=$'\U000f0132'; else doneicon="☑" freshicon="☑"; fi
   doneicon="${FZX_TODOS_DONE_ICON:-$doneicon}" freshicon="${FZX_TODOS_FRESH_ICON:-$freshicon}"
   # the category column's icons: the icons toggle (on unless FZX_TOGGLES leaves it out) with Nerd Font icons
@@ -553,7 +580,7 @@ todos::_source() {
       fresh = done == 2; old = done == 1
       # the project column: the section heading up to its colon (without its number) in here mode, the
       # repository in all mode
-      proj = (mode != "all") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO\.md$/, "", proj)
+      proj = (mode != "all") ? section : label; sub(/:.*/, "", proj); sub(/^[0-9]+\. +/, "", proj); sub(/\/TODO(\.done)?\.md$/, "", proj)
       if (length(proj) > 28) proj = substr(proj, 1, 27) "~"
       mark = old ? DIM "P" prio R : prio == 1 ? P1 "P1" R : prio == 3 ? DIM "P3" R : P2 "P2" R
       # the first column: done, being worked on ("- [~]", FZX_TODOS_WIP_ICON), left behind by a session that is
@@ -566,7 +593,7 @@ todos::_source() {
       # whatever the order: finished but not pushed first, then the item in progress, the queued ones, the other
       # open items, the done since boot and the done (file order: the rest as they come)
       rank = up ? 0 : done ? (fresh ? 4 : 5) : wip == 3 ? 1 : wip == 1 ? 2 : 3
-      if (order == "file") key = sprintf("%d %s %09d", (rank < 3 ? rank : 3), file, start)
+      if (order == "file") key = sprintf("%d %s %09d", (rank < 3 ? rank : file ~ /\/TODO\.done\.md$/ ? 4 : 3), file, start)
       else if (order == "updated") key = sprintf("%d %012d %s %09d", rank, 999999999999 - changed(file, start, $4), file, start)
       else key = sprintf("%d %d %d %s %s %09d", rank, !over, prio, (due == "" ? "9999-99-99" : due), file, start)
       # the id: file, line and title, \x1f-separated (titles can hold colons); done checks the title. The file

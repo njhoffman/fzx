@@ -437,6 +437,22 @@ fzx::in_session() { [[ -z "${FZX_STANDALONE:-}" ]]; }
 # list-commands prints nothing and succeeds for a command it does not know (3.4), so the usage line answers
 fzx::tmux_has_new_pane() { [[ "$(command tmux list-commands new-pane 2> /dev/null)" == new-pane* ]]; }
 
+# fzx::tmux_literal <text> <var>: the text for an argument tmux expands as a format (the -c and -n of new-window,
+# split-window, new-pane and new-session), so that it comes out as it is: a directory named x#(cmd) runs nothing.
+# A # is doubled, except right before a [, where tmux keeps every # it is given
+fzx::tmux_literal() {
+  local _t="$1" _o="" _r
+  while [[ "$_t" == *'#'* ]]; do
+    _o+="${_t%%#*}"
+    _t="#${_t#*#}"
+    _r="${_t%%[!#]*}"
+    _t="${_t#"$_r"}"
+    [[ "$_t" == '['* ]] || _r+="$_r"
+    _o+="$_r"
+  done
+  printf -v "$2" '%s' "$_o$_t"
+}
+
 # called at the end of every module.sh; runs the module standalone when module.sh is executed directly
 fzx::module_main() {
   [[ "${BASH_SOURCE[1]}" == "$0" ]] || return 0
