@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# colors:theme, colors:pick and colors:presets: every color setting from the user's fzf options and fzx's
+# colors:fzf, colors:pick and colors:presets: every color setting from the user's fzf options and fzx's
 # layers, the pending edits, saving them into theme.sh (a config layer), the picker's values, the base16
 # presets and the screens' binds
 
@@ -30,7 +30,7 @@ lib() {
   # shellcheck source=../modules/colors/actions.sh
   source "$COLORS/actions.sh" || :
   fzx::session_create colors "$COLORS"
-  fzx::state_set mode theme
+  fzx::state_set mode fzf
 }
 
 row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
@@ -199,7 +199,7 @@ row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
 
 @test "under fzx: theme's enter edits the setting, pick's sets it; the picker's header; the theme keys" {
   stub_fzf
-  run "$FZX" -m colors:theme
+  run "$FZX" -m colors:fzf
   [ "$status" -eq 0 ]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform edit {1} {3}" ]
   [[ "$(fzf_bind alt-x)" == *'_cb notify reset {+1}'* ]]
@@ -213,12 +213,12 @@ row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
 }
 
 @test "preview: what the key colors, its value, a sample; a background as a band" {
-  FZX_MODE=theme run "$COLORS/preview.sh" fzf:list-fg "" ""
+  FZX_MODE=fzf run "$COLORS/preview.sh" fzf:list-fg "" ""
   [[ "$output" == *"fzf --color"*"list-fg"*"text in the list section"*"when unset it is drawn as fg"* ]]
   [[ "$output" == *"(not set)"* ]]
-  FZX_MODE=theme run "$COLORS/preview.sh" fzf:bg+ "#181f32" "48;2;24;31;50"
+  FZX_MODE=fzf run "$COLORS/preview.sh" fzf:bg+ "#181f32" "48;2;24;31;50"
   [[ "$output" == *$'\e[48;2;24;31;50m  The quick brown fox'* ]]
-  FZX_MODE=theme run "$COLORS/preview.sh" fzx:dim "38;5;244" "38;5;244"
+  FZX_MODE=fzf run "$COLORS/preview.sh" fzx:dim "38;5;244" "38;5;244"
   [[ "$output" == *"FZX_COLORS[dim]"*$'\e[38;5;244mThe quick brown fox'* ]]
 }
 
@@ -321,7 +321,7 @@ EOF2
 
 @test "presets under fzx: alt-t in the theme, enter in the presets; the preview draws the scheme" {
   stub_fzf
-  run "$FZX" -m colors:theme
+  run "$FZX" -m colors:fzf
   [ "$(fzf_bind alt-t)" = "alt-t:transform:$FZX _cb transform presets" ]
   run "$FZX" -m colors:presets
   [ "$status" -eq 0 ]

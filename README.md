@@ -142,7 +142,7 @@ Files:
                            fzx's defaults
   <module>/config.sh       A module's own defaults: its keys, colors and caching
   ~/.config/fzx/config.sh  Your settings, for every module
-  ~/.config/fzx/theme.sh   The colors colors:theme saves
+  ~/.config/fzx/theme.sh   The colors colors:fzf saves
   ~/.config/fzx/modules/MODULE/config.sh
                            Your settings for one module; modules of your own go in
                            ~/.config/fzx/modules too
@@ -206,7 +206,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | browser | Chrome, Chromium, Brave, Vivaldi and Firefox history and bookmarks, opened in their own profile |
 | claude | Claude Code projects: git state, version, open TODOs and sessions; enter goes to Claude there (or starts it), alt-enter resumes |
 | capture | URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, its window or session |
-| colors | the 256-color palette, the terminal's 16 colors, X11 names and fzx's own colors; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
+| colors | the 256-color palette with your own colors, the terminal's 16 colors, fzx's own and Claude Code's theme; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
 | cron | crontab and system cron entries with their next runs, anacron jobs and cron scripts |
 | dirs | directories under ~, bookmarks, the directories above this one, zsh's directory stack and named directories |
 | displays | xrandr outputs and modes: on, off, primary, place, rotate; displayd's profiles |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # fzx's copies of fzf's tables against the installed fzf: the default binds (lib/keys.sh), the keys fzf takes with
-# each modifier (the f1 grid) and the --color keys (colors:theme). An fzf upgrade that changes one fails here.
+# each modifier (the f1 grid) and the --color keys (colors:fzf). An fzf upgrade that changes one fails here.
 # The man page comes from `fzf --man` (fzf 0.53+), the binary's own, never a stale one on MANPATH.
 
 load test_helper

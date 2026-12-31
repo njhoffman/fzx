@@ -1,0 +1,66 @@
+# Claude Code's built-in themes: token, what it colors, its value in each (- : not known).
+# Written by claude-gen.py: values of 2.1.112; "?" after one: not among the values of 2.1.358.
+#token	description	dark	light	dark-daltonized	light-daltonized	dark-ansi	light-ansi
+claude	the brand accent: the spinner, the assistant's label	#d77757	#d77757	#ff9933	#ff9933	ansi:redBright	ansi:redBright
+text	the default text	#ffffff	#000000	#ffffff	#000000	ansi:whiteBright	ansi:black
+inverseText	text on colored backgrounds, such as status badges	#000000	#ffffff	#000000	#ffffff	ansi:black	ansi:white
+inactive	hints, timestamps, disabled items	#999999?	#666666?	#999999?	#666666?	ansi:white	ansi:blackBright
+subtle	faint borders, dividers and symbols	#505050	#afafaf	#505050	#afafaf	ansi:white	ansi:blackBright
+suggestion	autocomplete, and the selection in pickers	#b1b9f9	#5769f7	#99ccff	#3366ff	ansi:blueBright	ansi:blue
+permission	the border of permission prompts	#b1b9f9	#5769f7	#99ccff	#3366ff	ansi:blueBright	ansi:blue
+remember	memory and CLAUDE.md	#b1b9f9	#0000ff	#99ccff	#3366ff	ansi:blueBright	ansi:blue
+success	status: success	#4eba65	#2c7a39?	#3399ff?	#006699?	ansi:greenBright	ansi:green
+error	status: error	#ff6b80	#ab2b3f?	#ff6666	#cc0000?	ansi:redBright	ansi:red
+warning	status: warning, and auto mode	#ffc107	#966c1e?	#ffcc00	#ff9900?	ansi:yellowBright	ansi:yellow
+merged	a merged pull request	#af87ff	#8700ff	#af87ff	#8700ff	ansi:magentaBright	ansi:magenta
+promptBorder	the border of the input box	#888888	#999999?	#888888	#999999?	ansi:white	ansi:white
+planMode	plan mode	#48968c	#006666?	#669999	#336666?	ansi:cyanBright	ansi:cyan
+autoAccept	accept-edits mode	#af87ff	#8700ff	#af87ff	#8700ff	ansi:magentaBright	ansi:magenta
+bashBorder	the input box's border while typing a ! command	#fd5db1	#ff0087?	#3399ff?	#0066cc?	ansi:magentaBright	ansi:magenta
+ide	the IDE connection	#4782c8?	#4782c8?	#4782c8?	#4782c8?	ansi:blue	ansi:blueBright
+fastMode	fast mode	#ff7814	#ff6a00?	#ff7814	#ff6a00?	ansi:redBright	ansi:red
+effortUltra	the ultracode tag on the input box's border	-	-	-	-	-	-
+diffAdded	diff: background of added lines	#225c2b?	#69db7c	#004466	#99ccff	ansi:green	ansi:green
+diffRemoved	diff: background of removed lines	#7a2936	#ffa8b4	#660000	#ffcccc	ansi:red	ansi:red
+diffAddedDimmed	diff: added lines in the diff after an edit is refused	#47584a	#c7e1cb	#3e515b	#d1e7fd	ansi:green	ansi:green
+diffRemovedDimmed	diff: removed lines in the diff after an edit is refused	#69484d	#fdd2d8	#3e2c2c	#ffe9e9	ansi:red	ansi:red
+diffAddedWord	diff: the words added in a line	#38a660?	#2f9d44	#0077b3?	#3366cc?	ansi:greenBright	ansi:greenBright
+diffRemovedWord	diff: the words removed from a line	#b3596b?	#d1454b	#b30000	#993333?	ansi:redBright	ansi:redBright
+userMessageBackground	behind your messages	#373737?	#f0f0f0	#373737?	#dcdcdc?	ansi:blackBright	ansi:white
+userMessageBackgroundHover	behind your message under the mouse, or expanded (fullscreen)	#464646?	#fcfcfc	#464646?	#e8e8e8	ansi:white	ansi:whiteBright
+bashMessageBackgroundColor	behind ! commands	#413c41?	#faf5fa	#413c41?	#faf5fa	ansi:black	ansi:whiteBright
+memoryBackgroundColor	behind # memory entries	#374146	#e6f5fa	#374146	#e6f5fa	ansi:blackBright	ansi:white
+selectionBg	text selected with the mouse (fullscreen)	#264f78?	#b4d5ff?	#264f78?	#b4d5ff?	ansi:blue	ansi:cyan
+composerSidebarBackground	the panel beside the conversation (fullscreen)	-	-	-	-	-	-
+rate_limit_fill	/usage: the used part of the meter	#b1b9f9	#5769f7	#99ccff	#3366ff	ansi:yellow	ansi:yellow
+rate_limit_empty	/usage: the rest of the meter	#505370	#272f6f?	#455c73	#172e72?	ansi:white	ansi:black
+briefLabelYou	the "You" label	#7ab4e8	#2563eb?	#7ab4e8	#2563eb?	ansi:blueBright	ansi:blue
+briefLabelClaude	the "Claude" label	#d77757	#d77757	#ff9933	#ff9933	ansi:redBright	ansi:redBright
+claudeShimmer	the spinner's lighter shade of claude	#eb9f7f	#f59575?	#ffb765	#ffb765	ansi:yellowBright	ansi:yellowBright
+warningShimmer	the spinner's lighter shade of warning	#ffdf39	#c89e50?	#ffea32	#ffb732?	ansi:yellowBright	ansi:yellowBright
+permissionShimmer	the spinner's lighter shade of permission	#cfd7ff	#899bff?	#b7e0ff	#6598ff?	ansi:blueBright	ansi:blueBright
+promptBorderShimmer	the spinner's lighter shade of promptBorder	#a6a6a6	#b7b7b7	#a6a6a6	#b7b7b7	ansi:whiteBright	ansi:whiteBright
+inactiveShimmer	the spinner's lighter shade of inactive	#c1c1c1	#8e8e8e?	#c1c1c1	#8e8e8e?	ansi:whiteBright	ansi:white
+fastModeShimmer	the spinner's lighter shade of fastMode	#ffa546	#ff9632?	#ffa546	#ff9632?	ansi:redBright	ansi:redBright
+red_FOR_SUBAGENTS_ONLY	a subagent with color: red	#dc2626?	#dc2626?	#ff6666	#cc0000?	ansi:redBright	ansi:red
+blue_FOR_SUBAGENTS_ONLY	a subagent with color: blue	#2563eb?	#2563eb?	#66b2ff	#0066cc?	ansi:blueBright	ansi:blue
+green_FOR_SUBAGENTS_ONLY	a subagent with color: green	#16a34a	#16a34a	#66ff66	#00cc00?	ansi:greenBright	ansi:green
+yellow_FOR_SUBAGENTS_ONLY	a subagent with color: yellow	#ca8a04	#ca8a04	#ffff66	#ffcc00	ansi:yellowBright	ansi:yellow
+purple_FOR_SUBAGENTS_ONLY	a subagent with color: purple	#9333ea?	#9333ea?	#b266ff	#800080	ansi:magentaBright	ansi:magenta
+orange_FOR_SUBAGENTS_ONLY	a subagent with color: orange	#ea580c?	#ea580c?	#ffb266	#ff8000?	ansi:redBright	ansi:redBright
+pink_FOR_SUBAGENTS_ONLY	a subagent with color: pink	#db2777?	#db2777?	#ff99cc	#ff66b2?	ansi:magentaBright	ansi:magentaBright
+cyan_FOR_SUBAGENTS_ONLY	a subagent with color: cyan	#0891b2	#0891b2	#66cccc	#00b2b2?	ansi:cyanBright	ansi:cyan
+rainbow_red	the word ultrathink in the input box	#eb5f57	#eb5f57	#eb5f57	#eb5f57	ansi:red	ansi:red
+rainbow_red_shimmer	the word ultrathink in the input box, its shimmer	#fa9b93	#fa9b93	#fa9b93	#fa9b93	ansi:redBright	ansi:redBright
+rainbow_orange	the word ultrathink in the input box	#f58b57	#f58b57	#f58b57	#f58b57	ansi:redBright	ansi:redBright
+rainbow_orange_shimmer	the word ultrathink in the input box, its shimmer	#ffb989	#ffb989	#ffb989	#ffb989	ansi:yellow	ansi:yellow
+rainbow_yellow	the word ultrathink in the input box	#fac35f	#fac35f	#fac35f	#fac35f	ansi:yellow	ansi:yellow
+rainbow_yellow_shimmer	the word ultrathink in the input box, its shimmer	#ffe19b	#ffe19b	#ffe19b	#ffe19b	ansi:yellowBright	ansi:yellowBright
+rainbow_green	the word ultrathink in the input box	#91c882	#91c882	#91c882	#91c882	ansi:green	ansi:green
+rainbow_green_shimmer	the word ultrathink in the input box, its shimmer	#b9e6b4	#b9e6b4	#b9e6b4	#b9e6b4	ansi:greenBright	ansi:greenBright
+rainbow_blue	the word ultrathink in the input box	#82aadc	#82aadc	#82aadc	#82aadc	ansi:cyan	ansi:cyan
+rainbow_blue_shimmer	the word ultrathink in the input box, its shimmer	#b4cdf0	#b4cdf0	#b4cdf0	#b4cdf0	ansi:cyanBright	ansi:cyanBright
+rainbow_indigo	the word ultrathink in the input box	#9b82c8	#9b82c8	#9b82c8	#9b82c8	ansi:blue	ansi:blue
+rainbow_indigo_shimmer	the word ultrathink in the input box, its shimmer	#c3b4e6	#c3b4e6	#c3b4e6	#c3b4e6	ansi:blueBright	ansi:blueBright
+rainbow_violet	the word ultrathink in the input box	#c882b4	#c882b4	#c882b4	#c882b4	ansi:magenta	ansi:magenta
+rainbow_violet_shimmer	the word ultrathink in the input box, its shimmer	#e6b4d2	#e6b4d2	#e6b4d2	#e6b4d2	ansi:magentaBright	ansi:magentaBright

@@ -6,6 +6,29 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.229.0] - 2026-12-30
+
+### Added
+
+- colors:claude: the colors of Claude Code's theme here (the Claude of this tmux session, else another running one, else
+  the settings'; `FZX_COLORS_CLAUDE_THEME` names one): each with its value and the theme it is from, or the custom theme
+  that overrides it and what it replaces; the preview has its value in every theme. The built-in themes' values are those of
+  Claude Code 2.1.112, the last release they can be read from; the ones changed since are marked.
+- colors:256 adds colors of your own: its first row, always there, saves a typed color (#rrggbb, r,g,b or r g b, then a name),
+  and yours follow it, before the palette. alt-x deletes them.
+
+### Changed
+
+- colors:theme, the selector for fzf's and fzx's colors, is now colors:fzf.
+
+### Removed
+
+- colors:names (the X11 names) and its `FZX_COLORS_RGB_TXT`; colors:custom, now part of colors:256.
+
+### Fixed
+
+- colors:term opened by a mode switch had no enter to change a color.
+
 ## [0.228.0] - 2026-12-30
 
 ### Added
@@ -4087,7 +4110,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.228.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.229.0...HEAD
+[0.229.0]: https://github.com/njhoffman/fzx/compare/v0.228.0...v0.229.0
 [0.228.0]: https://github.com/njhoffman/fzx/compare/v0.227.0...v0.228.0
 [0.227.0]: https://github.com/njhoffman/fzx/compare/v0.226.1...v0.227.0
 [0.226.1]: https://github.com/njhoffman/fzx/compare/v0.226.0...v0.226.1

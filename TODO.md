@@ -1171,39 +1171,6 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       no fzf-tmux was installed at all. fzx reads FZF_TMUX_OPTS itself and never runs fzf-tmux, so its placement
       is unchanged (test/placement.bats "FZF_TMUX").
 
-## Tests, docs and CI
-
-- [x] **165 test assertions cannot fail: `[ a ] && [ b ]` before a test's last line** (p1) [test] (added 2026-12-30) (done 2026-12-30 07:38): errexit ignores a failure in an && list except its last command, so a false first check lets the test go on
-      (the ticked "77 assertions cannot fail" item covered `! cmd` only). 165 such lines in 38 files (files 16,
-      output 13, git 13, music 11, lib 10, ...); with `|| false` added, 14 files ran clean but one: test/claude.bats:124
-      "no claude-projects" (modules/claude/source.sh exits 1 where the test expects 0). Fix them, and have `just lint`
-      grep for the pattern (.bats files are not linted).
-- [x] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30) (done 2026-12-30 07:09): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
-      `bats_require_minimum_version 1.5.0`. Put it once in test/test_helper.bash and drop the per-file copies.
-- [x] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30) (done 2026-12-30 09:30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
-      Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,
-      capture.bats:190. Bounded polls for the first; for the second, wait for a done marker or the pid to exit first.
-- [x] **TODO.md status line stale** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list
-      with modules/ would keep it current; or drop the version from it.
-- [x] **CHANGELOG link references stop at 0.3.0** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): CHANGELOG.md's link block defines 0.1.0-0.3.0 and `[Unreleased]` compares v0.3.0...HEAD: the other 291
-      headings are dangling reference links. Generate the block from the tags in the release step (and test it), or
-      drop the links.
-- [x] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
-      ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
-      table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
-- [x] **CI: the leafo actions target Node 20** (p3) [chore] (added 2026-12-30) (done 2026-12-30 21:54) GitHub deprecated Node 20 and forces `leafo/gh-actions-lua@v10` and `leafo/gh-actions-luarocks@v4` onto Node 24.
-      They still work, with a warning on every run (.github/workflows/ci.yml), and v10 logs a failed cache restore
-      and save too ("Cache service responded with 400"), so Lua is built each time. Newer majors of both are out:
-      move to them and check that prettypath still installs under Lua 5.1.
-      Done: v13 and v6. prettypath 0.10.0 installs with what they install (Lua 5.1.5, LuaRocks 3.13.0), tried here;
-      the workflow itself runs on the next push.
-- [x] **Four tests fail when the machine is busy** (p3) [test] (added 2026-12-30) (done 2026-12-30 21:54) In a full run beside another project's suite (load 28 on 8 cores) these failed; each passed on its own.
-      test/network.bats:182 (its first run must end within the stub's 2.5s sleep), test/shell.bats:263 (the second
-      run must land inside a 1s refresh), test/complete.bats:46 and the test after it (zpty listings with time
-      limits). Have the stubs wait for a file the test creates instead of sleeping.
-      Done: network and shell in 0.220.0 (their stubs wait for a file); the completion listings now end at a command's
-      output, not at 0.4s without any.
-
 ## Completed
 
 ### 2. Menu and presentation (completed 2026-12-02)
@@ -2015,3 +1982,36 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       "yes no"; key keys style styles list map command path skipped). settings.tsv removed; tests use a fixture via
       FZX_FZFTAB_SPEC (fzftab.bats:305 counts its rows). ORIGIN fork: a dim "fork" tag on the row (no effect under
       upstream fzf-tab; agreed with the fzf-tab session). Tell the fzf-tab session when committed.
+
+### Tests, docs and CI (completed 2026-12-30)
+
+- [x] **165 test assertions cannot fail: `[ a ] && [ b ]` before a test's last line** (p1) [test] (added 2026-12-30) (done 2026-12-30 07:38): errexit ignores a failure in an && list except its last command, so a false first check lets the test go on
+      (the ticked "77 assertions cannot fail" item covered `! cmd` only). 165 such lines in 38 files (files 16,
+      output 13, git 13, music 11, lib 10, ...); with `|| false` added, 14 files ran clean but one: test/claude.bats:124
+      "no claude-projects" (modules/claude/source.sh exits 1 where the test expects 0). Fix them, and have `just lint`
+      grep for the pattern (.bats files are not linted).
+- [x] **bats BW02 warnings in every full run** (p2) [test] (added 2026-12-30) (done 2026-12-30 07:09): test/debug.bats:100 and test/usage.bats:78-101 use `run --separate-stderr`/`-N` without
+      `bats_require_minimum_version 1.5.0`. Put it once in test/test_helper.bash and drop the per-file copies.
+- [x] **Fixed sleeps the earlier passes missed** (p3) [test] (added 2026-12-30) (done 2026-12-30 09:30): Positive waits: logs.bats:282,304 (sleep 1 then kill -0 / pgrep), :296, kdeconnect.bats:286, complete.bats:75,138.
+      Waits then asserting absence (pass whatever the code does when slow): dirs.bats:217, callback.bats:94,
+      capture.bats:190. Bounded polls for the first; for the second, wait for a done marker or the pid to exit first.
+- [x] **TODO.md status line stale** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): Said 0.199.1 and left out audit, quick and repl (updated by hand 2026-12-30). A test comparing its module list
+      with modules/ would keep it current; or drop the version from it.
+- [x] **CHANGELOG link references stop at 0.3.0** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): CHANGELOG.md's link block defines 0.1.0-0.3.0 and `[Unreleased]` compares v0.3.0...HEAD: the other 291
+      headings are dangling reference links. Generate the block from the tags in the release step (and test it), or
+      drop the links.
+- [x] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
+      ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
+      table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
+- [x] **CI: the leafo actions target Node 20** (p3) [chore] (added 2026-12-30) (done 2026-12-30 21:54) GitHub deprecated Node 20 and forces `leafo/gh-actions-lua@v10` and `leafo/gh-actions-luarocks@v4` onto Node 24.
+      They still work, with a warning on every run (.github/workflows/ci.yml), and v10 logs a failed cache restore
+      and save too ("Cache service responded with 400"), so Lua is built each time. Newer majors of both are out:
+      move to them and check that prettypath still installs under Lua 5.1.
+      Done: v13 and v6. prettypath 0.10.0 installs with what they install (Lua 5.1.5, LuaRocks 3.13.0), tried here;
+      the workflow itself runs on the next push.
+- [x] **Four tests fail when the machine is busy** (p3) [test] (added 2026-12-30) (done 2026-12-30 21:54) In a full run beside another project's suite (load 28 on 8 cores) these failed; each passed on its own.
+      test/network.bats:182 (its first run must end within the stub's 2.5s sleep), test/shell.bats:263 (the second
+      run must land inside a 1s refresh), test/complete.bats:46 and the test after it (zpty listings with time
+      limits). Have the stubs wait for a file the test creates instead of sleeping.
+      Done: network and shell in 0.220.0 (their stubs wait for a file); the completion listings now end at a command's
+      output, not at 0.4s without any.

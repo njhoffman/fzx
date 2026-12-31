@@ -1,11 +1,10 @@
 # colors components: kind  name  key  description  flags (see lib/components.sh)
-mode    256    -  the 256-color palette, with xterm names            default
+mode    256    -  the 256-color palette, with xterm names, after your own colors: type #rrggbb, r,g,b or r g b and a name to add one (colors.tsv)  default,restart
 mode    16     -  the terminal's 16 colors (30-37, 90-97): normal, bold, faint, inverted  -
-mode    term   -  the terminal's color settings: text, background, cursor, selection, the 16 and the dim ones, and the config line that sets each; enter changes one there  -
-mode    names  -  X11 color names in true color, nearest 256 color (your own colors first)  -
-mode    custom  -  your own colors: type #rrggbb, r,g,b or r g b and a name to add one; saved in colors.tsv  restart
+mode    term   -  the terminal's color settings: text, background, cursor, selection, the 16 and the dim ones, and the config line that sets each; enter changes one there  restart
 mode    fzx    -  fzx's own colors (FZX_COLORS), by module           -
-mode    theme  -  every color setting, fzf's and fzx's: change them, see them in a sample fzf, save them (theme.sh)  restart
+mode    fzf    -  every color setting, fzf's and fzx's: change them, see them in a sample fzf, save them (theme.sh)  restart
+mode    claude -  Claude Code's colors here: each with its value and the theme it is from, or the one that overrides it  restart
 mode    pick   -  a new value for one setting (--key ID --value VALUE): a palette color, or typed  hidden,nopersist
 mode    presets  -  base16 color schemes for fzf's keys, previewed; enter sets them in the theme  hidden,nopersist
 toggle  bold       -  pick: bold          -
@@ -15,12 +14,12 @@ toggle  underline  -  pick: underline     -
 toggle  reverse    -  pick: reverse video  -
 sort    slot   -     term: in the terminal's order  default,column=NAME
 action  copy    ctrl-y  copy the selection (numbers, names, keys; term: hex values)    silent,builtin
-action  hex     alt-h   256, names, custom, term: copy the hex values              silent,notify
-action  sgr     -       256, 16, term, names, custom, fzx, theme, pick: copy the SGR parameters (38;5;N), as FZX_COLORS takes them  silent,notify
-action  escape  alt-e   256, 16, term, names, custom, fzx, theme, pick: copy the escape sequences (\e[38;5;Nm)  silent,notify
-action  reset   alt-x   theme: back to the value without the theme (pending until saved); custom: delete the colors; term: back to the value before this session  notify,reload
-action  revert  alt-Z   theme: drop every unsaved change                   confirm,reload
-action  save    alt-s   theme: save the changes to ~/.config/fzx/theme.sh, then restart in them  notify,restart
+action  hex     alt-h   256, term, claude: copy the hex values              silent,notify
+action  sgr     -       256, 16, term, fzx, fzf, claude, pick: copy the SGR parameters (38;5;N), as FZX_COLORS takes them  silent,notify
+action  escape  alt-e   256, 16, term, fzx, fzf, claude, pick: copy the escape sequences (\e[38;5;Nm)  silent,notify
+action  reset   alt-x   fzf: back to the value without the theme (pending until saved); 256: delete your own colors; term: back to the value before this session  notify,reload
+action  revert  alt-Z   fzf: drop every unsaved change                   confirm,reload
+action  save    alt-s   fzf: save the changes to ~/.config/fzx/theme.sh, then restart in them  notify,restart
 action  edit    ctrl-e  term: the config file at the line that sets the color, in $EDITOR  foreground,reload
-action  colors  alt-c   theme: copy fzx's fzf colors as a --color option   silent,notify
-action  sample  alt-S   theme: open or close a sample fzf in the pending colors (tmux split)  silent,notify
+action  colors  alt-c   fzf: copy fzx's fzf colors as a --color option   silent,notify
+action  sample  alt-S   fzf: open or close a sample fzf in the pending colors (tmux split)  silent,notify

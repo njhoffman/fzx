@@ -12,7 +12,7 @@ setup() {
 action  mark   alt-m  mark the items      silent,reload
 action  edit   alt-e  edit the items      foreground,restart
 action  pick   alt-u  print a value       print
-action  zap    alt-z  zap the items       silent,reload,confirm
+action  zap    alt-Z  zap the items       silent,reload,confirm
 action  open   -      open the item       become,default
 EOF2
 }
@@ -49,7 +49,7 @@ fake_clipboard() {
   [ "$(fzf_bind alt-e)" = "alt-e:execute($FZX _cb action edit {+1})+transform($FZX _cb nav restart)" ]
   [ "$(fzf_bind alt-u)" = "alt-u:become($FZX _cb action pick {+1})" ]
   # confirm needs the terminal, so it runs in the foreground even when flagged silent
-  [ "$(fzf_bind alt-z)" = "alt-z:execute($FZX _cb action zap {+1})+reload($FZX _cb source)" ]
+  [ "$(fzf_bind alt-Z)" = "alt-Z:execute($FZX _cb action zap {+1})+reload($FZX _cb source)" ]
   # the default action takes enter; without a key it has no other binding
   [ "$(fzf_bind enter)" = "enter:become($FZX _cb action open {+1})" ]
 }
@@ -95,7 +95,7 @@ fake_clipboard() {
   local dir="$FZX_REPO/test/fixtures/modules/counter"
   [ "$(fzf_bind alt-m)" = "alt-m:execute-silent($dir/actions.sh mark {+1})+reload($dir/source.sh)" ]
   [ "$(fzf_bind alt-e)" = "alt-e:execute($dir/actions.sh edit {+1})+reload($dir/source.sh)" ]
-  [ "$(fzf_bind alt-z)" = "alt-z:execute($FZX builtin confirm zap {+1} && $dir/actions.sh zap {+1})+reload($dir/source.sh)" ]
+  [ "$(fzf_bind alt-Z)" = "alt-Z:execute($FZX builtin confirm zap {+1} && $dir/actions.sh zap {+1})+reload($dir/source.sh)" ]
   # no actions menu without a session
   run fzf_bind 'ctrl-\'
   [ "$status" -eq 1 ]

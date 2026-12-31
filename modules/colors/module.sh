@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# colors: the 256-color palette, the terminal's 16 colors, X11 color names and fzx's own FZX_COLORS, with swatches and samples;
-# the theme selector over every color setting, fzf's and fzx's.
-# `fzx -m colors[:16|:term|:names|:custom|:fzx|:theme]`. custom: your own colors (typed: #rrggbb or r,g,b and a name). Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
-# In theme enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
+# colors: the 256-color palette and your own colors, the terminal's 16 colors, fzx's own FZX_COLORS and Claude Code's, with
+# swatches and samples; the theme selector over every color setting, fzf's and fzx's.
+# `fzx -m colors[:16|:term|:fzx|:fzf|:claude]`. In 256 a typed color (#rrggbb or r,g,b, and a name) is added to yours. Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
+# In fzf (the selector) enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into
 # ~/.config/fzx/theme.sh; alt-S shows them in a sample fzf in a tmux split; alt-t lists base16 presets
 # (colors:presets), enter there sets fzf's keys to one.
 
@@ -37,7 +37,7 @@ colors::opts() {
         "change the color: choose its new value, written to the terminal's config file at once"
       ;;
     # the third field is the setting's value as it is now
-    theme)
+    fzf)
       fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}')" "change the setting: choose its new value"
       fzx::bind alt-t "transform:$(fzx::cb transform presets)" "presets: a base16 color scheme for fzf's keys"
       ;;
@@ -45,12 +45,21 @@ colors::opts() {
       fzx::bind enter "transform:$(fzx::cb transform preset '{1}')" \
         "set fzf's keys to this scheme (pending until alt-s saves); the theme's other fzf keys are reset"
       ;;
-    # a typed color comes as a row as you type (colors::custom: the list is read again on each change)
-    custom)
+    # the first row shows what the typed text would add (colors::custom_add: the list is read again on each change); it stays
+    # first, so when the text is no color, the cursor goes to the first match below it
+    256)
       fzx::bind enter "transform:$(fzx::cb transform custom '{1}')" \
-        "on the + row: save the typed color (named by the word after it, else CustomColorN); else print the name"
-      FZX_OPTS+=(--bind "change:reload:$(fzx::cb source)"
-        "--header=add: #rrggbb, rrggbb, r,g,b, (r,g,b) or r g b, then a name")
+        "on the + row: save the typed color (named by the word after it, else CustomColorN); else print the number or name"
+      # shellcheck disable=SC2016  # expanded by the bash fzf runs: once per query, so a moved cursor stays
+      FZX_OPTS+=(--bind "change:reload:$(fzx::cb source)" --bind 'load:+transform:f="$FZX_SESSION_DIR/state/colors_query"
+        q=""; [[ -f $f ]] && q="$(< "$f")"; [[ $q == "$FZF_QUERY" ]] && exit 0; printf %s "$FZF_QUERY" > "$f"
+        c="^:?([#]?[0-9a-fA-F]{6}|[(]? *[0-9]{1,3} *[, ] *[0-9]{1,3} *[, ] *[0-9]{1,3} *[)]?)( .*)?$"
+        if [[ -z $FZF_QUERY || $FZF_QUERY =~ $c ]]; then echo first; else echo "pos(2)"; fi')
+      ;;
+    claude)
+      local header
+      colors::claude_header header
+      FZX_OPTS+=("--header=$header")
       ;;
     pick)
       fzx::bind enter "transform:$(fzx::cb transform pick '{1}')" \

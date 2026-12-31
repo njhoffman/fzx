@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# colors theme: the data behind colors:theme and colors:pick. Every color setting: fzf's --color keys, with
+# colors theme: the data behind colors:fzf and colors:pick. Every color setting: fzf's --color keys, with
 # the values the user's fzf options give them, and fzx's FZX_COLORS, with the config layers'. Edits wait in
 # the colors session's state/theme_pending until saved to ~/.config/fzx/theme.sh, a config layer of its own
 # (after config.sh) that only this screen writes.

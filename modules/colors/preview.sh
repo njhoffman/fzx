@@ -6,7 +6,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 # colors::gradient: a rainbow in true color, 1 column per step: banding means the terminal (or tmux) maps it
-# to the 256 palette, and the names mode's colors are approximations
+# to the 256 palette, and your own colors are approximations
 colors::gradient() {
   local cols="${FZF_PREVIEW_COLUMNS:-60}"
   awk -v w="$((cols - 12))" -v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v R=$'\e[0m' 'BEGIN {
@@ -160,15 +160,23 @@ colors::_opacity() {
     } }'
 }
 
-# colors::preview <id> <hex> <sgr> [<file> <line> <config's value>: term] (theme: <id> <value> <sgr>)
+# colors::preview <id> <hex> <sgr> [<file> <line> <config's value>: term] (fzf: <id> <value> <sgr>)
 colors::preview() {
   local id="${1:-}" hex="${2:-}" sgr="${3:-}" cols="${FZF_PREVIEW_COLUMNS:-60}" bg="" line rgb name hsl
   case "${FZX_MODE:-}" in
-    theme) colors::theme_preview "$id" "$hex" "$sgr" && return ;;
+    fzf) colors::theme_preview "$id" "$hex" "$sgr" && return ;;
     presets) colors::preset_preview "$id" && return ;;
   esac
   local fg_re='(^|;)38;(5;[0-9]+|2;[0-9]+;[0-9]+;[0-9]+)($|;)'
   local D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' text="The quick brown fox jumps over the lazy dog"
+  if [[ "${FZX_MODE:-256}" == 256 && "$id" == + && -z "$sgr" ]]; then
+    printf 'Add a color of your own\n\nType it, then a name:\n\n'
+    printf '  %-22s %s\n' '#5f22ff violet' "$D"'hex, the # optional'"$R" '95,34,255 violet' "$D"'or (95,34,255)'"$R" '95 34 255' "$D"'without a name: CustomColorN'"$R"
+    printf '\nA name you have already is replaced.\n\n%skept in%s %s\n' "$D" "$R" "$(colors::custom_file | sed "s#^$HOME#~#")"
+    return 0
+  fi
+  # a token whose value is not known has no sample
+  [[ "${FZX_MODE:-}" == claude && -n "$id" && -z "$sgr" ]] && { colors::claude_info "$id"; return 0; }
   [[ -n "$id" && -n "$sgr" ]] || return 0
   # the background twin of a foreground color: 38;5;N -> 48;5;N, 38;2;R;G;B -> 48;2;R;G;B
   [[ "$sgr" =~ $fg_re ]] && bg="48;${BASH_REMATCH[2]}"
@@ -178,8 +186,8 @@ colors::preview() {
     printf -v line '%*s' "$cols" ''
     for _ in 1 2 3 4; do printf '\e[%sm%s\e[0m\n' "$bg" "$line"; done
   fi
-  # the add row of colors:custom: what enter saves it as
-  if [[ "${FZX_MODE:-}" == custom && "$id" == + ]] && colors::custom_parse "${FZF_QUERY:-}" hex name; then
+  # the add row: what enter saves it as
+  if [[ "${FZX_MODE:-256}" == 256 && "$id" == + ]] && colors::custom_parse "${FZF_QUERY:-}" hex name; then
     printf '%senter saves%s #%s %sas%s %s\n' "$D" "$R" "$hex" "$D" "$R" "$name"
     hex="#$hex"
   fi
@@ -193,7 +201,10 @@ colors::preview() {
   fi
   colors::_icons "$sgr"
   printf '\n'
-  case "${FZX_MODE:-256}" in
+  local kind="${FZX_MODE:-256}"
+  [[ "$kind" == 256 && "$sgr" == 38\;2\;* ]] && kind=256:own
+  case "$kind" in
+    claude) colors::claude_info "$id" ;;
     256 | pick)
       IFS=$'\t' read -r _ name _ rgb hsl < <(awk -F'\t' -v n="$id" '$1 == n' "$COLORS_DIR/xterm-256.tsv")
       printf '%snumber%s  %s\n%sname%s    %s\n%shex%s     %s\n%srgb%s     %s\n%shsl%s     %s\n' \
@@ -208,7 +219,7 @@ colors::preview() {
       done
       printf '\n'
       ;;
-    names | custom)
+    256:own)
       rgb="${sgr#38;2;}"
       printf '%sname%s    %s\n%shex%s     %s\n%srgb%s     (%s)\n' "$D" "$R" "$id" "$D" "$R" "$hex" "$D" "$R" "${rgb//;/,}"
       awk -v rgb="$rgb" -v D="$D" -v R="$R" "$COLORS_AWK_PALETTE"'

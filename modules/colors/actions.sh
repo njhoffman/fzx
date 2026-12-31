@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# colors actions: copy the selection's hex values, SGR parameters or escape sequences; the theme's reset,
+# colors actions: copy the selection's hex values, SGR parameters or escape sequences; the selector's reset,
 # revert, save, copy and sample; the transforms behind the theme's enter (edit) and the picker's (pick)
 
 # shellcheck source=./source.sh
@@ -14,10 +14,10 @@ colors::action() {
   case "$action" in
     hex | sgr) for v; do [[ -n "$v" ]] && out+=("$v"); done ;;
     escape) for v; do [[ -n "$v" ]] && out+=("\\e[${v}m"); done ;;
-    # custom: alt-x deletes your own colors (the add row is none)
+    # 256: your own colors deleted (the add row and the palette are none)
     reset)
       case "${FZX_MODE:-}" in
-        custom) colors::custom_delete "$@" ;;
+        256) colors::custom_delete "$@" ;;
         term) colors::term_reset "$@" ;;
         *) colors::theme_reset "$@" ;;
       esac
@@ -83,7 +83,7 @@ colors::theme_save() {
   mkdir -p -- "$(dirname -- "$(colors::theme_file)")" || return 1
   {
     printf '#!/usr/bin/env bash\n'
-    printf '# fzx colors:theme writes this file when you save there: it is a config layer after config.sh, so what\n'
+    printf '# fzx colors:fzf writes this file when you save there: it is a config layer after config.sh, so what\n'
     printf '# it sets wins over it. Saving again rewrites it: keep hand-made settings in config.sh.\n'
     printf '# shellcheck disable=SC2034\n'
     printf 'declare -gA FZX_COLORS\n'
@@ -194,7 +194,7 @@ colors::pick_value() {
     [[ " ${FZX_TOGGLES:-} " == *" ${_a%%:*} "* ]] && { _attrs+=("${_a%%:*}"); _codes+=("${_a#*:}"); }
   done
   [[ "$_row" == - ]] && { printf -v "$5" '%s' - && return 0; }
-  # a terminal's color is a plain #rrggbb: a palette color's, or typed in any form colors:custom takes
+  # a terminal's color is a plain #rrggbb: a palette color's, or typed in any form colors:256 takes
   if [[ "$_id" == term:* ]]; then
     if [[ "$_row" == \#* ]]; then
       _hex="${_row#\#}"
@@ -256,14 +256,14 @@ colors::_pick_args() {
 }
 
 # colors::transform <edit ID VALUE | pick ROW | presets | preset SLUG>
-#   edit  enter in colors:theme: the picker for that setting, a child session, its toggles set from the
+#   edit  enter in colors:fzf: the picker for that setting, a child session, its toggles set from the
 #         value's attributes and its query emptied
 #   pick  enter in colors:pick: the value into the theme's pending edits, the sample restarted, back to the
 #         list (which reads its rows again)
-#   presets  alt-t in colors:theme: the base16 presets (colors:presets), a child session
+#   presets  alt-t in colors:fzf: the base16 presets (colors:presets), a child session
 #   preset   enter in colors:presets: the scheme into the theme's pending edits, the sample restarted, back
-#   custom   enter in colors:custom: on the add row, the typed color saved, the query cleared and the list read
-#            again; on a saved color, what enter does elsewhere (accept: it prints the name)
+#   custom   enter in colors:256: on the add row, the typed color saved, the query cleared and the list read
+#            again; elsewhere, what enter does in other modes (accept: it prints the number or name)
 colors::transform() {
   case "${1:-}" in
     edit) colors::_transform_edit "${2:-}" "${3:-}" ;;
@@ -339,7 +339,7 @@ colors::_transform_custom() {
   fi
   fzx::require callback
   if ! colors::custom_parse "${FZF_QUERY:-}" hex name || ! colors::custom_save "$hex" "$name"; then
-    fzx::note_fail "not saved: ${FZF_QUERY:-}" act
+    fzx::note_fail "${FZF_QUERY:+not a color: $FZF_QUERY  }type #rrggbb or r,g,b, then a name" act
     printf '%s' "$act"
     return 0
   fi
@@ -355,7 +355,7 @@ colors::custom_save() {
   mkdir -p -- "${file%/*}" || return
   fzx::mktemp tmp || return
   {
-    [[ -s "$file" ]] || printf '# fzx colors:custom: your own colors, "#rrggbb<TAB>name" per line\n'
+    [[ -s "$file" ]] || printf '# fzx colors:256: your own colors, "#rrggbb<TAB>name" per line\n'
     [[ -s "$file" ]] && awk -F'\t' -v name="$2" '$2 != name' "$file"
     printf '#%s\t%s\n' "$1" "$2"
   } > "$tmp" && command cat -- "$tmp" > "$file"
@@ -370,7 +370,9 @@ colors::custom_delete() {
   file="$(colors::custom_file)"
   for n; do [[ -n "$n" && "$n" != + ]] && gone+="$n"$'\n'; done
   [[ -n "$gone" ]] || { printf 'colors: no color of yours to delete here\n' >&2; return 1; }
-  [[ -f "$file" ]] || return 0
+  # (the palette's rows can be selected with yours)
+  colors::custom_list | cut -f2 | command grep -qxF -- "${gone%$'\n'}" ||
+    { printf 'colors: no color of yours to delete here\n' >&2; return 1; }
   fzx::mktemp tmp || return
   NAMES="$gone" awk -F'\t' 'BEGIN { n = split(ENVIRON["NAMES"], a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") del[a[i]] = 1 }
     !(/^[ \t]*#[^0-9a-fA-F]/) && ($2 in del) { next } { print }' "$file" > "$tmp" && command cat -- "$tmp" > "$file"

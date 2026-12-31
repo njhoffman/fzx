@@ -63,7 +63,7 @@ e	NO_COLOR	Set: the help is printed without colors (CLICOLOR_FORCE=1: with them,
 f	<repository>/config/defaults.sh	fzx's defaults
 f	<module>/config.sh	A module's own defaults: its keys, colors and caching
 f	~/.config/fzx/config.sh	Your settings, for every module
-f	~/.config/fzx/theme.sh	The colors colors:theme saves
+f	~/.config/fzx/theme.sh	The colors colors:fzf saves
 f	~/.config/fzx/modules/MODULE/config.sh	Your settings for one module; modules of your own go in ~/.config/fzx/modules too
 x	fzx	The menu of every module's entries
 x	fzx git:branches	The git module in its branches mode

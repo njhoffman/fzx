@@ -153,14 +153,14 @@ section() {
 }
 
 @test "f1: global keys are the user's binds, then fzf's defaults; fzx's own win; free keys" {
-  printf '%s\n' "# comment --bind 'ctrl-t:nope'" "--bind 'ctrl-t:toggle-all,alt-z:first'" \
+  printf '%s\n' "# comment --bind 'ctrl-t:nope'" "--bind 'ctrl-t:toggle-all,alt-j:first'" \
     "--bind=\"ctrl-r:change-preview-window(a,b|c)\"" > "$BATS_TEST_TMPDIR/fzfrc"
   FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" FZF_DEFAULT_OPTS="--bind f9:abort" run "$FZX" -m ps
   FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" FZF_DEFAULT_OPTS="--bind f9:abort" run help_text
   local all="$output"
   run section global
   [[ "$output" =~ ctrl-t\ +yours\ +toggle-all ]]
-  [[ "$output" =~ alt-z\ +yours\ +first ]]
+  [[ "$output" =~ alt-j\ +yours\ +first ]]
   [[ "$output" =~ f9\ +yours\ +abort ]]
   [[ "$output" =~ ctrl-a\ +fzf\ +beginning-of-line ]]
   # taken by fzx (ctrl-r) or the module (ctrl-x): not listed as global

@@ -453,11 +453,11 @@ uncommitted, unpushed, or a session in FZX_CLAUDE_ACTIVE_DAYS days
 .RE
 .TP
 \fBcolors\fR
-the 256\-color palette, the terminal's 16 colors, X11 color names and f
+the 256\-color palette and your own colors, the terminal's 16 colors, f
 .RS
 .TP
 \fB:256\fR
-the 256\-color palette, with xterm names
+the 256\-color palette, with xterm names, after your own colors: type #rrggbb, r,g,b or r g b and a name to add one (colors.tsv)
 .TP
 \fB:16\fR
 the terminal's 16 colors (30\-37, 90\-97): normal, bold, faint, inverted
@@ -465,16 +465,10 @@ the terminal's 16 colors (30\-37, 90\-97): normal, bold, faint, inverted
 \fB:term\fR
 the terminal's color settings: text, background, cursor, selection, the 16 and the dim ones, and the config line that sets each; enter changes one there
 .TP
-\fB:names\fR
-X11 color names in true color, nearest 256 color (your own colors first)
-.TP
-\fB:custom\fR
-your own colors: type #rrggbb, r,g,b or r g b and a name to add one; saved in colors.tsv
-.TP
 \fB:fzx\fR
 fzx's own colors (FZX_COLORS), by module
 .TP
-\fB:theme\fR
+\fB:fzf\fR
 every color setting, fzf's and fzx's: change them, see them in a sample fzf, save them (theme.sh)
 .RE
 .TP
@@ -1294,7 +1288,7 @@ A module's own defaults: its keys, colors and caching.
 Your settings, for every module.
 .TP
 \fI~/.config/fzx/theme.sh\fR
-The colors colors:theme saves.
+The colors colors:fzf saves.
 .TP
 \fI~/.config/fzx/modules/MODULE/config.sh\fR
 Your settings for one module; modules of your own go in ~/.config/fzx/modules too.

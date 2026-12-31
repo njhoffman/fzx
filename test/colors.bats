@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# the colors module: palette, X11 names (a fixture rgb.txt), fzx's colors, preview and copy actions
+# the colors module: palette with your own colors, fzx's colors, Claude Code's, preview and copy actions
 
 load test_helper
 
@@ -8,9 +8,7 @@ COLORS="$(readlink -f "$BATS_TEST_DIRNAME/../modules/colors")"
 setup() {
   setup_fzx
   mkdir -p "$BATS_TEST_TMPDIR/bin"
-  printf '! comment\n255 255 255\t\twhite\n 70 130 180\t\tsteel blue\n 70 130 180\t\tSteelBlue\n250 240 230\t\tlinen\n' \
-    > "$BATS_TEST_TMPDIR/rgb.txt"
-  export FZX_COLORS_RGB_TXT="$BATS_TEST_TMPDIR/rgb.txt"
+  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv"
   # a fake clipboard: wl-copy writes what it gets to $BATS_TEST_TMPDIR/clip
   printf '#!/usr/bin/env bash\ncat > "%s/clip"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/wl-copy"
   chmod +x "$BATS_TEST_TMPDIR/bin/wl-copy"
@@ -21,17 +19,9 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
 
 @test "256: every color with its xterm name, hex and SGR in hidden fields" {
   run src 256
-  [ "${#lines[@]}" -eq 256 ]
-  [[ "${lines[81]}" == 81$'\t'*" 81 SteelBlue1"*"#5fd7ff (95,215,255)"$'\t#5fd7ff\t38;5;81' ]]
-}
-
-@test "names: one spelling per name, comments skipped, the nearest 256 color" {
-  run src names
-  [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" = "white SteelBlue linen " ]
-  [[ "${lines[0]}" == white$'\t'*"#ffffff ≈ 231"$'\t#ffffff\t38;2;255;255;255' ]]
-  [[ "${lines[1]}" == *"≈  67"$'\t'* ]]
-  FZX_COLORS_RGB_TXT=/nonexistent FZX_MODE=names run "$COLORS/source.sh"
-  [ "$status" -eq 2 ]
+  # (the first row adds a color)
+  [ "${#lines[@]}" -eq 257 ]
+  [[ "${lines[82]}" == 81$'\t'*" 81 SteelBlue1"*"#5fd7ff (95,215,255)"$'\t#5fd7ff\t38;5;81' ]]
 }
 
 @test "fzx: fzx's colors, then each module's own keys; the user's values win" {
@@ -46,7 +36,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
 }
 
 @test "preview: swatch from the foreground color, values per mode, no swatch without a foreground" {
-  FZF_PREVIEW_COLUMNS=20 FZX_MODE=names run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
+  FZF_PREVIEW_COLUMNS=20 FZX_MODE=256 run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
   [[ "${lines[0]}" == $'\e[48;2;70;130;180m'"$(printf '%20s' '')"* ]]
   [[ "$output" == *"nearest"*" 67 (95,135,175)"* ]]
   FZX_MODE=256 run "$COLORS/preview.sh" 81 '#5fd7ff' '38;5;81'
@@ -71,7 +61,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(cat "$BATS_TEST_TMPDIR/clip")" = $'\\e[38;5;81m\n\\e[1;38;2;1;2;3m' ]
   # sgr and escape are offered where rows have SGR, not in presets
   ! grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q presets
-  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, term, names, custom, fzx, theme, pick:'
+  grep -E '^action +(sgr|escape) ' "$COLORS/components.tsv" | grep -q '256, 16, term, fzx, fzf, claude, pick:'
 }
 
 @test "previews name no keys (they can be rebound; f1 lists them)" {
@@ -98,17 +88,17 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   FZX_MODE=16 "$COLORS/source.sh" | grep -qF $'91\t\e[101m    \e[0m'
 }
 
-@test "preview: a 16 color's background swatch, index and attributes; true color under names" {
+@test "preview: a 16 color's background swatch, index and attributes; true color under your own" {
   FZF_PREVIEW_COLUMNS=20 FZX_MODE=16 run "$COLORS/preview.sh" 91 '' 91
   [[ "${lines[0]}" == $'\e[101m'"$(printf '%20s' '')"* ]]
   [[ "$output" == *"91 (bright, 256-color index 9)"* ]]
   [[ "$output" == *$'\e[1;91mbold'*'\e[1;91m'* && "$output" == *'\e[101m'* ]]
   FZX_MODE=16 run "$COLORS/preview.sh" 32 '' 32
   [[ "$output" == *"32 (normal, 256-color index 2)"* ]]
-  FZF_PREVIEW_COLUMNS=40 FZX_MODE=names run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
+  FZF_PREVIEW_COLUMNS=40 FZX_MODE=256 run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
   [[ "$output" == *"true color"*$'\e[48;2;255;0;0m \e[0m'* ]]
   # too narrow for a gradient: none
-  FZF_PREVIEW_COLUMNS=12 FZX_MODE=names run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
+  FZF_PREVIEW_COLUMNS=12 FZX_MODE=256 run "$COLORS/preview.sh" SteelBlue '#4682b4' '38;2;70;130;180'
   [[ "$output" != *"true color"* ]]
 }
 
@@ -141,7 +131,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [ "$(colors::summary colors)" = "256 colors" ]
   [ "$(colors::summary colors:16)" = "16 colors, 8 and bright" ]
   [[ "$(colors::summary colors:fzx)" =~ ^[0-9]+\ colors$ ]]
-  [ "$(colors::summary colors:theme)" = "55 fzf keys and fzx colors, 0 saved" ]
+  [ "$(colors::summary colors:fzf)" = "55 fzf keys and fzx colors, 0 saved" ]
 }
 
 @test "custom: the five typed forms, an optional name (else the next CustomColorN), out of range refused" {
@@ -160,26 +150,36 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   ! colors::custom_parse '#00fff' h n || false
 }
 
-@test "custom: saved colors listed (comments skipped); a typed color adds a first + row that repeats the query" {
-  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv" NO_COLOR=1
-  run src custom
-  [[ "$output" == $'\t'"no colors of your own yet"* ]]
+@test "256: the add row first, then your own colors laid out as the palette; a typed color shows in the add row, which repeats the query" {
+  export NO_COLOR=1
+  run src 256
+  [[ "${lines[0]}" == +$'\t'"         + add a color "*"#rrggbb, r,g,b or r g b, then a name  "$'\t\t' ]]
   printf '# mine\n#5FAF87\tsage\n' > "$FZX_COLORS_CUSTOM_FILE"
-  run src custom
-  [[ "${lines[0]}" == sage$'\t'*"#5faf87 ≈  72"$'\t#5faf87\t38;2;95;175;135' ]]
-  [ "${#lines[@]}" -eq 1 ]
-  FZF_QUERY='95 175 175 sage' run src custom
-  [[ "${lines[0]}" == +$'\t'"+ replace"*"#5fafaf  sage  (95 175 175 sage)"$'\t#5fafaf\t38;2;95;175;175' ]]
-  FZF_QUERY='0,255,255' run src custom
-  [[ "${lines[0]}" == +$'\t'"+ add"*"#00ffff  CustomColor1  (0,255,255)"* ]]
+  run src 256
+  [[ "${lines[0]}" == +$'\t'* && "${lines[1]}" == sage$'\t'"         - sage                 #5faf87 (95,175,135)"$'\t#5faf87\t38;2;95;175;135' ]]
+  # the same columns as the palette's
+  [[ "${lines[2]}" == 0$'\t'"         0 "* ]]
+  [ "${#lines[@]}" -eq 258 ]
+  FZF_QUERY='95 175 175 sage' run src 256
+  [[ "${lines[0]}" == +$'\t'"         + sage "*"#5fafaf replace  95 175 175 sage"$'\t#5fafaf\t38;2;95;175;175' ]]
+  FZF_QUERY='0,255,255' run src 256
+  [[ "${lines[0]}" == +$'\t'"         + CustomColor1 "*"#00ffff add  0,255,255"* ]]
+  # a filter is no color: the row stays, with it at its end
+  FZF_QUERY='steel' run src 256
+  [[ "${lines[0]}" == +$'\t'*"add a color"*" steel"$'\t\t' ]]
 }
 
-@test "custom: listed first in names (marked) and offered in pick by hex, the toggles' attributes on" {
-  export FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/colors.tsv"
+@test "256 under fzf: the add row stays first whatever is typed" {
+  command -v fzf > /dev/null || skip "fzf not installed"
+  local q
+  for q in blue '95,175,175 x' 42 'dark sea'; do
+    [ "$(FZF_QUERY="$q" FZX_MODE=256 "$COLORS/source.sh" | FZF_DEFAULT_OPTS="" FZF_DEFAULT_OPTS_FILE="" fzf --ansi --delimiter=$'\t' --with-nth=2 --tiebreak=index --filter="$q" | head -1 | cut -f1)" = + ] ||
+      { echo "not first: $q"; return 1; }
+  done
+}
+
+@test "custom: offered in pick by hex, the toggles' attributes on" {
   printf '#5faf87\tsage\n' > "$FZX_COLORS_CUSTOM_FILE"
-  run src names
-  [[ "${lines[0]}" == sage$'\t'*"custom"$'\t#5faf87\t38;2;95;175;135' ]]
-  [ "$(printf '%s\n' "${lines[@]:1}" | cut -f1 | tr '\n' ' ')" = "white SteelBlue linen " ]
   FZX_TOGGLES=bold run src pick
   [[ "${lines[1]}" == "#5faf87"$'\t'*$'\t#5faf87\t1;38;2;95;175;135' ]]
   load_libs log config callback
@@ -198,10 +198,13 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   colors::custom_save 00ffff aqua
   colors::custom_save 5faf87 sage
   colors::custom_save 112233 aqua
-  [ "$(cat "$FZX_COLORS_CUSTOM_FILE")" = $'# fzx colors:custom: your own colors, "#rrggbb<TAB>name" per line\n#5faf87\tsage\n#112233\taqua' ]
-  FZX_MODE=custom colors::action reset aqua +
+  [ "$(cat "$FZX_COLORS_CUSTOM_FILE")" = $'# fzx colors:256: your own colors, "#rrggbb<TAB>name" per line\n#5faf87\tsage\n#112233\taqua' ]
+  FZX_MODE=256 colors::action reset aqua +
   [ "$(grep -v '^# ' "$FZX_COLORS_CUSTOM_FILE")" = $'#5faf87\tsage' ]
   run colors::custom_delete +
+  [ "$status" -eq 1 ]
+  # the palette is not yours to delete
+  run colors::custom_delete 42
   [ "$status" -eq 1 ]
 }
 
@@ -215,7 +218,7 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   [[ "$output" == clear-query+*"saved #00ffff as teal"*reload*+first ]]
   [ "$(grep -v '^# ' "$FZX_COLORS_CUSTOM_FILE")" = $'#00ffff\tteal' ]
   FZF_QUERY='nope' run colors::transform custom +
-  [[ "$output" == *"not saved: nope"* && "$output" != *clear-query* ]]
+  [[ "$output" == *"not a color: nope"* && "$output" != *clear-query* ]]
 }
 
 @test "preview: black and white text on the color, icons, and the opacity table over pure black and white" {
@@ -236,4 +239,60 @@ src() { FZX_MODE="$1" "$COLORS/source.sh" | sed 's/\x1b\[[0-9;:]*m//g'; }
   # fzx values: 38;5 from the palette
   run env FZX_MODE=fzx "$COLORS/preview.sh" dim '' '38;5;244'
   [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output")" == *"0.5       Sample  #404040        Sample  #c0c0c0"* ]]
+}
+
+# a Claude Code settings directory with a custom theme
+claude_dir() {
+  export CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/claude"
+  mkdir -p "$CLAUDE_CONFIG_DIR/themes"
+  printf '{"name":"Mine","base":"light","overrides":{"promptBorder":"#c88ad0","success":"rgb(1, 2, 3)","error":"ansi:redBright","nope":"#fff"}}\n' \
+    > "$CLAUDE_CONFIG_DIR/themes/mine.json"
+  printf 'not json\n' > "$CLAUDE_CONFIG_DIR/themes/broken.json"
+  # no Claude running
+  printf '#!/bin/sh\ncat "%s/ps" 2> /dev/null\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/ps"
+  chmod +x "$BATS_TEST_TMPDIR/bin/ps"
+  unset TMUX TMUX_PANE
+}
+
+@test "claude: the tokens of the theme in use: the built-in one's, and what a custom one overrides" {
+  claude_dir
+  # nothing set: dark
+  run src claude
+  [ "$status" -eq 0 ]
+  [[ "$output" == claude$'\t'*" claude "*"#d77757 "*" dark"$'\t#d77757\t38;2;215;119;87'* ]]
+  # a value the installed release no longer has; one that is not known
+  [[ "$output" == *$'\n'inactive$'\t'*"#999999 "*"dark  may have changed"* && "$output" == *$'\n'effortUltra$'\t'*"(not known)"* ]]
+  printf '{"theme":"custom:mine"}\n' > "$CLAUDE_CONFIG_DIR/settings.json"
+  run src claude
+  [[ "$output" == *$'\n'promptBorder$'\t'*"#c88ad0 "*"mine  over light #999999"$'\t#c88ad0\t38;2;200;138;208'* ]]
+  [[ "$output" == *$'\n'success$'\t'*"#010203 "*"mine  over light"* && "$output" == *$'\n'error$'\t'*"ansi:redBright "*"mine  over"*$'\t\t91\n'* ]]
+  [[ "$output" == *$'\n'text$'\t'*"#000000 "*" light"$'\t'* ]]
+  [[ "${lines[-1]}" == nope$'\t'*"#ffffff "*"mine  no color of Claude Code's"* ]]
+}
+
+@test "claude: a running Claude's theme before the settings'; the setting before both; a theme with no file is dark" {
+  claude_dir
+  load_libs log config
+  source "$COLORS/source.sh" || :
+  local h
+  printf '{"theme":"light"}\n' > "$CLAUDE_CONFIG_DIR/settings.json"
+  colors::claude_header h
+  [[ "$h" == "theme: light  ("*"settings.json)" ]]
+  printf 'pts/1 claude /color pink\npts/2 claude --settings {"theme":"custom:mine"}\n' > "$BATS_TEST_TMPDIR/ps"
+  colors::claude_header h
+  [ "$h" = "theme: mine on light  (a running Claude)" ]
+  FZX_COLORS_CLAUDE_THEME=custom:gone colors::claude_header h
+  [[ "$h" == "theme: gone (no such theme file: dark)"* ]]
+}
+
+@test "claude: the preview: what the token colors, where it is from, its value in every theme" {
+  claude_dir
+  export FZX_COLORS_CLAUDE_THEME=custom:mine NO_COLOR=1
+  FZX_MODE=claude run "$COLORS/preview.sh" promptBorder '#c88ad0' '38;2;200;138;208'
+  local plain
+  plain="$(sed 's/\x1b\[[0-9;:]*m//g' <<< "$output")"
+  [[ "$plain" == *"the border of the input box"*"from    mine, over light's #999999"* ]]
+  [[ "$plain" == *"dark "*"#888888"*"light-ansi"*"mine "*"#c88ad0  in use"* ]]
+  FZX_MODE=claude run "$COLORS/preview.sh" effortUltra '' ''
+  [[ "$output" == *"effortUltra"* ]]
 }
