@@ -296,3 +296,20 @@ claude_dir() {
   FZX_MODE=claude run "$COLORS/preview.sh" effortUltra '' ''
   [[ "$output" == *"effortUltra"* ]]
 }
+
+@test "under fzx: every mode opens; the claude mode's header names the theme; names, custom and theme are gone" {
+  claude_dir
+  stub_fzf
+  local m
+  for m in 256 16 term fzx fzf claude; do
+    run "$FZX" -m "colors:$m"
+    [ "$status" -eq 0 ] || { echo "$m: $output"; return 1; }
+    [[ "$output" != *"bad component row"* ]]
+  done
+  read_fzf_args
+  printf '%s\n' "${FZF_ARGS[@]}" | grep -xF -- "--header=theme: dark  (no theme set)"
+  for m in names custom theme; do
+    run "$FZX" -m "colors:$m"
+    [ "$status" -eq 2 ]
+  done
+}

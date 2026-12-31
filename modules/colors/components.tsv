@@ -4,7 +4,7 @@ mode    16     -  the terminal's 16 colors (30-37, 90-97): normal, bold, faint, 
 mode    term   -  the terminal's color settings: text, background, cursor, selection, the 16 and the dim ones, and the config line that sets each; enter changes one there  restart
 mode    fzx    -  fzx's own colors (FZX_COLORS), by module           -
 mode    fzf    -  every color setting, fzf's and fzx's: change them, see them in a sample fzf, save them (theme.sh)  restart
-mode    claude -  Claude Code's colors here: each with its value and the theme it is from, or the one that overrides it  restart
+mode    claude  -  Claude Code's colors here: each with its value and the theme it is from, or the one that overrides it  restart
 mode    pick   -  a new value for one setting (--key ID --value VALUE): a palette color, or typed  hidden,nopersist
 mode    presets  -  base16 color schemes for fzf's keys, previewed; enter sets them in the theme  hidden,nopersist
 toggle  bold       -  pick: bold          -
