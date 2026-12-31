@@ -336,4 +336,9 @@ EOF2
   local w
   w="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;]*m//g' | grep '^ [│╭╰]' | awk '{ print length($0) }' | sort -u)"
   [ "$w" = 45 ]
+  # the match backgrounds are not the scheme's: as the fzf options have them, the selected line's falling back
+  export FZF_DEFAULT_OPTS="--color=hl-bg:#334455,hl-bg+:52"
+  FZX_MODE=presets FZF_PREVIEW_COLUMNS=60 run "$COLORS/preview.sh" nord
+  [[ "$output" == *';48;5;52man'*'mana bread'* ]]
+  [[ "$output" == *';48;2;51;68;85man'*'taloupe'* && "$output" == *';48;2;51;68;85man'*'ge marmalade'* ]]
 }

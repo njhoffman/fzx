@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.225.0] - 2026-12-30
+
+### Added
+
+- colors: a preset's preview draws the match backgrounds your fzf options or fzx's config set, and the sample has a second
+  preview, so that every color of fzf's shows in it.
+
 ## [0.224.0] - 2026-12-30
 
 ### Changed
@@ -4041,7 +4048,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.224.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.225.0...HEAD
+[0.225.0]: https://github.com/njhoffman/fzx/compare/v0.224.0...v0.225.0
 [0.224.0]: https://github.com/njhoffman/fzx/compare/v0.223.0...v0.224.0
 [0.223.0]: https://github.com/njhoffman/fzx/compare/v0.222.1...v0.223.0
 [0.222.1]: https://github.com/njhoffman/fzx/compare/v0.222.0...v0.222.1

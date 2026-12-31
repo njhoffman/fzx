@@ -56,6 +56,15 @@ colors::preset_preview() {
   IFS=$'\t' read -r slug name author _ <<< "$row"
   IFS=$'\t' read -r -a c <<< "$(cut -f4- <<< "$row")"
   while IFS=$'\t' read -r key hex; do v[$key]="$hex"; done < <(colors::preset_items "$slug")
+  # the match backgrounds, which no scheme sets: as the user's fzf options, fzx's config and the theme have them
+  local id val org base hb="" hbs="" hbc=""
+  while IFS=$'\x1f' read -r id val org base; do
+    # (a preset resets what the theme saved for the keys it leaves out)
+    [[ "$org" == theme || "$org" == pending ]] && val="$base"
+    [[ -n "$val" ]] && colors::fzf_sgr "$val" 1 val
+    case "$id" in fzf:hl-bg) hb="$val" ;; fzf:selected-hl-bg) hbs="$val" ;; fzf:hl-bg+) hbc="$val" ;; esac
+  done < <(colors::theme_values | awk -F'\t' -v OFS=$'\x1f' '$1 ~ /^fzf:(selected-)?hl-bg\+?$/ { print $1, $2, $3, $5 }')
+  hbs="${hbs:-$hb}"
   # one color as SGR: fg or bg (38/48) of a key's value
   _sgr() { local h="${v[$2]:-${2}}"; h="${h#\#}"; printf '%s;2;%d;%d;%d' "$1" "$((16#${h:0:2}))" "$((16#${h:2:2}))" "$((16#${h:4:2}))"; }
   printf '%s\n%s%s%s\n\n' "$name" "$D" "$author" "$R"
@@ -80,10 +89,10 @@ colors::preset_preview() {
   printf '\n %s%s╭%s╮%s\n' "$bg" "$B" "${fill// /─}" "$R"
   _line $'\e['"$(_sgr 38 prompt)m> "$'\e['"$(_sgr 38 query)man"$'\e['"$(_sgr 38 info)m  3/15"$'\e['"$(_sgr 38 separator)m ───" 14
   _line $'\e['"$(_sgr 38 header)mthe header" 10
-  _line $'\e['"$(_sgr 48 bg+);$(_sgr 38 pointer)m▌"$'\e['"$(_sgr 38 fg+)m b"$'\e['"$(_sgr 38 hl+)man"$'\e['"$(_sgr 38 fg+)mana bread  $bg" 16
-  _line $'\e['"$(_sgr 48 gutter);$(_sgr 38 marker)m┃"$'\e['"$(_sgr 48 selected-bg);$(_sgr 38 selected-fg)m c"$'\e['"$(_sgr 38 selected-hl)man"$'\e['"$(_sgr 38 selected-fg)mtaloupe  $bg" 14
-  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m or"$'\e['"$(_sgr 38 hl)man"$'\e['"$(_sgr 38 fg)mge marmalade" 18
-  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m p"$'\e['"$(_sgr 38 hl)ma"$'\e['"$(_sgr 38 fg)mp"$'\e['"$(_sgr 38 hl)ma"$'\e['"$(_sgr 38 fg)mya salsa" 14
+  _line $'\e['"$(_sgr 48 bg+);$(_sgr 38 pointer)m▌"$'\e['"$(_sgr 38 fg+)m b"$'\e['"$(_sgr 38 hl+)${hbc:+;$hbc}man"$'\e['"$(_sgr 48 bg+);$(_sgr 38 fg+)mana bread  $bg" 16
+  _line $'\e['"$(_sgr 48 gutter);$(_sgr 38 marker)m┃"$'\e['"$(_sgr 48 selected-bg);$(_sgr 38 selected-fg)m c"$'\e['"$(_sgr 38 selected-hl)${hbs:+;$hbs}man"$'\e['"$(_sgr 48 selected-bg);$(_sgr 38 selected-fg)mtaloupe  $bg" 14
+  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m or"$'\e['"$(_sgr 38 hl)${hb:+;$hb}man"$bg$'\e['"$(_sgr 38 fg)mge marmalade" 18
+  _line $'\e['"$(_sgr 48 gutter)m $bg"$'\e['"$(_sgr 38 fg)m p"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma"$bg$'\e['"$(_sgr 38 fg)mp"$'\e['"$(_sgr 38 hl)${hb:+;$hb}ma"$bg$'\e['"$(_sgr 38 fg)mya salsa" 14
   _line $'\e['"$(_sgr 38 spinner)m⠋ "$'\e['"$(_sgr 38 footer)mthe footer" 12
   printf ' %s%s╰%s╯%s\n\n' "$bg" "$B" "${fill// /─}" "$R"
   printf '%sit sets%s\n' "$D" "$R"

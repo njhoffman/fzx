@@ -29,6 +29,7 @@ args=(
   --footer="the footer: a line below the list" --footer-label=" footer label " --footer-border
   --preview='printf "preview of\n\n  %s\n\nscroll for more\n" {}; seq 40' --preview-label=" preview label "
   --preview-window=down,40%
+  --preview2='printf "second preview of\n\n  %s\n\n" {}; seq 40' --preview2-label=" second preview " --preview2-window=40%
   # two selected lines, the cursor on a third
   --bind 'load:toggle+down+toggle+down+unbind(load)'
   # enter, esc and the rest do nothing here: it is a sample

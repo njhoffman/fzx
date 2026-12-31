@@ -1141,7 +1141,7 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       until the actions around it are done (junegunn/fzf#4989), e.g. `reload-sync(...)+change-query(...)+wait+first`.
       Look at mode and toggle switches (they show the old list filtered, and run its preview) and at
       `track-current+reload-sync` in tests, dirs and shell. Before 0.77 `wait` does not group updates.
-- [~] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
+- [x] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30) (done 2026-12-30 21:54): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
       set in colors:theme, but modules/colors/preview.sh's small fzf draws matches without them, and
       modules/colors/sample.sh has no second preview for the preview2 keys. A saved one makes fzf 0.75 and 0.76
       exit ("invalid color specification"): leave these keys out of the --color passed to an older fzf.
