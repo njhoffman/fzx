@@ -6,6 +6,24 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.243.0] - 2026-12-31
+
+### Added
+
+- fzftab:settings edits fzf-tab's keys and lists too: `help-key`, `debug-key`, `prefix-mode-key`, `prefix-edit-key`,
+  `switch-group`, `preview-disabled-tags`, `placements` and the like. `fzf-flags` and `fzf-bindings` stay in fzf-tab.zsh:
+  their words hold spaces, which a saved setting is split at.
+
+### Changed
+
+- fzftab's previews color a list as fzf-tab 1.3.0+nj.127 does: a pattern takes its color out of the cycle only in lists with a
+  group it matches, bold or not, and the group line starts with `all`, unless `group-all` is no.
+- `FZX_FZFTAB_ORDER` ends with `*example*`, as fzf-tab's own group order does.
+
+### Fixed
+
+- fzftab: a setting with no value and no default shows `(none)` in its values list; a number's offered `-` as its value.
+
 ## [0.242.1] - 2026-12-31
 
 ### Fixed
@@ -4397,7 +4415,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.242.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.243.0...HEAD
+[0.243.0]: https://github.com/njhoffman/fzx/compare/v0.242.1...v0.243.0
 [0.242.1]: https://github.com/njhoffman/fzx/compare/v0.242.0...v0.242.1
 [0.242.0]: https://github.com/njhoffman/fzx/compare/v0.241.0...v0.242.0
 [0.241.0]: https://github.com/njhoffman/fzx/compare/v0.240.0...v0.241.0

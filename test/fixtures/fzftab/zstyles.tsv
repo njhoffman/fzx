@@ -1,5 +1,5 @@
 # fzf-tab lib/zstyles.tsv as the fzftab tests read it (FZX_FZFTAB_SPEC): fzx's former settings catalog, plus a key
-# (not editable: skipped), a bool and a fork-only setting
+# a list, a path (not editable: skipped), a list whose words hold spaces (skipped too), a bool and a fork-only setting
 # NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>SUMMARY<TAB>ORIGIN
 description-prefix	text	-- 	-- 	the separator before a row's description	fork
 prefix	text	· 	· 	the text before every row (upstream: a middle dot)	upstream
@@ -17,4 +17,8 @@ prompt-group-color	one	yes no	no	the prompt in the color of the highlighted row'
 split-switches	one	yes no	no	switches with several names in rows of their own	fork
 use-fzf-default-opts	one	yes no	no	FZF_DEFAULT_OPTS in fzf-tab's fzf (and its popup)	fork
 accept-line	key	-	-	the key that accepts the pick and runs the command line	upstream
+switch-group	keys	-	F1 F2	previous group, next group, and (fork) the highlighted row's group	upstream
+preview-disabled-tags	list	-	-	no preview when every match has one of these tags	fork
+fzf-flags	list	-	-	flags added to fzf's command line	upstream
+group-log	path	-	-	a file each list's group names and command are added to	fork
 use-fzf-default-opts	bool	-	no	pass FZF_DEFAULT_OPTS to fzf	upstream

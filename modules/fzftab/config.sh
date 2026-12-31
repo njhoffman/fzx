@@ -32,7 +32,7 @@ FZX_FZFTAB_GROUP_LOG="${FZX_FZFTAB_GROUP_LOG:-${XDG_STATE_HOME:-$HOME/.local/sta
 FZX_FZFTAB_PREVIEW_CMD="${FZX_FZFTAB_PREVIEW_CMD-fzf-tab-preview}"
 # fzf-tab's group-order (zsh globs): the first pattern's groups come first, the second's next, the
 # last's last; "*" stands for the rest
-FZX_FZFTAB_ORDER="${FZX_FZFTAB_ORDER-*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)}"
+FZX_FZFTAB_ORDER="${FZX_FZFTAB_ORDER-*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)|*example*}"
 # a row's " -- description" in the preview's sample list, as fzf-tab's description-style
 FZX_FZFTAB_DESCRIPTION_STYLE="${FZX_FZFTAB_DESCRIPTION_STYLE-#5f87af italic}"
 

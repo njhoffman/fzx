@@ -8,11 +8,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
 FZFTAB_D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" FZFTAB_R=$'\e[0m'
 
-# fzftab::_palette: the working copy's map patterns with their SGRs (FZFTAB_PP, FZFTAB_PS) and the cycle's
-# SGRs (FZFTAB_CS), as header.zsh takes them
+# fzftab::_palette: the working copy's map patterns with their SGRs (FZFTAB_PP, FZFTAB_PS), the cycle's SGRs
+# (FZFTAB_CS), as header.zsh takes them, and FZFTAB_ALL: 0 when the group-all setting takes the name all away
 fzftab::_palette() {
   local k a b v
-  FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=()
+  FZFTAB_PP=() FZFTAB_PS=() FZFTAB_CS=() FZFTAB_ALL=1
   while IFS=$'\t' read -r k a b _; do
     if [[ "$k" == map ]]; then
       fzftab::sgr_of "$b" v
@@ -20,6 +20,8 @@ fzftab::_palette() {
     elif [[ "$k" == cycle ]]; then
       fzftab::sgr_of "$a" v
       FZFTAB_CS+=("${v:-39}")
+    elif [[ "$k" == set && "$a" == group-all && "$b" == no ]]; then
+      FZFTAB_ALL=0
     fi
   done < <(fzftab::work)
 }
@@ -42,7 +44,7 @@ fzftab::_list_rows() {
   local -a names=()
   mapfile -t names < <(fzftab::_list "$1")
   ((${#names[@]})) || return 0
-  zsh -f "$FZFTAB_DIR/header.zsh" "${FZX_FZFTAB_ORDER:-*}" "${#FZFTAB_PP[@]}" "${FZFTAB_PP[@]}" "${FZFTAB_PS[@]}" \
+  FZFTAB_ALL="${FZFTAB_ALL:-1}" zsh -f "$FZFTAB_DIR/header.zsh" "${FZX_FZFTAB_ORDER:-*}" "${#FZFTAB_PP[@]}" "${FZFTAB_PP[@]}" "${FZFTAB_PS[@]}" \
     "${#FZFTAB_CS[@]}" "${FZFTAB_CS[@]}" "${names[@]}"
 }
 
@@ -151,7 +153,11 @@ fzftab::_names_of() {
     < <(fzftab::classify "${#pats[@]}" "${pats[@]}" "${#names[@]}" "${names[@]}")
   FZFTAB_NAMES=("${out[@]}")
   local IFS=,
-  printf '%scolors%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${out[*]:-(no group name met so far)}"
+  if [[ "$1" == all ]]; then
+    printf "%scolors%s  the header's name all (every group's rows)\n" "$FZFTAB_D" "$FZFTAB_R"
+  else
+    printf '%scolors%s  %s\n' "$FZFTAB_D" "$FZFTAB_R" "${out[*]:-(no group name met so far)}"
+  fi
   # a help preview role's pattern: the caller shows the usage line in the role colors
   zsh -f -o extendedglob -c 'for r in command argument option placeholder title; do [[ $r == ${~1} ]] && exit 0; done; exit 1' \
     zsh "$1" 2> /dev/null
@@ -255,6 +261,9 @@ fzftab::_setting() {
     any) took="any of: $values" ;;
     numbers) took="$values numbers" ;;
     number) took="a number" ;;
+    key) took="a key, as fzf names it (alt-x, f1)" ;;
+    keys) took="keys, as fzf names them, a space between two" ;;
+    list) took="words, a space between two (a word with a space in it goes in fzf-tab.zsh)" ;;
     *) took="free text${values:+ (as: $values)}" ;;
   esac
   [[ "$def" == - ]] && def="(none)"
@@ -318,7 +327,7 @@ fzftab::preview() {
       n="${id#cycle:}" total="${#FZFTAB_CS[@]}"
       printf '%scycle%s   group:%s of %s: the group at place %s of a list takes it when no pattern colors that group,\n' \
         "$FZFTAB_D" "$FZFTAB_R" "$n" "$total" "$n"
-      printf 'and so do places %s, %s, ... (the cycle leaves out the colors patterns give)\n' "$((n + total))" "$((n + 2 * total))"
+      printf 'and so do places %s, %s, ... (a list leaves out the cycle colors that patterns give its groups)\n' "$((n + total))" "$((n + 2 * total))"
       fzftab::_value "$id" "$style"
       fzftab::_second "$style2" "$esc" "$esc2"
       printf '%staken in%s\n' "$FZFTAB_D" "$FZFTAB_R"

@@ -96,7 +96,8 @@ lib() {
   [ "${lines[1]}" = $'*process*\tfzx -m ps:user draws its list after `*`' ]
   [[ "$output" == *$'*command*\tgroup-order: listed first'* ]]
   [[ "$output" == *$'(*option*|*switch*|*flag*)\tgroup-order: listed at 2'* ]]
-  [[ "$output" == *$'(*file*|*director*|*path*)\tgroup-order: listed last'* ]]
+  [[ "$output" == *$'(*file*|*director*|*path*)\tgroup-order: listed at 4'* ]]
+  [[ "$output" == *$'*example*\tgroup-order: listed last'* ]]
   # the rest ("*") is no special
   run grep -c $'^\\*\t' <<< "$output"
   [ "$output" = 0 ]
@@ -365,9 +366,10 @@ more_rows() {
   FZX_FZFTAB_PREVIEW_CMD="" run bash -c "FZX_MODE=colors '$FZFTAB/source.sh' | grep -c '^color:'"
   [ "$output" = 6 ]
   run bash -c "FZX_MODE=settings FZX_SESSION_DIR='$FZX_SESSION_DIR' '$FZFTAB/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
-  # the spec's editable settings: its key row is not one
-  [ "${#lines[@]}" -eq "$(awk -F'\t' '!/^#/ && $2 != "key"' "$FZX_FZFTAB_SPEC" | wc -l)" ]
-  [[ "$output" != *"accept-line"* ]]
+  # the spec's editable settings: a path is not one, nor fzf-flags, whose words hold spaces
+  [ "${#lines[@]}" -eq "$(awk -F'\t' '!/^#/ && $2 != "path" && $1 != "fzf-flags"' "$FZX_FZFTAB_SPEC" | wc -l)" ]
+  [[ "$output" != *"group-log"* && "$output" != *"fzf-flags"* ]]
+  [[ "$(grep '^set:accept-line' <<< "$output")" == *"(none)"*$'\t\tkey\t\t' ]]
   [[ "$(grep '^set:show-group' <<< "$output")" == *"● show-group"*"none"* ]]
   [[ "$(grep '^set:description-prefix' <<< "$output")" == *"'-- '"* && "$(grep '^set:description-prefix' <<< "$output")" != *●* ]]
   [[ "$(grep '^set:group-header-align' <<< "$output")" == *"group-header-align"*"left"*$'\t\tone\t\t' ]]
@@ -380,6 +382,13 @@ more_rows() {
   [ "$output" = "value:-> " ]
   run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:popup-pad --value '' | sed 's/\x1b\[[0-9;:]*m//g' | cut -f2"
   [[ "$output" == *"0 0 (as it is: type 2 numbers and enter)" ]]
+  # a key, keys and a list: the value as it is, how to type another; none set and no default sends nothing
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:accept-line --value '' | sed 's/\x1b\[[0-9;:]*m//g' | cut -f1,2"
+  [ "$output" = $'value:\t  (none) (as it is: type a key, as fzf names it (alt-x, f1) and enter)' ]
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:switch-group --value '' | sed 's/\x1b\[[0-9;:]*m//g' | cut -f1,2"
+  [ "$output" = $'value:F1 F2\t  F1 F2 (as it is: type keys, as fzf names them, a space between two and enter)' ]
+  run bash -c "FZX_MODE=values '$FZFTAB/source.sh' --key set:preview-disabled-tags --value 'options files' | cut -f1"
+  [ "$output" = "value:options files" ]
   FZX_MODE=values run "$FZFTAB/source.sh" --key set:nope
   [ "$status" -eq 1 ]
 }
@@ -496,6 +505,23 @@ more_rows() {
   [ "$output" = set:only-here ]
   run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME= NO_COLOR=1 FZX_MODE=settings '$FZFTAB/source.sh'"
   [[ "$output" == $'\tno fzf-tab zstyle spec'* ]]
+}
+
+@test "a list's colors: only the patterns that color a group in it take their color out of the cycle; the name all first" {
+  local tab=$'\t'
+  local -a pal=(3 '*command*' '*nothere*' all '38;5;1;1' '38;5;2' '38;5;4' 4 '38;5;1' '38;5;2' '38;5;3' '38;5;4')
+  # bold or not, command's color leaves the cycle, and all's; the color of a pattern no group matches stays
+  run zsh -f "$FZFTAB/header.zsh" '*command*|*' "${pal[@]}" files command misc
+  [ "${lines[0]}" = "all${tab}38;5;4${tab}all" ]
+  [ "${lines[1]}" = "command${tab}38;5;1;1${tab}*command*" ]
+  [ "${lines[2]}" = "files${tab}38;5;3${tab}cycle 3" ]
+  [ "${lines[3]}" = "misc${tab}38;5;2${tab}cycle 2" ]
+  # group-all no, or one group: no name all, and its color stays
+  FZFTAB_ALL=0 run zsh -f "$FZFTAB/header.zsh" '*command*|*' "${pal[@]}" files command misc
+  [ "${#lines[@]}" -eq 3 ]
+  [ "${lines[2]}" = "misc${tab}38;5;4${tab}cycle 4" ]
+  run zsh -f "$FZFTAB/header.zsh" '*' "${pal[@]}" files
+  [ "$output" = "files${tab}38;5;1${tab}cycle 1" ]
 }
 
 @test "the picker's header names a group row as the list does: group:PATTERN, group:N, its second color" {

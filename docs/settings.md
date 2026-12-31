@@ -220,7 +220,7 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_FZFTAB_SOURCES_FILE` = `${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-sources.tsv`: command lines whose lists and previews an fzx module draws (the sources mode, read only)
 - `FZX_FZFTAB_GROUP_LOG` = `${XDG_STATE_HOME:-$HOME/.local/state}/fzf-tab/groups.tsv`: the group names fzf-tab has met, NAME<TAB>COMMAND<TAB>DATE (fzf-tab's group-log zstyle)
 - `FZX_FZFTAB_PREVIEW_CMD` = `fzf-tab-preview`: a command printing PATTERN<TAB>WHAT for the group names it treats in a way of its own (--groups is passed); "" for none
-- `FZX_FZFTAB_ORDER` = `*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)`: fzf-tab's group-order (zsh globs): the first pattern's groups come first, the second's next, the last's last; "*" stands for the rest
+- `FZX_FZFTAB_ORDER` = `*command*|(*option*|*switch*|*flag*)|*|(*file*|*director*|*path*)|*example*`: fzf-tab's group-order (zsh globs): the first pattern's groups come first, the second's next, the last's last; "*" stands for the rest
 - `FZX_FZFTAB_DESCRIPTION_STYLE` = `#5f87af italic`: a row's " -- description" in the preview's sample list, as fzf-tab's description-style
 - `FZX_WORD_NTH` = `none`: fzx rows (a shell completion list, lib/rows.sh): fzf-tab's own sources and seen names, no word a shell takes
 

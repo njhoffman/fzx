@@ -122,6 +122,9 @@ Reviewed: 2026-12-30
 
 ## 5. Module improvements
 
+- [ ] **fzftab: a setting that fzf-tab.zsh sets shows fzf-tab's default** (p3) [module] (added 2026-12-31): settings knows only the rows of
+      fzf-tab-colors.tsv, so `help-key` reads "(none)" though ~/.shell's fzf-tab.zsh sets f1. Show what a new shell has
+      (`zstyle -L`), marked as set there.
 - [x] **menu: seconds before the list shows** (p2) [perf] (added 2026-12-31) (done 2026-12-31 11:47): every module's applicable check runs before
       a row is drawn (1.5s at the median, over 7s at worst): show the directory's last listing at once and check behind it.
 - [x] **A callback stopped by a signal is logged as an error** (p3) [bug] (added 2026-12-31) (done 2026-12-31 11:47): a refresh ended because the

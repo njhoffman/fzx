@@ -58,14 +58,16 @@ fzftab::spec() {
 }
 
 # fzftab::catalog: the settings fzx edits, from the spec: "NAME<TAB>KIND<TAB>VALUES<TAB>DEFAULT<TAB>DESCRIPTION<TAB>
-# ORIGIN", the kinds the editor knows (one, any, text, number, numbers; a bool is one of "yes no"), keys, styles,
-# lists, maps, commands and paths left out; "-" for an empty field (tab is whitespace to read)
+# ORIGIN", the kinds the editor knows (one, any, text, number, numbers, key, keys, list; a bool is one of "yes no"),
+# styles, maps, commands and paths left out, and the lists whose words hold spaces (fzf's options and binds: a set
+# row is split at every space); "-" for an empty field (tab is whitespace to read)
 fzftab::catalog() {
   local spec
   fzftab::spec spec || return 0
   awk -F'\t' -v OFS='\t' '/^#/ || NF < 5 { next }
     $2 == "bool" { $2 = "one"; $3 = "yes no" }
-    $2 !~ /^(one|any|text|number|numbers)$/ { next }
+    $2 !~ /^(one|any|text|number|numbers|key|keys|list)$/ { next }
+    $1 ~ /^fzf-(flags|bindings|bindings-default)$/ { next }
     { for (i = 1; i <= 6; i++) if ($i == "") $i = "-"; print $1, $2, $3, $4, $5, $6 }' "$spec"
 }
 
@@ -518,7 +520,7 @@ fzftab::rows_settings() {
 # fzftab::rows_values [--key set:NAME] [--value VALUE]: the setting's allowed values (or suggestions), the ones the
 # value has marked; numbers and free text show the value as it is and how to type another
 fzftab::rows_values() {
-  local key="" value="" name kind values def desc v D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' on
+  local key="" value="" name kind values def desc v how D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' on
   while (($#)); do
     case "$1" in
       --key) key="${2:-}" && shift ;;
@@ -529,6 +531,7 @@ fzftab::rows_values() {
   IFS=$'\t' read -r name kind values def desc _ < <(fzftab::setting "${key#set:}")
   [[ -n "${name:-}" ]] || { printf 'fzftab: no such setting: %s\n' "${key#set:}" >&2; return 1; }
   [[ "$values" == - ]] && values=""
+  [[ "$def" == - ]] && def=""
   fzftab::unquote "$value" value
   case "$kind" in
     one | any)
@@ -539,11 +542,21 @@ fzftab::rows_values() {
       done
       ;;
     text)
-      printf 'value:%s\t  %s %s(as it is)%s\t\t\t\t\n' "$value" "${value:-$def}" "$D" "$R"
+      v="${value:-$def}"
+      printf 'value:%s\t  %s %s(as it is)%s\t\t\t\t\n' "$value" "${v:-(none)}" "$D" "$R"
       for v in $values; do [[ "$v" == "${value:-$def}" ]] || printf 'value:%s\t  %s\t\t\t\t\n' "$v" "$v"; done
       ;;
-    *) printf 'value:%s\t  %s %s(as it is: type %s and enter)%s\t\t\t\t\n' "${value:-$def}" "${value:-$def}" "$D" \
-      "$([[ "$kind" == numbers ]] && printf '%s numbers' "$values" || printf 'a number')" "$R" ;;
+    *)
+      case "$kind" in
+        numbers) how="$values numbers" ;;
+        key) how="a key, as fzf names it (alt-x, f1)" ;;
+        keys) how="keys, as fzf names them, a space between two" ;;
+        list) how="words, a space between two" ;;
+        *) how="a number" ;;
+      esac
+      v="${value:-$def}"
+      printf 'value:%s\t  %s %s(as it is: type %s and enter)%s\t\t\t\t\n' "$v" "${v:-(none)}" "$D" "$how" "$R"
+      ;;
   esac
 }
 
