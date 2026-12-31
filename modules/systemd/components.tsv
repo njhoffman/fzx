@@ -1,7 +1,7 @@
 # systemd components: kind  name  key  description  flags (see lib/components.sh)
 mode  user    -  user services                     default
 mode  system  -  system services                   -
-mode  failed  -  failed services of both managers  -
+mode  failed  -  failed units of both managers, of every type  -
 mode  timers  -  timers of both managers: next and last run  -
 mode  sockets  -  sockets of both managers: what they listen on  -
 toggle  files  alt-u  user, system: static, masked, generated and alias unit files too (not loaded)  -
@@ -13,6 +13,7 @@ action  restart  alt-R   restart                             foreground,reload
 action  reload   alt-L   reload (restart when the unit cannot reload)  foreground,reload
 action  enable   alt-e   enable                              foreground,reload
 action  disable  alt-d   disable                             foreground,reload
+action  reset-failed  -  forget the failure (systemctl reset-failed)  foreground,reload
 action  daemon-reload  -  reload the manager's unit files (the selection's managers)  foreground,reload
 action  journal  ctrl-l  follow the journal (timers, sockets: of the unit they activate; ctrl-c returns)  foreground
 action  edit     ctrl-e  systemctl edit (drop-in override)   foreground,reload

@@ -316,6 +316,14 @@ fzx::sgr_strip() {
 
 # fzx::no_color: NO_COLOR is set and not empty (https://no-color.org)
 fzx::no_color() { [[ -n "${NO_COLOR:-}" ]]; }
+# fzx::plain_if_asked <command...>: run it, its output without colors under NO_COLOR; its exit status
+fzx::plain_if_asked() {
+  if fzx::no_color; then
+    "$@" | fzx::sgr_strip
+    return "${PIPESTATUS[0]}"
+  fi
+  "$@"
+}
 # fzx::age_short <seconds> <var>: an age in a few characters, newest-first lists' column: now, 5m, 3h, 12d, 4mo, 2y
 fzx::age_short() {
   local _s="$1" _a
@@ -379,6 +387,8 @@ fzx::or_note() {
   # the row through the environment: -v would read its backslashes as escapes
   _FZX_NOTE="$_row" LC_ALL=C awk -v RS="$_rs" -v ORS="$_rs" '{ print } END { if (!NR) print ENVIRON["_FZX_NOTE"] }'
 }
+# fzx::count_rows: how many of the rows on stdin are items: not a note row (fzx::or_note), whose first field is empty
+fzx::count_rows() { LC_ALL=C awk -F'\t' '$1 != "" { n++ } END { print n + 0 }'; }
 fzx::_note_text() {
   local _ids="" _i
   for ((_i = 0; _i < $1; _i++)); do _ids+=$'\t'; done

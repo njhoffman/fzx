@@ -50,15 +50,16 @@ git::opts() {
     "--preview-window=right,60%,nohidden"
   )
   # the file's history under its diff (fzx's preview2 key; the modes that list no files say so)
-  FZX_OPTS+=(--preview2 "$(fzx::cb preview2 "$a" '{1}')" "--preview2-label= history ")
+  fzx::in_session && FZX_OPTS+=(--preview2 "$(fzx::cb preview2 "$a" '{1}' '{3}')" "--preview2-label= history ")
   # the actions (components.tsv) get the module args too
   FZX_ACTION_ARGS="$a {+s1}"
   # these act on stashes too: the commits as well (git::_stash_commits); in status the field is a renamed file's
   # original path
   local name
-  for name in drop stash pick unstage; do FZX_ACTION_ARGS_FOR["$name"]="$a {+s1} $GIT_STASH_SEP {+s3}"; done
+  for name in drop stash pick unstage restore; do FZX_ACTION_ARGS_FOR["$name"]="$a {+s1} $GIT_STASH_SEP {+s3}"; done
   # grep follows the query, as files:grep does: path, line, display
   if [[ "$FZX_MODE" == grep ]]; then
+    FZX_ACTION_ARGS_FOR['edit']="$a {+s1} $GIT_STASH_SEP {+s2}"
     FZX_OPTS+=(
       --with-nth=3
       --accept-nth='{1}:{2}'

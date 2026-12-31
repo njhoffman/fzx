@@ -72,24 +72,35 @@ fzx::menu_entry_args() {
 # (FZX_CACHE_MAX_AGE_DAYS). The directory's hash and each module's summary_key are kept for the rest of the
 # process (a listing), in _FZX_SUMMARY_KEYS: a module's entries share them.
 declare -gA _FZX_SUMMARY_KEYS=()
+# fzx::_summary_hash <var> <text>: the text's 64-bit FNV-1a hash in hex, made in bash: a listing names ~65 files, and an
+# md5sum for each took up to half a second of it
+fzx::_summary_hash() {
+  local LC_ALL=C _h=-3750763034362895579 _i _c
+  for ((_i = 0; _i < ${#2}; _i++)); do
+    printf -v _c '%d' "'${2:_i:1}"
+    _h=$(((_h ^ (_c & 255)) * 1099511628211))
+  done
+  printf -v "$1" '%016x' "$_h"
+}
 fzx::summary_path() {
   local _key _dir="${_FZX_SUMMARY_KEYS[/$PWD]:-}" _extra=""
   if declare -F "$2::summary_global" > /dev/null &&
     "$2::summary_global" "${FZX_ENTRY_TARGETS[$3]}" 2>> "${FZX_LOG_FILE:-/dev/null}"; then
     _dir=global
   elif [[ -z "$_dir" ]]; then
-    _dir="$(printf '%s' "$PWD" | md5sum)"
-    _dir="${_dir%% *}"
+    fzx::_summary_hash _dir "$PWD"
     _FZX_SUMMARY_KEYS[/$PWD]="$_dir"
   fi
   if declare -F "$2::summary_key" > /dev/null; then
     if [[ -z "${_FZX_SUMMARY_KEYS[$2]+x}" ]]; then
-      _FZX_SUMMARY_KEYS[$2]="$("$2::summary_key" 2>> "${FZX_LOG_FILE:-/dev/null}")"
+      _extra="$("$2::summary_key" 2>> "${FZX_LOG_FILE:-/dev/null}")"
+      fzx::_summary_hash _extra "$_extra"
+      _FZX_SUMMARY_KEYS[$2]="$_extra"
     fi
     _extra="${_FZX_SUMMARY_KEYS[$2]}"
   fi
-  _key="$(printf '%s\n%s\n%s' "${FZX_ENTRY_TARGETS[$3]}" "${FZX_ENTRY_ARGS[$3]:-}" "$_extra" | md5sum)"
-  printf -v "$1" '%s/summary/%s/%s@%s' "$FZX_CACHE_DIR" "$_dir" "$2" "${_key:0:12}"
+  fzx::_summary_hash _key "${FZX_ENTRY_TARGETS[$3]}"$'\n'"${FZX_ENTRY_ARGS[$3]:-}"$'\n'"$_extra"
+  printf -v "$1" '%s/summary/%s/%s@%s' "$FZX_CACHE_DIR" "$_dir" "$2" "$_key"
 }
 
 # summary file is present and younger than FZX_SUMMARY_TTL

@@ -161,8 +161,16 @@ git::discard() {
 # unstaged changes undone, after a question naming them; untracked ones are left alone. Asking is the guard, as for
 # clean: it needs no FZX_GIT_DESTRUCTIVE
 git::restore_head() {
-  local f tracked=() rels=()
+  local f orig i=0 tracked=() rels=()
   for f; do
+    # a staged rename: HEAD has its original path only; restoring both names takes the new one away
+    orig="${GIT_STASH_COMMITS[i]:-}"
+    i=$((i + 1))
+    if [[ -n "$orig" ]]; then
+      tracked+=("$f" "$orig")
+      rels+=("${f#"$GIT_TOP"/} (back to ${orig#"$GIT_TOP"/})")
+      continue
+    fi
     git::g cat-file -e "HEAD:${f#"$GIT_TOP"/}" 2> /dev/null && { tracked+=("$f"); rels+=("${f#"$GIT_TOP"/}"); }
   done
   if ((!${#tracked[@]})); then
@@ -401,6 +409,13 @@ git::action() {
       declare -F fzx::require > /dev/null || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
       fzx::require go
       fzx::go_editor editor
+      # grep: a match's file once, the first at its line
+      if [[ "${FZX_MODE:-}" == grep ]]; then
+        local f files=()
+        for f; do [[ $'\n'"$(printf '%s\n' "${files[@]}")"$'\n' == *$'\n'"$f"$'\n'* ]] || files+=("$f"); done
+        set -- "${files[@]}"
+        [[ "${GIT_STASH_COMMITS[0]:-}" =~ ^[0-9]+$ ]] && editor+=("+${GIT_STASH_COMMITS[0]}")
+      fi
       "${editor[@]}" -- "$@"
       ;;
     reset:log | reset:reflog) git::reset_to "$@" ;;

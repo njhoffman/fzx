@@ -43,7 +43,7 @@ packages::summary() {
       printf '%s upgradable\n' "$n"
       ;;
     packages:snap | packages:flatpak | packages:uv | packages:cargo | packages:pnpm | packages:gem)
-      n="$(FZX_MODE="${1#packages:}" packages::source 2> /dev/null | wc -l)"
+      n="$(FZX_MODE="${1#packages:}" packages::source 2> /dev/null | fzx::count_rows)"
       printf '%s installed\n' "$n"
       ;;
     # audit reads its saved scan (a local database: fast); nothing when it has none

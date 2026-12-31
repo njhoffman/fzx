@@ -1062,3 +1062,11 @@ EOF
   [ "$(grep -c 'click' <<< "$output")" -eq 1 ]
   [[ "$output" == *'the rest of it'* || "$output" == *'the **rest** of it'* ]]
 }
+
+@test "child modes: a TODO.md under a directory that is not ASCII" {
+  local r="$BATS_TEST_TMPDIR/uni"
+  git init -q "$r" && mkdir -p "$r/día"
+  printf '# x\n' > "$r/TODO.md" && printf '# y\n' > "$r/día/TODO.md"
+  run bash -c 'source "$1/lib/core.sh"; source "$2/source.sh"; todos::tree "$3"' _ "$FZX_REPO" "$TODOS" "$r"
+  [[ "$output" == *"$r/día/TODO.md"* ]]
+}

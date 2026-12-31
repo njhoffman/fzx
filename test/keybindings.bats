@@ -157,3 +157,14 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   run src zsh
   [[ "$output" != *garbage* && "$output" == *backward-char* ]]
 }
+
+@test "preview: the same key in each keymap, for a key with a backslash" {
+  fixture_dump
+  printf 'bind\temacs\t"^[\\\\" my-edit\nbind\tviins\t"^[\\\\" forward-word\n' >> "$DUMP"
+  run src zsh
+  local id
+  id="$(printf '%s\n' "${lines[@]}" | grep -F '\\' | grep my-edit | head -1 | cut -f1)"
+  [ -n "$id" ]
+  run prev "$id" x my-edit
+  [[ "$output" == *"the same key in each keymap"*emacs*viins*forward-word* ]]
+}

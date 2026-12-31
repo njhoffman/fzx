@@ -249,3 +249,18 @@ $P/saved/own"$'\tnew\tclaude\t'"$P/saved/own" ]
   [ "$(cat "$WS_CALLS")" = "workspace open $HOME/notes
 workspace open $HOME_REPO" ]
 }
+
+@test "preview: a git status that takes too long is given up, not waited for" {
+  local real
+  real="$(command -v git)"
+  printf '#!/usr/bin/env bash\n[[ " $* " == *" status "* ]] && { sleep 20; exit 0; }\nexec %q "$@"\n' "$real" > "$BATS_TEST_TMPDIR/bin/git"
+  chmod +x "$BATS_TEST_TMPDIR/bin/git"
+  git init -q "$HOME_REPO" 2> /dev/null || :
+  source "$WS/preview.sh" || :
+  local t max
+  time_limit max 6 18
+  t=$SECONDS
+  run workspaces::repo "$HOME_REPO" git
+  ((SECONDS - t < max))
+  [[ "$output" == *"changes not read"* ]]
+}

@@ -32,7 +32,8 @@ keybindings::preview_zsh() {
   awk -F'\t' -v w="$widget" '$3 == w { d = $2; gsub(/\033\[[0-9;:]*m/, "", d); match(d, /^[^ ]+ +/); print "  " substr(d, 1, RLENGTH + 18) }' <<< "$rows"
   if [[ -n "$raw" ]]; then
     printf '\n%sthe same key in each keymap%s\n' "$B" "$R"
-    awk -F'\t' -v k="$raw" '{ s = $1; sub(/^bindkey -M [^ ]+ /, "", s) } index(s, k " ") == 1 { print "  " $2 }' <<< "$rows"
+    # (the environment: -v would read the key's backslashes as escapes)
+    RAW="$raw" awk -F'\t' 'BEGIN { k = ENVIRON["RAW"] } { s = $1; sub(/^bindkey -M [^ ]+ /, "", s) } index(s, k " ") == 1 { print "  " $2 }' <<< "$rows"
   fi
 }
 
@@ -40,9 +41,9 @@ keybindings::preview_fzf() {
   local key="$1" from="$2" action def
   local B=$'\e[1m' D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m'
   fzx::require keys
-  def="$(awk -F'\t' -v k="$key" '$1 == k { print $2; exit }' <<< "$FZX_FZF_DEFAULT_BINDS")"
+  def="$(KEY="$key" awk -F'\t' '$1 == ENVIRON["KEY"] { print $2; exit }' <<< "$FZX_FZF_DEFAULT_BINDS")"
   if [[ "$from" == yours ]]; then
-    action="$(fzx::user_binds 2> /dev/null | awk -F'\t' -v k="$key" '$1 == k { print $2; exit }')"
+    action="$(fzx::user_binds 2> /dev/null | KEY="$key" awk -F'\t' '$1 == ENVIRON["KEY"] { print $2; exit }')"
   else
     action="$def"
   fi

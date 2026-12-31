@@ -6,9 +6,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/../files/preview.sh"
 
 # recent::preview <path>
 recent::preview() {
-  local branch
+  local branch status n=0
   if [[ -d "${1:-}" ]] && branch="$(command git -C "$1" symbolic-ref --quiet --short HEAD 2> /dev/null)"; then
-    printf '\e[1mgit\e[0m %s  %s changes\n' "$branch" "$(command git -C "$1" status --porcelain 2> /dev/null | wc -l)"
+    # with a limit: this runs on every cursor move, and a huge checkout takes seconds
+    if status="$(timeout 2 git -C "$1" status --porcelain 2> /dev/null)"; then
+      [[ -z "$status" ]] || n="$(wc -l <<< "$status")"
+      printf '\e[1mgit\e[0m %s  %s changes\n' "$branch" "$n"
+    else
+      printf '\e[1mgit\e[0m %s\n' "$branch"
+    fi
   fi
   files::preview "$@"
 }

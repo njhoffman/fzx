@@ -1258,3 +1258,25 @@ STUB
   p2 branches -- main
   [[ "$output" == *"history: for files"* ]]
 }
+
+@test "restore: a staged rename goes back to its original name; its history is the original's" {
+  git checkout -q -- a.txt
+  git mv a.txt b.txt
+  local sep
+  sep="$(source "$GIT_DIR_MOD/actions.sh" > /dev/null 2>&1; printf %s "$GIT_STASH_SEP")"
+  FZX_MODE=status run bash -c 'source "$1/../../lib/core.sh"; source "$1/preview.sh"; shift; git::preview2 "$@"' _ "$GIT_DIR_MOD" -- "$REAL/b.txt" "$REAL/a.txt"
+  [[ "$output" == *second* && "$output" == *first* ]]
+  answers y
+  run act status restore -- "$REAL/b.txt" "$REAL/s.txt" "$sep" "$REAL/a.txt" ""
+  [ "$status" -eq 0 ]
+  [ -e a.txt ] && [ ! -e b.txt ] && [ -e s.txt ] || false
+  [ "$(git status --porcelain -- a.txt b.txt s.txt)" = "A  s.txt" ]
+}
+
+@test "grep: the editor opens at the first match's line, each file once" {
+  printf '#!/bin/sh\nprintf "%%s " "$@"\n' > "$BATS_TEST_TMPDIR/ed" && chmod +x "$BATS_TEST_TMPDIR/ed"
+  local sep
+  sep="$(source "$GIT_DIR_MOD/actions.sh" > /dev/null 2>&1; printf %s "$GIT_STASH_SEP")"
+  VISUAL="$BATS_TEST_TMPDIR/ed" run act grep edit -- "$REAL/a.txt" "$REAL/a.txt" "$REAL/s.txt" "$sep" 2 3 1
+  [ "$output" = "+2 -- $REAL/a.txt $REAL/s.txt " ]
+}

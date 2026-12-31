@@ -34,7 +34,9 @@ capture::preview() {
   else
     command tmux capture-pane -p -J -t "$CAPTURE_PANE" -S "$from" -E "$to"
   fi |
-    awk -v at="$((y - from + 1))" -v v="$value" -v d="$D" -v h="$H" -v r="$R" '
+    # the value through the environment: -v would read its backslashes as escapes
+    CAPTURE_VALUE="$value" awk -v at="$((y - from + 1))" -v d="$D" -v h="$H" -v r="$R" '
+      BEGIN { v = ENVIRON["CAPTURE_VALUE"] }
       { l[NR] = $0; if (v != "" && index($0, v)) { dist = NR > at ? NR - at : at - NR; if (best == "" || dist < bd) { best = NR; bd = dist } } }
       END {
         if (best == "") best = at

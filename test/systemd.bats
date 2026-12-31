@@ -314,3 +314,16 @@ stub_systemctl() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"no journal"* ]]
 }
+
+@test "systemd: failed lists units of every type, as its count has them; reset-failed" {
+  stub_cmd systemctl 'case "$*" in
+    *--type=service*) ;;
+    *--system*list-units*--state=failed*) printf "mnt-data.mount loaded failed failed Data\n" ;;
+    *list-units*) ;;
+    *) echo "systemctl $*" ;;
+  esac'
+  FZX_MODE=failed run "$MODS/systemd/source.sh"
+  [[ "$output" == $'system:mnt-data.mount\t'* ]]
+  run "$MODS/systemd/actions.sh" reset-failed user:a.timer
+  [ "$output" = "systemctl --user reset-failed -- a.timer" ]
+}

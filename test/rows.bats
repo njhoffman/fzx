@@ -279,3 +279,26 @@ EOF
   done
   [ -z "$bad" ] || { printf '%s' "$bad"; return 1; }
 }
+
+@test "rows, preview-item: a module with a second preview (files, git) prints no error" {
+  mkdir -p "$BATS_TEST_TMPDIR/d" && echo hello > "$BATS_TEST_TMPDIR/d/f.txt"
+  cd "$BATS_TEST_TMPDIR/d"
+  git init -q .
+  run --separate-stderr "$FZX" rows files < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *f.txt* && -z "$stderr" ]]
+  run --separate-stderr "$FZX" rows git < /dev/null
+  [[ "$output" == *f.txt* && -z "$stderr" ]]
+}
+
+@test "NO_COLOR: fzx preview and fzx keys are plain too, and keep their exit status" {
+  printf '{"a": [1, 2]}\n' > "$BATS_TEST_TMPDIR/x.json"
+  NO_COLOR=1 run "$FZX" preview "$BATS_TEST_TMPDIR/x.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"a"'* && "$output" != *$'\e['* ]]
+  NO_COLOR=1 run "$FZX" keys m:ps
+  [[ "$output" == *"every fzx screen"* || "$output" == *free* ]]
+  [[ "$output" != *$'\e['* ]]
+  run "$FZX" keys m:ps
+  [[ "$output" == *$'\e['* ]]
+}

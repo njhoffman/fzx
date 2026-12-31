@@ -54,10 +54,10 @@ systemd::_unit_files() {
   { printf '%s\n' "$key"; cat -- "$out"; } > "$tmp" && mv -f -- "$tmp" "$cache"
 }
 
-# systemd::units <manager> [systemctl list-units args...]: services, loaded ones merged with unit files when
-# no --state is given
+# systemd::units <manager> [systemctl list-units args...]: services, loaded ones merged with unit files; with a --state
+# the loaded units of every type in it
 systemd::units() {
-  local manager="$1" files=/dev/null allfiles=0
+  local manager="$1" files=/dev/null allfiles=0 type=(--type=service)
   shift
   [[ " ${FZX_TOGGLES:-} " == *" files "* ]] && allfiles=1
   if [[ " $* " != *" --state="* ]]; then
@@ -65,8 +65,11 @@ systemd::units() {
     # shellcheck disable=SC2064  # the path is fixed now
     trap "rm -f -- '$files'" RETURN
     systemd::_unit_files "$manager" "$files"
+  else
+    # units of every type: a mount or a timer fails too
+    type=()
   fi
-  SYSTEMD_COLORS=0 command systemctl "--$manager" list-units --type=service --no-legend --plain --no-pager "$@" |
+  SYSTEMD_COLORS=0 command systemctl "--$manager" list-units "${type[@]}" --no-legend --plain --no-pager "$@" |
     awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
       "$(systemd::_awk_lib)"'
       function row(rank, unit, icon, sub_, desc) {

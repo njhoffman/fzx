@@ -38,7 +38,7 @@ todos::here() {
 todos::dotbare() {
   local dir="${FZX_TODOS_DOTBARE_DIR-${DOTBARE_DIR:-$HOME/.cfg}}" tree="${FZX_TODOS_DOTBARE_TREE:-${DOTBARE_TREE:-$HOME}}"
   [[ -n "$dir" && -d "$dir" ]] || return 0
-  command git --git-dir="$dir" --work-tree="$tree" -C "$tree" ls-files -- 'TODO.md' ':(glob)**/TODO.md' 2> /dev/null |
+  command git --git-dir="$dir" --work-tree="$tree" -C "$tree" -c core.quotePath=false ls-files -- 'TODO.md' ':(glob)**/TODO.md' 2> /dev/null |
     while IFS= read -r f; do printf '%s/%s\n' "$tree" "$f"; done
 }
 
@@ -76,7 +76,7 @@ todos::tree() {
   root="$(todos::tree_root "${1:-}")" || return 0
   [[ -f "$root/TODO.md" ]] && printf '%s\n' "$root/TODO.md"
   if [[ -e "$root/.git" ]]; then
-    command git -C "$root" ls-files --cached --others --exclude-standard -- ':(glob)*/**/TODO.md' 2> /dev/null |
+    command git -C "$root" -c core.quotePath=false ls-files --cached --others --exclude-standard -- ':(glob)*/**/TODO.md' 2> /dev/null |
       awk -v root="$root" 'NF { print root "/" $0 }'
   elif fd="$(type -P fd || type -P fdfind)"; then
     "$fd" -L -t f -g TODO.md --min-depth 2 --max-depth "${FZX_TODOS_TREE_DEPTH:-4}" -E node_modules --absolute-path \

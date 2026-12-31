@@ -23,7 +23,7 @@ systemd::_journal_unit() {
   printf -v "$3" '%s' "${_t:-$2}"
 }
 
-# systemd::action <start|stop|restart|reload|enable|disable|daemon-reload|journal|edit> <manager:unit...>
+# systemd::action <start|stop|restart|reload|enable|disable|reset-failed|daemon-reload|journal|edit> <manager:unit...>
 # reload is reload-or-restart (a unit without ExecReload restarts); daemon-reload runs once per manager of
 # the selection.
 systemd::action() {
@@ -40,7 +40,7 @@ systemd::action() {
     }
   done
   case "$action" in
-    start | stop | restart | reload | enable | disable)
+    start | stop | restart | reload | enable | disable | reset-failed)
       [[ "$action" == reload ]] && action=reload-or-restart
       for id in "$@"; do
         systemd::_run "${id%%:*}" systemctl "--${id%%:*}" "$action" -- "${id#*:}" || rc=$?

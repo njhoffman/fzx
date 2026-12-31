@@ -891,3 +891,18 @@ EOF2
   [[ "$w" != *"#"* ]]
   printf '%s\n' "$w" | grep -qx 'counter:two'
 }
+
+@test "summary cache: the names are hashed in bash, no process each; other text, other hash" {
+  load_libs menu
+  local a b c d
+  md5sum() { echo md5sum >> "$BATS_TEST_TMPDIR/forks"; command md5sum "$@"; }
+  FZX_ENTRY_TARGETS=(x:one) FZX_ENTRY_ARGS=("--dir /tmp/é")
+  fzx::summary_path a x 0
+  [ ! -e "$BATS_TEST_TMPDIR/forks" ]
+  [[ "$a" =~ /summary/[0-9a-f]{16}/x@[0-9a-f]{16}$ ]]
+  fzx::_summary_hash b ab && fzx::_summary_hash c ba && fzx::_summary_hash d ab
+  [ "$b" != "$c" ] && [ "$b" = "$d" ] || false
+  # FNV-1a's own test vector
+  fzx::_summary_hash a a
+  [ "$a" = af63dc4c8601ec8c ]
+}

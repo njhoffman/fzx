@@ -4,7 +4,7 @@
 systemd::manifest() {
   fzx::entry systemd "User services"
   fzx::entry systemd:system "System services"
-  fzx::entry systemd:failed "Failed services (user and system)"
+  fzx::entry systemd:failed "Failed units (user and system)"
   fzx::entry systemd:timers "Timers (user and system)"
   fzx::entry systemd:sockets "Sockets (user and system)"
 }

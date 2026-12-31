@@ -164,7 +164,7 @@ git::preview_template() {
   fi
 }
 
-# git::preview2 [module args...] -- <id>: under the preview, the commits that changed the file (across renames), newest
+# git::preview2 [module args...] -- <id> [original path]: under the preview, the commits that changed the file (across renames), newest
 # first; in commit, and in grep and blame at a --rev, those up to that revision
 git::preview2() {
   git::split "$@" || return
@@ -184,6 +184,8 @@ git::preview2() {
   elif [[ -n "$GIT_REV" && "${FZX_MODE:-}" != diff ]]; then
     at=("$GIT_REV")
   fi
+  # a staged rename has no commits yet under its new name
+  [[ "${FZX_MODE:-status}" == status && -n "${GIT_IDS[1]:-}" ]] && rel="${GIT_IDS[1]#"$GIT_TOP"/}"
   git::file_log out "$rel" "${at[@]}"
   if [[ -n "$out" ]]; then printf '%s\n' "$out"; else printf '%sno commits yet%s\n' "$dim" "$rst"; fi
 }

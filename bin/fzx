@@ -105,7 +105,9 @@ main() {
     keys)
       shift
       fzx::require log keys
-      if [[ "${1:-}" == --conflicts ]]; then fzx::keys_conflicts; else fzx::keys_page "$@"; fi
+      local page=fzx::keys_page
+      [[ "${1:-}" == --conflicts ]] && page=fzx::keys_conflicts
+      fzx::plain_if_asked "$page" "$@"
       return
       ;;
     builtin)
@@ -129,7 +131,7 @@ main() {
     preview)
       shift
       fzx::require log preview
-      fzx::preview_path "$@"
+      fzx::plain_if_asked fzx::preview_path "$@"
       return
       ;;
     bench)

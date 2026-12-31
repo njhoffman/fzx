@@ -821,3 +821,12 @@ stub_audit() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "summary: an empty list counts none, not its note" {
+  load_libs
+  source "$BATS_TEST_DIRNAME/../modules/packages/manifest.sh" || :
+  packages::source() { fzx::or_note 2 "nothing installed" < /dev/null; }
+  packages::has() { return 0; }
+  run packages::summary packages:cargo
+  [ "$output" = "0 installed" ]
+}

@@ -205,6 +205,21 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   [[ "$output" == *$'\n'"▶ row-5"$'\n'* && "$output" == *"  row-4"* ]]
 }
 
+@test "preview: a value with backslashes is found on its line" {
+  fill "printf '%s\\n' one 'C:\\new\\temp' two"
+  local y
+  y="$(src lines | grep -F '\new' | tail -1 | cut -f3)"
+  run "$CAP/preview.sh" --pane "$PANE" -- 'C:\new\temp' "$((y + 1))"
+  [[ "$output" == *$'\n▶ '*'C:\new\temp'* ]]
+}
+
+@test "menu: an empty list counts none, not its note" {
+  source "$CAP/manifest.sh"
+  fill 'echo x'
+  run capture::summary capture:emails
+  [ "$output" = "0 addresses" ]
+}
+
 @test "under fzx: header, pane keys, paste and copy bound; the tmux module no longer captures" {
   stub_fzf
   run "$FZX" -m capture:urls --pane "$PANE"

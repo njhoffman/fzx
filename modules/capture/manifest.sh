@@ -27,7 +27,7 @@ capture::summary_key() {
 capture::summary() {
   local mode=lines n
   [[ "$1" == *:* ]] && mode="${1#*:}"
-  n="$(env -u FZX_SESSION -u FZX_SESSION_DIR FZX_MODE="$mode" "$(dirname "${BASH_SOURCE[0]}")/source.sh" 2> /dev/null | wc -l)" || return 1
+  n="$(env -u FZX_SESSION -u FZX_SESSION_DIR FZX_MODE="$mode" "$(dirname "${BASH_SOURCE[0]}")/source.sh" 2> /dev/null | fzx::count_rows)" || return 1
   case "$mode" in
     lines) printf '%s\n' "$(fzx::plural "$n" line)" ;;
     urls) printf '%s\n' "$(fzx::plural "$n" URL)" ;;

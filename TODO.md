@@ -1179,29 +1179,29 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **Menu: rows open entries by their place in the manifest** (p3) [bug] (added 2026-12-30): ids are MODULE#N, so a
       menu left open while a module's entries change opens another one. Read in the code; use the entry's target and
       args as the id.
-- [ ] **Menu: an md5sum per entry on every listing** (p2) [perf] (added 2026-12-30): fzx::summary_path forks one for
+- [x] **Menu: an md5sum per entry on every listing** (p2) [perf] (added 2026-12-30) (done 2026-12-31 09:11): fzx::summary_path forks one for
       each of ~65 entries, about 0.2-0.5s of the listing on a busy machine (the menu's p50 is 1.5s in the stats). Hash
       all in one process, or make the name in bash.
-- [ ] **workspaces, recent, dirs: git status without a time limit in previews** (p3) [perf] (added 2026-12-30): on
+- [x] **workspaces, recent, dirs: git status without a time limit in previews** (p3) [perf] (added 2026-12-30) (done 2026-12-31 09:11): on
       every cursor move, twice in workspaces. One run under `timeout 2`, as repos and claude do.
-- [ ] **Confirm questions name raw ids** (p2) [feature] (added 2026-12-30): tmux asks about `$3 @7`, i3 about con ids,
+- [~] **Confirm questions name raw ids** (p2) [feature] (added 2026-12-30): tmux asks about `$3 @7`, i3 about con ids,
       docker about hex ids, aws about instance ids, and docker prune names a selection it ignores. Let a module name
       the field to show.
-- [ ] **systemd: the failed mode counts units it does not list** (p3) [bug] (added 2026-12-30): the menu counts every
+- [x] **systemd: the failed mode counts units it does not list** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): the menu counts every
       type, the list only services (reproduced with a stub). List all types; add a reset-failed action.
-- [ ] **git: smaller gaps** (p3) [bug] (added 2026-12-30): restore refuses a staged rename; its history preview says
+- [x] **git: smaller gaps** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): restore refuses a staged rename; its history preview says
       "no commits yet" (both need the original path); git:grep's ctrl-e opens line 1 instead of the match (all
       reproduced).
-- [ ] **todos: TODO.md files under directories that are not ASCII** (p3) [bug] (added 2026-12-30): `git ls-files`
+- [x] **todos: TODO.md files under directories that are not ASCII** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): `git ls-files`
       quotes the path, which is then taken as it is (reproduced; also dotbare's call). `-c core.quotePath=false`.
-- [ ] **Previews: values with a backslash through awk -v** (p3) [bug] (added 2026-12-30): capture's highlight and
+- [x] **Previews: values with a backslash through awk -v** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): capture's highlight and
       keybindings' "same key in each keymap" miss them (reproduced). ENVIRON, as capture::extract does.
-- [ ] **Menu summaries count the note row** (p3) [bug] (added 2026-12-30): capture says "1 URL" and packages "1
+- [x] **Menu summaries count the note row** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): capture says "1 URL" and packages "1
       installed" for an empty list (reproduced): `wc -l` counts the row that says it is empty. Check the other
       manifests that count so (tmux, logs).
-- [ ] **NO_COLOR is ignored by fzx preview and fzx keys** (p3) [bug] (added 2026-12-30): only the preview callback
+- [x] **NO_COLOR is ignored by fzx preview and fzx keys** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): only the preview callback
       strips colors (reproduced).
-- [ ] **fzx rows and preview-item print an error for files and git** (p3) [bug] (added 2026-12-30): "callback verb not
+- [x] **fzx rows and preview-item print an error for files and git** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): "callback verb not
       available standalone: preview2", since 0.228.0 (reproduced). Add --preview2 only in a session.
 - [ ] **Smaller module bugs** (p3) [bug] (added 2026-12-30): youtube: alt-d on a recent search runs yt-dlp on the word
       "search". browser: Firefox profiles outside ~/.mozilla/firefox open with the wrong path. man: content search

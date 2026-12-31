@@ -38,13 +38,18 @@ workspaces::panes() {
 
 # workspaces::repo <root> <type>: the branch and changes of a git root; a claude project's open TODO items
 workspaces::repo() {
-  local root="$1" branch changes n
+  local root="$1" branch status changes=0 n
   [[ -d "$root" ]] || return 0
   if branch="$(command git -C "$root" branch --show-current 2> /dev/null)"; then
-    changes="$(command git -C "$root" status --porcelain 2> /dev/null | command wc -l)"
-    printf '\n%sbranch%s  %s%s\n' "$WP_D" "$WP_R" "${branch:-(detached)}" \
-      "$( ((changes)) && printf ', %d changed' "$changes")"
-    command git -C "$root" status --short 2> /dev/null | command head -n 8 | command sed 's/^/  /'
+    # once, with a limit: this runs on every cursor move, and a huge checkout takes seconds
+    if status="$(timeout 2 git -C "$root" status --short 2> /dev/null)"; then
+      [[ -z "$status" ]] || changes="$(command wc -l <<< "$status")"
+      ((changes)) && changes=", $changes changed" || changes=""
+    else
+      status="" changes=", changes not read (git status took over 2s)"
+    fi
+    printf '\n%sbranch%s  %s%s\n' "$WP_D" "$WP_R" "${branch:-(detached)}" "$changes"
+    [[ -z "$status" ]] || command sed -n '1,8s/^/  /p' <<< "$status"
   fi
   if [[ "$2" == claude && -f "$root/TODO.md" ]]; then
     n="$(command grep -c '^- \[[ ~]\]' "$root/TODO.md")"
