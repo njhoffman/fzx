@@ -872,6 +872,17 @@ wifi networks in range (nmcli)
 mDNS services on the network (avahi; cached)
 .RE
 .TP
+\fBnotifications\fR
+what notifyd showed and what is open now
+.RS
+.TP
+\fB:history\fR
+closed notifications, newest first (what notifyd keeps)
+.TP
+\fB:open\fR
+the open ones: on screen, waiting, held back, snoozed or hidden
+.RE
+.TP
 \fBnvim\fR
 the buffers of every running Neovim, the instances themselves, and nvi
 .RS
@@ -887,7 +898,7 @@ nvim's recent files
 .RE
 .TP
 \fBpackages\fR
-installed packages of apt, snap, flatpak, uv, cargo, pnpm and gem, and
+installed packages of apt, snap, flatpak, uv, cargo, pnpm, gem and go,
 .RS
 .TP
 \fB:apt\fR
@@ -922,6 +933,9 @@ pnpm global packages
 .TP
 \fB:gem\fR
 gems you installed (user and system; the ones apt owns left out)
+.TP
+\fB:go\fR
+programs go install put in GOBIN (gup), the pinned ones marked
 .TP
 \fB:updates\fR
 every manager's outdated packages, from audit, colored by level (type a manager's name to filter)
@@ -1241,6 +1255,14 @@ every entry: tool calls, notices, turn ends
 .TP
 \fB:sessions\fR
 recent Claude Code sessions, live ones marked; enter opens one
+.RE
+.TP
+\fBtrash\fR
+what the trash of every volume holds, on top of ~/
+.RS
+.TP
+\fB:all\fR
+what the trash of every volume holds
 .RE
 .TP
 \fBworkspaces\fR

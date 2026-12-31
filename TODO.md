@@ -1,8 +1,8 @@
 # fzx TODO
 
 Status: the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, clipboard, colors, cron, dirs, displays,
-docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
-todos, torrents, transcript, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
+docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, notifications, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
+todos, torrents, transcript, trash, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
 and its heading leaves the open part. Only items dropped undone are deleted.

@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.240.0] - 2026-12-31
+
+### Added
+
+- `fzx -m notifications`: what notifyd showed, and in `notifications:open` what is open now. Enter shows a closed one again
+  (open: does what clicking it does), ctrl-y copies its text, alt-O opens its links, alt-h hides its program's for a while,
+  alt-m pauses them all or resumes, alt-x forgets or closes, alt-u puts back what was forgotten.
+- `fzx -m trash`: the deleted files of every volume, with their contents in the preview. Enter puts one back where it was,
+  alt-x deletes it for good; a toggle for what was deleted under this directory. Needs ~/.shell's trash-list.
+- `packages:go`: the programs `go install` put in GOBIN, through gup: update, remove, and pin (or unpin) one at its version.
+  A go program in `packages:updates` can be removed there too.
+
 ## [0.239.1] - 2026-12-31
 
 ### Changed
@@ -4345,7 +4357,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.239.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.240.0...HEAD
+[0.240.0]: https://github.com/njhoffman/fzx/compare/v0.239.1...v0.240.0
 [0.239.1]: https://github.com/njhoffman/fzx/compare/v0.239.0...v0.239.1
 [0.239.0]: https://github.com/njhoffman/fzx/compare/v0.238.0...v0.239.0
 [0.238.0]: https://github.com/njhoffman/fzx/compare/v0.237.0...v0.238.0

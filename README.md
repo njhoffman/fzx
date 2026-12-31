@@ -230,9 +230,10 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | menu | every module's entries (what `fzx` opens) |
 | music | MPD's queue, songs, artists, albums and playlists |
 | network | ports, connections, interfaces, routes, wifi and mDNS services |
+| notifications | what notifyd showed and what is open: search, show again, copy, hide a program for a while, pause, forget |
 | nvim | the buffers of every running nvim, the nvims themselves, and nvim's recent files: go to, save, close, quit |
 | pass | password-store entries: copy the password, a field or the one-time code, type it, edit, generate |
-| packages | apt, snap, flatpak, uv, cargo, pnpm and gem packages; every manager's updates (from audit); registry search |
+| packages | apt, snap, flatpak, uv, cargo, pnpm, gem and go packages; every manager's updates (from audit); registry search |
 | ps | processes: user, all, top and tree |
 | quick | one-off lists defined in config (FZX_QUICK): the shipped path, mounts, disks and usb, and your own |
 | repl | a jq, yq, awk, sed, grep or shell filter typed as the query over a file or piped input, its output live in the preview |
@@ -250,6 +251,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
 | todos | open items of TODO.md files |
 | torrents | Transmission's torrents: add, pause, resume, verify, remove; files, trackers and speeds in the preview |
+| trash | deleted files of every volume: look inside, put back, delete for good |
 | transcript | the messages of a Claude Code session: search, read and copy them |
 | workspaces | tmux workspaces: the family's open sessions, predefined sessions and recent directories, and with the claude and repos toggles directories that are not workspaces yet; enter opens the marked ones, the first in the main terminal, alt-enter here |
 | youtube | YouTube search: play, open, save as mp3, or hand to a music library's import command |
