@@ -120,14 +120,16 @@ except dbus.DBusException as e:
 # kdeconnect::reply <device> <thread>: send stdin as a message in the thread
 kdeconnect::reply() { kdeconnect::_send reply "$1" "$2"; }
 
-# kdeconnect::transform <chat DEVICE/THREAD | send | chat-watch>
+# kdeconnect::transform <chat DEVICE/THREAD | send | typed | chat-watch>
 #   chat        enter in the sms list: the thread's chat screen, a child session (esc returns to the list)
 #   send        enter in the chat: the first press asks in the header, a second one on the same text sends it
+#   typed       the first change of the text after a question: it is taken back
 #   chat-watch  the chat's watcher (kdeconnect::chat_watch_start runs it in a process group of its own)
 kdeconnect::transform() {
   case "${1:-}" in
     chat) kdeconnect::_transform_chat "${2:-}" ;;
     send) kdeconnect::_transform_send ;;
+    typed) kdeconnect::_transform_typed ;;
     chat-watch)
       fzx::session_args
       kdeconnect::chat_args "${FZX_ARGS[@]}" || return
@@ -162,18 +164,25 @@ kdeconnect::_transform_send() {
   who="${who:-thread $KDECONNECT_THREAD}"
   if [[ "$pending" != "$sum" ]]; then
     fzx::state_set chat_pending "$sum"
-    printf 'change-header:%s' "$(printf 'send to %s: "%s"?  enter sends it, typing cancels' "$who" "$text" | fzx::glyphs_plain)"
+    printf 'rebind(change)+change-header:%s' "$(printf 'send to %s: "%s"?  enter sends it, typing cancels' "$who" "$text" | fzx::glyphs_plain)"
     return 0
   fi
   fzx::state_set chat_pending ""
   # (printf, not a here-string, which would add a newline to the message)
   if err="$(kdeconnect::_ready "$KDECONNECT_DEV" sms 2>&1 &&
     printf '%s' "$text" | kdeconnect::reply "$KDECONNECT_DEV" "$KDECONNECT_THREAD" 2>&1)"; then
-    printf 'clear-query+change-header:%s' "sent to $who; it shows here when the phone reports it"
+    # (clearing the query is a change too: it would take this note away at once)
+    printf 'unbind(change)+clear-query+change-header:%s' "sent to $who; it shows here when the phone reports it"
   else
     err="${err//$'\n'/ }"
     printf 'bell+change-header:%s' "not sent: ${err:-the phone did not take it}"
   fi
+}
+
+# kdeconnect::_transform_typed: typing after the header asked: the question goes, and with it what enter would send
+kdeconnect::_transform_typed() {
+  fzx::state_set chat_pending ""
+  printf 'change-header:'
 }
 
 # kdeconnect::action <action> <id...>

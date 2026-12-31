@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # workspaces source: `workspace list` (FZX_WORKSPACE_CMD), KEY NAME TYPE ROOT STATE tab-separated, as
-# "key<TAB>state<TAB>type<TAB>root<TAB>display", in its order (predefined, the family's open sessions,
-# recent directories newest first). KEY is a session name, or the root of a closed recent directory; TYPE
+# "key<TAB>state<TAB>type<TAB>root<TAB>display": the family's open sessions first, then the predefined ones that are
+# not open, then the recent directories, newest first. KEY is a session name, or the root of a closed recent directory; TYPE
 # is claude, git, generic (a layouts/NN-TYPE.sh), a predefined session's name (its layouts/NAME.sh) or
 # session (made by hand). Modes: all, open, recent (closed directories), predefined. In mode all the toggles
 # add directories that are not workspaces yet, with the state new: claude (those with Claude Code sessions, from
@@ -135,12 +135,14 @@ workspaces::source() {
       if (state == "new" && cells(name) > 24) name = substr(name, 1, 22) ".."
       root = $4; if (root == home) root = "~"; else if (index(root, home "/") == 1) root = "~" substr(root, length(home) + 1)
       k = pre ? "predefined" : (($3 in icon) ? $3 : "predefined")
-      c = ++rows; K[c] = key; S[c] = state; T[c] = $3; R[c] = $4; N[c] = name; P[c] = root; Y[c] = k
+      c = ++rows; K[c] = key; S[c] = state; T[c] = $3; R[c] = $4; N[c] = name; P[c] = root; Y[c] = k; L[c] = pre
       if (cells(name) > wn) wn = cells(name)
       if (cells($3) > wt) wt = cells($3)
     }
     END {
-      for (i = 1; i <= rows; i++) {
+      # the open sessions, then the predefined ones that are not, then the rest: each as the list has them
+      for (g = 1; g <= 3; g++) for (i = 1; i <= rows; i++) {
+        if (g != (S[i] == "open" ? 1 : L[i] ? 2 : 3)) continue
         mark = (S[i] == "open") ? con on r : (S[i] == "new") ? cnew new r : d off r
         ic = icon[Y[i]]; ty = (ic == "" ? "" : ic " ") T[i]
         printf "%s\t%s\t%s\t%s\t%s %s%*s  %s%s%s%*s  %s%s%s\n", K[i], S[i], T[i], R[i], mark, N[i], wn - cells(N[i]), "",

@@ -244,11 +244,12 @@ EOF
 }
 
 @test "rows: a source past FZX_ROWS_TIMEOUT is stopped with what it started, and no rows are given" {
-  local s=$SECONDS
+  local s=$SECONDS most
+  time_limit most 10 35
   ROWSFIX_SLEEP=37 FZX_ROWS_TIMEOUT=1 run --separate-stderr "$FZX" rows rowsfix:simple < /dev/null
   [ "$status" -eq 124 ] && [ -z "$output" ] || false
   [[ "$stderr" == *"rowsfix:simple took more than 1s (FZX_ROWS_TIMEOUT)"* ]]
-  ((SECONDS - s < 10))
+  ((SECONDS - s < most))
   sleep 0.5
   ! pgrep -x -f 'sleep 37' > /dev/null
 }

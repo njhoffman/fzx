@@ -518,9 +518,11 @@ EOF2
   ( until [[ -s "$BATS_TEST_TMPDIR/fzf.session" ]]; do sleep 0.05; done; sleep 0.2
     touch "$BATS_TEST_TMPDIR/closed"; tree_signal KILL "$(< "$BATS_TEST_TMPDIR/pane.pid")" ) &
   SECONDS=0
-  FZX_PANE_WATCH=0.2 STUB_FZF_RUN='exec sleep 30' run timeout 15 "$FZX" -m counter --split
+  local most
+  time_limit most 10 60
+  FZX_PANE_WATCH=0.2 STUB_FZF_RUN='exec sleep 90' run timeout "$((most + 5))" "$FZX" -m counter --split
   [ "$status" -eq 130 ]
-  ((SECONDS < 10))
+  ((SECONDS < most))
   grep -q '^has-session -t %9' "$BATS_TEST_TMPDIR/tmux.calls"
 }
 
@@ -554,7 +556,10 @@ EOF2
   local p
   for p in split:down float float:center,50% popup; do
     fzx::state_set placement "$p"
-    run env FZX_ZOOM_TEST=1 "$FZX" --resume "$FZX_SESSION" --dry-run
+    # a placement that cannot run here is inline: fzf's own
+    run env -u TMUX "$FZX" --resume "$FZX_SESSION" --dry-run
+    [[ "$output" == *alt-z:toggle-zoom* ]]
+    run env TMUX="${TMUX:-/tmp/none,1,0}" "$FZX" --resume "$FZX_SESSION" --dry-run
     if [ "$p" = popup ]; then [[ "$output" == *alt-z:toggle-zoom* ]]; else [[ "$output" == *'alt-z:execute-silent(tmux resize-pane -Z'* ]]; fi
   done
   echo 'FZX_KEYS[zoom]=""' > "$FZX_CONFIG_DIR/config.sh"

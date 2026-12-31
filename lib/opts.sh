@@ -557,6 +557,9 @@ fzx::opts_build() {
       local _zroot _zoom=""
       fzx::meta_get root _zroot || _zroot="$FZX_SESSION"
       fzx::_kv_get "$FZX_SESSIONS_DIR/$_zroot/state/placement" _zoom || _zoom=""
+      # one that cannot run here falls back to inline (fzx::placement)
+      fzx::require run
+      [[ -n "$_zoom" ]] && ! fzx::placement_ok "$_zoom" && _zoom=""
       # shellcheck disable=SC2016  # expanded by the bash fzf runs, in the pane
       case "$_zoom" in
         split:* | float | float:*) _zoom='execute-silent(tmux resize-pane -Z -t "$TMUX_PANE")' ;;

@@ -351,24 +351,31 @@ chat_session() {
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform send" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *' --disabled '* && " ${FZF_ARGS[*]} " == *' --header-lines=1 '* ]]
-  [ "$(fzf_bind change)" = "change:change-header:" ]
+  [ "$(fzf_bind change)" = "change:unbind(change)+transform:$FZX _cb transform typed" ]
   # no preview: none by the terminal's width either
   [[ " ${FZF_ARGS[*]} " != *'_cb layout start'* ]]
   stub_reply
   FZF_QUERY='see you at 6' FZX_SESSION="$sid" run "$FZX" _cb transform send
-  [ "$output" = 'change-header:send to Sam Lee: "see you at 6"?  enter sends it, typing cancels' ]
+  [ "$output" = 'rebind(change)+change-header:send to Sam Lee: "see you at 6"?  enter sends it, typing cancels' ]
+  [ ! -e "$BATS_TEST_TMPDIR/py.in" ]
+  # typed since, and back to the same text: asked again, nothing sent
+  FZX_SESSION="$sid" run "$FZX" _cb transform typed
+  [ "$output" = 'change-header:' ]
+  FZF_QUERY='see you at 6' FZX_SESSION="$sid" run "$FZX" _cb transform send
+  [[ "$output" == *'change-header:send to Sam Lee: "see you at 6"?'* ]]
   [ ! -e "$BATS_TEST_TMPDIR/py.in" ]
   # other text: asked about again
   FZF_QUERY='see you at 7' FZX_SESSION="$sid" run "$FZX" _cb transform send
-  [[ "$output" == 'change-header:send to Sam Lee: "see you at 7"?'* ]]
+  [[ "$output" == 'rebind(change)+change-header:send to Sam Lee: "see you at 7"?'* ]]
   FZF_QUERY='see you at 7' FZX_SESSION="$sid" run "$FZX" _cb transform send
-  [ "$output" = 'clear-query+change-header:sent to Sam Lee; it shows here when the phone reports it' ]
+  # clearing the query is a change: it must not take the note away
+  [ "$output" = 'unbind(change)+clear-query+change-header:sent to Sam Lee; it shows here when the phone reports it' ]
   [ "$(cat "$BATS_TEST_TMPDIR/py.args")" = $'reply\nphone1\n11' ]
   # the text exactly, no newline added
   [ "$(od -An -c "$BATS_TEST_TMPDIR/py.in" | tr -s ' ')" = ' s e e y o u a t 7' ]
   # sent once: the next enter asks again
   FZF_QUERY='see you at 7' FZX_SESSION="$sid" run "$FZX" _cb transform send
-  [[ "$output" == 'change-header:send to'* ]]
+  [[ "$output" == 'rebind(change)+change-header:send to'* ]]
   # nothing typed: the bell
   FZF_QUERY='   ' FZX_SESSION="$sid" run "$FZX" _cb transform send
   [ "$output" = bell ]
@@ -721,6 +728,6 @@ chat_watch_until() {
   chat_session
   FZX_LOG_LEVEL=debug FZF_QUERY='a secret plan' FZX_SESSION="$sid" run "$FZX" _cb transform send
   [[ "$output" == *'a secret plan'* ]]
-  grep -q 'actions: change-header\.\.\.' "$FZX_STATE_DIR/fzx.log"
+  grep -q 'actions: rebind\.\.\.' "$FZX_STATE_DIR/fzx.log"
   ! grep -q 'secret plan' "$FZX_STATE_DIR/fzx.log" || false
 }

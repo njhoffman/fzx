@@ -12,6 +12,19 @@ FZX="$FZX_REPO/bin/fzx"
 # zsh that loads ~/.shell's history setup, which sets HISTFILE itself, out of HISTFILE and histdb.
 export HISTFILE='' SHELL_HISTORY=off
 
+# time_limit <var> <n> <max>: a test's time limit, <n> on a quiet machine and longer by its load per CPU (over 1), never
+# past <max>, which stays under what the fault it guards against would take. Any unit; $FZX_TEST_LOAD: the load
+# (test/helper.bats)
+time_limit() {
+  local _load="${FZX_TEST_LOAD:-}" _cpus _n
+  [[ -n "$_load" ]] || read -r _load _ < /proc/loadavg 2> /dev/null || _load=0
+  _cpus="$(nproc 2> /dev/null || echo 1)"
+  _n=$(($2 * ${_load%.*} / _cpus))
+  ((_n >= $2)) || _n="$2"
+  ((_n <= $3)) || _n="$3"
+  printf -v "$1" '%s' "$_n"
+}
+
 # isolate every test from the user's runtime, state and config directories
 setup_fzx() {
   unset FZX_ROOT FZX_SESSION FZX_SESSION_DIR FZX_LOG_FILE FZX_KEEP FZX_STATS FZX_STATS_FILE FZX_HISTORY TMUX ZELLIJ FZF_TMUX FZF_TMUX_OPTS

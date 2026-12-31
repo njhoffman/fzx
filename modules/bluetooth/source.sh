@@ -22,7 +22,8 @@ bluetooth::objects() {
 # arrays as a count and their items, variants as their signature and value) as busctl's JSON; dictionary
 # keys become strings
 bluetooth::text_json() {
-  awk '
+  # by byte: busctl writes what is not ASCII as the octal of each byte
+  LC_ALL=C awk '
     BEGIN { RS = "\001" }
     # tokens: words, and quoted strings kept with their quotes
     {
@@ -62,7 +63,11 @@ bluetooth::text_json() {
         c = substr(s, k, 1)
         if (c == "\\") {
           d = substr(s, k + 1, 1); k++
-          if (d == "x") { out = out "\\u00" substr(s, k + 1, 2); k += 2 }
+          if (substr(s, k, 3) ~ /^[0-3][0-7][0-7]$/) {
+            d = substr(s, k, 1) * 64 + substr(s, k + 1, 1) * 8 + substr(s, k + 2, 1); k += 2
+            out = out sprintf(d < 32 ? "\\u%04x" : "%c", d)
+          }
+          else if (d == "x") { out = out "\\u00" substr(s, k + 1, 2); k += 2 }
           else if (d == "a") out = out "\\u0007"
           else if (d == "v") out = out "\\u000b"
           else if (d == "\047") out = out "\047"

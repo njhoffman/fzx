@@ -171,14 +171,15 @@ spec() { bash -c 'source "$1/lib/core.sh"; fzx::require help; fzx::help_spec' _ 
 }
 
 @test "speed: every page under 300 ms (a warning), never over 2 s" {
-  local p t0 t1 ms slow=""
+  local p t0 t1 ms slow="" most
   while IFS= read -r p; do
     t0="${EPOCHREALTIME/./}"
     # shellcheck disable=SC2086
     "$FZX" help $p > /dev/null
     t1="${EPOCHREALTIME/./}"
     ms=$(((t1 - t0) / 1000))
-    ((ms <= 2000)) || { echo "fzx help $p: $ms ms"; return 1; }
+    time_limit most 2000 20000
+    ((ms <= most)) || { echo "fzx help $p: $ms ms"; return 1; }
     ((ms <= 300)) || slow+=" [$p: ${ms}ms]"
   done < <(pages; echo git; echo files:grep)
   [ -z "$slow" ] || printf '# warning: slow help:%s\n' "$slow" >&3

@@ -286,3 +286,9 @@ STUB
   bluetooth::applicable bluetooth
   [ "$(bluetooth::summary bluetooth)" = "1 connected: Lamp" ]
 }
+
+@test "objects: a name that is not ASCII, which busctl's text form writes in octal, is itself in the JSON" {
+  run bash -c 'source "$1/source.sh"; printf %s "$2" | bluetooth::text_json | jq -r .data[0]' _ "$BT" 's "K\303\274che \"1\" \033 \342\231\253"'
+  [ "$status" -eq 0 ]
+  [ "$output" = $'K\u00fcche "1" \e \u266b' ]
+}

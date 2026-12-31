@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.6] - 2026-12-31
+
+### Changed
+
+- workspaces: the open sessions come first, then the predefined sessions that are not open, then recent directories.
+
+### Fixed
+
+- alt-z uses fzf's own zoom when a split or float could not be made and fzx runs inline; it asked tmux to zoom.
+- bluetooth: a device name that is not ASCII no longer empties the list where busctl has no JSON output.
+- kdeconnect chat: "sent to X" stays on screen after sending, and typing on after the question takes the question back, so
+  the next enter asks again.
+- sandbox: `--bind` on a key such as ctrl-a, enter or tab reaches the target; it was dropped as an event.
+
 ## [0.232.5] - 2026-12-31
 
 ### Changed
@@ -4210,7 +4224,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.5...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.6...HEAD
+[0.232.6]: https://github.com/njhoffman/fzx/compare/v0.232.5...v0.232.6
 [0.232.5]: https://github.com/njhoffman/fzx/compare/v0.232.4...v0.232.5
 [0.232.4]: https://github.com/njhoffman/fzx/compare/v0.232.3...v0.232.4
 [0.232.3]: https://github.com/njhoffman/fzx/compare/v0.232.2...v0.232.3

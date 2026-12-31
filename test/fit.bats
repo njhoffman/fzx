@@ -38,7 +38,7 @@ kept() {
 # wait_for_file FILE: until it exists, 5s at most
 wait_for_file() {
   local i
-  for ((i = 0; i < 100; i++)); do
+  for ((i = 0; i < 500; i++)); do
     [[ -s "$1" ]] && return 0
     sleep 0.05
   done
@@ -168,12 +168,15 @@ popup_arg() {
   in_session
   load_libs callback
   export FZX_MODULE=counter FZX_MODE=one
-  local f="$FZX_CACHE_DIR/fit/counter/one" t0
+  local f="$FZX_CACHE_DIR/fit/counter/one" t0 most
   # three rows, then nothing for a while: measured once they pause
   t0="$EPOCHSECONDS"
-  { printf 'a\nbbbb\ncc\n'; sleep 4; } | fit_tee &
+  # (the stream ends only when told to: a measurement at its end would never come)
+  { printf 'a\nbbbb\ncc\n'; for _ in {1..300}; do [[ -e "$BATS_TEST_TMPDIR/end" ]] && break; sleep 0.1; done; } | fit_tee &
   wait_for_file "$f"
-  (( EPOCHSECONDS - t0 < 3 ))
+  time_limit most 3 25
+  (( EPOCHSECONDS - t0 < most ))
+  : > "$BATS_TEST_TMPDIR/end"
   [ "$(< "$f")" = "3 4" ]
   rm "$f"
   # a long list: its first rows

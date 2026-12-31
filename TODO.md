@@ -1084,9 +1084,15 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
       an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
-- [ ] **ps.bats: "load callback produces ps output" failed once under load** (p3) [tests] (added 2026-12-31): a status other
+- [ ] **ps.bats: "load callback produces ps output" failed once under load** (p3) [test] (added 2026-12-31): a status other
       than 0 in a full run at load 24; alone, and 100 times in 4 parallel loops, it passes. The test prints the output
       and the log's end when it fails again: start from those.
+- [ ] **actions.bats: "mode-scoped descriptions show the parent's mode's part" failed once under load** (p3) [test] (added 2026-12-31):
+      in a full run at load 40 and more; alone it passes 13 of 13 times. Cause unknown.
+- [~] **shell:completions preview: counts, dates, usage** (p2) [feature] (added 2026-12-31): the table and the command
+      highlighted; subcommands and switches of the completion in use and of each other source, a line each with its last
+      upstream change; how often it was used and its average time, weighed by the load (zsh-complete has to record it).
+      On top of the shell:matches mode (0.233.0).
 - [x] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29) (done 2026-12-30 03:17):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 - [x] **pass: a copied secret stays on the clipboard when the pane closes** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): the timer
@@ -1110,7 +1116,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **Colored and NO_COLOR runs share the persistent cache** (p2) [bug] (added 2026-12-30) (done 2026-12-31 03:58): whichever ran first
       decides for the other until the TTL ends (reproduced). A no-color part in fzx::data_key, or store colored rows
       and strip them when served.
-- [ ] **alt-z zooms with tmux when a split fell back to inline** (p2) [bug] (added 2026-12-30): it reads the root's
+- [x] **alt-z zooms with tmux when a split fell back to inline** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:57): it reads the root's
       state/placement, not fzx::placement's answer: outside tmux with --split, or --float on a tmux without floating
       panes, fzf's own zoom is replaced (seen with --dry-run; lib/opts.sh).
 - [x] **files: moving two files of one name leaves one behind, silently** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): `mv -n` skips
@@ -1148,14 +1154,14 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **packages: the upgradable list drops the architecture** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): `apt list`'s i386 rows
       get the id apt:NAME, so upgrade and remove act on the amd64 package (reproduced with a stub). Append :ARCH when
       it is neither native nor all.
-- [ ] **bluetooth: a device name that is not ASCII can empty the list** (p2) [bug] (added 2026-12-30): in the text
+- [x] **bluetooth: a device name that is not ASCII can empty the list** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:57): in the text
       fallback busctl writes such bytes as octal, which bluetooth::text_json passes on as invalid JSON (the parse
       failure is reproduced, the empty list not on real devices).
 - [x] **applications, browser, fonts: a failed launch says nothing** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:14): `setsid -f`
       returns 0 whatever the program does, so the error branches never run (reproduced). Check the command first, and
       wait briefly for an early failure of gtk-launch and xdg-open. youtube's play has the same gap with a missing
       player.
-- [ ] **kdeconnect chat: the change bind breaks sending** (p2) [bug] (added 2026-12-30): "sent to X" is blanked at
+- [x] **kdeconnect chat: the change bind breaks sending** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:57): "sent to X" is blanked at
       once, since clearing the query fires `change`; and typing hides the question but leaves it pending, so the next
       enter sends without asking (both reproduced, nothing sent). One transform for change that skips the send's own
       and clears state/chat_pending.
@@ -1163,7 +1169,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       return 0 when strace, docker logs or journalctl fail, so nothing pauses on the message (reproduced for ps and
       docker). One helper that keeps the status and takes ctrl-c's 130 as fine, which also fixes aws's log tail
       reporting a failure after ctrl-c.
-- [ ] **sandbox: --bind on a letter key is dropped** (p2) [bug] (added 2026-12-30): write_target takes ctrl-a, enter,
+- [x] **sandbox: --bind on a letter key is dropped** (p2) [bug] (added 2026-12-30) (done 2026-12-31 06:57): write_target takes ctrl-a, enter,
       tab for event names and never writes them (reproduced). Only names in the events list are events.
 - [x] **repl: piped lines with tabs are cut at the first one** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): repl::stdin_rows splits
       on every tab (reproduced). Split at the first only and keep the raw line.

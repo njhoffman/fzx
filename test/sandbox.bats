@@ -121,6 +121,12 @@ target_up() {
   [ -z "$(bash "$DIR/log.sh" restore)" ]
 }
 
+@test "target: a --bind on a key named by letters (enter, tab, ctrl-a) is passed on" {
+  printf 'bind\t1\tctrl-a:select-all\n' > "$DIR/opts"
+  sb 'sandbox::write_target'
+  grep -qE -- '--bind=ctrl-a:select-all' "$DIR/target.sh"
+}
+
 @test "sample: 120 tab-separated items; with --read0 NUL-terminated, some spanning lines" {
   run "$SB/source.sh" --sample
   [ "${#lines[@]}" -eq 120 ]

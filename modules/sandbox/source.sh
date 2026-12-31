@@ -224,9 +224,11 @@ sandbox::write_target() {
   sandbox::input_cmd input
   sandbox::opt_args args
   # a --bind of the user's on exactly one event is merged with the logging one
-  declare -A own=()
+  # (an event of the list: a key's bind is passed on as it is)
+  declare -A own=() event=()
+  while IFS= read -r e; do [[ -n "$e" ]] && event[$e]=1; done < "$(sandbox::cache events)"
   for o in "${args[@]}"; do
-    [[ "$o" =~ ^--bind=([a-z-]+):(.*)$ ]] && own[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}" && continue
+    [[ "$o" =~ ^--bind=([a-z-]+):(.*)$ && -n "${event[${BASH_REMATCH[1]}]:-}" ]] && own[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}" && continue
     merged+=("$o")
   done
   while IFS= read -r e; do

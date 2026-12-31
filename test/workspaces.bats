@@ -55,15 +55,18 @@ repo() {
 
 src() { FZX_MODE="$1" "$WS/source.sh"; }
 
-@test "rows: the list's order, a state mark, names without the family prefix, the type, roots under ~" {
+@test "rows: open sessions, then predefined ones, then the rest, a state mark, names without the family prefix, the type, roots under ~" {
   run src all
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 5 ]
-  IFS=$'\t' read -r key state type root display <<< "${lines[0]}"
+  IFS=$'\t' read -r key state type root display <<< "${lines[2]}"
   [ "$key" = main-nvim ] && [ "$state" = closed ] && [ "$type" = main-nvim ] && [ "$root" = "$HOME/.config/nvim" ] || false
   [[ "$display" == *" nvim   main-nvim  ~/.config/nvim" ]]
-  [[ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" == "main-nvim main-fzx main-shell $HOME/src/site $HOME/notes " ]]
+  [[ "$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')" == "main-fzx main-shell main-nvim $HOME/src/site $HOME/notes " ]]
   [[ "${lines[3]}" == *" site   git        ~/src/site" ]]
+  # a predefined one that is open is among the open ones
+  sed -i '/^main-nvim/s/closed$/open/' "$BATS_TEST_TMPDIR/list"
+  [ "$(src all | head -3 | cut -f1,2 | tr '\n\t' ' :')" = "main-nvim:open main-fzx:open main-shell:open " ]
 }
 
 @test "modes: open sessions, recent directories, predefined sessions" {

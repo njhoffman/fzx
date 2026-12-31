@@ -48,8 +48,8 @@ kdeconnect::_chat_opts() {
   FZX_PREVIEW_LAYOUTS=()
   fzx::in_session || return 0
   fzx::bind enter "transform:$(fzx::cb transform send)" "send what you typed (the first enter asks)"
-  # typing again drops a question still in the header
-  FZX_OPTS+=(--bind "change:change-header:")
+  # typing drops a question in the header: bound again by the send that asks, so not a process for every key
+  FZX_OPTS+=(--bind "change:unbind(change)+transform:$(fzx::cb transform typed)")
 }
 
 fzx::module_main "$@"
