@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Every mode emits id<TAB>display. IDs for tmux objects are stable across renames.
 
+# tmux::args [--pane %N] [--prefix TEXT] [-- IDS...]; the tmux-env module (TMUX_ENV=1) has the reference lists' options too
 # shellcheck disable=SC2034  # TMUX_IDS is consumed by preview.sh and actions.sh
 tmux::args() {
   declare -ga TMUX_IDS=()
@@ -17,11 +18,15 @@ tmux::args() {
         TMUX_TARGET_PANE="$2"
         shift 2
         ;;
-      --table | --option-scope | --options-file | --data-file)
+      --table | --option-scope | --options-file | --data-file | --kind)
+        ((${TMUX_ENV:-0})) || { printf 'tmux: %s is an option of the tmux-env module\n' "$1" >&2; return 2; }
         [[ -n "${2:-}" && "$2" != -* ]] || { printf 'tmux: %s needs a value\n' "$1" >&2; return 2; }
         TMUX_REFERENCE_ARGS+=("$1" "$2"); shift 2
         ;;
-      --user-only | --builtin-only) TMUX_REFERENCE_ARGS+=("$1"); shift ;;
+      --user-only | --builtin-only)
+        ((${TMUX_ENV:-0})) || { printf 'tmux: %s is an option of the tmux-env module\n' "$1" >&2; return 2; }
+        TMUX_REFERENCE_ARGS+=("$1"); shift
+        ;;
       --prefix)
         [[ -n "${2:-}" ]] || { printf 'tmux: --prefix needs a session-name prefix\n' >&2; return 2; }
         TMUX_SESSION_PREFIX="$2"; shift 2
@@ -32,6 +37,7 @@ tmux::args() {
   done
 }
 
+# tmux::reference <args...>: reference.py, which draws this module's rows and is the tmux-env module's lists and previews.
 # Colors follow fzx's config layering; the Python helper only receives resolved values.
 tmux::reference() {
   local role name
@@ -108,19 +114,12 @@ tmux::_source() {
 tmux::source() {
   tmux::args "$@" || return
   local mode="${FZX_MODE:-sessions}"
-  case "$mode" in
-    keys | commands | options | variables | styles | formats | status | hooks)
-      tmux::reference list "$mode"
-      ;;
-    *)
-      # the note after the stream's own fields (its rows are made over again)
-      tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}" |
-        if [[ "$mode" == buffers ]]; then fzx::or_note 1 "no paste buffers: tmux keeps one for each copy"; else cat; fi
-      local result=("${PIPESTATUS[@]}")
-      ((result[0] == 0)) || return "${result[0]}"
-      return "${result[1]}"
-      ;;
-  esac
+  # the note after the stream's own fields (its rows are made over again)
+  tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}" |
+    if [[ "$mode" == buffers ]]; then fzx::or_note 1 "no paste buffers: tmux keeps one for each copy"; else cat; fi
+  local result=("${PIPESTATUS[@]}")
+  ((result[0] == 0)) || return "${result[0]}"
+  return "${result[1]}"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

@@ -650,8 +650,11 @@ fzx::_nav_ancestor() {
 fzx::_nav_goto() {
   local ancestor=0
   [[ "${1:-}" == --ancestor ]] && { ancestor=1; shift; }
-  local target="${1:-}" module mode="" dir key child="" parent="$FZX_SESSION"
+  local target="${1:-}" module mode="" dir key child="" parent="$FZX_SESSION" args
   shift
+  args=("$@")
+  fzx::moved target args
+  set -- "${args[@]}"
   module="${target%%:*}"
   [[ "$target" == *:* ]] && mode="${target#*:}"
   if ! dir="$(fzx::module_find "$module")"; then

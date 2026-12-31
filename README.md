@@ -248,7 +248,8 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | systemd | user and system units, failed ones, timers and sockets |
 | tasks | project scripts: make, just, npm, Taskfile, cargo aliases, pdm/poe/hatch |
 | tests | test runs test-progress keeps, across projects: active ones, each project's latest, failing tests, by day |
-| tmux | sessions, windows, panes and buffers; reference browsers for keys, options, formats and more |
+| tmux | sessions, windows, panes and buffers |
+| tmux-env | tmux's key bindings, options (styles, formats and hooks too), format variables and commands, with the manual's text |
 | todos | open items of TODO.md files |
 | torrents | Transmission's torrents: add, pause, resume, verify, remove; files, trackers and speeds in the preview |
 | trash | deleted files of every volume: look inside, put back, delete for good |

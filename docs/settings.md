@@ -450,13 +450,16 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TESTS_INTERVAL` = `2`: while a run is going, the list reloads every this many seconds
 - `FZX_TESTS_FLAKY_RUNS` = `20`: the flaky mode: how many of a project's latest runs it compares
 
+## tmux-env
+
+- `FZX_WORD_NTHS[keys]` = `none`: a shell completion inserts a command's, an option's or a variable's name, their id (fzx rows); a key binding's row is its whole bind-key line, no word a shell takes
+
 ## tmux
 
 - `FZX_TMUX_HELPERS` = `${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts`: Optional installed helpers used by the tmux.* aliases. Override for another layout.
 - `FZX_WORD_NTHS[sessions]` = `4`: a shell completion inserts names (fzx rows): SESSION, SESSION:W, SESSION:W.P
 - `FZX_WORD_NTHS[windows]` = `4` (as above)
 - `FZX_WORD_NTHS[panes]` = `4` (as above)
-- `FZX_WORD_NTHS[keys]` = `none`: the reference modes: a command's or an option's name (their id; variables, styles, formats, status and hooks too); a key binding's row is its whole bind-key line, no word a shell takes
 
 ## todos
 

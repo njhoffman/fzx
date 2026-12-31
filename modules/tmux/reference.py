@@ -560,19 +560,42 @@ def expand_formats(values, args):
     return [output.rstrip("\n") for output in outputs]
 
 
-def options(args, mode):
-    hooks = mode == "hooks"
-    data = option_data(args, hooks)
+def option_kind(name, hook):
+    """What an option is, beyond a value: a style, a format template, a hook (or "")."""
+    if hook:
+        return "hook"
+    if re.search(r"-style(?:\[|$)", name):
+        return "style"
+    if name in STATUS or ("-format" in name and name not in NOT_TEMPLATES):
+        return "format"
+    return ""
+
+
+STATUS = ("status-left", "status-right")
+
+
+def options(args):
+    """The options, then the hooks; or those of one kind (args.kind). Styles have a sample in every list; formats their
+    rendered text in their own (formats, status), and for the preview in the whole one."""
+    mode = args.kind
+    data = option_data(args, mode == "hooks")
+    lists = [(mode == "hooks", data)]
+    # (an options file has no hooks of its own)
+    if mode == "all" and not args.options_file:
+        lists.append((True, option_data(args, True)))
     parents = {
         "session": "global-session",
         "window": "global-window",
         "pane": "global-window",
     }
     selected = []
-    for scope, values in data.items():
+    for hook, scope, values, inherited in (
+        (hook, scope, values, source.get(parents.get(scope), {}))
+        for hook, source in lists
+        for scope, values in source.items()
+    ):
         if args.option_scope != "all" and scope != args.option_scope:
             continue
-        inherited = data.get(parents.get(scope), {})
         for name, raw in values.items():
             if (
                 args.user_only
@@ -581,29 +604,21 @@ def options(args, mode):
                 and name.startswith("@")
             ):
                 continue
-            if mode == "styles" and not re.search(r"-style(?:\[|$)", name):
+            kind = option_kind(name, hook)
+            if mode in ("styles", "formats") and kind != mode[:-1]:
                 continue
-            if mode == "formats" and (
-                name in NOT_TEMPLATES
-                or not ("-format" in name or name in ("status-left", "status-right"))
-            ):
-                continue
-            if mode == "status" and name not in ("status-left", "status-right"):
+            if mode == "status" and name not in STATUS:
                 continue
             override = name in inherited
             changed = scope in parents and inherited.get(name) != raw
             if "changed" in TOGGLES and not changed:
                 continue
             # most hooks are unset: list the set ones unless the empty toggle asks for all
-            if hooks and not raw and "empty" not in TOGGLES:
+            if hook and not raw and "empty" not in TOGGLES:
                 continue
-            selected.append((scope, name, raw, inherited, override, changed))
-    rendered_all = (
-        expand_formats([unquote(item[2]) for item in selected], args)
-        if mode in ("formats", "status")
-        else []
-    )
-    for index, (scope, name, raw, inherited, override, changed) in enumerate(selected):
+            selected.append((kind, scope, name, raw, inherited, override, changed))
+    rendered_all = iter(expand_formats([unquote(item[3]) for item in selected if item[0] == "format"], args))
+    for kind, scope, name, raw, inherited, override, changed in selected:
         value = unquote(raw)
         metadata = {
             "scope": scope,
@@ -611,10 +626,10 @@ def options(args, mode):
             "raw": raw,
             "inherited": unquote(inherited[name]) if override else None,
             "changed": changed,
-            "hook": hooks,
+            "kind": kind,
         }
         decorated = syntax(value)
-        if mode == "styles":
+        if kind == "style":
             decorated = (
                 style(value)
                 + " Sample "
@@ -624,11 +639,11 @@ def options(args, mode):
                 + "  "
                 + syntax(value)
             )
-        elif mode in ("formats", "status"):
-            rendered = rendered_all[index]
+        elif kind == "format":
+            rendered = next(rendered_all)
             base_name = (
                 name + "-style"
-                if name in ("status-left", "status-right")
+                if name in STATUS
                 else name.replace("-format", "-style")
             )
             base = next(
@@ -639,7 +654,7 @@ def options(args, mode):
                 ),
                 "",
             )
-            if name in ("status-left", "status-right"):
+            if name in STATUS:
                 status_base = next(
                     (
                         data[s]["status-style"]
@@ -650,7 +665,8 @@ def options(args, mode):
                 )
                 base = unquote(status_base) + "," + unquote(base)
             metadata |= {"rendered": rendered, "base_style": unquote(base)}
-            decorated = sample(rendered, base) + "  " + paint(value, "dim")
+            if mode != "all":
+                decorated = sample(rendered, base) + "  " + paint(value, "dim")
         mark = paint("*" if override else "+" if changed else " ", "changed")
         display = f"{paint(('[' + scope + ']').ljust(18), 'scope')} {mark} {paint(name.ljust(40), 'name')} {decorated}"
         row(name, display, metadata)
@@ -751,7 +767,7 @@ def preview(args):
             section("Signature", info["signature"], True)
         if info.get("alias"):
             section("Alias", info["alias"])
-        if mode == "styles":
+        if info.get("kind") == "style":
             print(paint("SAMPLE", "title"))
             print(
                 style(info.get("value", ""))
@@ -765,7 +781,7 @@ def preview(args):
             print(sample(info["rendered"], info.get("base_style", "")) + "\n")
         term = name[2:-1] if name.startswith("#{") else name
         reference = info.get("description") or documentation(term)
-        if not reference and info.get("hook"):
+        if not reference and info.get("kind") == "hook":
             command = re.sub(r"\[\d+\]$", "", term).removeprefix("after-")
             reference = (
                 "Run after " + command + " completes.\n\n" + documentation(command)
@@ -857,6 +873,7 @@ def main():
     parser.add_argument("--pane", default="")
     parser.add_argument("--table", default="all")
     parser.add_argument("--option-scope", choices=("all", *SCOPES), default="all")
+    parser.add_argument("--kind", choices=("all", "styles", "formats", "status", "hooks"), default="all")
     parser.add_argument("--user-only", action="store_true")
     parser.add_argument("--builtin-only", action="store_true")
     parser.add_argument("--options-file", default="")
@@ -876,7 +893,7 @@ def main():
     elif args.mode == "variables":
         variables(args)
     else:
-        options(args, args.mode)
+        options(args)
 
 
 if __name__ == "__main__":

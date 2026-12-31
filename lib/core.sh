@@ -444,6 +444,25 @@ fzx::module_find() {
   return 1
 }
 
+# fzx::moved <target var> [args array var]: a module's mode that went elsewhere, by the module's moved.tsv ("MODE TARGET
+# [ARGS...]", split on blanks): the target becomes the new one, its arguments come before the ones given. Nothing for a
+# mode that did not move
+fzx::moved() {
+  local -n _mv_t="$1"
+  local _mv_dir _mv_args=()
+  [[ "$_mv_t" == *:* ]] && _mv_dir="$(fzx::module_find "${_mv_t%%:*}")" && [[ -f "$_mv_dir/moved.tsv" ]] || return 0
+  while read -ra _mv_args; do
+    [[ "${_mv_args[0]:-}" == "${_mv_t#*:}" ]] || continue
+    _mv_t="${_mv_args[1]}"
+    _mv_args=("${_mv_args[@]:2}")
+    if [[ -n "${2:-}" ]]; then
+      local -n _mv_a="$2"
+      _mv_a=("${_mv_args[@]}" "${_mv_a[@]}")
+    fi
+    return 0
+  done < "$_mv_dir/moved.tsv"
+}
+
 # fzx::comp_all: true while `fzx _man` asks for every component (FZX_COMPONENTS_ALL=1): computed
 # components.tsv tables then print their rows as if each tool or file they check for were there, so the man
 # page does not depend on what the machine building it has installed

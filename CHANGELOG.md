@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.242.0] - 2026-12-31
+
+### Added
+
+- `fzx -m tmux-env`: tmux's key bindings, options, format variables and commands, out of the tmux module. In options, alt-k
+  goes through all of them, only styles, formats, the status line's, and hooks; `--kind styles` starts at one.
+- A module's `moved.tsv` keeps the names of modes that went elsewhere working.
+
+### Changed
+
+- The tmux module has four modes: sessions, windows, panes and buffers. The old names (`tmux:keys`, `tmux:styles`, ...) open
+  the new places, with their arguments. Overrides in `~/.config/fzx/modules/tmux/` for those modes go in `modules/tmux-env/`.
+- The options list has the hooks that are set too, and shows each style's sample.
+
 ## [0.241.0] - 2026-12-31
 
 ### Added
@@ -4377,7 +4391,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.241.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.242.0...HEAD
+[0.242.0]: https://github.com/njhoffman/fzx/compare/v0.241.0...v0.242.0
 [0.241.0]: https://github.com/njhoffman/fzx/compare/v0.240.0...v0.241.0
 [0.240.0]: https://github.com/njhoffman/fzx/compare/v0.239.1...v0.240.0
 [0.239.1]: https://github.com/njhoffman/fzx/compare/v0.239.0...v0.239.1

@@ -289,7 +289,7 @@ keybindings::source() {
       local dump
       keybindings::zsh_rows_kept
       ;;
-    tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux/source.sh" ;;
+    tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux-env/source.sh" ;;
     fzf) keybindings::fzf_rows ;;
     keys) keybindings::keys_rows ;;
     *)

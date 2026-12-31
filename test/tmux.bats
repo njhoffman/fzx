@@ -2,64 +2,8 @@
 # Integration tests use a private server and an empty config; never the user's tmux server.
 load test_helper
 
-setup() {
-  setup_fzx
-  load_libs # manifests run under the menu, with core (fzx::plural) loaded
-  export FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null
-  export LSAN_OPTIONS=detect_leaks=0
-  unset TMUX_PANE FZX_TMUX_PANE FZX_TOGGLES TMUX_PREFIX FZX_TMUX_SESSION_PREFIX
-  export TMUX_MOD="$FZX_REPO/modules/tmux"
-  export TEST_TMUX_BIN="$(command -v tmux)"
-  export TEST_TMUX_SOCKET="$BATS_TEST_TMPDIR/tmux.sock"
-  mkdir -p "$BATS_TEST_TMPDIR/bin"
-  cat > "$BATS_TEST_TMPDIR/bin/tmux" <<'STUB'
-#!/usr/bin/env bash
-# run's replay: a fake attached client, and the key table switch and replayed key logged instead of sent
-if [[ -n "${TEST_TMUX_CLIENT:-}" && "$1" == list-clients ]]; then
-  printf '1 %s\n' "$TEST_TMUX_CLIENT"
-  exit 0
-fi
-if [[ -n "${TEST_TMUX_KEYS_LOG:-}" && ( "$1" == switch-client || ( "$1" == send-keys && " $* " == *" -K "* ) ) ]]; then
-  printf '%s\n' "$*" >> "$TEST_TMUX_KEYS_LOG"
-  exit 0
-fi
-if [[ -n "${TEST_TMUX_SWITCH_LOG:-}" && ( "$1" == switch-client || "$1" == attach-session ) ]]; then
-  printf '%s\n' "$@" > "$TEST_TMUX_SWITCH_LOG"
-  exit 0
-fi
-exec "$TEST_TMUX_BIN" -S "$TEST_TMUX_SOCKET" "$@"
-STUB
-  chmod +x "$BATS_TEST_TMPDIR/bin/tmux"
-  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
-  tmux -f /dev/null new-session -d -s first -x 150 -y 35 'bash --noprofile --norc'
-  export TMUX_PANE="$(tmux display-message -p -t first '#{pane_id}')"
-  export PANE="$TMUX_PANE"
-  export SECOND="$(tmux new-session -d -s second -P -F '#{session_id}' 'sleep 600')"
-  # the server's pid, for teardown (kill-server once left two running, 2026-11-12)
-  TEST_TMUX_PIDS="$(tmux display-message -p '#{pid}')"
-}
-
-teardown() {
-  local pid
-  # a test may have started a server of its own on the socket since
-  TEST_TMUX_PIDS+=" $(tmux display-message -p '#{pid}' 2> /dev/null)"
-  tmux kill-server 2> /dev/null || :
-  for pid in $TEST_TMUX_PIDS; do
-    # only a tmux on this test's socket: a pid used again since is left alone
-    [[ "$(tr '\0' ' ' < "/proc/$pid/cmdline" 2> /dev/null)" == *"$TEST_TMUX_SOCKET"* ]] && kill "$pid" 2> /dev/null
-  done
-  return 0
-}
-
-# servers an interrupted run left behind (teardown never ran): tmux on a bats test socket that is gone
-setup_file() {
-  local pid sock
-  for pid in $(pgrep -u "$(id -u)" -f 'tmux -S /tmp/bats-run-[^ ]*/test/[0-9]+/tmux.sock' 2> /dev/null); do
-    sock="$(tr '\0' '\n' < "/proc/$pid/cmdline" 2> /dev/null | sed -n '/^-S$/{n;p;q}')"
-    [[ -n "$sock" && "$sock" == /tmp/bats-run-*/test/*/tmux.sock && ! -e "$sock" ]] && kill "$pid" 2> /dev/null
-  done
-  return 0
-}
+TMUX_MOD_NAME=tmux
+load tmux_server
 
 @test "a server an interrupted run left (its test directory gone) is ended by the next run; others are not" {
   local dir="$BATS_RUN_TMPDIR/test/99999" keep="$BATS_RUN_TMPDIR/test/99998" pid other i
@@ -76,14 +20,6 @@ setup_file() {
   kill -0 "$other"
   "$TEST_TMUX_BIN" -S "$keep/tmux.sock" kill-server
 }
-
-src() {
-  FZX_MODE="$1" "$TMUX_MOD/source.sh" "${@:2}" > "$BATS_TEST_TMPDIR/src.out"
-  local rc=$?
-  sed 's/\x1b\[[0-9;:]*m//g' "$BATS_TEST_TMPDIR/src.out"
-  return "$rc"
-}
-act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
 
 @test "tmux: sessions, windows and panes use stable IDs across rename" {
   run src sessions
@@ -129,100 +65,16 @@ act() { FZX_MODE="$1" "$TMUX_MOD/actions.sh" "${@:2}"; }
   ! grep -q '38;5;45' "$BATS_TEST_TMPDIR/src.out" || false
 }
 
-@test "tmux: reference modes read installed commands, bindings, options and variables" {
-  local mode
-  # hooks lists only set hooks, and the empty test server has none
-  tmux set-hook -g after-new-window 'display-message hook-test'
-  for mode in commands keys options variables styles formats status hooks; do
-    run src "$mode"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *$'\t'* ]]
-  done
-  run src variables
-  [[ "$output" == *'#{pane_id}'$'\t'*"$PANE"* ]]
-  run src styles
-  [[ "$output" == *'-style'* ]]
-}
-
 @test "tmux: color stays in display fields and metadata never changes accepted IDs" {
   local mode line id display metadata
-  for mode in sessions commands variables keys; do
+  tmux set-buffer -b one text
+  for mode in sessions windows panes buffers; do
     FZX_MODE="$mode" "$TMUX_MOD/source.sh" > "$BATS_TEST_TMPDIR/color.out"
     IFS=$'\t' read -r id display metadata _ < "$BATS_TEST_TMPDIR/color.out"
     [[ "$id" != *$'\e'* ]]
     [[ "$display" == *$'\e['* ]]
     jq -e 'type == "object"' <<< "$metadata" > /dev/null
   done
-}
-
-@test "tmux: key notes, repeat/change markers, defaults and free keys" {
-  tmux bind-key -r -T prefix -N 'Custom test note' F12 display-message 'literal $HOME; quotes'
-  tmux unbind-key -q -T prefix F11
-  FZX_TOGGLES=changed run src keys --table prefix
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'Custom test note'* && "$output" == *'*+'* ]]
-  [[ "$output" != *'[root]'* ]]
-  local line id display metadata
-  line="$(printf '%s\n' "$output" | rg 'Custom test note')"
-  IFS=$'\t' read -r id display metadata _ <<< "$line"
-  [ "$(jq -r .key <<< "$metadata")" = F12 ]
-  FZX_MODE=keys run "$TMUX_MOD/preview.sh" -- "$id" "$display" "$metadata"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'CURRENT BINDING'* && "$output" == *'DEFAULT BINDING'* && "$output" == *literal*'$HOME'*quotes* ]]
-  FZX_TOGGLES=unassigned run src keys --table prefix
-  [ "$status" -eq 0 ]
-  [[ "$output" == *$'F11\t'* && "$output" != *$'F12\t'* ]]
-}
-
-@test "tmux: option scopes, overrides, custom filtering and hooks" {
-  tmux set-option -g status-left global-value
-  tmux set-option -t first status-left local-value
-  tmux set-option -t first @test-user 'some value'
-  run src options --pane "$PANE" --option-scope session --user-only
-  [ "$status" -eq 0 ]
-  [[ "$output" == '@test-user'$'\t'* && "$output" != *status-left* ]]
-  FZX_TOGGLES=changed run src options --pane "$PANE" --option-scope session --builtin-only
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'status-left'*'local-value'* && "$output" != *'@test-user'* ]]
-  local line id display metadata
-  line="$(printf '%s\n' "$output" | rg '^status-left\b')"
-  IFS=$'\t' read -r id display metadata _ <<< "$line"
-  [ "$(jq -r .inherited <<< "$metadata")" = global-value ]
-  FZX_MODE=options run "$TMUX_MOD/preview.sh" -- "$id" "$display" "$metadata"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'local-value'* && "$output" == *'global-value'* && "$output" == *'OVERRIDDEN'* ]]
-  tmux set-hook -t first after-new-window 'display-message hook-test'
-  run src hooks --pane "$PANE" --option-scope session
-  [[ "$output" == *'after-new-window'*'hook-test'* ]]
-}
-
-@test "tmux: styles and formats render actual hex/index colors and expanded values" {
-  tmux set-option -t first status-style 'fg=#abcdef,bg=colour17,bold'
-  tmux set-option -t first status-left '#[fg=#ff0000]#{session_name}'
-  FZX_MODE=styles "$TMUX_MOD/source.sh" --pane "$PANE" --option-scope session > "$BATS_TEST_TMPDIR/styles"
-  [[ "$(cat "$BATS_TEST_TMPDIR/styles")" == *$'\e[38;2;171;205;239m'* && "$(cat "$BATS_TEST_TMPDIR/styles")" == *$'\e[48;5;17m'* ]]
-  FZX_MODE=formats "$TMUX_MOD/source.sh" --pane "$PANE" --option-scope session > "$BATS_TEST_TMPDIR/formats"
-  local id display metadata
-  IFS=$'\t' read -r id display metadata _ < "$BATS_TEST_TMPDIR/formats"
-  [ "$id" = status-left ]
-  [[ "$(jq -r .rendered <<< "$metadata")" == *first* ]]
-  [[ "$display" == *$'\e[38;2;255;0;0m'* ]]
-  FZX_MODE=formats run "$TMUX_MOD/preview.sh" --pane "$PANE" -- "$id" "$display" "$metadata"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'RENDERED'* && "$output" == *first* ]]
-}
-
-@test "tmux: variables include aliases, descriptions, empty values and full preview values" {
-  FZX_TOGGLES=empty run src variables --pane "$PANE"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'#{pane_id}'*'#D'*'Unique pane ID'* ]]
-  [[ "$output" == *'#{buffer_name}'* ]]
-  local line id display metadata
-  line="$(printf '%s\n' "$output" | rg '^#\{pane_id\}')"
-  IFS=$'\t' read -r id display metadata _ <<< "$line"
-  FZX_MODE=variables run "$TMUX_MOD/preview.sh" -- "$id" "$display" "$metadata"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'CURRENT VALUE'*"$PANE"* && "$output" == *'Unique pane ID'* ]]
 }
 
 @test "tmux: cycle sessions with prefix matching and call configured alias helpers" {
@@ -279,53 +131,6 @@ HELPER
   [[ "$output" == *"  modal  "* ]]
 }
 
-@test "tmux: file-backed format samples and variables work without a live server" {
-  cat > "$BATS_TEST_TMPDIR/options" <<'OPTIONS'
-status-left '#[fg=#ff0000]#S #{pane_title}'
-status-style fg=colour81,bg=colour17
-OPTIONS
-  cat > "$BATS_TEST_TMPDIR/data" <<'DATA'
-session_name="offline session"
-pane_title="sample title"
-DATA
-  tmux kill-server
-  run src formats --options-file "$BATS_TEST_TMPDIR/options" --data-file "$BATS_TEST_TMPDIR/data"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'offline session sample title'* ]]
-  run src variables --data-file "$BATS_TEST_TMPDIR/data"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'#{pane_title}'*'sample title'* ]]
-}
-
-@test "tmux: live colored key browser previews notes and accepts only the plain binding" {
-  command -v fzf > /dev/null || skip "fzf not installed"
-  tmux bind-key -r -T prefix -N 'Styled test note UniqueTmuxFzx' F12 display-message 'chosen value'
-  local picker state screen n
-  printf -v picker '%q -m tmux:keys --query %q --table prefix > %q' "$FZX" "'UniqueTmuxFzx" "$BATS_TEST_TMPDIR/accepted"
-  tmux new-window -d -n references "$picker"
-  # the list and its preview, however loaded the machine (at most 30s)
-  SECONDS=0
-  while ((SECONDS < 30)); do
-    state="$("$FZX" debug state 2>/dev/null)" || :
-    screen="$(tmux capture-pane -p -e -t references 2>/dev/null)" || :
-    [[ "$screen" == *'DEFAULT BINDING'* && "$screen" == *'Styled test note'* ]] && break
-    sleep 0.05
-  done
-  [[ "$screen" == *'CURRENT BINDING'* && "$screen" == *'DEFAULT BINDING'* && "$screen" == *$'\e['* ]] || {
-    printf '%s\n' "$screen"
-    printf '%s' "$state" | jq '{query, matchCount, totalCount, current:(.current.text // ""|split("\t")[0]|.[0:100])}' || :
-    return 1
-  }
-  "$FZX" debug send accept
-  SECONDS=0
-  while ((SECONDS < 15)); do
-    [[ -s "$BATS_TEST_TMPDIR/accepted" ]] && break
-    sleep 0.05
-  done
-  local accepted="$(cat "$BATS_TEST_TMPDIR/accepted")"
-  [[ "$accepted" == 'bind-key -r -T prefix F12 '* && "$accepted" != *$'\e'* && "$accepted" != *'"changed"'* ]]
-}
-
 @test "tmux: buffers preview exact contents and delete by name" {
   printf 'literal $HOME; "quotes"\nsecond line' | tmux load-buffer -b 'named buffer' -
   run src buffers
@@ -351,71 +156,6 @@ DATA
   # other modes do nothing
   VISUAL=false FZX_TTY=/dev/null run act sessions edit -- "$SECOND"
   [ "$status" -eq 0 ]
-}
-
-# key_meta <table> <key>: the keys row's metadata column for that binding
-key_meta() { src keys | awk -F'\t' -v t="$1" -v k="$2" '$1 ~ ("-T " t " " k " ") { print $3; exit }'; }
-
-# wait_log <lines>: until the replay log has that many lines
-wait_log() {
-  local n
-  for n in {1..100}; do
-    [[ -f "$TEST_TMUX_KEYS_LOG" && "$(wc -l < "$TEST_TMUX_KEYS_LOG")" -ge "$1" ]] && return 0
-    sleep 0.02
-  done
-  return 1
-}
-
-@test "tmux: run replays the binding's key on the session's client, its table first; root keys directly" {
-  export TMUX=fake TEST_TMUX_CLIENT=/dev/pts/77 TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
-  tmux bind-key -T prefix F7 display-message 'run test'
-  tmux bind-key -n F8 display-message 'root test'
-  run act keys run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 0 ]
-  wait_log 2
-  [ "$(cat "$TEST_TMUX_KEYS_LOG")" = $'switch-client -c /dev/pts/77 -T prefix\nsend-keys -K -c /dev/pts/77 -- F7' ]
-  rm -f "$TEST_TMUX_KEYS_LOG"
-  run act keys run --pane "$PANE" -- "$(key_meta root F8)"
-  [ "$status" -eq 0 ]
-  wait_log 1
-  [ "$(cat "$TEST_TMUX_KEYS_LOG")" = 'send-keys -K -c /dev/pts/77 -- F8' ]
-}
-
-@test "tmux: run refuses copy-mode keys, unassigned keys, other modes, no client and outside tmux" {
-  export TMUX=fake TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
-  tmux bind-key -T prefix F7 display-message 'run test'
-  run act keys run --pane "$PANE" -- "$(key_meta copy-mode-vi q)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'run only in copy mode'* ]] || false
-  run act keys run --pane "$PANE" -- '{"table": "prefix", "key": "F9", "unassigned": true}'
-  [ "$status" -eq 2 ] && [[ "$output" == *'nothing is bound'* ]] || false
-  # no client attached to the private server
-  run act keys run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'no client is attached'* ]] || false
-  TEST_TMUX_CLIENT=/dev/pts/77 run act options run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 0 ]
-  TMUX="" TEST_TMUX_CLIENT=/dev/pts/77 run act keys run --pane "$PANE" -- "$(key_meta prefix F7)"
-  [ "$status" -eq 2 ] && [[ "$output" == *'inside tmux'* ]] || false
-  sleep 0.2
-  [ ! -e "$TEST_TMUX_KEYS_LOG" ]
-}
-
-@test "tmux: run asks before a binding that kills, unless tmux's confirm-before wraps it" {
-  export TMUX=fake TEST_TMUX_CLIENT=/dev/pts/77 TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
-  tmux bind-key -T prefix F5 kill-window
-  tmux bind-key -T prefix F6 run-shell 'tmux kill-server'
-  tmux bind-key -T prefix F4 confirm-before -p 'kill? ' kill-pane
-  source "$FZX_REPO/lib/core.sh"
-  fzx::require builtin
-  source "$TMUX_MOD/actions.sh" || :
-  fzx::confirm() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/asked"; return 1; }
-  FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F5)"
-  FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F6)"
-  [ "$(wc -l < "$BATS_TEST_TMPDIR/asked")" -eq 2 ] && [[ "$(head -1 "$BATS_TEST_TMPDIR/asked")" == 'Run prefix F5: kill-window' ]] || false
-  sleep 0.2
-  [ ! -e "$TEST_TMUX_KEYS_LOG" ]
-  FZX_MODE=keys tmux::action run --pane "$PANE" -- "$(key_meta prefix F4)"
-  wait_log 2
-  [ "$(wc -l < "$BATS_TEST_TMPDIR/asked")" -eq 2 ]
 }
 
 @test "tmux: rename and move retain spaces and stable targets" {
@@ -541,7 +281,7 @@ wait_log() {
   run act sessions kill -- first
   [ "$status" -eq 2 ]
   run act commands kill -- kill-server
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 2 ]
   tmux has-session -t first
 }
 
@@ -554,13 +294,11 @@ wait_log() {
   [[ "$output" == *'_cb action kill --pane '* && "$output" == *'+reload('* ]]
   run fzf_bind ctrl-o
   [[ "$output" == *'_cb transform capture'* ]]
-  run fzf_bind alt-enter
-  [[ "$output" == 'alt-enter:become('*"_cb action run --pane $PANE -- {3})" ]]
   run fzf_flag --preview
   [[ "$output" == *"--pane $PANE -- {1} {2} {3} {5}" ]]
 }
 
-@test "tmux: ctrl-y copies a session's name and a window's or pane's target, not its \$N; other modes their id" {
+@test "tmux: ctrl-y copies a session's name and a window's or pane's target, not its \$N" {
   tmux rename-session -t '$0' 'name with spaces'
   run src sessions
   [[ "$output" == *$'\t{}\tname with spaces'* ]]
@@ -570,9 +308,6 @@ wait_log() {
   [[ "$output" == *$'\t{}\tname with spaces:0.0'* ]]
   FZX_SORTED_SHOW=header FZX_SORT_HEADER=1 FZX_SORT=name run src windows
   [[ "${lines[0]}" == *$'\t{}\t' && "$output" == *$'\t{}\tname with spaces:0'* ]]
-  run src commands
-  [[ "${lines[0]}" =~ ^([^$'\t']+)$'\t'.*$'\t'.*$'\t'([^$'\t']+)$ ]]
-  [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]
   stub_fzf
   TMUX_PANE="$PANE" run "$FZX" -m tmux
   [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy {+4}"* ]]
@@ -586,78 +321,6 @@ wait_log() {
   [ "${lines[0]}" = "first  1 windows" ]
 }
 
-@test "tmux: the menu counts each reference mode's rows; nothing without a server" {
-  source "$TMUX_MOD/manifest.sh"
-  local mode word n
-  for mode in commands options variables styles formats status hooks; do
-    word="${mode%s}"
-    [[ "$mode" == status ]] && word=sample
-    n="$(FZX_MODE="$mode" "$TMUX_MOD/source.sh" | wc -l)"
-    [ "$n" -gt 0 ] || [ "$mode" = hooks ]
-    ((n == 1)) || word+=s
-    [ "$(tmux::summary "tmux:$mode")" = "$n $word" ]
-  done
-  tmux kill-server
-  [ "$(tmux::summary tmux:options)" = "no server running" ]
-}
-
-@test "tmux: hooks list only set hooks unless the empty toggle is on" {
-  tmux set-hook -g after-new-window 'display-message hook-test'
-  run src hooks
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'after-new-window'*'hook-test'* ]]
-  [[ "$output" != *'after-bind-key'* ]]
-  FZX_TOGGLES=empty run src hooks
-  [[ "$output" == *'after-bind-key'* ]]
-}
-
-@test "tmux: formats render in one tmux call, each row its own value, a trailing ; kept" {
-  tmux set-option -t first status-left 'L:#{session_name}'
-  tmux set-option -t first status-right '#(sleep 1)R:#{session_name}'
-  tmux set-option -t first @a-format 'A:#{session_name}'
-  rendered() { FZX_MODE=formats "$TMUX_MOD/source.sh" --pane "$PANE" --option-scope session |
-    while IFS=$'\t' read -r id _ metadata _; do printf '%s=%s\n' "$id" "$(jq -r .rendered <<< "$metadata")"; done | sort; }
-  [ "$(rendered)" = $'@a-format=A:first\nstatus-left=L:first\nstatus-right=R:first' ]
-  tmux set-option -t first @a-format 'A:#{session_name}\;'
-  [ "$(rendered)" = $'@a-format=A:first;\nstatus-left=L:first\nstatus-right=R:first' ]
-}
-
-@test "tmux: formats leave out keyword options named *-format" {
-  tmux set-option -s extended-keys-format csi-u 2> /dev/null || skip "this tmux has no extended-keys-format"
-  run src formats
-  [ "$status" -eq 0 ]
-  [[ "$output" == *'window-status-format'* && "$output" != *'extended-keys-format'* ]]
-}
-
-@test "tmux: command reference has no wrapped signature or hyphenation breaks" {
-  local line id display metadata
-  line="$(src commands | rg '^split-window\t')"
-  IFS=$'\t' read -r id display metadata _ <<< "$line"
-  FZX_MODE=commands run "$TMUX_MOD/preview.sh" -- "$id" "$display" "$metadata"
-  [ "$status" -eq 0 ]
-  local reference="${output#*REFERENCE}"
-  [[ "$reference" == *'Create a new pane'* ]]
-  [[ "$reference" != *'(alias:'* && "$reference" != *$'‐ '* ]]
-}
-
-@test "tmux: nvim opens a reference list as plain text and refuses other screens" {
-  export FZX_TMUX_NVIM="$BATS_TEST_TMPDIR/nvim" NVIM_COPY="$BATS_TEST_TMPDIR/nvim.copy"
-  cat > "$FZX_TMUX_NVIM" <<'NVIM'
-#!/usr/bin/env bash
-printf '%s\n' "$@" > "$NVIM_COPY.args"
-cp -- "${@: -1}" "$NVIM_COPY"
-NVIM
-  chmod +x "$FZX_TMUX_NVIM"
-  run act commands nvim --
-  [ "$status" -eq 0 ]
-  grep -q '^split-window ' "$NVIM_COPY"
-  ! grep -q $'\e' "$NVIM_COPY" || false
-  grep -qx 'setlocal buftype=nofile filetype=tmux' "$NVIM_COPY.args"
-  run act sessions nvim --
-  [ "$status" -eq 2 ]
-  [[ "$output" == *'reference lists'* ]]
-}
-
 @test "tmux: a row with bytes that are not UTF-8 (a cut sample, a buffer's name) keeps the list whole" {
   run bash -c 'printf "first\tfirst  5 bytes  plain\ncut\tcut  50 bytes  x\xc3\nname\xff\tname\xff  3 bytes  abc\nlast\tlast  4 bytes  done\n" |
     python3 "$1/reference.py" stream buffers' _ "$TMUX_MOD"
@@ -668,14 +331,3 @@ NVIM
   [[ "$output" == *$'\n'name$'\xff\t'* ]]
 }
 
-@test "words: the reference modes complete to a command's or an option's name; key bindings to none" {
-  load_libs log config
-  fzx::config_load "$FZX_REPO/modules/tmux" tmux
-  [ "${FZX_WORD_NTHS[keys]}" = none ]
-  local m
-  for m in commands options variables styles formats status hooks buffers; do
-    [ -z "${FZX_WORD_NTHS[$m]:-}" ] || { echo "$m: ${FZX_WORD_NTHS[$m]}"; return 1; }
-  done
-  # unset: the word is the id, field 1 (FZX_ID_NTH)
-  [ "$FZX_ID_NTH" = 1 ]
-}

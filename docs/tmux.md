@@ -1,7 +1,10 @@
 > Pane capture (lines, URLs, paths, words, hashes, IPs) moved to its own module, `capture` (0.15.0):
 > `fzx -m capture:urls`; the `--scope` option and `FZX_TMUX_LINES`/`FZX_TMUX_SCOPE` are gone.
 
-# Tmux module
+# The tmux and tmux-env modules
+
+`tmux` has what you act on (sessions, windows, panes, buffers), `tmux-env` how tmux is set up (keys, options, variables,
+commands). The modes tmux had until 0.242.0 (`tmux:keys`, `tmux:styles`, ...) open the ones in `tmux-env`.
 
 `fzx -m tmux` lists sessions. Enter prints the selected ID or text, as in the other modules.
 `alt-s` switches to a session, window or pane; outside tmux it attaches instead.
@@ -11,15 +14,12 @@ fzx -m tmux:panes
 fzx -m capture:urls
 fzx -m capture:paths --pane %3
 fzx -m tmux:buffers
-fzx -m tmux:options
-fzx -m tmux:keys --table prefix,root
-fzx -m tmux:options --option-scope session --user-only
-fzx -m tmux:formats
-fzx -m tmux:status
+fzx -m tmux-env --table prefix,root
+fzx -m tmux-env:options --option-scope session --user-only
+fzx -m tmux-env:options --kind formats
 ```
 
-The modes are sessions, windows, panes, lines, urls, paths, words, hashes, ips (IPv4 and IPv6), buffers,
-keys, commands, options, variables, styles, formats, status and hooks. `alt-0` / `alt-9` cycle modes.
+tmux: sessions, windows, panes, buffers. tmux-env: keys, options, variables, commands. `alt-0` / `alt-9` cycle modes.
 Lists use aligned columns, colored scopes/names/values, syntax highlights and full descriptions in
 the preview. Reference rows are returned as text and never executed, with one explicit exception:
 `alt-enter` in keys mode runs the binding under the cursor (below).
@@ -31,6 +31,9 @@ active client with `send-keys -K`, after `switch-client -T TABLE` for a table ot
 and targets the command as it would from the keyboard. Copy-mode tables and unassigned keys are refused; a
 command that kills something (`kill-` anywhere in it) asks first, unless tmux's `confirm-before` wraps it. `--table` accepts comma-separated tables
 (`prefix`, `root`, `copy-mode`, `copy-mode-vi`, custom tables), or `all` (the default).
+
+In options, `alt-k` goes through the kinds: every option with the hooks after them, then only styles, formats, the status
+line's (`status-left`, `status-right`) or hooks; `--kind` starts at one.
 
 Options and hooks show server, global session/window and local session/window/pane scopes; hooks list
 only the hooks that are set (`alt-e` includes the unset ones), as `tmux.options -H` does. Local
@@ -57,9 +60,10 @@ and `#S`/`#W`-style substitutions). Using both avoids querying the live server f
 | ctrl-e | Buffers: edit the selected buffers in `$EDITOR`, then paste the result (emptied or `:cq`: nothing) |
 | alt-enter | Keys: run the binding under the cursor (see above) |
 | alt-v | Toggle capture of only the visible viewport (also in copy mode) |
-| alt-d | Keys/options/hooks: show only changes |
+| alt-k | Options: the next kind (all, styles, formats, status, hooks) |
+| alt-d | Keys/options: show only changes |
 | alt-u | Keys: show unassigned keys in the selected table (prefix when all tables are selected) |
-| alt-e | Variables and hooks: include empty values |
+| alt-e | Variables: include empty values; options: the hooks nothing is set for |
 | alt-c | Commands: switch between full signatures and short names/aliases |
 | ctrl-\ | Actions menu, including link/swap/mark, next/previous session, themes, scratch popup, nvim layout and nvim (the whole reference list in nvim) |
 | ctrl-r | Refresh from tmux |
@@ -145,9 +149,9 @@ to work in), falling back to popup-shell.sh's popup, and its panes mode marks fl
 | `tmux.keys` | keys mode, table filter, notes, modified/default comparison, free keys |
 | `tmux.* --nvim` | nvim action: the current reference list as plain text in nvim (`ft=tmux`, `FZX_TMUX_NVIM`) |
 | `tmux.commands` | commands mode, full/short toggle, documented preview |
-| `tmux.options` | options and hooks modes, scopes, user-only filtering and parent comparisons |
+| `tmux.options` | options mode (its kinds), scopes, user-only filtering and parent comparisons |
 | `tmux.variables` | variables mode with aliases, descriptions and empty-value toggle |
-| `tmux.styles` | styles, formats and status modes, including file-backed samples |
+| `tmux.styles` | options mode, kinds styles, formats and status, including file-backed samples |
 | `tmux.n` / `tmux.p` | next-session / prev-session actions, wrapping within a session prefix |
 | `tmux.theme-main` / `tmux.theme-float` | theme-main / theme-float actions |
 | `tmux.pop` | scratch action |
@@ -156,7 +160,7 @@ to work in), falling back to popup-shell.sh's popup, and its panes mode marks fl
 
 `--prefix TEXT` filters the sessions list and next/previous actions. The actions also honor
 `TMUX_PREFIX` when no explicit prefix is supplied; `FZX_TMUX_SESSION_PREFIX` sets a module default.
-Theme actions use the selected object's session, or the invoking pane's session on reference screens.
+Theme actions use the selected object's session, or the invoking pane's session in buffers.
 The theme, scratch and nvim actions call the installed alias helpers under `FZX_TMUX_HELPERS`
 (default `$XDG_CONFIG_HOME/tmux/scripts`, or `~/.config/tmux/scripts`), reporting an error if absent.
 They run only when explicitly chosen.

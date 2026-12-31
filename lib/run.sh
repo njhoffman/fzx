@@ -6,6 +6,9 @@
 fzx::run_new() {
   local target="$1" dry_run="$2" keep="$3" placement="$4" module mode="" dir
   shift 4
+  local args=("$@")
+  fzx::moved target args
+  set -- "${args[@]}"
   module="${target%%:*}"
   [[ "$target" == *:* ]] && mode="${target#*:}"
   dir="$(fzx::module_find "$module")" || fzx::die 2 "module not found: $module (FZX_MODULE_PATH=$FZX_MODULE_PATH)"

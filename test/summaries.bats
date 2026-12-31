@@ -23,6 +23,8 @@ summary() {
 
 # a private tmux server behind a tmux on PATH
 private_tmux() {
+  # the pane these tests run in is not one of its server's
+  unset TMUX_PANE FZX_TMUX_PANE
   export TEST_TMUX_BIN="$(command -v tmux)" TEST_TMUX_SOCKET="$BATS_TEST_TMPDIR/tmux.sock"
   cat > "$BATS_TEST_TMPDIR/bin/tmux" << 'STUB'
 #!/usr/bin/env bash
@@ -48,11 +50,11 @@ STUB
   [ "$output" = "4 panes across 3 windows" ]
   run summary tmux tmux:buffers
   [ "$output" = "1 buffer" ]
-  run summary tmux tmux:keys
+  run summary tmux-env tmux-env
   [[ "$output" =~ ^[0-9]+\ bindings\ in\ [0-9]+\ tables$ ]]
   # the reference entries count their rows
-  run summary tmux tmux:options
-  [[ "$output" =~ ^[0-9]+\ options$ ]]
+  run summary tmux-env tmux-env:options
+  [[ "$output" =~ ^[1-9][0-9]+\ options$ ]]
 }
 
 @test "todos: open, urgent and overdue items here, and across every file in all" {

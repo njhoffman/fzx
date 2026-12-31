@@ -14,7 +14,8 @@
 # _FZX_ROWS (delim, with, word, header, preview); fails, saying why on stderr, for a module or mode whose rows
 # cannot be listed this way: no word, rows that follow the query (--disabled) or NUL-separated rows
 fzx::_rows_load() {
-  local target="$1" module mode="" dir o prev="" accept=""
+  local target="$1" module mode="" dir o prev="" accept="" args=()
+  fzx::moved target args
   module="${target%%:*}"
   [[ "$target" == *:* ]] && mode="${target#*:}"
   dir="$(fzx::module_find "$module")" || {
@@ -25,7 +26,7 @@ fzx::_rows_load() {
   unset FZX_SESSION FZX_SESSION_DIR
   # shellcheck disable=SC2034  # read by lib/opts.sh, lib/run.sh and the module's scripts
   FZX_STANDALONE=1 FZX_MODULE_DIR="$dir" FZX_MODULE="$module"
-  FZX_ARGS=()
+  FZX_ARGS=("${args[@]}")
   fzx::require log config opts run components
   fzx::config_load "$dir" "$module"
   fzx::comp_load "$dir" "$module"

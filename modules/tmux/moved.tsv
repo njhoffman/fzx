@@ -1,0 +1,8 @@
+keys       tmux-env:keys
+commands   tmux-env:commands
+options    tmux-env:options
+variables  tmux-env:variables
+styles     tmux-env:options  --kind styles
+formats    tmux-env:options  --kind formats
+status     tmux-env:options  --kind status
+hooks      tmux-env:options  --kind hooks

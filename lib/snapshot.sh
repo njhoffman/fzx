@@ -286,6 +286,8 @@ fzx::snap_mark() {
 fzx::snap_open() {
   local e="$1" parent="${2:-$FZX_SESSION}" here="$FZX_SESSION" target cwd="" args=() module mode="" dir child note
   if [[ -z "$e" || "$e" == */* || "$e" == .* ]] || ! fzx::snap_target "$e" target; then printf 'bell'; return 0; fi
+  [[ -s "$FZX_SNAPSHOT_DIR/$e/args" ]] && mapfile -d '' -t args < "$FZX_SNAPSHOT_DIR/$e/args"
+  fzx::moved target args
   module="${target%%:*}"
   [[ "$target" == *:* ]] && mode="${target#*:}"
   dir="$(fzx::module_find "$module")" || { printf 'bell'; return 0; }
@@ -296,7 +298,6 @@ fzx::snap_open() {
     printf '%s' "$note"
     return 0
   fi
-  [[ -s "$FZX_SNAPSHOT_DIR/$e/args" ]] && mapfile -d '' -t args < "$FZX_SNAPSHOT_DIR/$e/args"
   fzx::session_attach "$parent" || fzx::session_attach "$here" || return 1
   # a new screen each time: entries of one module and arguments differ in directory and state
   fzx::session_create_child "$module" "$dir" "${args[@]}" || return 1

@@ -1,7 +1,7 @@
 # fzx TODO
 
 Status: the six steps of `docs/design.md` are done. Modules: actions, applications, audio, audit, aws, bluetooth, browser, capture, claude, clipboard, colors, cron, dirs, displays,
-docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, notifications, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux,
+docker, files, firewall, fonts, fzftab, fzx, git, github, glyphs, gpg, history, i3, kdeconnect, keybindings, logs, man, menu, music, network, notifications, nvim, packages, pass, ps, quick, recent, repl, repos, sessions, shell, snippets, ssh, stdin, systemd, sandbox, tasks, tests, tmux, tmux-env,
 todos, torrents, transcript, trash, workspaces, youtube; zsh widgets in `shell/fzx.zsh`. What has shipped is in CHANGELOG.md. Keep this file current:
 add what you find, and tick items off (`- [x]`) as they land, never delete them; once every item of a section
 is ticked, the section moves to `## Completed` at the end as a `### <heading> (completed YYYY-MM-DD)` block
@@ -265,6 +265,9 @@ Reviewed: 2026-12-30
       column worth sorting by, and a toggle through off, ago-compact (2d), ago (2 days, the default) and date where dates show.
 
 ## 6. New modules
+
+- [x] **tmux: fewer modes** (p2) [module] (added 2026-12-31) (done 2026-12-31 14:43): the reference lists in a module of their own, `tmux-env`
+      (keys, options, variables, commands), with styles, formats, status and hooks as kinds of options.
 
 Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, vendored widgets and
 completers, the fzf attempt's modules, fzf-scripts) and checked against what is installed here

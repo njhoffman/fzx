@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# tmux: object navigation, buffers and reference browsers (extraction from panes: the capture module,
-# which ctrl-o opens on the pane under the cursor).
+# tmux: sessions, windows, panes and paste buffers (text from a pane: the capture module, which ctrl-o opens on the one
+# under the cursor; keys, options, variables and commands: the tmux-env module).
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/core.sh
 source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
@@ -23,8 +23,6 @@ tmux::opts() {
     '--preview-window=right,60%,nohidden'
   )
   FZX_ACTION_ARGS="$args {+s1}"
-  # run reads the key row's metadata (table, key, command), the row under the cursor
-  FZX_ACTION_ARGS_FOR['run']="$args {3}"
   # a session's name or a window's target, not its $N or @N
   FZX_ACTION_ARGS_FOR['copy']='{+4}'
   if fzx::in_session; then

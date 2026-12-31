@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# tmux-env components (kind  name  key  description  flags; see lib/components.sh). Executable: --kind in the module's
+# arguments is where the kind toggle starts
+start="" prev=""
+eval "set -- ${FZX_ARGS_Q:-}"
+for arg in "$@"; do
+  [[ "$prev" == --kind && "$arg" != all ]] && start=",on=$arg"
+  prev="$arg"
+done
+command cat << EOF
+mode  keys       -  key bindings in every table                            default
+mode  options    -  server, session, window and pane options, and hooks    -
+mode  variables  -  format variables and current values                    -
+mode  commands   -  command signatures                                     -
+toggle  kind        alt-k  options: only styles, formats (rendered), the status line's or hooks, in turn  values=styles+formats+status+hooks$start
+toggle  changed     alt-d  keys, options: only changes and local overrides           -
+toggle  unassigned  alt-u  keys: show free keys in the selected table                -
+toggle  empty       alt-e  variables: include empty values; options: the hooks nothing is set for too   -
+toggle  short       alt-c  commands: show names and aliases only                     -
+action  run   alt-enter  keys: run the binding as if its key were pressed (kill- commands ask first)  become
+action  nvim  -          open the whole list in nvim (ft=tmux)                       foreground
+EOF

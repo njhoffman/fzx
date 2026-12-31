@@ -405,7 +405,9 @@ fzx::help_page() {
 # fzx::help_module <module[:mode]>: a module's page: line 1 its description (a mode's, for module:mode), its
 # modes as arguments (the one asked for first), its keys, and where its settings are
 fzx::help_module() {
-  local target="$1" name="${1%%:*}" dir desc
+  local target="$1" name dir desc
+  fzx::moved target
+  name="${target%%:*}"
   fzx::require complete components
   dir="$(fzx::_complete_dirs | awk -F'\t' -v n="$name" '$1 == n { print $2; exit }')"
   [[ -n "$dir" ]] || return 3
