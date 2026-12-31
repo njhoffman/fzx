@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.224.0] - 2026-12-30
+
+### Changed
+
+- fzx needs fzf 0.77 or newer (it was 0.75); `fzx doctor` says so. It fixes keys dropped while a list reloads, among
+  other things, and has what the next changes use.
+
 ## [0.223.0] - 2026-12-30
 
 ### Changed
@@ -4034,7 +4041,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.223.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.224.0...HEAD
+[0.224.0]: https://github.com/njhoffman/fzx/compare/v0.223.0...v0.224.0
 [0.223.0]: https://github.com/njhoffman/fzx/compare/v0.222.1...v0.223.0
 [0.222.1]: https://github.com/njhoffman/fzx/compare/v0.222.0...v0.222.1
 [0.222.0]: https://github.com/njhoffman/fzx/compare/v0.221.0...v0.222.0

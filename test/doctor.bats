@@ -8,7 +8,7 @@ setup() {
   STUBS="$BATS_TEST_TMPDIR/stubs"
   mkdir -p "$STUBS" "$BATS_TEST_TMPDIR/inst"
   # fzf at a version given by the test
-  printf '#!/bin/sh\necho "${STUB_FZF_VERSION:-0.75.1} (abc)"\n' > "$STUBS/fzf"
+  printf '#!/bin/sh\necho "${STUB_FZF_VERSION:-0.77.0} (abc)"\n' > "$STUBS/fzf"
   # zsh's fpath holds the directory the test fills; man finds the page the test installs
   printf '#!/bin/sh\nfor f in %q/_fzx; do [ -e "$f" ] && echo "$f"; done\n' "$BATS_TEST_TMPDIR/inst" > "$STUBS/zsh"
   printf '#!/bin/sh\n[ -e %q ] && echo %q\n' "$BATS_TEST_TMPDIR/inst/fzx.1" "$BATS_TEST_TMPDIR/inst/fzx.1" > "$STUBS/man"
@@ -23,7 +23,7 @@ setup() {
   "$FZX" completion bash > "$BATS_TEST_TMPDIR/bc/completions/fzx"
   run "$FZX" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"✓ fzf 0.75.1"* ]]
+  [[ "$output" == *"✓ fzf 0.77.0"* ]]
   [[ "$output" == *"✓ man page: $BATS_TEST_TMPDIR/inst/fzx.1"* ]]
   [[ "$output" == *"✓ zsh completion: $BATS_TEST_TMPDIR/inst/_fzx"* ]]
   [[ "$output" == *"✓ bash completion: $BATS_TEST_TMPDIR/bc/completions/fzx"* ]]
@@ -42,10 +42,10 @@ setup() {
   [[ "$output" == *"! man page: not installed"* && "$output" == *"! zsh completion: no _fzx"* && "$output" == *"! bash completion: not installed"* ]]
 }
 
-@test "doctor: an fzf older than 0.75 is an error; an unknown switch is refused" {
-  STUB_FZF_VERSION=0.74.2 run "$FZX" doctor
+@test "doctor: an fzf older than 0.77 is an error; an unknown switch is refused" {
+  STUB_FZF_VERSION=0.76.1 run "$FZX" doctor
   [ "$status" -eq 1 ]
-  [[ "$output" == *"✗ fzf 0.74.2: fzx needs fzf 0.75 or newer"* ]]
+  [[ "$output" == *"✗ fzf 0.76.1: fzx needs fzf 0.77 or newer"* ]]
   run "$FZX" doctor --bogus
   [ "$status" -eq 2 ]
   [[ "$output" == *"no such switch: --bogus"* ]]

@@ -1128,26 +1128,26 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       #4916 (shift-space as CSI 32;2u), #4924 (ctrl-bspace csi-u), all open. Until then, a tmux `bind -n
       S-Enter` that sends a key fzf knows while fzf has the pane works but is fragile (popups report the pane
       underneath). When fzf takes them: shift-enter and ctrl-enter for fzx (accept-and-stay, open in a split).
-- [ ] **A second preview (--preview2)** (p3) [feature] (added 2026-12-30): fzf 0.77 runs a second preview command beside the first
+- [~] **A second preview (--preview2)** (p3) [feature] (added 2026-12-30): fzf 0.77 runs a second preview command beside the first
       (`--preview2`, `--preview2-window 30%`, toggle-preview2, preview2-up/-down). Candidates: git (the file's
       diff and its log), files (contents and git log), ps (the process and its open files), todos. Give modules
       a way to name one (off by default, a key to toggle it), and pass it only on fzf 0.77 or newer: 0.75 exits on it.
-- [ ] **Zoom: alt-z in fzx's splits and floats** (p3) [feature] (added 2026-12-30): fzf 0.76 binds alt-z to `toggle-zoom`: `--height` to full
+- [~] **Zoom: alt-z in fzx's splits and floats** (p3) [feature] (added 2026-12-30): fzf 0.76 binds alt-z to `toggle-zoom`: `--height` to full
       screen, and a `--popup` float to the whole window. By its changelog it does nothing elsewhere, so nothing in
       the panes fzx opens itself (lib/run.sh: split-window, new-pane, fzf at --height=100%). There, bind it to
       `tmux resize-pane -Z`, or to a new-pane resize. alt-z is an action of git, colors and fzftab, which hides
       the zoom on those screens: pick another key for one of the two.
-- [ ] **wait: one redraw for a reload and what follows it** (p3) [refactor] (added 2026-12-30): since fzf 0.77 `wait` holds the list and preview
+- [~] **wait: one redraw for a reload and what follows it** (p3) [refactor] (added 2026-12-30): since fzf 0.77 `wait` holds the list and preview
       until the actions around it are done (junegunn/fzf#4989), e.g. `reload-sync(...)+change-query(...)+wait+first`.
       Look at mode and toggle switches (they show the old list filtered, and run its preview) and at
       `track-current+reload-sync` in tests, dirs and shell. Before 0.77 `wait` does not group updates.
-- [ ] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
+- [~] **colors: draw the match backgrounds in the preview and sample** (p3) [feature] (added 2026-12-30): fzf 0.77's hl-bg, hl-bg+ and selected-hl-bg can be
       set in colors:theme, but modules/colors/preview.sh's small fzf draws matches without them, and
       modules/colors/sample.sh has no second preview for the preview2 keys. A saved one makes fzf 0.75 and 0.76
       exit ("invalid color specification"): leave these keys out of the --color passed to an older fzf.
-- [ ] **Spinner setting** (p3) [feature] (added 2026-12-30): fzf 0.76 takes `--spinner=CHARS` and `--no-spinner`. With FZX_GLYPHS plain, or reloads
+- [~] **Spinner setting** (p3) [feature] (added 2026-12-30): fzf 0.76 takes `--spinner=CHARS` and `--no-spinner`. With FZX_GLYPHS plain, or reloads
       every few seconds (ps:top, transcript), a calmer or hidden one may read better. Needs a version check as above.
-- [ ] **Raise the minimum fzf to 0.77** (p3) [chore] (added 2026-12-30): `fzx doctor` takes 0.75. 0.77 fixes what fzx runs into: `reload` and
+- [x] **Raise the minimum fzf to 0.77** (p3) [chore] (added 2026-12-30) (done 2026-12-30 21:54): `fzx doctor` takes 0.75. 0.77 fixes what fzx runs into: `reload` and
       `change-nth` dropped on fast keys, a running reload left behind by `become`, colors carried over a reload,
       {+f} paths under a TMPDIR with spaces. Raising it would drop the version checks the items above need.
       Change lib/doctor.sh, lib/help.sh, README.md and test/doctor.bats together.
@@ -1188,11 +1188,11 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
 - [x] **Shell integration settings undocumented** (p3) [docs] (added 2026-12-30) (done 2026-12-30 09:27): FZX_ZSH_BIN, FZX_ZSH_NO_KEYS_DUMP, FZX_ZSH_NO_SHELL_DUMP appear only in shell/fzx.zsh; its header names the
       ** commands but not FZX_ZSH_COMPLETE; docs/settings.md has no FZX_ZSH_* (generated from config files only). A
       table in design.md, or settings-gen.sh reading fzx.zsh's `: ${FZX_ZSH_...}` defaults.
-- [ ] **CI: the leafo actions target Node 20** (p3) [chore] (added 2026-12-30) GitHub deprecated Node 20 and forces `leafo/gh-actions-lua@v10` and `leafo/gh-actions-luarocks@v4` onto Node 24.
+- [~] **CI: the leafo actions target Node 20** (p3) [chore] (added 2026-12-30) GitHub deprecated Node 20 and forces `leafo/gh-actions-lua@v10` and `leafo/gh-actions-luarocks@v4` onto Node 24.
       They still work, with a warning on every run (.github/workflows/ci.yml), and v10 logs a failed cache restore
       and save too ("Cache service responded with 400"), so Lua is built each time. Newer majors of both are out:
       move to them and check that prettypath still installs under Lua 5.1.
-- [ ] **Four tests fail when the machine is busy** (p3) [test] (added 2026-12-30) In a full run beside another project's suite (load 28 on 8 cores) these failed; each passed on its own.
+- [~] **Four tests fail when the machine is busy** (p3) [test] (added 2026-12-30) In a full run beside another project's suite (load 28 on 8 cores) these failed; each passed on its own.
       test/network.bats:182 (its first run must end within the stub's 2.5s sleep), test/shell.bats:263 (the second
       run must land inside a 1s refresh), test/complete.bats:46 and the test after it (zpty listings with time
       limits). Have the stubs wait for a file the test creates instead of sleeping.

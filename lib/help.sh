@@ -232,7 +232,7 @@ x	fzx completion bash > ~/.local/share/bash-completion/completions/fzx	Install i
 
 @	fzx doctor	Check fzf, tmux and the tools fzx uses, and its installed files
 u	fzx doctor
-d	A row each, marked fine, missing but optional (with what goes without it), or broken. bash 5 and fzf 0.75
+d	A row each, marked fine, missing but optional (with what goes without it), or broken. bash 5 and fzf 0.77
 d	are needed; tmux, jq, curl, python3 and prettypath are optional. The installed man page and the zsh and bash
 d	completions are compared with what this fzx prints now (fzx _man, fzx completion zsh|bash): a stale copy
 d	documents and completes what was. Exits 1 when a row is broken.

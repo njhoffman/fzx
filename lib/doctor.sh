@@ -45,7 +45,7 @@ fzx::doctor() {
   esac
   fzx::version version
   printf 'fzx %s (%s)\n' "$version" "${FZX_ROOT/#$HOME/\~}"
-  # needed: bash 5 (EPOCHREALTIME, wait -n -p), fzf 0.75 (--popup, --footer, --listen, bg-transform)
+  # needed: bash 5 (EPOCHREALTIME, wait -n -p), fzf 0.77 (--preview2, --spinner, toggle-zoom, hl-bg colors, a wait that groups updates)
   if ((BASH_VERSINFO[0] >= 5)); then
     fzx::_doctor_row ✓ "bash $BASH_VERSION"
   else
@@ -53,10 +53,10 @@ fzx::doctor() {
   fi
   if type -P fzf > /dev/null; then
     read -r fzf_v _ < <(command fzf --version 2> /dev/null)
-    if fzx::_doctor_ver "${fzf_v:-0}" 0.75; then
+    if fzx::_doctor_ver "${fzf_v:-0}" 0.77; then
       fzx::_doctor_row ✓ "fzf $fzf_v"
     else
-      fzx::_doctor_row ✗ "fzf ${fzf_v:-?}: fzx needs fzf 0.75 or newer (--popup, --footer, --listen)"
+      fzx::_doctor_row ✗ "fzf ${fzf_v:-?}: fzx needs fzf 0.77 or newer (--preview2, --spinner)"
     fi
   else
     fzx::_doctor_row ✗ "fzf: not found on PATH"
