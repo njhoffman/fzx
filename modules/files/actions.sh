@@ -204,6 +204,7 @@ files::_unique() {
 files::put() {
   local dest="${1:-}" p what tool=(mv -n) rc=0
   local paths=() go=()
+  local -A named=()
   fzx::require session builtin
   fzx::session_args
   files::args "${FZX_ARGS[@]}" || return
@@ -215,7 +216,11 @@ files::put() {
       printf 'files: gone: %s\n' "$p"
     elif [[ -e "${dest%/}/${p##*/}" || -L "${dest%/}/${p##*/}" ]]; then
       printf 'files: already there, left alone: %s\n' "${dest%/}/${p##*/}"
+    elif [[ -n "${named[${p##*/}]:-}" ]]; then
+      # from different directories; mv -n would skip the second and say nothing
+      printf 'files: two of one name, left alone: %s\n' "$p"
     else
+      named[${p##*/}]=1
       go+=("$p")
       continue
     fi
@@ -225,8 +230,15 @@ files::put() {
   files::_what what "${go[@]}"
   fzx::confirm "$FILES_OP $what" "to ${dest/#$HOME/\~}?" || return 0
   [[ "$FILES_OP" == copy ]] && tool=(cp -a)
-  # two of one name from different directories: mv and cp refuse the second
   command "${tool[@]}" -t "$dest" -- "${go[@]}" || rc=1
+  if [[ "$FILES_OP" == move ]]; then
+    # mv -n says nothing about a name taken meanwhile
+    for p in "${go[@]}"; do
+      [[ -e "$p" || -L "$p" ]] || continue
+      printf 'files: not moved: %s\n' "$p"
+      rc=1
+    done
+  fi
   : > "$FILES_FROM.done"
   ((rc)) && fzx::pause
   return "$rc"
@@ -234,7 +246,7 @@ files::put() {
 
 # files::rename_pairs <from...> -- <to...>: each path to its new name, or none of them: the new names must be
 # different, free (or one of the paths being renamed, as in a swap), and not under one another's path. A name
-# without a leading / is in the path's own directory; directories missing on the way are made
+# without a leading / or ~/ is in the path's own directory; directories missing on the way are made
 files::rename_pairs() {
   local from=() to=() f t i j dir tmp n=0 rc=0 chain=""
   local -A was=() taken=()
@@ -243,7 +255,12 @@ files::rename_pairs() {
   for t; do
     f="${from[n]}"
     n=$((n + 1))
-    [[ "$t" == /* ]] || t="${f%/*}/$t"
+    # shellcheck disable=SC2088  # as typed
+    case "$t" in
+      /*) ;;
+      "~" | "~/"*) t="$HOME${t#\~}" ;;
+      *) t="${f%/*}/$t" ;;
+    esac
     [[ "$t" == / ]] || t="${t%/}"
     to+=("$t")
   done

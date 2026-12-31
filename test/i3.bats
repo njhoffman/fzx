@@ -78,7 +78,7 @@ src() { FZX_MODE="$1" "$I3M/source.sh"; }
   "$I3M/actions.sh" kill 21
   [ "$(cat "$CALLS")" = 'i3-msg -- [con_id=13] focus
 i3-msg -- [con_id=51] scratchpad show
-i3-msg -- workspace "my \"ws\""
+i3-msg -- workspace --no-auto-back-and-forth "my \"ws\""
 i3-msg -- [con_id=11] move scratchpad
 i3-msg -- [con_id=13] move scratchpad
 i3-msg -- [con_id=11] floating toggle

@@ -252,7 +252,7 @@ policy) are in [design.md](design.md#configuration).
 ## glyphs
 
 - `FZX_GLYPHS_UNICODE_DIR` = `/usr/share/unicode`: where the Unicode data is (UnicodeData.txt, Blocks.txt, emoji/emoji-test.txt; the unicode-data package)
-- `FZX_GLYPHS_NERD_URL` = `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json`: what the update action downloads (into $FZX_CACHE_DIR/glyphs, used instead of the module's own copy)
+- `FZX_GLYPHS_NERD_URL` = `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json`: what the update action downloads (into $FZX_STATE_DIR/glyphs, used instead of the module's own copy)
 - `FZX_GLYPHS_GITMOJI_URL` = `https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json` (as above)
 
 ## history

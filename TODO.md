@@ -1096,7 +1096,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **History: a reopened screen sends to the old --to pane** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): an entry keeps
       state/output_pane, output_loop and output_auto (fzx::_snap_keeps), so enter's output goes to a pane id that may
       be gone or another pane by now (reproduced). Leave out output_*, resize_hook, float_* and parent_select.
-- [ ] **Opening a hidden mode takes over the module's own screen** (p2) [bug] (added 2026-12-30): `nav goto
+- [x] **Opening a hidden mode takes over the module's own screen** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): `nav goto
       MODULE:MODE` calls fzx::comp_load without `fzx::require components`, so a hidden mode's session is not kept
       apart: from the menu git:templates, back, then git opens the templates again (reproduced; lib/nav.sh
       fzx::_nav_goto; "comp_load: command not found" in the log).
@@ -1110,10 +1110,10 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [ ] **alt-z zooms with tmux when a split fell back to inline** (p2) [bug] (added 2026-12-30): it reads the root's
       state/placement, not fzx::placement's answer: outside tmux with --split, or --float on a tmux without floating
       panes, fzf's own zoom is replaced (seen with --dry-run; lib/opts.sh).
-- [ ] **files: moving two files of one name leaves one behind, silently** (p2) [bug] (added 2026-12-30): `mv -n` skips
+- [x] **files: moving two files of one name leaves one behind, silently** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): `mv -n` skips
       the second with status 0 (reproduced; files::put). Refuse names that repeat, or check afterwards that each
       source is gone.
-- [ ] **files: renaming to ~/name makes a directory called ~** (p2) [bug] (added 2026-12-30): files::rename_pairs does
+- [x] **files: renaming to ~/name makes a directory called ~** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): files::rename_pairs does
       not expand a leading ~/ as files::new does (reproduced).
 - [ ] **git diff: ranges whose end has a dot break the blame and history previews** (p2) [bug] (added 2026-12-30):
       `${GIT_REV##*.}` turns v1.0..v1.1 into 1 (reproduced; modules/git/preview.sh, twice). `##*..`.
@@ -1127,16 +1127,16 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **colors:fzf: saving drops saved colors whose key has a hyphen** (p2) [bug] (added 2026-12-30) (done 2026-12-30 23:43): re_fzx in
       colors::theme_saved takes [A-Za-z0-9_] only: aws_icon_cache-subnets and aws_icon_db-subnets are lost by the next
       save (reproduced).
-- [ ] **glyphs: gc deletes the downloaded tables after 7 days** (p2) [bug] (added 2026-12-30): alt-U saves them under
+- [x] **glyphs: gc deletes the downloaded tables after 7 days** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): alt-U saves them under
       the cache dir, which gc sweeps by age, and the bundled ones come back unsaid (reproduced). Keep them in the
       state dir.
-- [ ] **i3: actions hit the wrong workspace with workspace_auto_back_and_forth** (p2) [bug] (added 2026-12-30): on
+- [x] **i3: actions hit the wrong workspace with workspace_auto_back_and_forth** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): on
       here: `workspace X` on the focused one goes to the previous, so alt-O moves that and enter leaves (reproduced in
       a private i3). `--no-auto-back-and-forth` in all three commands (modules/i3/actions.sh).
 - [ ] **network: ctrl-x on a process that has ended goes to sudo** (p2) [bug] (added 2026-12-30): `-O /proc/PID` is
       false for a missing pid too, so a stale row runs `sudo kill` on it (reproduced with a stub). Say it is gone;
       signal each pid once.
-- [ ] **pass: alt-N without a display makes the entry, then fails** (p2) [bug] (added 2026-12-30): `pass generate
+- [x] **pass: alt-N without a display makes the entry, then fails** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): `pass generate
       --clip` writes the entry before its clip fails (read in both scripts, not run). Generate without --clip, then
       copy through pass::clip_secret; FZX_PASS_CLIP_TIME should hold for pass's own --clip too.
 - [ ] **firewall: route rules cannot be deleted while ufw is off, nor added** (p2) [bug] (added 2026-12-30): `ufw

@@ -25,14 +25,14 @@ glyphs::args() {
 
 # glyphs::nerd_json: the glyph names in use: the downloaded ones when there are, else the module's own
 glyphs::nerd_json() {
-  local f="$FZX_CACHE_DIR/glyphs/glyphnames.json"
+  local f="$FZX_STATE_DIR/glyphs/glyphnames.json"
   [[ -s "$f" ]] || f="$GLYPHS_DIR/data/glyphnames.json"
   printf '%s\n' "$f"
 }
 
 # glyphs::gitmoji_json: the gitmoji table in use: the downloaded one when there is, else the module's own
 glyphs::gitmoji_json() {
-  local f="$FZX_CACHE_DIR/glyphs/gitmojis.json"
+  local f="$FZX_STATE_DIR/glyphs/gitmojis.json"
   [[ -s "$f" ]] || f="$GLYPHS_DIR/data/gitmojis.json"
   printf '%s\n' "$f"
 }

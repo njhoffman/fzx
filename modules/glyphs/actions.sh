@@ -16,10 +16,10 @@ glyphs::escape() {
   printf '%s\n' "$out"
 }
 
-# glyphs::update: the latest glyph names from Nerd Fonts (FZX_GLYPHS_NERD_URL) into the cache, used from then
-# on instead of the module's own; kept only when it is a glyph table
+# glyphs::update: the latest glyph names from Nerd Fonts (FZX_GLYPHS_NERD_URL) into the state directory (gc sweeps
+# the cache by age), used from then on instead of the module's own; kept only when it is a glyph table
 glyphs::update() {
-  local file="$FZX_CACHE_DIR/glyphs/glyphnames.json" tmp
+  local file="$FZX_STATE_DIR/glyphs/glyphnames.json" tmp
   mkdir -p -- "${file%/*}" || return
   fzx::mktemp tmp || return
   printf 'downloading %s\n' "$FZX_GLYPHS_NERD_URL"
@@ -33,9 +33,9 @@ glyphs::update() {
   command jq -r '"Nerd Fonts \(.METADATA.version) (\(.METADATA.date[0:10])): \(length - 1) glyphs"' -- "$file"
 }
 
-# glyphs::gitmoji_update: the latest gitmoji table (FZX_GLYPHS_GITMOJI_URL) into the cache, the same way
+# glyphs::gitmoji_update: the latest gitmoji table (FZX_GLYPHS_GITMOJI_URL), the same way
 glyphs::gitmoji_update() {
-  local file="$FZX_CACHE_DIR/glyphs/gitmojis.json" tmp
+  local file="$FZX_STATE_DIR/glyphs/gitmojis.json" tmp
   mkdir -p -- "${file%/*}" || return
   fzx::mktemp tmp || return
   printf 'downloading %s\n' "$FZX_GLYPHS_GITMOJI_URL"

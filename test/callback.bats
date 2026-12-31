@@ -266,6 +266,22 @@ set_modes() {
   [[ "$output" == "become:$FZX --resume "*" -m :two" ]]
 }
 
+@test "nav goto: a hidden mode has a session of its own, apart from the module's" {
+  local plain hidden
+  run "$FZX" _cb nav goto git
+  [ "$status" -eq 0 ]
+  plain="${output##*--resume }" plain="${plain%% *}"
+  run "$FZX" _cb nav goto git:templates
+  [ "$status" -eq 0 ]
+  hidden="${output##*--resume }" hidden="${hidden%% *}"
+  [ -n "$plain" ] && [ "$plain" != "$hidden" ] || false
+  # a mode that is not hidden is a view of the module's
+  run "$FZX" _cb nav goto git:log
+  [[ "$output" == *"--resume $plain "* ]]
+  run "$FZX" _cb nav goto git:templates
+  [[ "$output" == *"--resume $hidden "* ]]
+}
+
 @test "nav goto: an unknown module fails with 2 and creates nothing" {
   run "$FZX" _cb nav goto nope
   [ "$status" -eq 2 ]

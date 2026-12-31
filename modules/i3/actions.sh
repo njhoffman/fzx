@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # i3 actions. Windows and the scratchpad (con ids): focus, move (to a workspace, asked), scratch (to the
 # scratchpad), float (toggle), kill, show (scratchpad); workspaces (names): switch, output (move to another
-# output, asked), rename (asked).
+# output, asked), rename (asked). A workspace is named with --no-auto-back-and-forth: with i3's
+# workspace_auto_back_and_forth on, the focused one's name means the previous one.
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -34,21 +35,21 @@ i3::action() {
       fzx::require ask
       fzx::ask "$FZX_STATE_DIR/i3/workspaces" "move to the workspace:" dest || return 0
       i3::_q "$dest" q
-      for id; do i3::msg "[con_id=$id] move container to workspace $q" || rc=1; done
+      for id; do i3::msg "[con_id=$id] move --no-auto-back-and-forth container to workspace $q" || rc=1; done
       ;;
     scratch) for id; do i3::msg "[con_id=$id] move scratchpad" || rc=1; done ;;
     float) for id; do i3::msg "[con_id=$id] floating toggle" || rc=1; done ;;
     kill) for id; do i3::msg "[con_id=$id] kill" || rc=1; done ;;
     switch)
       i3::_q "$1" q
-      i3::msg "workspace $q" || rc=1
+      i3::msg "workspace --no-auto-back-and-forth $q" || rc=1
       ;;
     output)
       local out
       fzx::require ask
       fzx::ask "$FZX_STATE_DIR/i3/outputs" "move workspace $1 to the output (left, right, or a name: $(command i3-msg -t get_outputs 2> /dev/null | command jq -r '[.[] | select(.active) | .name] | join(" ")')):" out || return 0
       i3::_q "$1" q
-      i3::msg "workspace $q; move workspace to output $out" || rc=1
+      i3::msg "workspace --no-auto-back-and-forth $q; move workspace to output $out" || rc=1
       ;;
     rename)
       local name n

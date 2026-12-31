@@ -194,7 +194,7 @@ pass::action() {
       fi
       # pass prints the password: never to the terminal
       "$cmd" generate -- "$new" "${FZX_PASS_LENGTH:-25}" > /dev/null || return
-      pass::password_clip "$new"
+      pass::password_clip "$new" || { printf 'pass: %s is made, but its password was not copied\n' "$new" >&2; return 1; }
       ;;
     rename)
       [[ -n "${1:-}" ]] || return 0

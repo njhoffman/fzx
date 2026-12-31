@@ -22,7 +22,7 @@ FZX_KEYS[glyphs.into]=ctrl-o # blocks: open the block; unicode: open the charact
 
 # where the Unicode data is (UnicodeData.txt, Blocks.txt, emoji/emoji-test.txt; the unicode-data package)
 FZX_GLYPHS_UNICODE_DIR="${FZX_GLYPHS_UNICODE_DIR:-/usr/share/unicode}"
-# what the update action downloads (into $FZX_CACHE_DIR/glyphs, used instead of the module's own copy)
+# what the update action downloads (into $FZX_STATE_DIR/glyphs, used instead of the module's own copy)
 FZX_GLYPHS_NERD_URL="${FZX_GLYPHS_NERD_URL:-https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json}"
 FZX_GLYPHS_GITMOJI_URL="${FZX_GLYPHS_GITMOJI_URL:-https://raw.githubusercontent.com/carloscuesta/gitmoji/master/packages/gitmojis/src/gitmojis.json}"
 

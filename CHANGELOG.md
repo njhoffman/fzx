@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.2] - 2026-12-31
+
+### Fixed
+
+- files: moving two files of one name into a directory left the second behind and said nothing. It is named now, for copies
+  too.
+- files: renaming to `~/name` made a directory called `~`.
+- i3: with `workspace_auto_back_and_forth` on, switching to, moving a window to or moving the focused workspace acted on the
+  previous one.
+- glyphs: the tables alt-U downloads were deleted by the cleanup after 7 days. They are kept in the state directory now:
+  download them again once.
+- Opening a hidden mode (git:templates from the menu) took over the module's own screen, which then opened in that mode.
+- pass: alt-N without a display made the entry and then failed. It copies through tmux now, or says what was made.
+
 ## [0.232.1] - 2026-12-31
 
 ### Fixed
@@ -4159,7 +4173,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.2...HEAD
+[0.232.2]: https://github.com/njhoffman/fzx/compare/v0.232.1...v0.232.2
 [0.232.1]: https://github.com/njhoffman/fzx/compare/v0.232.0...v0.232.1
 [0.232.0]: https://github.com/njhoffman/fzx/compare/v0.231.0...v0.232.0
 [0.231.0]: https://github.com/njhoffman/fzx/compare/v0.230.0...v0.231.0

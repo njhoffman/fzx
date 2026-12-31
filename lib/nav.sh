@@ -654,7 +654,10 @@ fzx::_nav_goto() {
   # a module's modes are views of one session (the menu's ps and ps:tree share it), but a hidden mode's
   # session has that mode alone: it is a screen of its own (a repository's hub, files and runs, the same args)
   local keyed="$module"
-  if [[ -n "$mode" ]] && (fzx::comp_load "$dir" "$module" && [[ " ${FZX_MODES_HIDDEN[*]} " == *" $mode "* ]]); then
+  # in a subshell: this screen's own table and arguments stay
+  # shellcheck disable=SC2030,SC2034  # read by fzx::comp_load
+  if [[ -n "$mode" ]] && (fzx::require components && FZX_MODULE_DIR="$dir" FZX_MODULE="$module" FZX_ARGS=("$@") &&
+    fzx::comp_load "$dir" "$module" 2> /dev/null && [[ " ${FZX_MODES_HIDDEN[*]} " == *" $mode "* ]]); then
     keyed="$target"
   fi
   if ((ancestor)) && [[ "$keyed" == "$module" ]] && fzx::_nav_ancestor "$module" child "$@"; then

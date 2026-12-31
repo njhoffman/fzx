@@ -240,6 +240,12 @@ wait_for() {
   [[ "$output" == "copied the password of web/new;"* && "$output" != *n3w-one* ]]
   [ "$(cat "$CLIP")" = n3w-one ]
   rm -f "$CALLS"
+  # no clipboard: the entry is there all the same, and it says so
+  rm -f "$BATS_TEST_TMPDIR/norender/pbcopy"
+  WAYLAND_DISPLAY= DISPLAY= TMUX= run action generate web/new
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"web/new is made, but its password was not copied"* ]]
+  rm -f "$CALLS"
   run action generate web/mail
   [ "$status" -eq 1 ]
   [[ "$output" == *"web/mail exists"* ]]

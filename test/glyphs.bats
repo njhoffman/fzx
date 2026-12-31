@@ -241,3 +241,16 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   FZX_GLYPHS_UNICODE_DIR=/nonexistent run glyphs::applicable glyphs:emoji
   [ "$status" -ne 0 ]
 }
+
+@test "update: the downloaded tables outlive a cleanup of the cache" {
+  run "$GLYPHS/actions.sh" update
+  [ "$status" -eq 0 ]
+  run src nerd
+  [ "${#lines[@]}" -eq 120 ]
+  find "$FZX_CACHE_DIR" "$FZX_STATE_DIR" -type f -exec touch -d '30 days ago' {} +
+  run "$FZX" gc
+  [ "$status" -eq 0 ]
+  [ ! -e "$FZX_CACHE_DIR/glyphs/nerd.tsv" ]
+  run src nerd
+  [ "${#lines[@]}" -eq 120 ]
+}

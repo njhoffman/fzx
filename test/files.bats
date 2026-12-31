@@ -660,6 +660,38 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
   [ ! -e "$B/top" ] && [ -e "$B/a-b/top" ] || false
 }
 
+@test "move and copy: two of one name: the first goes, the second is named and left" {
+  load_libs log session
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty" FZX_MODE=dest
+  local op top topdir
+  mkdir -p "$B/d1" "$B/d2" "$B/to-move" "$B/to-copy"
+  for op in copy move; do
+    echo one > "$B/d1/same" && echo two > "$B/d2/same"
+    fzx::session_create files "$FILES" "$B"
+    top="$FZX_SESSION" topdir="$FZX_SESSION_DIR"
+    FZX_MODE=files "$FZX" _cb transform put "$op" "$B/d1/same" "$B/d2/same" > /dev/null
+    fzx::session_create_child files "$FILES" "$B" --op "$op" --from "$topdir/state/files_$op"
+    fzx::state_set mode dest
+    printf 'y' > "$FZX_TTY"
+    run "$FZX" _cb action put "$B/to-$op"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"two of one name, left alone: $B/d2/same"* ]]
+    [ "$(< "$B/to-$op/same")" = one ] && [ "$(< "$B/d2/same")" = two ] || false
+  done
+  [ ! -e "$B/d1/same" ]
+}
+
+@test "rename: a name from ~/ is under the home directory, not in a directory called ~" {
+  export HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$HOME"
+  run names "$B/top" -- '~/new/top'
+  [ "$status" -eq 0 ]
+  [ -e "$HOME/new/top" ] && [ ! -e "$B/~" ] && [ ! -e "$B/top" ] || false
+  # ~ alone is there already
+  run names "$HOME/new/top" -- '~'
+  [ "$status" -eq 1 ] && [ -e "$HOME/new/top" ] || false
+}
+
 # names <from...> -- <to...>: files::rename_pairs
 names() {
   bash -c 'source "$1/actions.sh"; shift; files::rename_pairs "$@"' _ "$FILES" "$@"
