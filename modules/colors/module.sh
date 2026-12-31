@@ -54,14 +54,21 @@ colors::opts() {
 
 # colors::_pick_header: the picker's header: the setting and its value, how to give your own
 colors::_pick_header() {
-  local i id="" value=""
+  local i id="" value="" name
   for ((i = 0; i < ${#FZX_ARGS[@]}; i++)); do
     case "${FZX_ARGS[i]}" in
       --key) id="${FZX_ARGS[i + 1]:-}" ;;
       --value) value="${FZX_ARGS[i + 1]:-}" ;;
     esac
   done
-  FZX_OPTS+=("--header=${id#*:}: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzf:* ]] && echo "fzf's syntax" || echo SGR) for your own")
+  # fzf-tab's group colors come from the fzftab module, which names them so
+  case "$id" in
+    cycle:new) name="a new cycle color" ;;
+    map:* | cycle:*) name="group:${id#*:}" ;;
+    map2:* | cycle2:*) name="group:${id#*:}, second color" ;;
+    *) name="${id#*:}" ;;
+  esac
+  FZX_OPTS+=("--header=$name: ${value:-(not set)}  type #rrggbb, 0-255 or $([[ "$id" == fzf:* ]] && echo "fzf's syntax" || echo SGR) for your own")
 }
 
 fzx::module_main "$@"

@@ -37,7 +37,7 @@ lib() {
   # shellcheck source=../modules/fzftab/actions.sh
   source "$FZFTAB/actions.sh" || :
   fzx::session_create fzftab "$FZFTAB"
-  fzx::state_set mode groups
+  fzx::state_set mode colors
 }
 
 @test "styles: SGR to a style and back (hex, 256, names, bright, attributes; a background dropped)" {
@@ -53,20 +53,26 @@ lib() {
   fzftab::sgr_of "bright-blue nope 38;5;80" s && [ "$s" = "94;38;5;80" ]
 }
 
-@test "groups: each pattern with its style and the names it colors (the first pattern matching); standalone the file" {
-  run src groups
+@test "colors: the group patterns (group:PATTERN, the names each colors), the cycle (group:N), then the roles" {
+  run src colors
   [ "$status" -eq 0 ]
-  [ "${#lines[@]}" -eq 3 ]
-  [[ "${lines[0]}" == "map:*command*"$'\t'*"*command*"*"#00d7af"*"command"$'\t#00d7af\t38;2;0;215;175\t\t' ]]
-  [[ "${lines[1]}" == "map:(*option*|*switch*|*flag*)"$'\t'*"#5f87ff bold"*" option"$'\t'* ]]
-  [[ "${lines[2]}" == "map:placeholder"$'\t'* ]]
-}
-
-@test "cycle: the colors in order, by place" {
-  run src cycle
-  # (the second swatch, blank: no second color)
-  [ "${lines[0]}" = $'cycle:1\t   Abc         1  #00afff\t#00afff\t38;2;0;175;255\t\t' ]
-  [ "${lines[1]}" = $'cycle:2\t   Abc         2  red\tred\t31\t\t' ]
+  [ "${#lines[@]}" -eq 7 ]
+  [[ "${lines[0]}" == "map:*command*"$'\t'*" group:*command* "*"#00d7af"*"command"$'\t#00d7af\t38;2;0;215;175\t\t' ]]
+  [[ "${lines[1]}" == "map:(*option*|*switch*|*flag*)"$'\t'*" group:(*option*|*switch*|*flag*) "*"#5f87ff bold"*" option"$'\t'* ]]
+  [[ "${lines[2]}" == "map:placeholder"$'\t'*" group:placeholder "* ]]
+  [[ "${lines[3]}" == $'cycle:1\t'*" group:1 "*" #00afff "*$'\t#00afff\t38;2;0;175;255\t\t' ]]
+  [[ "${lines[4]}" == $'cycle:2\t'*" group:2 "*" red "*$'\tred\t31\t\t' ]]
+  [[ "${lines[5]}" == $'color:program_name\t'* && "${lines[6]}" == $'color:description\t'* ]]
+  # the styles start in one column, whatever the row's kind
+  local l d cols=()
+  for l in "${lines[0]}" "${lines[3]}" "${lines[5]}"; do
+    d="${l#*$'\t'}"
+    cols+=("$(awk '{ match($0, /#|\(fzf-tab/); print RSTART }' <<< "$d")")
+  done
+  [ "${cols[0]}" = "${cols[1]}" ] && [ "${cols[1]}" = "${cols[2]}" ] || false
+  # the former modes are gone
+  run "$FZX" -m fzftab:cycle --dry-run
+  [ "$status" -eq 2 ]
 }
 
 @test "seen: each name once with its commands, the pattern coloring it or the cycle, * when something uses it" {
@@ -170,14 +176,14 @@ lib() {
   [[ "$(fzftab::work)" == *$'map\t(*option*|*switch*|*flag*)\t81 bold'* ]]
 }
 
-@test "transforms: new takes the query as a pattern (none: a note), one more cycle color; sources do nothing" {
+@test "transforms: new takes the query as a pattern, without one adds a cycle color; sources do nothing" {
   lib
-  FZX_MODE=groups FZF_QUERY="" run fzftab::transform new
-  [[ "$output" == "change-footer"*"type the new pattern"* ]]
-  FZX_MODE=groups FZF_QUERY="*unit*" run fzftab::transform new
-  [[ "$output" == "become:"*" -m :pick" ]]
-  FZX_MODE=cycle FZF_QUERY="" run fzftab::transform new
-  [[ "$output" == "become:"*" -m :pick" ]]
+  FZX_MODE=colors FZF_QUERY="*unit*" run fzftab::transform new
+  [[ "$output" =~ --resume\ ([^ ]+)\  ]]
+  [[ "$(tr '\0' ' ' < "$FZX_SESSIONS_DIR/${BASH_REMATCH[1]}/meta/args")" == *"--key map:*unit* "* ]]
+  FZX_MODE=colors FZF_QUERY="" run fzftab::transform new
+  [[ "$output" =~ --resume\ ([^ ]+)\  ]]
+  [[ "$(tr '\0' ' ' < "$FZX_SESSIONS_DIR/${BASH_REMATCH[1]}/meta/args")" == *"--key cycle:new "* ]]
   FZX_MODE=sources run fzftab::transform new
   [ "$output" = bell ]
   run fzftab::transform edit src:1 "" ""
@@ -197,7 +203,7 @@ lib() {
   [[ "$output" == *"help previews"* ]]
 }
 
-@test "preview and notes name the keys as bound: new alt-N, save alt-s, and keys set otherwise" {
+@test "preview names the keys as bound: new alt-N, save alt-s, and keys set otherwise" {
   lib
   source "$FZFTAB/preview.sh" || :
   run fzftab::preview "map:*command*" 81 "38;5;81"
@@ -214,10 +220,6 @@ lib() {
   [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output" | tail -1)" == *"ctrl-s save"* ]]
   run fzftab::preview "map:*command*" 81 "38;5;81"
   [[ "$(sed 's/\x1b\[[0-9;]*m//g' <<< "$output" | tail -1)" == *"ctrl-n new pattern"* ]]
-  # the note when there is no query names it too
-  source "$FZFTAB/actions.sh" || :
-  FZX_MODE=groups FZF_QUERY="" run fzftab::transform new
-  [[ "$output" == *"first, then ctrl-n"* ]]
 }
 
 @test "preview: a cycle color's lists: the group at its place that no pattern colors" {
@@ -326,13 +328,13 @@ more_rows() {
   lib
   printf '%s\n' $'set:show-group\tnone' > "$FZX_SESSION_DIR/state/theme_pending"
   run bash -c "FZX_MODE=colors FZX_SESSION_DIR='$FZX_SESSION_DIR' '$FZFTAB/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
-  # the roles from the preview command's --roles, in its order
-  [ "${#lines[@]}" -eq 2 ]
-  [[ "${lines[0]}" == "color:program_name"$'\t'*"program_name"*"(fzf-tab's default)"*"help previews: the name"$'\t\t\t\t' ]]
-  [[ "${lines[1]}" == "color:description"$'\t'*"description"*"#5f87af italic"*$'\t#5f87af italic\t38;2;95;135;175;3\t\t' ]]
+  # the roles (after two patterns and a cycle color) from the preview command's --roles, in its order
+  [ "${#lines[@]}" -eq 5 ]
+  [[ "${lines[3]}" == "color:program_name"$'\t'*"program_name"*"(fzf-tab's default)"*"help previews: the name"$'\t\t\t\t' ]]
+  [[ "${lines[4]}" == "color:description"$'\t'*"description"*"#5f87af italic"*$'\t#5f87af italic\t38;2;95;135;175;3\t\t' ]]
   # without --roles: the six it started with
-  FZX_FZFTAB_PREVIEW_CMD="" run bash -c "FZX_MODE=colors '$FZFTAB/source.sh'"
-  [ "${#lines[@]}" -eq 6 ]
+  FZX_FZFTAB_PREVIEW_CMD="" run bash -c "FZX_MODE=colors '$FZFTAB/source.sh' | grep -c '^color:'"
+  [ "$output" = 6 ]
   run bash -c "FZX_MODE=settings FZX_SESSION_DIR='$FZX_SESSION_DIR' '$FZFTAB/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
   # the spec's editable settings: its key row is not one
   [ "${#lines[@]}" -eq "$(awk -F'\t' '!/^#/ && $2 != "key"' "$FZX_FZFTAB_SPEC" | wc -l)" ]
@@ -434,13 +436,11 @@ more_rows() {
   fzftab::applicable fzftab:seen
   FZX_FZFTAB_GROUP_LOG="$BATS_TEST_TMPDIR/none" run fzftab::applicable fzftab:seen
   [ "$status" -ne 0 ]
-  [ "$(fzftab::summary fzftab)" = "3 patterns" ]
-  [ "$(fzftab::summary fzftab:cycle)" = "2 colors" ]
+  [ "$(fzftab::summary fzftab)" = "3 patterns, 2 cycle colors, 0 roles" ]
   [ "$(fzftab::summary fzftab:seen)" = "4 names" ]
   [ "$(fzftab::summary fzftab:sources)" = "2 command lines" ]
-  [ "$(fzftab::summary fzftab:colors)" = "0 roles set" ]
   more_rows
-  [ "$(fzftab::summary fzftab:colors)" = "1 role set" ]
+  [ "$(fzftab::summary fzftab:colors)" = "2 patterns, 1 cycle color, 1 role" ]
   [ "$(fzftab::summary fzftab:settings)" = "2 settings set" ]
 }
 
@@ -462,4 +462,14 @@ more_rows() {
   [ "$output" -gt 10 ]
   run bash -c "HOME='$BATS_TEST_TMPDIR' FZX_FZFTAB_SPEC= FZF_TAB_HOME= NO_COLOR=1 FZX_MODE=settings '$FZFTAB/source.sh'"
   [[ "$output" == $'\tno fzf-tab zstyle spec'* ]]
+}
+
+@test "the picker's header names a group row as the list does: group:PATTERN, group:N, its second color" {
+  stub_fzf
+  local k
+  for k in "map:*unit*|group:*unit*: red " "cycle:2|group:2: red " "cycle2:1|group:1, second color: red " "color:description|description: red "; do
+    run "$FZX" -m colors:pick --key "${k%%|*}" --value red
+    read_fzf_args
+    [[ " ${FZF_ARGS[*]} " == *" --header=${k#*|}"* ]]
+  done
 }

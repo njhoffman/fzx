@@ -1,14 +1,12 @@
 # fzftab components: kind  name  key  description  flags (see lib/components.sh)
-mode    groups   -  name patterns and their colors (a second for the words after the first): the first pattern matching a group colors it  default
-mode    cycle    -  the colors the other groups take in turn, by their place in the list   -
-mode    colors   -  fzf-tab's global color roles: descriptions, their separator, help previews' parts   -
+mode    colors   -  fzf-tab's colors: the group patterns (group:*name*; the first that matches a group colors it), the cycle the other groups take in turn (group:1, group:2, ...), then the global roles  default
 mode    settings  -  fzf-tab's settings (zstyles under ':fzf-tab:*'), with fzf-tab's default where unset   -
 mode    seen     -  every group name fzf-tab has met (its group-log), the color it gets; * when something else uses the name  -
 mode    sources  -  command lines whose list and preview an fzx module draws (fzf-tab-sources.tsv; read only)  -
 mode    values   -  a setting's values (--key set:NAME --value VALUE): enter sets it and goes back  hidden
-action  remove  alt-x     groups, cycle, colors, settings: remove the rows (a role or setting back to fzf-tab's default; pending until saved)  silent,reload
-action  clear2  alt-E     groups, cycle: clear the second color (pending until saved)  silent,reload
-action  up      alt-up    groups, cycle: move the row up (the first pattern that matches wins)  silent,reload
-action  down    alt-down  groups, cycle: move the row down                            silent,reload
-action  revert  alt-z     groups, cycle, colors, settings, seen: drop every unsaved change  confirm,reload
-action  save    alt-s     groups, cycle, colors, settings, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload
+action  remove  alt-x     colors, settings: remove the rows (a role or setting back to fzf-tab's default; pending until saved)  silent,reload
+action  clear2  alt-E     colors: a group row: clear the second color (pending until saved)  silent,reload
+action  up      alt-up    colors: move a group row up among its kind (the first pattern that matches wins)  silent,reload
+action  down    alt-down  colors: move a group row down                            silent,reload
+action  revert  alt-z     colors, settings, seen: drop every unsaved change  confirm,reload
+action  save    alt-s     colors, settings, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload

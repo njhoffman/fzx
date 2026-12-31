@@ -6,8 +6,8 @@
 # "id<TAB>SGR" into this session's state/theme_pending, which the next load folds into the working copy; the
 # values list (fzftab:values, a child too) writes "set:NAME<TAB>VALUE" there. Lines are
 # "id<TAB>display<TAB>style<TAB>sgr<TAB>style2<TAB>sgr2".
-# Modes from $FZX_MODE: groups (map rows, id map:PATTERN), cycle (cycle:N), colors (the global color roles,
-# color:ROLE), settings (set:NAME, the catalog: fzf-tab's zstyle spec, fzftab::spec), seen (the names of fzf-tab's group-log,
+# Modes from $FZX_MODE: colors (the map rows, id map:PATTERN, shown as group:PATTERN; the cycle's, cycle:N, shown as
+# group:N; then the global color roles, color:ROLE), settings (set:NAME, the catalog: fzf-tab's zstyle spec, fzftab::spec), seen (the names of fzf-tab's group-log,
 # seen:NAME, with the color each gets and a * on names something else uses), sources (the command lines an fzx
 # module draws, src:N; read only) and values (a setting's allowed values, value:VALUE; the child of settings).
 
@@ -404,7 +404,15 @@ fzftab::_swatch() {
 # fzftab::_shown2 <style> <style2> <var>: a style as the list shows it, with " / STYLE2" when there is a second
 fzftab::_shown2() { printf -v "$3" '%s' "$1${2:+ / $2}"; }
 
-# fzftab::rows_groups: the map rows: mark, swatches (the second color's when set), pattern, style, the seen names
+# fzftab::label <id> <var>: the name a row is shown by: group:PATTERN (map), group:N (cycle), a role's or setting's own
+fzftab::label() {
+  case "$1" in
+    map:* | cycle:*) printf -v "$2" 'group:%s' "${1#*:}" ;;
+    *) printf -v "$2" '%s' "${1#*:}" ;;
+  esac
+}
+
+# fzftab::rows_groups: the map rows: mark, swatches (the second color's when set), group:PATTERN, style, the seen names
 # it colors
 fzftab::rows_groups() {
   local k a b c sgr sgr2 sw sw2 mark shown i=0 D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
@@ -427,14 +435,14 @@ fzftab::rows_groups() {
     mark=" "
     [[ -n "${marks["map"$'\t'"$a"]:-}" ]] && mark="$M"
     fzftab::_shown2 "$b" "$c" shown
-    printf 'map:%s\t%s %s%s %-30s %-24s %s%s%s\t%s\t%s\t%s\t%s\n' "$a" "$mark" "$sw" "$sw2" "$a" "$shown" "$D" "${colors[$i]:-}" "$R" \
+    printf 'map:%s\t%s %s%s %-34s %-24s %s%s%s\t%s\t%s\t%s\t%s\n' "$a" "$mark" "$sw" "$sw2" "group:$a" "$shown" "$D" "${colors[$i]:-}" "$R" \
       "$b" "$sgr" "$c" "$sgr2"
   done < <(fzftab::work)
 }
 
-# fzftab::rows_cycle: the cycle colors in order, the second color's swatch when set
+# fzftab::rows_cycle: the cycle colors in order, as group:N, the second color's swatch when set
 fzftab::rows_cycle() {
-  local k a b sgr sgr2 sw sw2 mark shown i=0 M=$'\e[1;38;5;214m●\e[0m'
+  local k a b sgr sgr2 sw sw2 mark shown i=0 D=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" R=$'\e[0m' M=$'\e[1;38;5;214m●\e[0m'
   local -A marks=()
   fzftab::_marks marks
   while IFS=$'\t' read -r k a b _; do
@@ -448,7 +456,8 @@ fzftab::rows_cycle() {
     mark=" "
     [[ -n "${marks["cycle"$'\t'"$i"]:-}" ]] && mark="$M"
     fzftab::_shown2 "$a" "$b" shown
-    printf 'cycle:%s\t%s %s%s %3d  %s\t%s\t%s\t%s\t%s\n' "$i" "$mark" "$sw" "$sw2" "$i" "$shown" "$a" "$sgr" "$b" "$sgr2"
+    printf 'cycle:%s\t%s %s%s %-34s %-24s %s%s%s\t%s\t%s\t%s\t%s\n' "$i" "$mark" "$sw" "$sw2" "group:$i" "$shown" \
+      "$D" "cycle: groups no pattern colors" "$R" "$a" "$sgr" "$b" "$sgr2"
   done < <(fzftab::work)
 }
 
@@ -467,9 +476,9 @@ fzftab::rows_colors() {
     mark=" "
     [[ -n "${marks["color"$'\t'"$role"]:-}" ]] && mark="$M"
     # padded before it is dimmed: printf would count the escapes
-    printf -v shown '%-22s' "${style[$role]:-$unset}"
+    printf -v shown '%-24s' "${style[$role]:-$unset}"
     [[ -n "${style[$role]:-}" ]] || shown="$D$shown$R"
-    printf 'color:%s\t%s %s %-22s %s %s%s%s\t%s\t%s\t\t\n' "$role" "$mark" "$sw" "$role" "$shown" "$D" "$what" "$R" \
+    printf 'color:%s\t%s %s      %-34s %s %s%s%s\t%s\t%s\t\t\n' "$role" "$mark" "$sw" "$role" "$shown" "$D" "$what" "$R" \
       "${style[$role]:-}" "$sgr"
   done < <(fzftab::roles)
 }
@@ -573,18 +582,10 @@ fzftab::rows_sources() {
       printf "src:%d\t  %-22s %-16s %sfzx -m %s%s  %s%s%s%s\t\t\n", ++n, $1, $2, A, $3, R, D, $4, k, R }' "$FZX_FZFTAB_SOURCES_FILE"
 }
 
-# fzftab::_empty <what>: why the colors file gave no rows of a kind
-fzftab::_empty() {
-  if [[ -z "${FZX_FZFTAB_COLORS_FILE:-}" ]]; then printf 'FZX_FZFTAB_COLORS_FILE is not set: no colors file to edit\n'
-  elif [[ ! -r "$FZX_FZFTAB_COLORS_FILE" ]]; then printf 'no colors file yet: %s\n' "$FZX_FZFTAB_COLORS_FILE"
-  else printf 'no %s in %s\n' "$1" "$FZX_FZFTAB_COLORS_FILE"; fi
-}
-
 fzftab::source() {
-  case "${FZX_MODE:-groups}" in
-    groups) fzftab::rows_groups | fzx::or_note 1 "$(fzftab::_empty "group colors (map rows)")" ;;
-    cycle) fzftab::rows_cycle | fzx::or_note 1 "$(fzftab::_empty "cycle colors (cycle rows)")" ;;
-    colors) fzftab::rows_colors ;;
+  case "${FZX_MODE:-colors}" in
+    # the first load folds the picker's values into the working copy, which the other two then read
+    colors) fzftab::rows_groups; fzftab::rows_cycle; fzftab::rows_colors ;;
     settings) fzftab::rows_settings ;;
     values) fzftab::rows_values "$@" ;;
     seen) fzftab::rows_seen ;;

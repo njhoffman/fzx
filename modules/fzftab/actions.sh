@@ -170,7 +170,7 @@ fzftab::_value_pick() {
 #   edit   enter: the picker for a map, cycle, color or seen row (a seen name gets a pattern of its own); the
 #          values list for a setting
 #   edit2  alt-e: the picker for a map or cycle row's second color
-#   new    alt-N: in groups, a pattern from the query (an existing one is edited); in cycle, one more color
+#   new    alt-N in colors: a group pattern from the query (an existing one is edited); without one, one more cycle color
 #   value  the values list's enter: the setting's new value
 fzftab::transform() {
   local act
@@ -194,19 +194,8 @@ fzftab::transform() {
       fzftab::_value_pick "$@"
       ;;
     new)
-      case "${FZX_MODE:-groups}" in
-        groups)
-          if [[ -z "${FZF_QUERY:-}" ]]; then
-            fzx::require callback
-            local k
-            fzftab::key new k
-            fzx::note_fail "type the new pattern (a zsh glob, as *name*) first, then $k" act
-            printf '%s' "$act"
-            return 0
-          fi
-          fzftab::_pick "map:$FZF_QUERY" "" ""
-          ;;
-        cycle) fzftab::_pick cycle:new "" "" ;;
+      case "${FZX_MODE:-colors}" in
+        colors) if [[ -n "${FZF_QUERY:-}" ]]; then fzftab::_pick "map:$FZF_QUERY" "" ""; else fzftab::_pick cycle:new "" ""; fi ;;
         *) printf 'bell' ;;
       esac
       ;;

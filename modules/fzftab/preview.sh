@@ -293,7 +293,7 @@ fzftab::preview() {
   case "$id" in
     map:*)
       gname="${id#map:}"
-      printf '%spattern%s %s\n' "$FZFTAB_D" "$FZFTAB_R" "$gname"
+      printf '%spattern%s group:%s\n' "$FZFTAB_D" "$FZFTAB_R" "$gname"
       fzftab::_value "$id" "$style"
       fzftab::_second "$style2" "$esc" "$esc2"
       fzftab::_names_of "$gname" && roles=0
@@ -316,7 +316,7 @@ fzftab::preview() {
     cycle:*)
       local total
       n="${id#cycle:}" total="${#FZFTAB_CS[@]}"
-      printf '%scycle color%s %s of %s: the group at place %s of a list takes it when no pattern colors that group,\n' \
+      printf '%scycle%s   group:%s of %s: the group at place %s of a list takes it when no pattern colors that group,\n' \
         "$FZFTAB_D" "$FZFTAB_R" "$n" "$total" "$n"
       printf 'and so do places %s, %s, ... (the cycle leaves out the colors patterns give)\n' "$((n + total))" "$((n + 2 * total))"
       fzftab::_value "$id" "$style"
@@ -330,7 +330,7 @@ fzftab::preview() {
       ((shown > 3)) && printf '%s  and %s more%s\n' "$FZFTAB_D" "$((shown - 3))" "$FZFTAB_R"
       printf '\n'
       fzftab::_sample group "$esc"
-      fzftab::_keys enter color edit2 'second color' clear2 'clear it' new 'add one' remove remove up order \
+      fzftab::_keys enter color edit2 'second color' clear2 'clear it' new 'add one (no query)' remove remove up order \
         save save
       ;;
     color:*)

@@ -2,9 +2,7 @@
 # fzftab menu entries
 
 fzftab::manifest() {
-  fzx::entry fzftab "fzf-tab's group colors"
-  fzx::entry fzftab:cycle "fzf-tab's cycle colors"
-  fzx::entry fzftab:colors "fzf-tab's global colors"
+  fzx::entry fzftab "fzf-tab's colors: groups, cycle, roles"
   fzx::entry fzftab:settings "fzf-tab's settings"
   fzx::entry fzftab:seen "Group names fzf-tab has met"
   fzx::entry fzftab:sources "Command lines fzx modules draw in fzf-tab"
@@ -25,9 +23,11 @@ fzftab::summary() {
   local log="${FZX_FZFTAB_GROUP_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/fzf-tab/groups.tsv}"
   local sources="${FZX_FZFTAB_SOURCES_FILE:-${SHELL_ROOT:-$HOME/.shell}/zsh/plugin-configs/fzf-tab-sources.tsv}"
   case "$1" in
-    fzftab) printf '%s\n' "$(fzx::plural "$(grep -c '^map' "$colors" 2> /dev/null)" pattern)" ;;
-    fzftab:cycle) printf '%s\n' "$(fzx::plural "$(grep -c '^cycle' "$colors" 2> /dev/null)" color)" ;;
-    fzftab:colors) printf '%s set\n' "$(fzx::plural "$(grep -c $'^color\t' "$colors" 2> /dev/null)" role)" ;;
+    fzftab | fzftab:colors)
+      printf '%s, %s, %s\n' "$(fzx::plural "$(grep -c $'^map\t' "$colors" 2> /dev/null)" pattern)" \
+        "$(fzx::plural "$(grep -c $'^cycle\t' "$colors" 2> /dev/null)" 'cycle color')" \
+        "$(fzx::plural "$(grep -c $'^color\t' "$colors" 2> /dev/null)" role)"
+      ;;
     fzftab:settings) printf '%s set\n' "$(fzx::plural "$(grep -c $'^set\t' "$colors" 2> /dev/null)" setting)" ;;
     fzftab:seen) printf '%s\n' "$(fzx::plural "$(cut -f1 "$log" 2> /dev/null | sort -u | wc -l)" name)" ;;
     fzftab:sources) printf '%s\n' "$(fzx::plural "$(grep -cv '^#' "$sources" 2> /dev/null)" 'command line')" ;;

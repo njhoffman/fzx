@@ -6,6 +6,19 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.217.0] - 2026-12-30
+
+### Changed
+
+- fzftab: one colors mode, the first, in place of groups, cycle and colors: the group patterns as `group:*command*`,
+  `group:*argument*`, ..., then the cycle's colors as `group:1`, `group:2`, ..., then the global roles. The preview and
+  the color picker's header use the same names. The colors file is unchanged.
+- fzftab: alt-N with nothing typed adds a cycle color (with a query it adds a group pattern, as before).
+
+### Removed
+
+- `fzftab:groups` and `fzftab:cycle`: open `fzftab` (or `fzftab:colors`).
+
 ## [0.216.0] - 2026-12-30
 
 ### Added
@@ -3946,7 +3959,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.216.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.217.0...HEAD
+[0.217.0]: https://github.com/njhoffman/fzx/compare/v0.216.0...v0.217.0
 [0.216.0]: https://github.com/njhoffman/fzx/compare/v0.215.0...v0.216.0
 [0.215.0]: https://github.com/njhoffman/fzx/compare/v0.214.0...v0.215.0
 [0.214.0]: https://github.com/njhoffman/fzx/compare/v0.213.1...v0.214.0

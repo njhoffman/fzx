@@ -3,9 +3,9 @@
 # the cycle of colors for the other groups, the global color roles, fzf-tab's settings, every group name fzf-tab
 # has met with the color it gets (* on names something else uses: the preview, fzf-tab's group order, an fzx
 # source), and the command lines whose lists fzx modules draw.
-# `fzx -m fzftab[:cycle|:colors|:settings|:seen|:sources]`. Enter changes a color in the value picker
+# `fzx -m fzftab[:colors|:settings|:seen|:sources]`. Enter changes a color in the value picker
 # (colors:pick) or a setting in its values list (fzftab:values), alt-e a pattern's or cycle color's second color
-# (alt-E clears it), alt-N adds a pattern from the query (or a cycle color), alt-x removes, alt-up/alt-down
+# (alt-E clears it), alt-N adds a pattern from the query (a cycle color without one), alt-x removes, alt-up/alt-down
 # order; edits wait until alt-s saves them, and open shells read the file at their next prompt.
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,11 +34,11 @@ fzftab::opts() {
   fi
   # every mode: fzx switches modes in place, keeping the launch's binds; the transform reads the mode
   fzx::bind enter "transform:$(fzx::cb transform edit '{1}' '{3}' '{4}')" \
-    "groups, cycle: change the color in the value picker; seen: give the name a color of its own"
+    "colors: change the color in the value picker; settings: choose the value; seen: give the name a color of its own"
   fzx::bind "${FZX_KEYS[fzftab.new]:-alt-N}" "transform:$(fzx::cb transform new)" \
-    "groups: a new pattern, the query as a zsh glob (*name*); cycle: one more color, at the end"
+    "colors: a new group pattern, the query as a zsh glob (*name*); with no query, one more cycle color, at the end"
   fzx::bind "${FZX_KEYS[fzftab.edit2]:-alt-e}" "transform:$(fzx::cb transform edit2 '{1}' '{5}' '{6}')" \
-    "groups, cycle: the second color (the words after the first of a multi-word name) in the value picker"
+    "colors: a group's second color (the words after the first of a multi-word name) in the value picker"
 }
 
 # fzftab::_values_header: the values list's header: the setting, its value and how to give your own
