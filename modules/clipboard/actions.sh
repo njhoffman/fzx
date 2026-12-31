@@ -67,7 +67,7 @@ clipboard::action() {
       ;;
     open)
       mapfile -t urls < <(clipboard::texts "$@" | command jq -Rrs "$CLIPBOARD_JQ"'[match(link; "g").string | sub("[.,;:!?]+$"; "")]
-        | reduce .[] as $u ([]; if index($u) then . else . + [$u] end)[]' --arg home "$HOME")
+        | (reduce .[] as $u ([]; if index($u) then . else . + [$u] end))[]' --arg home "$HOME")
       ((${#urls[@]})) || { printf 'clipboard: no web address in it\n' >&2; return 1; }
       fzx::require builtin
       fzx::open_url "${urls[@]}"

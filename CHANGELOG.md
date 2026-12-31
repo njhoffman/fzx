@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.242.1] - 2026-12-31
+
+### Fixed
+
+- clipboard: opening an entry's web addresses (alt-O) works with jq 1.7 too; it said "no web address in it".
+
 ## [0.242.0] - 2026-12-31
 
 ### Added
@@ -4391,7 +4397,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.242.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.242.1...HEAD
+[0.242.1]: https://github.com/njhoffman/fzx/compare/v0.242.0...v0.242.1
 [0.242.0]: https://github.com/njhoffman/fzx/compare/v0.241.0...v0.242.0
 [0.241.0]: https://github.com/njhoffman/fzx/compare/v0.240.0...v0.241.0
 [0.240.0]: https://github.com/njhoffman/fzx/compare/v0.239.1...v0.240.0
