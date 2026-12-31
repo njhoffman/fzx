@@ -316,6 +316,22 @@ packages::_cargo() {
   return 0
 }
 
+# packages::_go <name>: what gup and the binary itself say about a program `go install` built
+packages::_go() {
+  local ver channel path go mod bin
+  IFS=$'\t' read -r _ ver channel path go mod < <(packages::go_programs 2> /dev/null | awk -F '\t' -v n="$1" '$1 == n')
+  [[ -n "$path" ]] || { printf 'not installed: %s\n' "$1"; return 0; }
+  packages::_title "$1" "$ver"
+  packages::_kv package "$path"
+  packages::_kv docs "https://pkg.go.dev/$mod"
+  packages::_kv updates "$([[ "$channel" == latest ]] && echo "to the latest release" || echo "$channel")"
+  packages::_kv "built with" "$go"
+  bin="${GOBIN:-${GOPATH:-$HOME/go}/bin}/$1"
+  [[ -f "$bin" ]] || bin="$(type -P -- "$1")" || return 0
+  packages::_kv file "$bin"
+  packages::_kv built "$(date -r "$bin" '+%F %R' 2> /dev/null)"
+}
+
 # packages::_pnpm <name>: the package's package.json fields
 packages::_pnpm() {
   local name="$1" dir
@@ -382,6 +398,7 @@ packages::preview() {
     uv) packages::_uv "$rest" ;;
     cargo) packages::_cargo "$rest" ;;
     pnpm) packages::_pnpm "$rest" ;;
+    go) packages::_go "$rest" ;;
     gem) packages::_gem "${rest%%:*}" "${rest#*:}" ;;
     update) packages::_update "$rest" ;;
     # the updates mode's row for audit's failure: its message again

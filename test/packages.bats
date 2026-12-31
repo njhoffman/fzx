@@ -830,3 +830,24 @@ stub_audit() {
   run packages::summary packages:cargo
   [ "$output" = "0 installed" ]
 }
+
+@test "packages: go programs through gup: list, preview, update, pin and unpin, remove" {
+  stub_cmd gup 'case "$*" in
+    "list --json") echo "[{\"name\":\"zed\",\"import_path\":\"example.com/z/cmd/zed\",\"module_path\":\"example.com/z\",\"channel\":\"pinned\",\"current_version\":\"v1.0.0\",\"current_go_version\":\"go1.26.1\"},{\"name\":\"air\",\"import_path\":\"example.com/air\",\"module_path\":\"example.com/air\",\"channel\":\"latest\",\"current_version\":\"v2.1.0\",\"current_go_version\":\"go1.27.5\"}]" ;;
+    *) echo "gup $*" ;;
+  esac'
+  FZX_MODE=go run "$MODS/packages/source.sh"
+  [ "$(ids)" = "go:air go:zed " ]
+  [[ "$(printf '%s\n' "${lines[0]}" | plain)" == *"● air"*"v2.1.0"*"example.com/air"* && "$(printf '%s\n' "${lines[0]}" | plain)" != *pinned* ]]
+  [[ "$(printf '%s\n' "${lines[1]}" | plain)" == *"● zed"*"v1.0.0"*"pinned"*"example.com/z/cmd/zed"* ]]
+  run "$MODS/packages/preview.sh" go:zed
+  [[ "$(plain <<< "$output")" == *"zed"*"v1.0.0"*"https://pkg.go.dev/example.com/z"*"pinned"*"go1.26.1"* ]]
+  run "$MODS/packages/components.tsv"
+  [[ "$output" == *$'mode\tgo\t'* && "$output" == *$'action\tpin\t'* ]]
+  run "$MODS/packages/actions.sh" upgrade go:air go:zed <<< n
+  [[ "$output" == *"gup update air zed"* ]]
+  run "$MODS/packages/actions.sh" pin go:air go:zed <<< n
+  [[ "$output" == *"gup pin air v2.1.0"*"gup unpin zed"* ]]
+  run "$MODS/packages/actions.sh" remove go:air <<< yn
+  [[ "$output" == *"gup remove --force air"* ]]
+}

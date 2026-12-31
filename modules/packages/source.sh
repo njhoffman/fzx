@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # packages source. Lines are "id<TAB>name<TAB>display"; the id names the manager (and for flatpak and gem
 # the installation), so preview and actions dispatch on it rather than on the mode:
-#   apt:NAME  snap:NAME  flatpak:system|user:APP  uv:NAME  cargo:NAME  pnpm:NAME  gem:user|system:NAME
+#   apt:NAME  snap:NAME  flatpak:system|user:APP  uv:NAME  cargo:NAME  pnpm:NAME  gem:user|system:NAME  go:NAME
 #   update:MANAGER:NAME (the updates mode: audit's ref, MANAGER:NAME, behind "update:")
-# Mode from $FZX_MODE: apt (installed), available, upgradable, snap, flatpak, uv, cargo, pnpm, gem, updates.
+# Mode from $FZX_MODE: apt (installed), available, upgradable, snap, flatpak, uv, cargo, pnpm, gem, go, updates.
 # available and upgradable take ~2s from apt, so their raw lists are cached in $FZX_CACHE_DIR/packages,
 # rebuilt when /var/lib/apt/lists (and for upgradable /var/lib/dpkg/status) changes; rows are formatted on
 # every run, so the installed marks stay current.
@@ -26,6 +26,7 @@ packages::has() {
     pnpm) command -v pnpm > /dev/null && command -v jq > /dev/null ;;
     cargo) command -v cargo > /dev/null && command -v jq > /dev/null && [[ -f "$(packages::_crates)" ]] ;;
     gem) command -v gem > /dev/null ;;
+    go) command -v gup > /dev/null && command -v jq > /dev/null ;;
     # the updates mode: the audit CLI's saved scan of every manager
     updates) command -v audit > /dev/null ;;
     *) return 1 ;;
@@ -229,6 +230,20 @@ packages::uv() {
     packages::_sorted
 }
 
+# packages::go_programs: "name<TAB>version<TAB>channel<TAB>import path<TAB>go<TAB>module" of what `go install` put in GOBIN
+packages::go_programs() {
+  command gup list --json | command jq -r '.[] | [.name, .current_version, .channel, .import_path, .current_go_version, .module_path] | map(. // "") | @tsv'
+  return "${PIPESTATUS[0]}"
+}
+
+# packages::go: the programs with their version, whether gup keeps them at it (pinned), and the package they come from
+packages::go() {
+  packages::go_programs | packages::_awk '
+    { row(tolower($1), "go:" $1, $1, on "●\033[0m", cell(v, length($2) > 28 ? substr($2, 1, 25) "..." : $2, 28, 0) " " cell(up, $3 == "latest" ? "" : $3, 6, 0) " " d $4 "\033[0m") }' |
+    packages::_sorted
+  return "${PIPESTATUS[0]}"
+}
+
 # packages::cargo_installs: "name<TAB>version<TAB>source<TAB>binaries" from cargo's .crates2.json
 packages::cargo_installs() {
   command jq -r '.installs // {} | to_entries[] | (.key | capture("^(?<n>[^ ]+) (?<v>[^ ]+) \\((?<s>.*)\\)$")) as $k
@@ -343,7 +358,7 @@ packages::source() {
       printf 'packages: audit is not installed\n' >&2
       return 1
     } ;;
-    snap | flatpak | uv | cargo | pnpm | gem | snap-available | flatpak-available) packages::has "${mode%-available}" || {
+    snap | flatpak | uv | cargo | pnpm | gem | go | snap-available | flatpak-available) packages::has "${mode%-available}" || {
       printf 'packages: %s is not installed\n' "${mode%-available}" >&2
       return 1
     } ;;
@@ -398,6 +413,7 @@ packages::header() {
     updates) rest=(MANAGER 8 0 VERSION 20 0 "" 1 0 LATEST 24 0 GAP 0 0) ;;
     cargo) rest=(VERSION 20 0 SOURCE 44 0 BINARIES 0 0) ;;
     pnpm) rest=(VERSION 0 0) ;;
+    go) rest=(VERSION 28 0 "" 6 0 MODULE 0 0) ;;
     gem) rest=(VERSION 20 0 SCOPE 7 0 SUMMARY 0 0) ;;
   esac
   fzx::header_print 2 "$([[ "${FZX_SORT:-name}" == size ]] && echo SIZE || echo NAME)" "" 1 0 NAME 36 0 "${rest[@]}"

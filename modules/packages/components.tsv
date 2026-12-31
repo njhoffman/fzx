@@ -24,7 +24,7 @@ if packages::has apt; then
   modes=(apt available upgradable)
   default=-
 fi
-for m in snap snap-available flatpak flatpak-available uv cargo pnpm gem updates; do
+for m in snap snap-available flatpak flatpak-available uv cargo pnpm gem go updates; do
   case "$m" in
     snap) packages::has snap && row mode snap - 'snaps' "$default" ;;
     snap-available)
@@ -38,6 +38,7 @@ for m in snap snap-available flatpak flatpak-available uv cargo pnpm gem updates
     cargo) packages::has cargo && row mode cargo - 'cargo install crates, with their source' "$default" ;;
     pnpm) packages::has pnpm && row mode pnpm - 'pnpm global packages' "$default" ;;
     gem) packages::has gem && row mode gem - 'gems you installed (user and system; the ones apt owns left out)' "$default" ;;
+    go) packages::has go && row mode go - 'programs go install put in GOBIN (gup), the pinned ones marked' "$default" ;;
     # never the default: it lists what the other modes have, from audit's saved scan
     updates)
       packages::has updates &&
@@ -90,9 +91,10 @@ if [[ " ${modes[*]} " == *" updates "* ]]; then
   for m in "${modes[@]}"; do [[ "$m" == updates ]] || scope+="${scope:+, }$m"; done
   [[ -n "$registries" ]] && scope+="${scope:+, }search"
   upgrade="updates: one audit packages update run for the marked packages (audit shows its plan and asks)${scope:+; $scope: $upgrade}"
-  remove="updates: remove with the package's own manager, asking first (not go, gh or bins packages)${scope:+; $scope: $remove}"
+  remove="updates: remove with the package's own manager, asking first (not gh or bins packages)${scope:+; $scope: $remove}"
 fi
 row action upgrade alt-u "$upgrade" 'foreground,reload'
 row action remove alt-x "$remove" 'foreground,reload'
+[[ " ${modes[*]} " == *" go "* ]] && row action pin - 'go: keep it at this version through updates, or let it update again' 'foreground,reload'
 ((apt)) && row action purge - 'apt, available, upgradable: remove with the configuration files (apt asks)' 'foreground,reload'
 exit 0

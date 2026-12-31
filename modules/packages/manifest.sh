@@ -14,6 +14,7 @@ packages::manifest() {
   fzx::entry packages:cargo "Crates installed with cargo"
   fzx::entry packages:pnpm "pnpm global packages"
   fzx::entry packages:gem "Gems"
+  fzx::entry packages:go "Programs installed with go"
   fzx::entry packages:updates "Package updates (audit)"
 }
 
@@ -42,7 +43,7 @@ packages::summary() {
       n="$(packages::_cached upgradable "$(packages::_upgradable_stamp)" packages::_upgradable_raw | wc -l)"
       printf '%s upgradable\n' "$n"
       ;;
-    packages:snap | packages:flatpak | packages:uv | packages:cargo | packages:pnpm | packages:gem)
+    packages:snap | packages:flatpak | packages:uv | packages:cargo | packages:pnpm | packages:gem | packages:go)
       n="$(FZX_MODE="${1#packages:}" packages::source 2> /dev/null | fzx::count_rows)"
       printf '%s installed\n' "$n"
       ;;

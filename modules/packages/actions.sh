@@ -136,6 +136,17 @@ packages::_group() {
       ;;
     cargo:install) command cargo install "$@" ;;
     cargo:remove) command cargo uninstall "$@" ;;
+    go:upgrade) command gup update "$@" ;;
+    # asked above
+    go:remove) command gup remove --force "$@" ;;
+    go:pin)
+      local version channel
+      for name in "$@"; do
+        IFS=$'\t' read -r version channel < <(packages::go_programs | awk -F '\t' -v n="$name" '$1 == n { print $2 "\t" $3; exit }')
+        if [[ "$channel" == pinned ]]; then command gup unpin "$name"; else command gup pin "$name" "$version"; fi || rc=$?
+      done
+      return "$rc"
+      ;;
     pnpm:install) command pnpm add -g "$@" ;;
     pnpm:upgrade) command pnpm update -g --latest "$@" ;;
     pnpm:remove) command pnpm remove -g "$@" ;;
@@ -173,11 +184,11 @@ packages::_group() {
 
 # packages::_update_id <var> <manager:name>: the id the manager's own mode gives an outdated package of the
 # updates mode (audit's ref), so the other actions reach it as they would there: gems and flatpaks by the
-# installation that has them (user first). Fails for a manager fzx has no mode for (go, gh, bins)
+# installation that has them (user first). Fails for a manager fzx has no mode for (gh, bins)
 packages::_update_id() {
   local _manager="${2%%:*}" _name="${2#*:}" _id
   case "$_manager" in
-    uv | cargo | pnpm | apt | snap) _id="$_manager:$_name" ;;
+    uv | cargo | pnpm | apt | snap | go) _id="$_manager:$_name" ;;
     gem) if packages::_gem_dir user "$_name" > /dev/null; then _id="gem:user:$_name"; else _id="gem:system:$_name"; fi ;;
     flatpak)
       if command flatpak info --user -- "$_name" > /dev/null 2>&1; then _id="flatpak:user:$_name"; else _id="flatpak:system:$_name"; fi
@@ -187,14 +198,14 @@ packages::_update_id() {
   printf -v "$1" '%s' "$_id"
 }
 
-# packages::action <install|upgrade|remove|purge> <id...>. The updates mode's ids (update:MANAGER:NAME):
+# packages::action <install|upgrade|remove|purge|pin> <id...>. The updates mode's ids (update:MANAGER:NAME):
 # upgrade hands them all to one audit packages update run (it prints its plan, asks, and rescans); the
 # other actions take them as the manager's own ids
 packages::action() {
   local action="${1:-}" id manager scope name key rc=0
   shift
   case "$action" in
-    install | upgrade | remove | purge) ;;
+    install | upgrade | remove | purge | pin) ;;
     *)
       printf 'packages: unknown action: %s\n' "$action" >&2
       return 2

@@ -16,6 +16,7 @@ FZX_ICON_MODES[uv]=$''
 FZX_ICON_MODES[cargo]=$''
 FZX_ICON_MODES[pnpm]=$''
 FZX_ICON_MODES[gem]=$''
+FZX_ICON_MODES[go]=$'\ue627'
 FZX_ICON_MODES[updates]=$'\U000f06b0'
 
 # the icons' colors in the menu
@@ -29,6 +30,7 @@ FZX_COLORS[packages_icon_uv]="@purple"
 FZX_COLORS[packages_icon_cargo]="@brown"
 FZX_COLORS[packages_icon_pnpm]="@gold"
 FZX_COLORS[packages_icon_gem]="@red"
+FZX_COLORS[packages_icon_go]="@cyan"
 FZX_COLORS[packages_icon_updates]="@teal"
 
 # rows and previews
