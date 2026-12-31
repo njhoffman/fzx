@@ -71,14 +71,17 @@ FZX_TODOS_UNPUSHED_ICON="${FZX_TODOS_UNPUSHED_ICON:-●}"
 FZX_COLORS[todos_unpushed]="38;5;78"
 
 # priorities and due dates, in the list and the preview: P1 (high), P2 (normal; P3 is dim), an overdue date, a
-# due date; the project column (all), an open item's box, the preview's completed line
+# due date; the project column (all), an open item's box; in the preview, the completed and
+# incomplete boxes and the words of the state
 FZX_COLORS[todos_p1]="1;31"
 FZX_COLORS[todos_p2]="38;5;255"
 FZX_COLORS[todos_overdue]="1;31"
 FZX_COLORS[todos_due]="38;5;255"
 FZX_COLORS[todos_project]="34"
 FZX_COLORS[todos_open]="2;37"
-FZX_COLORS[todos_completed]="32"
+FZX_COLORS[todos_completed]="1;38;5;84"
+FZX_COLORS[todos_incomplete]="1;38;2;200;216;245"
+FZX_COLORS[todos_status]="38;2;163;184;214"
 
 # the preview's "added 4 days ago" and "updated 3 hours ago": muted, and told apart by their color
 FZX_COLORS[todos_added]="38;5;110"

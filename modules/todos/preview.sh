@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# todos preview: todo-fzf's card. The section, the item's state, priority, category, due date, how long ago it
+# todos preview: todo-fzf's card. The section with the item's state at its right, the item's priority, category, due date, how long ago it
 # was added and last changed (from the updated sort's cache, when it has one), its title
 # and file:line, then its details (the text after the title, continuation lines joined into paragraphs) as
 # markdown (lib/render.sh: FZX_PREVIEW_VIEWERS, nvcat, bat, plain).
@@ -22,42 +22,53 @@ todos::preview() {
   local R=$'\e[0m' DIM=$'\e[2m' B=$'\e[1m' mark
   local P1=$'\e['"${FZX_COLORS[todos_p1]:-1;31}m" P2=$'\e['"${FZX_COLORS[todos_p2]:-38;5;255}m"
   local OVER=$'\e['"${FZX_COLORS[todos_overdue]:-1;31}m" DUE=$'\e['"${FZX_COLORS[todos_due]:-38;5;255}m"
-  local DONE=$'\e['"${FZX_COLORS[todos_completed]:-32}m"
   # the category in the list's color for it
   local CAT=$'\e['"${FZX_COLORS[todos_category_${cat:-_}]:-${FZX_COLORS[todos_category]:-36}}m"
-  [[ -n "${NO_COLOR:+x}" ]] && R="" DIM="" B="" P1="" P2="" OVER="" DUE="" DONE="" CAT=""
+  [[ -n "${NO_COLOR:+x}" ]] && R="" DIM="" B="" P1="" P2="" OVER="" DUE="" CAT=""
   case "$prio" in 1) mark="${P1}● P1 high${R}" ;; 3) mark="${DIM}○ P3 low${R}" ;; *) mark="${P2}● P2 normal${R}" ;; esac
-  printf '%s%s%s\n' "$DIM" "$section" "$R"
+  # the state's icon in its own color, its words a little brighter than the details in parentheses
+  local status S=$'\e['"${FZX_COLORS[todos_status]:-38;2;163;184;214}m"
+  local ON=$'\e['"${FZX_COLORS[todos_completed]:-1;38;5;84}m" OFF=$'\e['"${FZX_COLORS[todos_incomplete]:-1;38;2;200;216;245}m"
+  [[ -n "${NO_COLOR:+x}" ]] && S="" ON="" OFF=""
   if ((isdone)) && todos::unpushed "$file" "$title"; then
-    printf '\e[%sm%s%s finished, not pushed%s\n' "${FZX_COLORS[todos_unpushed]:-38;5;78}" "${FZX_TODOS_UNPUSHED_ICON:-●}" "$R" \
-      "${doneat:+ ($doneat)}"
+    status=$'\e['"${FZX_COLORS[todos_unpushed]:-38;5;78}m${FZX_TODOS_UNPUSHED_ICON:-●}$R ${S}finished, not pushed$R${doneat:+ ($doneat)}"
   elif ((isdone)); then
-    printf '%s☑%s completed%s\n' "$DONE" "$R" "${doneat:+ $doneat}"
+    status="${ON}☑$R ${S}completed$R${doneat:+ $doneat}"
   elif ((wip)); then
-    # who has it: the claiming Claude Code session (todo-claims), and whether it still runs
-    local claim session epoch state now="" who=""
+    # who has it: the claiming Claude Code session (todo-claims), whether it still runs, and since when
+    local claim session epoch state now="" who="" since
     claim="$(todos::claims "$file" | TODOS_TITLE="$title" awk -F'\t' '$2 == ENVIRON["TODOS_TITLE"] { print; exit }')"
     if [[ -n "$claim" ]]; then
       IFS=$'\t' read -r _ _ session _ epoch state now <<< "$claim"
-      who=" by Claude session ${session:0:8}"
-      [[ "$epoch" =~ ^[0-9]+$ ]] && who+=", since $(date -d "@$epoch" '+%b %-d %H:%M')"
+      who="session ${session:0:6}"
+      if [[ "$epoch" =~ ^[0-9]+$ ]]; then
+        todos::ago $(($(todos::now) - epoch)) since 1
+        who+=", $since"
+      fi
     fi
     if [[ "$state" == stale ]]; then
       local wk
       fzx::require keys
       fzx::action_hint action wip wk alt-s
-      printf '\e[%sm%s%s left behind%s (the session is gone: %s gives it back)\n' \
-        "${FZX_COLORS[todos_stale]:-2;38;5;221}" "${FZX_TODOS_STALE_ICON:-◌}" "$R" "$who" "$wk"
+      status=$'\e['"${FZX_COLORS[todos_stale]:-2;38;5;221}m${FZX_TODOS_STALE_ICON:-◌}$R ${S}left behind$R ($who; $wk gives it back)"
     elif [[ "$now" == active ]]; then
-      printf '\e[%sm%s%s in progress%s\n' "${FZX_COLORS[todos_active]:-1;38;5;214}" "${FZX_TODOS_ACTIVE_ICON:-▶}" "$R" "$who"
-    elif [[ -n "$claim" ]]; then
-      printf '\e[%sm%s%s queued%s (its session is on another item first)\n' "${FZX_COLORS[todos_wip]:-38;5;221}" \
-        "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
+      status=$'\e['"${FZX_COLORS[todos_active]:-1;38;5;214}m${FZX_TODOS_ACTIVE_ICON:-▶}$R ${S}in-progress$R ($who)"
     else
-      printf '\e[%sm%s%s in progress%s\n' "${FZX_COLORS[todos_wip]:-38;5;221}" "${FZX_TODOS_WIP_ICON:-◐}" "$R" "$who"
+      status=$'\e['"${FZX_COLORS[todos_wip]:-38;5;221}m${FZX_TODOS_WIP_ICON:-◐}$R "
+      if [[ -n "$claim" ]]; then status+="${S}queued$R ($who)"; else status+="${S}in-progress$R"; fi
     fi
   else
-    printf '☐ incomplete\n'
+    status="${OFF}☐$R ${S}incomplete$R"
+  fi
+  # the section, and the state at the right end of its line (under it when the two do not fit)
+  local LC_ALL=C.UTF-8 plain pad
+  fzx::require pv
+  fzx::pv_plain "$status" plain
+  pad=$((width - ${#section} - ${#plain}))
+  if ((pad >= 2)); then
+    printf '%s%s%s%*s%s\n' "$DIM" "$section" "$R" "$pad" "" "$status"
+  else
+    printf '%s%s%s\n%s\n' "$DIM" "$section" "$R" "$status"
   fi
   printf '%s   %s%s%s' "$mark" "$CAT" "${cat:-uncategorized}" "$R"
   if [[ -n "$due" ]]; then

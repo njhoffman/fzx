@@ -368,7 +368,7 @@ modes_of() { (cd "$1" && FZX_MODULE_DIR="$TODOS" FZX_ARGS_Q="${2:-}" "$TODOS/com
   FZX_TODOS_WIP_ICON=W run lines_of "$P"
   [ "${lines[0]}" = 'TODO.md:8 W  (P1) [bug] Urgent bug' ]
   run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"◐ in progress"* && "$output" == *"it breaks"* && "$output" != *"[~]"* ]]
+  [[ "$output" == *"◐ in-progress"* && "$output" == *"it breaks"* && "$output" != *"[~]"* ]]
   # a file of [~] items only is still in the format
   printf '## A
 
@@ -732,24 +732,31 @@ posts_reach() {
   local id
   id="$(cd "$P" && FZX_MODE=here "$TODOS/source.sh" | grep -a 'Urgent bug' | cut -f1)"
   STATE=stale run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"◌ left behind by Claude session abcdef01"* ]]
+  [[ "$output" == *"◌ left behind (session abcdef, "*" gives it back)"* ]]
   # while the session runs: in progress, by it
+  export FZX_TODOS_NOW="@$((1796212800 + 12700))"
   STATE=live run lines_of "$P"
   [ "${lines[0]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
   STATE=live run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"◐ queued by Claude session abcdef01, since "* ]]
+  [[ "$output" == *"◐ queued (session abcdef, "*" ago)"* ]]
   # the item the session works on now: in progress, its own mark (the line stays ◐: a paste is a [~] item)
   STATE=live NOW=active run lines_of "$P"
   [ "${lines[0]}" = 'TODO.md:8 ◐  (P1) [bug] Urgent bug' ]
   [[ "$(cd "$P" && STATE=live NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 1p | cut -f2)" == "▶  P1  bug"* ]]
   [[ "$(cd "$P" && STATE=live NOW=active FZX_MODE=here "$TODOS/source.sh" | sed -n 1p | cut -f2)" == $'\e[1;38;5;214m▶\e[0m'* ]]
   STATE=live NOW=active run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"▶ in progress by Claude session abcdef01, since "* ]]
+  [[ "$output" == *"▶ in-progress (session abcdef, "*" ago)"* ]]
+  # at the right end of the section's line, the time in tenths of an hour; under it when the preview is narrow
+  FZF_PREVIEW_COLUMNS=90 STATE=live NOW=active run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "${lines[0]}" == "1. Roadmap: what comes next "*" ▶ in-progress (session abcdef, 3.5 hours ago)" ]]
+  [ "$(LC_ALL=C.UTF-8; echo "${#lines[0]}")" -eq 90 ]
+  FZF_PREVIEW_COLUMNS=30 STATE=live NOW=active run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
+  [[ "${lines[1]}" == "▶ in-progress (session abcdef, "* ]]
   # a gone session's active item is left behind all the same
   [[ "$(cd "$P" && STATE=stale NOW=active NO_COLOR=1 FZX_MODE=here "$TODOS/source.sh" | sed -n 2p | cut -f2)" == "◌  P1  bug"* ]]
   # no claim at all: marked, by no session
   FZX_TODOS_CLAIMS="" run bash -c "'$TODOS/preview.sh' '$id' | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" == *"◐ in progress"* && "$output" != *queued* ]]
+  [[ "$output" == *"◐ in-progress"* && "$output" != *queued* ]]
 }
 
 @test "updated sort: open, then finished this session, then done; each by its newest line, tags and moves no change" {

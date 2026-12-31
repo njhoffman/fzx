@@ -6,6 +6,16 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.222.0] - 2026-12-30
+
+### Changed
+
+- todos: the preview has an item's state at the right end of its first line, shorter for a claimed one: "▶ in-progress
+  (session abcdef, 3.5 hours ago)", or "◐ queued (...)" behind the session's current item. Under it when the two do not
+  fit.
+- todos: in the preview, the completed and incomplete boxes are brighter, and so are the words of the state. Colors:
+  `FZX_COLORS[todos_completed]`, `[todos_incomplete]`, `[todos_status]`.
+
 ## [0.221.0] - 2026-12-30
 
 ### Added
@@ -4009,7 +4019,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.221.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.222.0...HEAD
+[0.222.0]: https://github.com/njhoffman/fzx/compare/v0.221.0...v0.222.0
 [0.221.0]: https://github.com/njhoffman/fzx/compare/v0.220.0...v0.221.0
 [0.220.0]: https://github.com/njhoffman/fzx/compare/v0.219.0...v0.220.0
 [0.219.0]: https://github.com/njhoffman/fzx/compare/v0.218.0...v0.219.0
