@@ -479,6 +479,85 @@ EOF2
   [ "$(wc -l < "$PROBE_DIR/applicable")" -eq 6 ]
 }
 
+@test "source: a new menu lists what the last one here did, at once; the refresh behind it checks and redraws" {
+  mkdir -p "$BATS_TEST_TMPDIR/mods/probe" "$BATS_TEST_TMPDIR/probe" "$BATS_TEST_TMPDIR/else"
+  cat > "$BATS_TEST_TMPDIR/mods/probe/manifest.sh" << 'EOF2'
+probe::manifest() { fzx::entry probe "one"; fzx::entry probe:two "two"; }
+probe::applicable() {
+  printf '%s\n' "$1" >> "$PROBE_DIR/applicable"
+  [[ ! -e "$PROBE_DIR/slow" ]] || sleep 30
+  [[ "$1" != probe:two || -e "$PROBE_DIR/two" ]]
+}
+EOF2
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods" PROBE_DIR="$BATS_TEST_TMPDIR/probe"
+  checks() { wc -l < "$PROBE_DIR/applicable"; }
+  menu_session
+  run plain_lines
+  [ "${#lines[@]}" -eq 1 ]
+  [ "$(checks)" -eq 2 ]
+  # another menu: nothing checked before it is on screen, then checked behind it; the same: no reload
+  menu_session
+  run plain_lines
+  [ "${#lines[@]}" -eq 1 ]
+  [ "$(checks)" -eq 2 ]
+  run "$FZX" _cb transform refresh
+  [ -z "$output" ]
+  [ "$(checks)" -eq 4 ]
+  run "$FZX" _cb transform refresh
+  [ "$(checks)" -eq 4 ]
+  # an entry more since: the reload shows it
+  touch "$PROBE_DIR/two"
+  menu_session
+  run plain_lines
+  [ "${#lines[@]}" -eq 1 ]
+  run "$FZX" _cb transform refresh
+  [ "$output" = "reload:$FZX _cb source" ]
+  run plain_lines
+  [ "${#lines[@]}" -eq 2 ]
+  [ "$(checks)" -eq 6 ]
+  # ctrl-r checks
+  run plain_lines
+  [ "$(checks)" -eq 8 ]
+  # a check over the time limit takes nothing away
+  touch "$PROBE_DIR/slow"
+  menu_session
+  run plain_lines
+  FZX_APPLICABLE_TIMEOUT=1 run "$FZX" _cb transform refresh
+  [ -z "$output" ]
+  grep -q 'its last entries kept' "$LOG"
+  menu_session
+  run plain_lines
+  [ "${#lines[@]}" -eq 2 ]
+  rm "$PROBE_DIR/slow"
+  # another directory has its own
+  cd "$BATS_TEST_TMPDIR/else"
+  local n
+  n="$(checks)"
+  menu_session
+  run plain_lines
+  [ "$(checks)" -eq "$((n + 2))" ]
+}
+
+@test "refresh: stopped because the menu was left, it is no error in the log" {
+  mkdir -p "$BATS_TEST_TMPDIR/mods/probe"
+  cat > "$BATS_TEST_TMPDIR/mods/probe/manifest.sh" << 'EOF2'
+probe::manifest() { fzx::entry probe "one"; }
+probe::summary() { sleep 30; }
+EOF2
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods" FZX_SUMMARY_TIMEOUT=20 FZX_LOG_LEVEL=debug
+  menu_session
+  "$FZX" _cb transform refresh > /dev/null 3>&- &
+  local pid=$! g="" i
+  for ((i = 0; i < 100; i++)); do
+    fzx::state_get bg_pgid g 2> /dev/null && [[ -n "$g" ]] && break
+    sleep 0.1
+  done
+  kill -TERM -- "-$g"
+  wait "$pid" || :
+  grep -q 'debug cb transform refresh rc=143' "$LOG"
+  ! grep -q 'error cb transform' "$LOG" || false
+}
+
 @test "refresh: one still running makes the next return at once, without a reload" {
   fixture_modules
   menu_session

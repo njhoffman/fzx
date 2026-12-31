@@ -122,6 +122,12 @@ Reviewed: 2026-12-30
 
 ## 5. Module improvements
 
+- [x] **menu: seconds before the list shows** (p2) [perf] (added 2026-12-31) (done 2026-12-31 11:47): every module's applicable check runs before
+      a row is drawn (1.5s at the median, over 7s at worst): show the directory's last listing at once and check behind it.
+- [x] **A callback stopped by a signal is logged as an error** (p3) [bug] (added 2026-12-31) (done 2026-12-31 11:47): a refresh ended because the
+      list was left (rc 143) reads as a failure and hides real ones.
+- [~] **packages: go programs** (p2) [feature] (added 2026-12-31): a mode for what `go install` put in GOBIN, through gup:
+      list, update, pin, remove.
 - [x] **colors: richer color preview** (p2) [module] (added 2026-12-30) (done 2026-12-30 11:02): black and white text on the color as
       background, a row of Nerd Font icons in the color, and below the properties an opacity table, 0.9 to 0.1:
       a swatch, sample text on black and on white, the blended hex for each (pure #000000/#ffffff). 256, names,
@@ -261,6 +267,12 @@ Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, 
 completers, the fzf attempt's modules, fzf-scripts) and checked against what is installed here
 (2026-10-20; tools rechecked 2026-11-03). "has" lists tools found on PATH, "missing" what the old code used that is not installed.
 
+- [~] **notifications** (p2) [module] (added 2026-12-31): notifyd's history (`notifyd ctl history --json`): search, show one
+      again, copy its text, hide an app for a while, pause all.
+- [~] **trash** (p2) [module] (added 2026-12-31): what the trash holds (`trash-list --json`), restore, delete for good;
+      files only puts things there.
+- [ ] **notes: rethink zettelkasten setup** (p3) [module] (added 2026-12-31): on hold. A module over the zettelkasten
+      (search by title and text, today's note, a new one) waits until its setup is rethought.
 - [x] **repl** (p2) [module] (added 2026-10-20) (done 2026-12-30 05:24): live jq/awk/sed/grep/sh filter over a file with the result in the preview
       (`change:reload`). Refs: ref/mods/repl.sh + repl-data, development/fzr-*, fzf/_scratch/repl.*.
       Has: jq, awk, sed. Missing: yq (fzr-yq mode).
@@ -288,9 +300,6 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **clipboard** (p2) [module] (added 2026-12-31) (done 2026-12-31 11:25): the clipboard history clipd keeps (~/.shell; alt-y in tmux opens its own
       small picker) as a module: copy, paste into the pane, edit, join, remove, keep as a snippet; what each selection
       holds now. clipd stays the one that records and routes.
-- [ ] **llm** (p3) [module] (added 2026-10-20): ollama models (list, pull, rm). Has: ollama.
-- [ ] **web search** (p3) [module] (added 2026-10-20): DuckDuckGo, GitHub, Stack Overflow queries opening in the browser.
-      Refs: fz-surfraw.sh, fzf-scripts/ddgsearch, ref/mods/stack.sh, wiki.sh. Missing: surfraw.
 
 ## 7. Known issues
 

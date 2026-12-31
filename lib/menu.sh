@@ -140,8 +140,21 @@ fzx::menu_lines() {
 # summaries: it lists the entries the session's listing before it found here (state/menu_applicable),
 # without their applicable checks, so a busy moment cannot drop modules that were already shown. The flag is
 # used once; any other listing (ctrl-r, a mode, reopening) checks again.
+# A session's first listing is the one kept from the last menu in this directory (fzx::_menu_kept_path), at once: the
+# checks take up to FZX_APPLICABLE_TIMEOUT. state/menu_kept then tells the refresh after it to check
+# (fzx::_menu_recheck: "recheck", where a module over the time limit keeps the entries it had).
 fzx::_menu_collect() {
-  local name dir n=0 tmp pids=() names=() watcher _menu_relist=0 _t=""
+  local name dir n=0 tmp pids=() names=() watcher _menu_relist=0 _t="" kept=""
+  if [[ -n "${FZX_SESSION_DIR:-}" ]]; then
+    fzx::_menu_kept_path kept
+    if [[ "${1:-}" != recheck && -s "$kept" && ! -f "$FZX_SESSION_DIR/state/menu_applicable" ]]; then
+      fzx::state_set menu_kept 1
+      fzx::_menu_applicable_save "$kept"
+      command cat -- "$kept"
+      return
+    fi
+    rm -f -- "$FZX_SESSION_DIR/state/menu_kept"
+  fi
   local -A _menu_known=()
   if [[ -n "${FZX_SESSION_DIR:-}" && -f "$FZX_SESSION_DIR/state/menu_relist" ]]; then
     _t="$(< "$FZX_SESSION_DIR/state/menu_relist")"
@@ -173,26 +186,52 @@ fzx::_menu_collect() {
   wait "$watcher" 2> /dev/null
   local i
   for i in "${!names[@]}"; do
-    [[ -f "$tmp/$i" ]] || fzx::log warn "menu: ${names[i]} took over ${FZX_APPLICABLE_TIMEOUT:-2}s, left out"
+    [[ -f "$tmp/$i" ]] && continue
+    if [[ "${1:-}" == recheck ]]; then
+      awk -F'\t' -v m="${names[i]}#" 'index($1, m) == 1' "$kept" > "$tmp/$i" 2> /dev/null
+      fzx::log warn "menu: ${names[i]} took over ${FZX_APPLICABLE_TIMEOUT:-2}s, its last entries kept"
+    else
+      fzx::log warn "menu: ${names[i]} took over ${FZX_APPLICABLE_TIMEOUT:-2}s, left out"
+    fi
   done
+  for i in "${!names[@]}"; do
+    [[ -f "$tmp/$i" ]] && command cat -- "$tmp/$i"
+  done > "$tmp/all"
   # the entries that applied, for the summary refresh that follows (it reads them instead of checking
   # again); written before the lines go out, so it is in place when fzf's load event starts the refresh
-  [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && fzx::_menu_applicable_save "$tmp" "${#names[@]}"
-  for i in "${!names[@]}"; do
-    [[ -f "$tmp/$i" ]] && cat -- "$tmp/$i"
-  done
+  if [[ -n "$kept" && -d "$FZX_SESSION_DIR/state" ]]; then
+    fzx::_menu_applicable_save "$tmp/all"
+    # for the next menu here; whole or not at all, menus open side by side
+    mkdir -p -- "${kept%/*}" && fzx::mktemp _t && command cp -- "$tmp/all" "$_t" && mv -f -- "$_t" "$kept"
+  fi
+  command cat -- "$tmp/all"
   rm -rf -- "$tmp"
 }
 
-# fzx::_menu_applicable_save <dir> <count>: state/menu_applicable from a listing's per-module files: the
-# directory it was made in, then one entry id (fzx::menu_entry_id) per line
+# fzx::_menu_kept_path <var>: the listing kept for this directory (and module path): fzx::_menu_collect's lines. What
+# else they depend on (config, colors, tmux) needs no key: the check behind it redraws the menu when they differ
+fzx::_menu_kept_path() {
+  local _kept_id
+  fzx::_summary_hash _kept_id "$PWD"$'\n'"$FZX_MODULE_PATH"
+  printf -v "$1" '%s/menu/%s' "$FZX_CACHE_DIR" "$_kept_id"
+}
+
+# fzx::_menu_recheck: behind a kept listing, the entries that apply now. Succeeds when the menu on screen is out of date
+fzx::_menu_recheck() {
+  local _kept _old _new
+  fzx::_menu_kept_path _kept
+  _old="$(command cat -- "$_kept" 2> /dev/null)"
+  _new="$(fzx::_menu_collect recheck)"
+  [[ "$_old" != "$_new" ]]
+}
+
+# fzx::_menu_applicable_save <file>: state/menu_applicable from a listing's lines: the directory it was made in,
+# then one entry id (fzx::menu_entry_id) per line
 fzx::_menu_applicable_save() {
-  local f="$FZX_SESSION_DIR/state/menu_applicable" i
+  local f="$FZX_SESSION_DIR/state/menu_applicable"
   {
     printf 'cwd\t%s\n' "$PWD"
-    for ((i = 0; i < $2; i++)); do
-      [[ -f "$1/$i" ]] && cut -f1 -- "$1/$i"
-    done
+    cut -f1 -- "$1"
   } > "$f.$BASHPID" && mv -- "$f.$BASHPID" "$f"
 }
 
@@ -353,8 +392,11 @@ fzx::_menu_arrange() {
 # compute stale summaries of applicable entries, at most FZX_SUMMARY_JOBS (default: one per core) at a time,
 # each limited to FZX_SUMMARY_TIMEOUT seconds from when it starts. Which entries apply comes from the
 # session's last listing in this directory (state/menu_applicable), else from their applicable checks.
-# Returns 0 when at least one summary was written.
+# Behind a kept listing (state/menu_kept) the entries are checked first; when they changed it returns at once, and the
+# load of the reload that follows comes back for the summaries.
+# Returns 0 when the menu should be listed again: at least one summary was written, or the entries changed.
 fzx::menu_refresh() {
+  [[ -f "$FZX_SESSION_DIR/state/menu_kept" ]] && fzx::_menu_recheck && return 0
   local name dir results="$FZX_SESSION_DIR/summaries.$BASHPID" jobs="${FZX_SUMMARY_JOBS:-}" sem mods=()
   local -A listed=()
   local known=0

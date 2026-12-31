@@ -149,7 +149,9 @@ fzx::callback() {
   [[ "$verb" == output && "${1:-}" == check ]] && level=debug
   # and the fit on every query
   [[ "$verb" == layout && "${1:-}" == fit ]] && level=debug
-  ((rc == 0)) || level=error
+  # ended by a signal: fzf stops what a newer reload or a closed list no longer needs (143: SIGTERM, 129: SIGHUP), and a
+  # refresh stopped by fzx::bg_stop ends so too
+  case "$rc" in 0) ;; 129 | 143) level=debug ;; *) level=error ;; esac
   # FZX_LOG_ARGS=0: a module whose rows hold private text keeps them out of the log
   fzx::log_args "$@"
   fzx::log "$level" "cb $verb${FZX_LOGGED:+ $FZX_LOGGED} rc=$rc $((end - start))ms"

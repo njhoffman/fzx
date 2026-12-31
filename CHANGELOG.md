@@ -6,6 +6,18 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.239.1] - 2026-12-31
+
+### Changed
+
+- The menu opens at once with the list it had last time in the directory, checks every module behind it and redraws when
+  something changed (it took 1 to 7 seconds before the first row). ctrl-r still checks before it lists.
+- A module that takes too long in that check keeps its menu entries instead of dropping out.
+
+### Fixed
+
+- A background refresh stopped because its list was left is no longer logged as an error.
+
 ## [0.239.0] - 2026-12-31
 
 ### Added
@@ -4333,7 +4345,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.239.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.239.1...HEAD
+[0.239.1]: https://github.com/njhoffman/fzx/compare/v0.239.0...v0.239.1
 [0.239.0]: https://github.com/njhoffman/fzx/compare/v0.238.0...v0.239.0
 [0.238.0]: https://github.com/njhoffman/fzx/compare/v0.237.0...v0.238.0
 [0.237.0]: https://github.com/njhoffman/fzx/compare/v0.236.1...v0.237.0

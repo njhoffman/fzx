@@ -1278,6 +1278,11 @@ commit, stage, switch, fetch or stash shows at once; edits not yet staged wait f
 active pane with its history size and cursor line (its entries count the lines, URLs, paths and the rest
 there). Entries under old keys are left to `fzx gc` (`FZX_CACHE_MAX_AGE_DAYS`).
 
+A session's first listing is the one kept from the last menu in that directory (`$FZX_CACHE_DIR/menu/<hash>`), drawn at once
+(0.2s instead of the 1 to 7s the checks take); the refresh behind it checks every module (`fzx::_menu_recheck`,
+`state/menu_kept`) and reloads when something changed, summaries after that. A module over the time limit then keeps the
+entries it had. ctrl-r, a mode switch and later listings of the session check as before.
+
 **Preview** (`modules/menu/preview.sh`) shows the entry as the menu line does (icon, target), its
 description and summary; the module's modes (the entry's marked), toggles, sort orders and actions with
 their keys (actions described for the entry's mode, the built-in ones left out); how often the module was
