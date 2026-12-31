@@ -11,5 +11,5 @@ action  remove  alt-x     colors, settings: remove the rows (a role or setting b
 action  clear2  alt-E     colors: a group row: clear the second color (pending until saved)  silent,reload
 action  up      alt-up    colors: move a group row up among its kind (the first pattern that matches wins)  silent,reload
 action  down    alt-down  colors: move a group row down                            silent,reload
-action  revert  alt-z     colors, settings, seen: drop every unsaved change  confirm,reload
+action  revert  alt-Z     colors, settings, seen: drop every unsaved change  confirm,reload
 action  save    alt-s     colors, settings, seen: save to fzf-tab-colors.tsv; open shells read it at their next prompt  notify,reload

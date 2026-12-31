@@ -19,7 +19,7 @@ action  hex     alt-h   256, names, custom, term: copy the hex values           
 action  sgr     -       256, 16, term, names, custom, fzx, theme, pick: copy the SGR parameters (38;5;N), as FZX_COLORS takes them  silent,notify
 action  escape  alt-e   256, 16, term, names, custom, fzx, theme, pick: copy the escape sequences (\e[38;5;Nm)  silent,notify
 action  reset   alt-x   theme: back to the value without the theme (pending until saved); custom: delete the colors; term: back to the value before this session  notify,reload
-action  revert  alt-z   theme: drop every unsaved change                   confirm,reload
+action  revert  alt-Z   theme: drop every unsaved change                   confirm,reload
 action  save    alt-s   theme: save the changes to ~/.config/fzx/theme.sh, then restart in them  notify,restart
 action  edit    ctrl-e  term: the config file at the line that sets the color, in $EDITOR  foreground,reload
 action  colors  alt-c   theme: copy fzx's fzf colors as a --color option   silent,notify

@@ -6,6 +6,17 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.227.0] - 2026-12-30
+
+### Added
+
+- alt-z (`FZX_KEYS[zoom]`) zooms in every placement and back: an inline list to the whole terminal, a popup, split or float
+  to the whole window. fzf's own zoom did nothing in the splits and floats fzx opens.
+
+### Changed
+
+- colors:theme's and fzftab's revert, and git's stash, move from alt-z to alt-Z.
+
 ## [0.226.1] - 2026-12-30
 
 ### Fixed
@@ -4068,7 +4079,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.226.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.227.0...HEAD
+[0.227.0]: https://github.com/njhoffman/fzx/compare/v0.226.1...v0.227.0
 [0.226.1]: https://github.com/njhoffman/fzx/compare/v0.226.0...v0.226.1
 [0.226.0]: https://github.com/njhoffman/fzx/compare/v0.225.1...v0.226.0
 [0.225.1]: https://github.com/njhoffman/fzx/compare/v0.225.0...v0.225.1

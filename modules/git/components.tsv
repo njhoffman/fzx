@@ -33,7 +33,7 @@ action  switch   alt-c   branches: switch (remote: create a tracking branch); lo
 action  pick     alt-k   log, reflog: cherry-pick the selected commits, oldest first; stash: apply the stash  foreground,restart
 action  revert   alt-R   log, reflog: revert the selected commits, newest first                   foreground,restart
 action  branch   alt-B   branches, tags, log, reflog: create a branch there and switch to it       foreground,restart
-action  stash    alt-z   status: stash the selected files; stash: pop the stash                   foreground,restart
+action  stash    alt-Z   status: stash the selected files; stash: pop the stash                   foreground,restart
 action  ignore   alt-i   status: add the selected paths to .gitignore                             foreground,reload
 action  commit   alt-m   commit what is staged                                                    foreground,restart
 action  amend    alt-M   amend the last commit with what is staged (refused once it is pushed)    foreground,restart

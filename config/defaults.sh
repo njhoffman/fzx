@@ -35,6 +35,8 @@ declare -gA FZX_KEYS=(
   [popout]="ctrl-^"
   # between a popup and the plain terminal only (alt-shift-6: terminals send ESC ^)
   [popup_toggle]="alt-^"
+  # the popup, split or float over the whole window, or an inline --height over the whole terminal, and back
+  [zoom]="alt-z"
   [help]=f1
   [debug]=f2
   [actions]="ctrl-\\"

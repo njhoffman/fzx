@@ -1132,7 +1132,7 @@ Changes in fzf to file or watch (scanned 2026-12-30; installed: 0.77.0).
       (`--preview2`, `--preview2-window 30%`, toggle-preview2, preview2-up/-down). Candidates: git (the file's
       diff and its log), files (contents and git log), ps (the process and its open files), todos. Give modules
       a way to name one (off by default, a key to toggle it), and pass it only on fzf 0.77 or newer: 0.75 exits on it.
-- [~] **Zoom: alt-z in fzx's splits and floats** (p3) [feature] (added 2026-12-30): fzf 0.76 binds alt-z to `toggle-zoom`: `--height` to full
+- [x] **Zoom: alt-z in fzx's splits and floats** (p3) [feature] (added 2026-12-30) (done 2026-12-30 22:06): fzf 0.76 binds alt-z to `toggle-zoom`: `--height` to full
       screen, and a `--popup` float to the whole window. By its changelog it does nothing elsewhere, so nothing in
       the panes fzx opens itself (lib/run.sh: split-window, new-pane, fzf at --height=100%). There, bind it to
       `tmux resize-pane -Z`, or to a new-pane resize. alt-z is an action of git, colors and fzftab, which hides

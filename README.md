@@ -190,6 +190,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | ctrl-w / alt-w | wrap the list's rows / the preview (ctrl-shift-w in alacritty sends alt-w) |
 | ctrl-^ | next placement: inline, split, popup, popup sized to its rows (fit), float |
 | alt-^ | a popup or the plain terminal, nothing else |
+| alt-z | zoom to the whole window (inline: the whole terminal), and back |
 
 ## Modules
 

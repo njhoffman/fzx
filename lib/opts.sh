@@ -537,6 +537,18 @@ fzx::opts_build() {
       fzx::cb_to _FZX_CB nav escape
       fzx::bind "${FZX_KEYS[escape]}" "${_esc:+untrack-current+}transform:$_FZX_CB" "back to the previous screen; quit at the root"
     fi
+    # fzf's own zoom covers --height and --popup; in a split or float fzx made, the pane is what grows
+    if [[ -n "${FZX_KEYS[zoom]:-}" ]]; then
+      local _zroot _zoom=""
+      fzx::meta_get root _zroot || _zroot="$FZX_SESSION"
+      fzx::_kv_get "$FZX_SESSIONS_DIR/$_zroot/state/placement" _zoom || _zoom=""
+      # shellcheck disable=SC2016  # expanded by the bash fzf runs, in the pane
+      case "$_zoom" in
+        split:* | float | float:*) _zoom='execute-silent(tmux resize-pane -Z -t "$TMUX_PANE")' ;;
+        *) _zoom=toggle-zoom ;;
+      esac
+      fzx::bind "${FZX_KEYS[zoom]}" "$_zoom" "zoom to the whole window (inline: the whole terminal), and back"
+    fi
     fzx::cb_to _FZX_CB nav placement next
     fzx::bind "${FZX_KEYS[popout]}" "transform:$_FZX_CB" "next placement: ${FZX_PLACEMENTS[*]}"
     [[ -n "${FZX_KEYS[popup_toggle]:-}" ]] &&

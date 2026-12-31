@@ -544,3 +544,20 @@ EOF2
   grep -q '^split-window ' "$BATS_TEST_TMPDIR/tmux.calls"
   grep -q 'relaunch for a placement change' "$LOG"
 }
+
+@test "zoom: alt-z is fzf's own inline and in a popup, the tmux pane's in a split or float; an empty key leaves it unbound" {
+  stub_fzf
+  "$FZX" -m counter
+  [ "$(fzf_bind alt-z)" = "alt-z:toggle-zoom" ]
+  load_libs log config session opts run
+  fzx::session_create counter "$BATS_TEST_DIRNAME/fixtures/modules/counter"
+  local p
+  for p in split:down float float:center,50% popup; do
+    fzx::state_set placement "$p"
+    run env FZX_ZOOM_TEST=1 "$FZX" --resume "$FZX_SESSION" --dry-run
+    if [ "$p" = popup ]; then [[ "$output" == *alt-z:toggle-zoom* ]]; else [[ "$output" == *'alt-z:execute-silent(tmux resize-pane -Z'* ]]; fi
+  done
+  echo 'FZX_KEYS[zoom]=""' > "$FZX_CONFIG_DIR/config.sh"
+  "$FZX" -m counter
+  ! fzf_bind alt-z || false
+}
