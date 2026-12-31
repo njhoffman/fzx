@@ -1,0 +1,15 @@
+# notifications components: kind  name  key  description  flags (see lib/components.sh)
+# Rows are "id<TAB>display<TAB>short text": the id is ID@TIME, notifyd's id and when it came (updates share the id).
+mode    history  -       closed notifications, newest first (what notifyd keeps)                    default
+mode    open     -       the open ones: on screen, waiting, held back, snoozed or hidden            -
+sort    recent   -       newest first                                                               default,desc
+sort    app      -       by the program that sent it                                                -
+action  show     -       history: show it again; open: do what clicking it does (its default action)  default,silent,notify,reload
+action  copy     ctrl-y  copy the title and text                                                    silent,notify
+action  open     alt-O   open the web addresses in it                                               silent,notify
+action  hide     alt-h   keep its program's notifications off the screen for a while (asks how long)  foreground,asks,reload
+action  unhide   -       show its program's notifications again                                     silent,notify,reload
+action  pause    alt-m   hold back every notification but critical ones, or show them again         silent,notify,reload
+action  remove   alt-x   history: forget it, with its earlier versions; open: close it              confirm,silent,notify,reload
+action  undo     alt-u   history: put back what was forgotten last                                  silent,notify,reload
+action  clear    -       history: forget every notification                                         confirm,silent,notify,reload
