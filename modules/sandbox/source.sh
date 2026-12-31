@@ -4,7 +4,9 @@
 #            changes it while running (SANDBOX_LIVE: its change- or toggle- action) and the value set
 #   actions: AVAILABLE ACTIONS, with their default keys or note; an action taking an argument ends in (...)
 #   events:  the target's event log, newest first (id: the line number)
-# Toggles: set (options set only), live (options fzf changes while running only).
+#   changes: fzf's changelog from the installed version back: a row per entry (VERSION#N), then one per fenced
+#            example in it (VERSION#N.M). Fetched once per fzf version, from its tag
+# Toggles: set (options set only), live (options fzf changes while running only), examples (changes: only those).
 # Under fzx the source also keeps the target: an fzf with --listen in a tmux split beside this pane, started
 # from the options set (sandbox::target_ensure), and a watcher in the session's background job that reloads
 # the events list as lines arrive and closes the split when the session ends (sandbox::watch).
@@ -119,6 +121,129 @@ sandbox::_parse_events() {
     /^ *AVAILABLE EVENTS:/ { on = 1; next }
     on && /^ *AVAILABLE ACTIONS:/ { exit }
     on && /^       [a-z][a-z-]*$/ { e = $1; if (!(e in seen)) { seen[e] = 1; print e } }' "$1"
+}
+
+# sandbox::changes_cache <var>: the directory with changelog.md and changes.tsv for the installed fzf, fetched
+# when missing: the version's tag, else (a development build) the main branch
+sandbox::changes_cache() {
+  local _v _dir _tmp _ref _url=https://raw.githubusercontent.com/junegunn/fzf
+  _v="$(command fzf --version 2> /dev/null | cut -d' ' -f1)"
+  [[ "$_v" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { printf 'sandbox: fzf --version gives no version\n' >&2; return 2; }
+  # 0.77 is the tag v0.77.0
+  [[ "$_v" == *.*.* ]] || _v+=".0"
+  _dir="$FZX_CACHE_DIR/sandbox/changes-$_v"
+  if [[ ! -s "$_dir/changes.tsv" ]]; then
+    mkdir -p -- "$_dir" || return
+    fzx::mktemp _tmp || return 1
+    for _ref in "v$_v" "$_v" master; do
+      # text from the network: no control characters reach the terminal or an example
+      command curl -fsSL -m 10 "$_url/$_ref/CHANGELOG.md" 2> /dev/null |
+        LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C sed 's/\xc2[\x80-\x9f]//g' > "$_tmp"
+      sandbox::_parse_changes "$_v" "$_tmp" > "$_tmp.tsv"
+      [[ -s "$_tmp.tsv" ]] && break
+    done
+    if [[ ! -s "$_tmp.tsv" ]]; then
+      rm -f -- "$_tmp" "$_tmp.tsv"
+      printf 'sandbox: the changelog of fzf %s could not be fetched\n' "$_v" >&2
+      return 1
+    fi
+    mv -f -- "$_tmp" "$_dir/changelog.md" && mv -f -- "$_tmp.tsv" "$_dir/changes.tsv" || return
+  fi
+  printf -v "$1" '%s' "$_dir"
+}
+
+# sandbox::_parse_changes <installed version> <changelog>: "id<TAB>entry|sh|text<TAB>version<TAB>first line
+# <TAB>last line<TAB>text" per entry (a bullet or a heading with what follows it) and per fenced example in it
+# (its lines without the fences; sh: one the target can run), versions after the installed one left out
+sandbox::_parse_changes() {
+  awk -v have="$1" '
+    function newer(a, b,  x, y, i) {
+      split(a, x, "."); split(b, y, ".")
+      for (i = 1; i <= 4; i++) if (x[i] + 0 != y[i] + 0) return x[i] + 0 > y[i] + 0
+      return 0
+    }
+    # an entry ends where its last line of text is
+    function done(  i) {
+      if (!open) return
+      printf "%s#%d\tentry\t%s\t%d\t%d\t%s\n", ver, n, ver, first, last, title
+      for (i = 1; i <= m; i++) printf "%s#%d.%d\t%s\t%s\t%d\t%d\t%s\n", ver, n, i, EK[i], ver, EF[i], EL[i], ET[i]
+      open = 0
+    }
+    function start(text) { done(); open = 1; n++; m = 0; first = NR; title = text }
+    { gsub(/\t/, "  "); line = $0 }
+    # a version is a line of its own, underlined; it also ends a fence left open
+    /^---+$/ && prev ~ /^[0-9]+\.[0-9.]+(-[0-9]+)?$/ {
+      if (open && first == NR - 1) open = 0
+      fence = 0; done(); ver = prev; n = 0; skip = newer(ver, have); prev = ""; next
+    }
+    { was = prev; prev = $0 }
+    ver == "" || skip { next }
+    /^ *```/ {
+      # one with a language always opens: a fence before it was left open
+      if (!fence || $0 ~ /```[a-z]/) {
+        lang = $0; sub(/^ *```/, "", lang); fence = 1; ef = NR + 1; et = ""
+        next
+      }
+      fence = 0
+      if (open && NR > ef) {
+        m++; EF[m] = ef; EL[m] = NR - 1; ET[m] = et; last = NR
+        EK[m] = (lang == "" || lang == "sh" || lang == "bash") ? "sh" : "text"
+      }
+      next
+    }
+    # an example is named by its first line that is no comment
+    fence { t = $0; sub(/^ +/, "", t); if (t != "" && (et == "" || (et ~ /^#/ && t !~ /^#/))) et = t; next }
+    /^ *$/ { next }
+    /^[0-9]+\.[0-9.]+(-[0-9]+)?$/ && was ~ /^ *$/ { done(); next }
+    /^[-*] / { start(substr($0, 3)); last = NR; next }
+    /^#+ / { t = $0; sub(/^#+ /, "", t); start(t); last = NR; next }
+    !open { start($0) }
+    { last = NR }
+    END { if (!skip) done() }' "$2"
+}
+
+# sandbox::change <id> <var>: its row in changes.tsv
+sandbox::change() {
+  local _d _row
+  sandbox::changes_cache _d || return
+  _row="$(awk -F'\t' -v id="$1" '$1 == id { print; f = 1; exit } END { exit !f }' "$_d/changes.tsv")" || return 1
+  printf -v "$2" '%s' "$_row"
+}
+
+# sandbox::example <id> <var>: an example's code, the indent of its fence taken off
+sandbox::example() {
+  local _d _line _k _f _l
+  sandbox::change "$1" _line || return
+  IFS=$'\t' read -r _ _k _ _f _l _ <<< "$_line"
+  [[ "$_k" != entry ]] || return 1
+  sandbox::changes_cache _d || return
+  printf -v "$2" '%s' "$(awk -v f="$_f" -v l="$_l" '
+    NR == f - 1 { match($0, /^ */); ind = RLENGTH }
+    NR >= f && NR <= l { match($0, /^ */); print substr($0, (RLENGTH < ind ? RLENGTH : ind) + 1) }
+    NR > l { exit }' "$_d/changelog.md")"
+}
+
+# sandbox::run_example <code>: in the target's split, instead of the target, which a relaunch brings back
+sandbox::run_example() {
+  local dir lk
+  dir="$(sandbox::dir)"
+  [[ -n "${TMUX:-}" ]] || { printf 'sandbox: an example runs in a tmux split; this is not in tmux\n' >&2; return 1; }
+  fzx::require keys
+  fzx::action_hint action relaunch lk alt-l
+  printf '%s\n' "$1" > "$dir/example.sh"
+  {
+    printf '#!/usr/bin/env bash\n# an example of the changelog, written by fzx (modules/sandbox)\n'
+    printf 'cd %q || exit\n' "${SANDBOX_CWD:-$PWD}"
+    # shellcheck disable=SC2016  # expanded by the split's bash
+    printf 'unset ${!FZX_@}\n'
+    [[ -f "$dir/bare" ]] && printf 'unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE\n'
+    printf 'bash %q\n' "$dir/example.sh"
+    printf 'printf '"'"'\n(example ended %%s: %s in the sandbox brings the target back)\n'"'"' "$?"\nread -r _\n' "$lk"
+  } > "$dir/target.sh"
+  # nothing listens there while it runs
+  rm -f -- "$dir/t.sock"
+  sandbox::log example "${1%%$'\n'*}"
+  sandbox::respawn
 }
 
 # sandbox::live <option> <var>: "action<TAB>kind" when fzf changes the option while running
@@ -288,7 +413,7 @@ sandbox::state() {
 # there is none), its query and cursor kept from the one it replaces
 sandbox::relaunch() {
   # shellcheck disable=SC2034  # had: only whether --query is set
-  local dir pane q pos base had
+  local dir q pos had
   dir="$(sandbox::dir)"
   [[ -n "${TMUX:-}" ]] || { printf 'sandbox: the target runs in a tmux split; this is not in tmux\n' >&2; return 1; }
   q="$(sandbox::state .query)" pos="$(sandbox::state .position)"
@@ -304,6 +429,13 @@ sandbox::relaunch() {
   local opts=()
   sandbox::opt_args opts
   sandbox::log relaunch "${opts[*]}"
+  sandbox::respawn
+}
+
+# sandbox::respawn: $dir/target.sh started in the target's split, which is made when there is none
+sandbox::respawn() {
+  local dir pane base
+  dir="$(sandbox::dir)"
   if sandbox::pane pane; then
     command tmux respawn-pane -k -t "$pane" -- bash "$dir/target.sh"
   else
@@ -381,6 +513,7 @@ sandbox::source() {
   local cl=$'\e['"${FZX_COLORS[sandbox_live]:-38;5;180}m" ce=$'\e['"${FZX_COLORS[sandbox_event]:-38;5;110}m"
   local cx=$'\e['"${FZX_COLORS[sandbox_sent]:-38;5;223}m" dir f
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" cs="" cl="" ce="" cx=""
+  local changes
   f="$(sandbox::cache options.tsv)" || return
   dir="$(sandbox::dir)"
   sandbox::target_ensure
@@ -402,10 +535,21 @@ sandbox::source() {
       awk -F'\t' -v r="$r" -v d="$d" '
         { printf "%s\t%-32s %s%s%s\t%s\n", $1, $1, d, $2, r, $1 }' "$(sandbox::cache actions.tsv)"
       ;;
+    changes)
+      sandbox::changes_cache changes 2> /dev/null || {
+        fzx::note_row 1 "no changelog: it is fetched once per fzf version from github.com, which did not answer"
+        return 0
+      }
+      awk -F'\t' -v toggles=" ${FZX_TOGGLES:-} " -v r="$r" -v d="$d" -v cl="$cl" '
+        index(toggles, " examples ") && $2 == "entry" { next }
+        { ex = $2 != "entry"
+          printf "%s\t%s%-8s%s %s%s\t%s\n", $1, d, $3, r, (ex ? "    " ($2 == "sh" ? cl "▶" : d "·") r " " : ""), $6, $6 }' \
+        "$changes/changes.tsv"
+      ;;
     events)
       [[ -s "$dir/events" ]] || { fzx::note_row 1 "no events yet: the target fzf's event log, newest first"; return 0; }
       awk -F'\t' -v r="$r" -v d="$d" -v ce="$ce" -v cx="$cx" '
-        { c = ($2 == "sent" || $2 == "relaunch") ? cx : ce
+        { c = ($2 == "sent" || $2 == "relaunch" || $2 == "example") ? cx : ce
           L[NR] = sprintf("%d\t%s%s%s  %s%-13s%s %s\t%s", NR, d, $1, r, c, $2, r, $3, $2) }
         END { for (i = NR; i >= 1; i--) print L[i] }' "$dir/events"
       ;;

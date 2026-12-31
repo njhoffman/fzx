@@ -248,6 +248,97 @@ target_up() {
   [[ "$output" == *"Triggered"*"focus changes"* ]]
 }
 
+# changelog: a curl that serves one (any tag), with a stray escape and a fence left open, and says what was asked for
+changelog() {
+  cat > "$BATS_TEST_TMPDIR/log.md" << 'LOG'
+CHANGELOG
+=========
+
+99.0.0
+------
+- Not released here
+
+0.50.0
+------
+- Added `--one`
+    - a detail
+      ```sh
+      # a comment
+      seq 3 |
+        fzf --one
+      ```
+- A key for vim
+  ```vim
+  let g:x = 1
+  ```
+
+### A heading
+Text under it
+  ```
+  never closed
+
+0.49.0
+------
+- Old entry
+LOG
+  printf -- '- With \e[31mred\e[0m\n' >> "$BATS_TEST_TMPDIR/log.md"
+  cat > "$BATS_TEST_TMPDIR/bin/curl" << 'STUB'
+#!/usr/bin/env bash
+echo "curl ${*: -1}" >> "$CALLS"
+[[ ! -f "$BATS_TEST_TMPDIR/offline" ]] && cat "$BATS_TEST_TMPDIR/log.md"
+STUB
+  printf '#!/usr/bin/env bash\n[[ "$1" == --version ]] && { echo "0.50 (devel)"; exit; }\nexec %q "$@"\n' "$(command -v fzf)" > "$BATS_TEST_TMPDIR/bin/fzf"
+  chmod +x "$BATS_TEST_TMPDIR/bin/"*
+}
+
+@test "changes: entries and examples from the installed version back, fetched once from its tag; offline is said, not kept" {
+  changelog
+  touch "$BATS_TEST_TMPDIR/offline"
+  FZX_MODE=changes run "$SB/source.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no changelog"* ]]
+  rm -f "$BATS_TEST_TMPDIR/offline" "$CALLS"
+  FZX_MODE=changes run "$SB/source.sh"
+  [ "$(cut -f1 <<< "$output" | tr '\n' ' ')" = "0.50.0#1 0.50.0#1.1 0.50.0#2 0.50.0#2.1 0.50.0#3 0.49.0#1 0.49.0#2 " ]
+  [[ "${lines[1]}" == *"▶ seq 3 |"* && "${lines[3]}" == *"· let g:x = 1"* ]]
+  [[ "$output" != *$'\e'* ]]
+  [ "$(cat "$CALLS")" = "curl https://raw.githubusercontent.com/junegunn/fzf/v0.50.0/CHANGELOG.md" ]
+  FZX_MODE=changes FZX_TOGGLES=examples run "$SB/source.sh"
+  [ "${#lines[@]}" -eq 2 ]
+  [ "$(wc -l < "$CALLS")" -eq 1 ]
+  FZX_MODE=changes run "$SB/preview.sh" 0.50.0#1
+  [[ "$output" == "fzf 0.50.0"*"a detail"*"fzf --one"* && "$output" != *"for vim"* ]]
+  FZX_MODE=changes run "$SB/preview.sh" 0.50.0#1.1
+  [[ "$output" == *$'\n# a comment\nseq 3 |\n  fzf --one\n'*"enter shows it"* ]]
+}
+
+@test "changes: an example is shown and runs in the split on enter alone; entries and other languages do not; copied" {
+  changelog
+  export FZX_MODE=changes FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  echo n > "$FZX_TTY"
+  run sb 'sandbox::action apply -- 0.50.0#1.1'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'# a comment\nseq 3 |\n  fzf --one'* ]]
+  [ ! -e "$DIR/example.sh" ]
+  echo > "$FZX_TTY"
+  run sb 'sandbox::action apply -- 0.50.0#1'
+  [ "$status" -eq 1 ]
+  run sb 'sandbox::action apply -- 0.50.0#2.1'
+  [ "$status" -eq 1 ]
+  [ ! -e "$DIR/example.sh" ]
+  run sb 'sandbox::action apply -- 0.50.0#1.1'
+  [ "$status" -eq 0 ]
+  [ "$(cat "$DIR/example.sh")" = $'# a comment\nseq 3 |\n  fzf --one' ]
+  grep -qx "bash $DIR/example.sh" "$DIR/target.sh"
+  bash -n "$DIR/target.sh"
+  grep -q "split-window .* -- bash $DIR/target.sh" "$CALLS"
+  sb 'sandbox::action export 0.50.0#1.1'
+  [ "$(tail -1 "$BATS_TEST_TMPDIR/clip")" = "  fzf --one" ]
+  # a relaunch brings the target back
+  sb 'sandbox::action relaunch'
+  grep -q -- --listen "$DIR/target.sh"
+}
+
 @test "under fzx: enter applies, the keys bound; outside tmux not in the menu" {
   stub_fzf
   run "$FZX" -m sandbox --dry-run

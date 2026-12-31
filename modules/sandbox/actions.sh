@@ -2,13 +2,13 @@
 # sandbox actions on the selected rows (options: their names; actions: theirs; events: line numbers)
 #   apply:    options: a flag set or unset, else its value asked (current as the default) and set; live when
 #             fzf has an action for it (sandbox::live), else the target relaunches. actions: sent, an argument
-#             asked for one that takes it
+#             asked for one that takes it. changes: an example shown, then run in the split on enter
 #   unset:    options back to fzf's default: a toggle flipped back, anything else relaunches
 #   reset:    every option unset, the target relaunched
 #   relaunch: the target started again (its split made again when it was closed)
 #   defaults: the target with or without the user's FZF_DEFAULT_OPTS(_FILE)
 #   input:    what the target lists: sample, files, ps, or a command
-#   export:   the options as an fzf command line, to the clipboard
+#   export:   the options as an fzf command line, or in the changes mode the example, to the clipboard
 #   clear:    the event log emptied
 
 # shellcheck source=./source.sh
@@ -88,6 +88,23 @@ sandbox::send_action() {
   esac
 }
 
+# sandbox::ask_example <id>: the example in full, run in the split when enter alone follows: it is code from
+# the network, and the preview may be hidden
+sandbox::ask_example() {
+  local row code v
+  sandbox::change "$1" row || return
+  case "$(cut -f2 <<< "$row")" in
+    sh) ;;
+    entry) printf 'sandbox: an entry has nothing to run; the examples are the rows marked ▶ under it\n' >&2; return 1 ;;
+    *) printf 'sandbox: this example is not a shell command\n' >&2; return 1 ;;
+  esac
+  sandbox::example "$1" code || return
+  printf '%s\n\n' "$code"
+  sandbox::_ask "run it in the split? enter runs it, anything else does not:" "" v || return 0
+  [[ -z "$v" ]] || return 0
+  sandbox::run_example "$code"
+}
+
 sandbox::action() {
   local action="${1:-}" id args=() line rc=0 v
   shift
@@ -100,6 +117,8 @@ sandbox::action() {
         case "${FZX_MODE:-options}" in
           options) sandbox::set_option "$id" || return ;;
           actions) sandbox::send_action "$id" || return ;;
+          # one split: the first
+          changes) sandbox::ask_example "$id"; return ;;
           *) return 0 ;;
         esac
       done
@@ -138,8 +157,14 @@ sandbox::action() {
       sandbox::relaunch
       ;;
     export)
-      sandbox::opt_args args
       fzx::require builtin
+      if [[ "${FZX_MODE:-options}" == changes ]]; then
+        sandbox::example "${1:-}" v || { printf 'sandbox: not an example\n' >&2; return 1; }
+        printf '%s\n' "$v" | fzx::clip || return
+        printf 'copied: %s\n' "${v%%$'\n'*}"
+        return 0
+      fi
+      sandbox::opt_args args
       printf -v line ' %q' "${args[@]}"
       printf 'fzf%s\n' "${args[*]:+$line}" | fzx::clip || return
       printf 'copied: fzf%s\n' "${args[*]:+$line}"

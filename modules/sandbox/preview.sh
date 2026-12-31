@@ -16,10 +16,25 @@ sandbox::_man_block() {
 }
 
 sandbox::preview() {
-  local id="${1:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' live cur args=() q line
+  local id="${1:-}" b=$'\e[1m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' live cur args=() q line kind first last
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   [[ -n "$id" ]] || return 0
   case "${FZX_MODE:-options}" in
+    changes)
+      sandbox::change "$id" line || return 0
+      IFS=$'\t' read -r _ kind cur first last _ <<< "$line"
+      printf '%sfzf %s%s\n\n' "$b" "$cur" "$r"
+      fzx::require render
+      if [[ "$kind" == entry ]]; then
+        sandbox::changes_cache q || return 0
+        sed -n "${first},${last}p" "$q/changelog.md" | fzx::render_markdown
+      else
+        sandbox::example "$id" q || return 0
+        printf '%s\n' "$q" | fzx::render_text --language "$([[ "$kind" == sh ]] && echo bash || echo txt)" --style plain --wrap
+        [[ "$kind" == sh ]] && printf '\n%senter shows it again, then runs it in the split%s\n' "$d" "$r"
+      fi
+      return 0
+      ;;
     options)
       if sandbox::opt_get "$id" cur; then
         printf '%s--%s%s  set%s\n' "$b" "$id" "$r" "${cur:+: $cur}"
