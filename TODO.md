@@ -126,7 +126,7 @@ Reviewed: 2026-12-30
       a row is drawn (1.5s at the median, over 7s at worst): show the directory's last listing at once and check behind it.
 - [x] **A callback stopped by a signal is logged as an error** (p3) [bug] (added 2026-12-31) (done 2026-12-31 11:47): a refresh ended because the
       list was left (rc 143) reads as a failure and hides real ones.
-- [~] **packages: go programs** (p2) [feature] (added 2026-12-31): a mode for what `go install` put in GOBIN, through gup:
+- [x] **packages: go programs** (p2) [feature] (added 2026-12-31) (done 2026-12-31 12:04): a mode for what `go install` put in GOBIN, through gup:
       list, update, pin, remove.
 - [x] **colors: richer color preview** (p2) [module] (added 2026-12-30) (done 2026-12-30 11:02): black and white text on the color as
       background, a row of Nerd Font icons in the color, and below the properties an opacity table, 0.9 to 0.1:
@@ -267,9 +267,9 @@ Built from the reference repos in `resources/` (fzfmenu widgets, proto-widgets, 
 completers, the fzf attempt's modules, fzf-scripts) and checked against what is installed here
 (2026-10-20; tools rechecked 2026-11-03). "has" lists tools found on PATH, "missing" what the old code used that is not installed.
 
-- [~] **notifications** (p2) [module] (added 2026-12-31): notifyd's history (`notifyd ctl history --json`): search, show one
+- [x] **notifications** (p2) [module] (added 2026-12-31) (done 2026-12-31 12:04): notifyd's history (`notifyd ctl history --json`): search, show one
       again, copy its text, hide an app for a while, pause all.
-- [~] **trash** (p2) [module] (added 2026-12-31): what the trash holds (`trash-list --json`), restore, delete for good;
+- [x] **trash** (p2) [module] (added 2026-12-31) (done 2026-12-31 12:04): what the trash holds (`trash-list --json`), restore, delete for good;
       files only puts things there.
 - [ ] **notes: rethink zettelkasten setup** (p3) [module] (added 2026-12-31): on hold. A module over the zettelkasten
       (search by title and text, today's note, a new one) waits until its setup is rethought.

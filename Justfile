@@ -5,12 +5,12 @@ default:
 # bats. TEST_PROGRESS_MODE=pane|events|bar|plain picks its view
 tp := if path_exists(home_directory() / ".shell/scripts/test-progress") == "true" { home_directory() / ".shell/scripts/test-progress run --" } else { "" }
 
-# run the bats test suite, every CPU at once when GNU parallel is installed (bats -j needs it; moreutils'
-# parallel is another program); FZX_TEST_JOBS=1 runs it serially
+# run the bats test suite, 4 files at once when GNU parallel is installed (bats -j needs it; moreutils' parallel is
+# another program): every core for a quarter of an hour throttled the CPU at 100C. FZX_TEST_JOBS=N: N at once, 1 serially
 test *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
-    jobs="${FZX_TEST_JOBS:-$(nproc)}"
+    jobs="${FZX_TEST_JOBS:-4}"
     if ((jobs > 1)) && parallel --version 2> /dev/null | grep -q '^GNU parallel'; then
       exec {{ tp }} bats --jobs "$jobs" {{ ARGS }} test
     fi

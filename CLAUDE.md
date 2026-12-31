@@ -5,7 +5,7 @@ changing lib/ or adding a module; a new module follows its "New-module checklist
 
 ## Commands
 
-- `just test`: full suite, in parallel with GNU parallel installed (`FZX_TEST_JOBS=1`: serially, ~4 minutes),
+- `just test`: full suite, in parallel with GNU parallel installed (4 jobs, to keep the CPU cool; `FZX_TEST_JOBS=N` for N),
   through ~/.shell's test-progress when present (`TEST_PROGRESS_MODE=pane|events`);
   `bats test/<file>.bats` for one area
 - `just test-live`: docker and systemd against the real daemon and user manager (test/live.bats; it makes
