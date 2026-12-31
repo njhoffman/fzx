@@ -419,6 +419,25 @@ dump_zstyles() {
   [[ "$output" == *"no zstyles set"* || "$output" == *$'\tzstyle\t'* ]]
 }
 
+@test "zstyles: sorted by style, or by pattern with its styles in order; a header row names the column" {
+  dump_zstyles
+  names() { cut -f3 | awk '{ print $1 "|" $2 }' | paste -sd' '; }
+  [ "$(src zstyles | names)" = "api-key|:x:* ev|:x:* menu|:completion:*:cd:* menu|:completion:* multi|:x:*" ]
+  [ "$(FZX_SORT=pattern src zstyles | names)" = "menu|:completion:* menu|:completion:*:cd:* api-key|:x:* ev|:x:* multi|:x:*" ]
+  FZX_SORT_HEADER=1 FZX_SORT=pattern run src zstyles
+  [ "${#lines[@]}" -eq 6 ]
+  [[ "${lines[0]}" == $'\t\t'*STYLE*PATTERN*VALUE* ]]
+  # under fzx: the header row in this mode, which has sorts, and not in the others
+  export FZX_SORTED_SHOW=header
+  stub_fzf
+  run "$FZX" -m shell:zstyles
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --header-lines=1 "* ]]
+  run "$FZX" -m shell:aliases
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " != *" --header-lines=1 "* ]]
+}
+
 @test "zstyles: preview: the command a value a line, evaluated code, the style's other patterns, zshcompsys" {
   dump_zstyles
   printf '#!/usr/bin/env bash\nprintf "ZSHCOMPSYS\\n       menu\\n              a tag\\n   Standard Styles\\n       menu\\n              Menu text.\\n\\n       multi\\n              Other text.\\nNEXT\\n"\n' > "$STUBS/man"

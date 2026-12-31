@@ -4,7 +4,8 @@
 #   aliases    kind: alias, galias (global) or salias (suffix)
 #   functions  kind: function; completion functions (_*) only with the completion toggle
 #   params     kind: param; exported ones only with the exported toggle
-#   zstyles    kind: zstyle; the name is the whole zstyle command; :completion: contexts only with the compsys toggle
+#   zstyles    kind: zstyle; the name is the whole zstyle command; :completion: contexts only with the compsys toggle;
+#              by style or by pattern ($FZX_SORT)
 # Aliases, functions, parameters, builtins and reserved words come from the zsh dump (dump.zsh) that
 # shell/fzx.zsh writes at the first prompt and its shell widget before it opens the module, used while
 # younger than FZX_SHELL_DUMP_TTL (else read again from an interactive zsh). The environment is the one
@@ -320,17 +321,25 @@ shell::zstyles_file() {
 # shellcheck disable=SC2016  # awk's fields
 SHELL_AWK_ZCMD='function zcmd() { return "zstyle " ($4 == 1 ? "-e " : "") (unq($3) ~ /^-/ ? "- " : "") $3 " " $2 ($6 != "" ? " " $6 : "") }'
 
-# shell::zstyles: in the dump's order, which is the order zsh tries the patterns of a style in
+# shell::zstyles: sorted by style (FZX_SORT=style, the default), the dump's order, which is the order zsh tries the
+# patterns of a style in; or by pattern, the styles of each in order
 shell::zstyles() {
-  local file opts=() only=0
+  local file opts=() only=0 sort="${FZX_SORT:-style}" by=(cat)
   shell::zstyles_file file || return
   [[ " ${FZX_TOGGLES:-} " == *" compsys "* ]] && only=1
   mapfile -t opts < <(shell::colors)
-  awk -F'\t' "${opts[@]}" -v only="$only" "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"'
+  [[ "$sort" == pattern ]] && by=(sort -s -t $'\t' "-k1,1")
+  fzx::require header
+  fzx::header_print 2 "${sort^^}" STYLE 21 0 PATTERN 33 0 VALUE 0 0
+  # the sort key (the pattern) goes first, and is cut off after
+  awk -F'\t' "${opts[@]}" -v only="$only" -v sort="$sort" -v hl="${FZX_COLORS[sorted]:-}" "$SHELL_AWK_LIB$SHELL_AWK_ZCMD"'
+    BEGIN { on = hl != "" && r != "" ? "\033[" hl "m" : ""; if (sort == "pattern") c_context = c_context on; else c_name = c_name on }
+    # the color ends with the text, so an underline does not run through the padding
+    function cell(c, s, w,   p) { p = pad(s, w); return c s r substr(p, length(s) + 1) }
     $1 != "zstyle" || (only && unq($3) !~ /^:completion:/) { next }
-    { printf "%s\tzstyle\t%s%s%s %s%s%s %s%s\n", zcmd(), c_name, pad(unq($2), 20), r, c_context, pad(unq($3), 32), r,
+    { printf "%s\t%s\tzstyle\t%s %s %s%s\n", unq($3), zcmd(), cell(c_name, unq($2), 20), cell(c_context, unq($3), 32),
         ($4 == 1 ? c_kind "eval " r : ""), ($5 == 1 ? c_masked "(masked)" r : c_value cut(unq($6)) r) }' "$file" |
-    fzx::or_note 2 "no zstyles set"
+    LC_ALL=C "${by[@]}" | cut -f2- | fzx::or_note 2 "no zstyles set"
 }
 
 shell::source() {

@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.216.0] - 2026-12-30
+
+### Added
+
+- shell:zstyles sorts by style (the default) or by context pattern: f11 / f12, or a click on the column's name in its
+  new header row.
+
 ## [0.215.0] - 2026-12-30
 
 ### Added
@@ -3939,7 +3946,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.215.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.216.0...HEAD
+[0.216.0]: https://github.com/njhoffman/fzx/compare/v0.215.0...v0.216.0
 [0.215.0]: https://github.com/njhoffman/fzx/compare/v0.214.0...v0.215.0
 [0.214.0]: https://github.com/njhoffman/fzx/compare/v0.213.1...v0.214.0
 [0.213.1]: https://github.com/njhoffman/fzx/compare/v0.213.0...v0.213.1
