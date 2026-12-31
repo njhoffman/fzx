@@ -174,13 +174,13 @@ man::content() {
   fzx::_note_text 1 "no page's text matches $q" none
   command man -K -w -s "${secs%:}" --regex -- "$q" 2> /dev/null |
     _FZX_NOTE="$none" awk -v n="$n" -v s="$s" -v r="$r" '
-      FNR == NR { split($0, f, "\t"); desc[f[1] "(" f[2] ")"] = f[3]; next }
+      names { split($0, f, "\t"); desc[f[1] "(" f[2] ")"] = f[3]; next }
       { name = $0; sub(/.*\//, "", name); sub(/\.(gz|xz|bz2|zst|lzma|Z)$/, "", name)
         if (!match(name, /\.[^.]+$/)) next
         sec = substr(name, RSTART + 1); name = substr(name, 1, RSTART - 1); id = name "(" sec ")"
         if (seen[id]++) next
         printf "%s\t%s%-28s%s %s%-8s%s %s\n", id, n, name, r, s, sec, r, desc[id]; fflush() }
-      END { if (!length(seen)) print ENVIRON["_FZX_NOTE"] }' <(man::pages) -
+      END { if (!length(seen)) print ENVIRON["_FZX_NOTE"] }' names=1 <(man::pages) names=0 -
   return 0
 }
 

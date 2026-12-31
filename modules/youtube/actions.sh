@@ -50,6 +50,11 @@ youtube::download() {
     set -- "$url"
   else
     audio=0
+    # a recent search is a row too, with no video to it
+    local urls=()
+    for url; do [[ "$url" == http://* || "$url" == https://* ]] && urls+=("$url"); done
+    ((${#urls[@]})) || return 0
+    set -- "${urls[@]}"
   fi
   if ((audio)); then youtube::audio_dir dir; else youtube::video_dir dir; fi
   mkdir -p -- "$dir" || return

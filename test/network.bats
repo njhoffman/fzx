@@ -53,9 +53,10 @@ case "$*" in
     printf ' :AA\\:BB\\:CC\\:00\\:00\\:01:zebra:6:270 Mbit/s:40:WPA2\n'
     printf '*:AA\\:BB\\:CC\\:00\\:00\\:02:home:44:540 Mbit/s:80:WPA2\n'
     printf ' :AA\\:BB\\:CC\\:00\\:00\\:03::6:130 Mbit/s:90:\n' ;;
-  '-g SSID device wifi list bssid AA:BB:CC:00:00:01 --rescan no') echo zebra ;;
-  '-g SSID device wifi list bssid AA:BB:CC:00:00:02 --rescan no') echo home ;;
-  '-g NAME connection show') printf 'home\nWired\n' ;;
+  '-e no -g SSID device wifi list bssid AA:BB:CC:00:00:01 --rescan no') echo zebra ;;
+  '-e no -g SSID device wifi list bssid AA:BB:CC:00:00:02 --rescan no') echo home ;;
+  '-e no -g SSID device wifi list bssid AA:BB:CC:00:00:04 --rescan no') echo 'cafe: up' ;;
+  '-e no -g NAME connection show') printf 'home\nWired\ncafe: up\n' ;;
   '-t -f DEVICE,TYPE device') printf 'lo:loopback\nwlan0:wifi\n' ;;
   '-t -f TYPE device') printf 'loopback\nwifi\n' ;;
   '-t -f IN-USE,SIGNAL,SSID device wifi list --rescan no') printf ' :40:zebra\n*:80:home\n' ;;
@@ -238,6 +239,9 @@ EOF
 @test "wifi actions: a saved network comes up by name, a new one asks; disconnect the wifi device; rescan" {
   act wifi connect AA:BB:CC:00:00:02
   grep -qx 'nmcli connection up id home' "$CALLS"
+  # a name with a colon, which nmcli escapes unless told not to
+  act wifi connect AA:BB:CC:00:00:04
+  grep -qx 'nmcli connection up id cafe: up' "$CALLS"
   act wifi connect AA:BB:CC:00:00:01
   grep -qx 'nmcli --ask device wifi connect AA:BB:CC:00:00:01' "$CALLS"
   act wifi disconnect AA:BB:CC:00:00:02

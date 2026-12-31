@@ -585,7 +585,7 @@ fzx::_nav_relayout() {
   fzx::_nav_become "$FZX_SESSION"
 }
 
-# go to the n-th entry of a module's manifest (what the menu opens)
+# go to an entry of a module's manifest by its id (fzx::menu_entry_id; what the menu opens)
 fzx::_nav_entry() {
   local id="${1:-}" module n dir
   # a group header in the menu: move on to the entry under it
@@ -594,14 +594,13 @@ fzx::_nav_entry() {
     return 0
   fi
   module="${id%%#*}"
-  n="${id#*#}"
-  if [[ "$id" != *#* || ! "$n" =~ ^[0-9]+$ ]] || ! dir="$(fzx::module_find "$module")"; then
+  if [[ "$id" != *#* ]] || ! dir="$(fzx::module_find "$module")"; then
     fzx::log error "nav entry: bad entry id: $id"
     printf 'fzx: bad entry id: %s\n' "$id" >&2
     return 2
   fi
   fzx::require menu
-  if ! fzx::menu_entries "$module" "$dir" 2>> "$FZX_LOG_FILE" || ((n >= ${#FZX_ENTRY_TARGETS[@]})); then
+  if ! fzx::menu_entries "$module" "$dir" 2>> "$FZX_LOG_FILE" || ! fzx::menu_entry_find n "$module" "$id"; then
     fzx::log error "nav entry: no entry $id"
     printf 'fzx: no entry %s\n' "$id" >&2
     return 2

@@ -102,8 +102,8 @@ network::preview() {
             if (k == "ssid") { printf "title\t%s\n", (v == "" ? "(hidden)" : v); next }
             if (k == "bssid") { printf "note\t%s\n", v; next }
             if (v != "" && v != "--" && !seen[k]++) printf "%s\t%s\n", k, v }')
-      ssid="$(command nmcli -g SSID device wifi list bssid "$id" --rescan no 2> /dev/null | head -1)"
-      if [[ -n "$ssid" ]] && grep -qxF -- "$ssid" <<< "$(command nmcli -g NAME connection show 2> /dev/null)"; then
+      ssid="$(command nmcli -e no -g SSID device wifi list bssid "$id" --rescan no 2> /dev/null | head -1)"
+      if [[ -n "$ssid" ]] && grep -qxF -- "$ssid" <<< "$(command nmcli -e no -g NAME connection show 2> /dev/null)"; then
         kv+=(saved "yes: alt-c connects without asking")
       else
         kv+=(saved "no: alt-c asks for the password")

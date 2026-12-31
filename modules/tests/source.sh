@@ -164,7 +164,7 @@ tests::source() {
   [[ "${FZX_MODE:-runs}" == timeline ]] &&
     whens="$(awk -F'\t' '{ print "@" int($11) }' <<< "$list" | LC_ALL=C date -f - $'+%a %m-%d\t%H:%M' 2> /dev/null)"
   LC_ALL=C command awk -F'\t' -v mode="${FZX_MODE:-runs}" -v toggles=" ${FZX_TOGGLES:-} " -v here="$here" \
-    -v roots="$roots" -v whens="$whens" -v failures="$failures" -v now="${TESTS_NOW:-$(date +%s)}" \
+    -v roots="$roots" -v whens="$whens" -v failures=<(printf %s "$failures") -v now="${TESTS_NOW:-$(date +%s)}" \
     -v r="$r" -v d="$d" -v cr="$cr" -v cp="$cp" -v cf="$cf" -v ca="$ca" -v cj="$cj" '
     function state(res) { return res == "running" ? "running" : res == "passed" ? "passed" : res == "aborted" ? "aborted" : "failed" }
     function mark(s) { return s == "running" ? cr "●" r : s == "passed" ? cp "✓" r : s == "aborted" ? ca "⊘" r : cf "✗" r }
@@ -184,7 +184,8 @@ tests::source() {
     BEGIN {
       split(whens, whenl, "\n")
       n = split(roots, rl, "\n"); for (i = 1; i <= n; i++) { split(rl[i], f, "\t"); root[f[1]] = f[2] }
-      nf = split(failures, fl, "\n")
+      # read from a file: one argument holds 128 KB at most
+      while ((getline line < failures) > 0) if (line != "") fl[++nf] = line
     }
     NF < 11 { next }
     {
@@ -204,6 +205,8 @@ tests::source() {
         for (i = 1; i <= nf; i++) {
           if (split(fl[i], f, "\t") < 3 || !(f[1] in keep)) continue
           c = keep[f[1]]
+          # @tsv writes a backslash twice
+          gsub(/\\\\/, "\\", f[3]); gsub(/\\\\/, "\\", f[4])
           printf "%s\037%s\t%s %s%-*s%s  %s%s\t%s/%s #%s %s%s\t%s\n", f[1], f[2], cf "✗" r, cj, wj, J[c], r, f[3],
             (f[4] == "" ? "" : "  " d f[4] r), J[c], I[c], f[2], f[3], (f[4] == "" ? "" : ": " f[4]), St[c]
         }

@@ -1,6 +1,6 @@
 # snippets components: kind  name  key  description  flags (see lib/components.sh)
 # Rows are "id<TAB>display": a saved snippet's id (its name's sha1), a history entry's file name.
-mode    saved     -       snippets you saved by name (alt-n adds one)                         default
+mode    saved     -       snippets you saved by name (alt-N adds one)                         default
 mode    history   -       what fzx pasted (capture, the tmux module's buffers), newest first  -
 action  insert    -       print the text (the zsh widget inserts it; from the M-o popup it is pasted into the pane)  default,print
 action  copy      ctrl-y  copy the text to the clipboard                                      notify

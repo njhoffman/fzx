@@ -5,15 +5,14 @@
 [[ -n "${_FZX_CORE_LOADED:-}" ]] || source "${FZX_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/lib/core.sh"
 fzx::require log session menu
 
-# menu::preview <module>#<n>
+# menu::preview <entry id> (fzx::menu_entry_id)
 menu::preview() {
   local id="${1:-}" module n dir file
   # a group header: nothing to show
   [[ "$id" == @* ]] && return 0
   module="${id%%#*}"
-  n="${id#*#}"
   if [[ "$id" != *#* ]] || ! dir="$(fzx::module_find "$module")" || ! fzx::menu_entries "$module" "$dir" ||
-    [[ ! "$n" =~ ^[0-9]+$ ]] || ((n >= ${#FZX_ENTRY_TARGETS[@]})); then
+    ! fzx::menu_entry_find n "$module" "$id"; then
     printf 'no such entry: %s\n' "$id"
     return 1
   fi

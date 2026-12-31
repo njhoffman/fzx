@@ -285,3 +285,12 @@ google-chrome|--profile-directory=Profile 2|https://w/|https://w2/|" ]
   run "$BR/actions.sh" open $'chrome:Profile 2\thttps://w/'
   [ "$status" -eq 1 ] && [[ "$output" == *"google-chrome https://w/ failed (exit 3)"* ]]
 }
+
+@test "open: a Firefox profile kept outside the directory of profiles.ini, by its own path" {
+  local far="$BATS_TEST_TMPDIR/far/away.prof"
+  mkdir -p "$far" && cp "$FF/abcd.default/places.sqlite" "$far/"
+  printf '\n[Profile2]\nName=away\nIsRelative=0\nPath=%s\n' "$far" >> "$FF/profiles.ini"
+  FZX_TOGGLES=chrome "$BR/actions.sh" open $'firefox:away.prof\thttps://a/'
+  calls_settle 1
+  [ "$(cat "$BATS_TEST_TMPDIR/calls")" = "firefox|--profile|$far|https://a/|" ]
+}

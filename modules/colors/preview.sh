@@ -202,7 +202,12 @@ colors::preview() {
   colors::_icons "$sgr"
   printf '\n'
   local kind="${FZX_MODE:-256}"
-  [[ "$kind" == 256 && "$sgr" == 38\;2\;* ]] && kind=256:own
+  # a color of yours: the palette's id is its name, the picker's its hex (and its codes come after the attributes)
+  if [[ ("$kind" == 256 || "$kind" == pick) && "$sgr" == *38\;2\;* ]]; then
+    name="$id"
+    [[ "$kind" == pick ]] && name="$(colors::custom_list | H="${id#\#}" awk -F'\t' '$1 == ENVIRON["H"] { print $2; exit }')"
+    kind=256:own
+  fi
   case "$kind" in
     claude) colors::claude_info "$id" ;;
     256 | pick)
@@ -220,8 +225,8 @@ colors::preview() {
       printf '\n'
       ;;
     256:own)
-      rgb="${sgr#38;2;}"
-      printf '%sname%s    %s\n%shex%s     %s\n%srgb%s     (%s)\n' "$D" "$R" "$id" "$D" "$R" "$hex" "$D" "$R" "${rgb//;/,}"
+      rgb="${sgr##*38;2;}"
+      printf '%sname%s    %s\n%shex%s     %s\n%srgb%s     (%s)\n' "$D" "$R" "$name" "$D" "$R" "$hex" "$D" "$R" "${rgb//;/,}"
       awk -v rgb="$rgb" -v D="$D" -v R="$R" "$COLORS_AWK_PALETTE"'
         BEGIN { palette(); split(rgb, c, ";"); n = nearest(c[1], c[2], c[3])
           printf "%snearest%s \033[48;5;%dm    \033[0m %d (%d,%d,%d)\n", D, R, n, n, pr[n], pg[n], pb[n] }'

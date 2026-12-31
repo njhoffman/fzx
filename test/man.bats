@@ -470,3 +470,10 @@ STUB
   FZX_MODE=zsh FZF_PREVIEW_COLUMNS=60 "$MAN/preview.sh" zshbuiltins:. > /dev/null
   grep -q '^man zshbuiltins' "$CALLS"
 }
+
+@test "content: pages are listed where man -k knows none (no database)" {
+  printf '#!/usr/bin/env bash\ncase "$1" in -K) echo /usr/share/man/man1/ls.1.gz ;; esac\n' > "$BATS_TEST_TMPDIR/bin/man"
+  FZX_MODE=content FZF_QUERY=needle run "$MAN/source.sh"
+  [ "${#lines[@]}" -eq 1 ]
+  [[ "${lines[0]}" == $'ls(1)\tls '* ]]
+}

@@ -27,7 +27,7 @@ Reviewed: 2026-12-30
       alacritty's bindings in place of autokey (no longer used: keys are remapped in the terminal), `chars`
       decoded into the key fzf gets (FZX_KEYS_REMAP_SHOW=original|target). Their own section and color in f1
       and the grid, left out of the free keys; a fzx or fzf key they take is marked.
-- [ ] **All keys list** (p3) [feature] (added 2026-10-24): a mode of the keybindings module listing fzf's `--keys` names (every
+- [~] **All keys list** (p3) [feature] (added 2026-10-24): a mode of the keybindings module listing fzf's `--keys` names (every
       key fzf knows), marking the bound ones with their action.
 - [x] **help: `fzx help git:log` lists every mode's keys with raw scoped descriptions** (p3) [bug] (added 2026-12-29) (done 2026-12-30 00:03):
       `fzx::help_module` (lib/help.sh:384-387) prints `alt-k  log, reflog: cherry-pick ...; stash: apply the stash`
@@ -599,7 +599,7 @@ Reviewed: 2026-12-30
       number, name, hue, where the value is set, a preset's author; a header row whose columns can be clicked.
 - [x] **A base palette for fzx's colors** (p2) [feature] (added 2026-12-30) (done 2026-12-30 23:43): FZX_COLORS' ~390 keys take their defaults from
       a few named roles in one place, so that modules agree and one change recolors all of them.
-- [ ] **colors:fzf: change the palette there** (p3) [feature] (added 2026-12-30): the palette's names as rows of the theme
+- [~] **colors:fzf: change the palette there** (p3) [feature] (added 2026-12-30): the palette's names as rows of the theme
       selector, saved to theme.sh as FZX_PALETTE lines, and FZX_THEME chosen from the presets; now both are set by hand in
       config.sh.
 
@@ -1176,7 +1176,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **quick: an empty field shifts the ones after it** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): with FZX_QUICK_DELIM=tab
       `read` joins tabs in a row, so {2} is the third field in the preview and in FZX_QUICK_RUN (reproduced;
       quick::fill). `mapfile -d`.
-- [ ] **Menu: rows open entries by their place in the manifest** (p3) [bug] (added 2026-12-30): ids are MODULE#N, so a
+- [x] **Menu: rows open entries by their place in the manifest** (p3) [bug] (added 2026-12-30) (done 2026-12-31 10:12): ids are MODULE#N, so a
       menu left open while a module's entries change opens another one. Read in the code; use the entry's target and
       args as the id.
 - [x] **Menu: an md5sum per entry on every listing** (p2) [perf] (added 2026-12-30) (done 2026-12-31 09:11): fzx::summary_path forks one for
@@ -1203,12 +1203,12 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       strips colors (reproduced).
 - [x] **fzx rows and preview-item print an error for files and git** (p3) [bug] (added 2026-12-30) (done 2026-12-31 09:11): "callback verb not
       available standalone: preview2", since 0.228.0 (reproduced). Add --preview2 only in a session.
-- [ ] **Smaller module bugs** (p3) [bug] (added 2026-12-30): youtube: alt-d on a recent search runs yt-dlp on the word
+- [x] **Smaller module bugs** (p3) [bug] (added 2026-12-30) (done 2026-12-31 10:12): youtube: alt-d on a recent search runs yt-dlp on the word
       "search". browser: Firefox profiles outside ~/.mozilla/firefox open with the wrong path. man: content search
       lists nothing when `man -k .` is empty. tests: the list fails when the failures pass 128 KB (an awk argument).
       colors: the picker's preview of your own color lacks its name and rgb (all reproduced). network: a saved wifi
       with a colon in its name does not connect (read only).
-- [ ] **Docs: keys and pointers that no longer hold** (p3) [docs] (added 2026-12-30): docs/design.md: browser's and
+- [x] **Docs: keys and pointers that no longer hold** (p3) [docs] (added 2026-12-30) (done 2026-12-31 10:12): docs/design.md: browser's and
       applications' alt-y is alt-Y, youtube's alt-F is ctrl-o, FZX_RESERVED_KEYS lacks alt-n, alt-p and ctrl-], "no
       module asks for wrap", "29 modules whole". README does not name docs/settings.md. snippets' saved mode says
       alt-n for alt-N; gpg's module.sh alt-e for alt-Y. A test comparing the module table's keys with components.tsv

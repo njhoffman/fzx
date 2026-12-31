@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.236.1] - 2026-12-31
+
+### Fixed
+
+- The menu: a row opens the entry it shows, also when the module's entries changed while the menu was open.
+- youtube: downloading a recent search does nothing, instead of running yt-dlp on the word "search".
+- browser: links from a Firefox profile kept outside `~/.mozilla/firefox` open in that profile.
+- man: the content search lists its pages where `man -k` knows none (no database).
+- tests: the failures and flaky lists take more than 128 KB of failures, and show a backslash in a name as it is.
+- colors: the picker's preview of a color of yours has its name, rgb and nearest palette color.
+- network: a saved wifi with a colon in its name connects without asking.
+- The docs name the keys as they are (youtube's formats, browser's and applications' copy, snippets' new), and the README
+  names `docs/settings.md`.
+
 ## [0.236.0] - 2026-12-31
 
 ### Added
@@ -4286,7 +4300,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.236.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.236.1...HEAD
+[0.236.1]: https://github.com/njhoffman/fzx/compare/v0.236.0...v0.236.1
 [0.236.0]: https://github.com/njhoffman/fzx/compare/v0.235.0...v0.236.0
 [0.235.0]: https://github.com/njhoffman/fzx/compare/v0.234.0...v0.235.0
 [0.234.0]: https://github.com/njhoffman/fzx/compare/v0.233.0...v0.234.0

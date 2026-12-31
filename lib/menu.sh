@@ -63,6 +63,22 @@ fzx::menu_entry_args() {
   eval "FZX_ARGS=(${FZX_ENTRY_ARGS[$1]})"
 }
 
+# fzx::menu_entry_id <var> <module> <i>: entry i's id in the menu, MODULE#TARGET [ARGS]: what it opens and not its place,
+# so a manifest that changes under an open menu never opens another entry (args are %q-quoted: no tab, no newline)
+fzx::menu_entry_id() {
+  printf -v "$1" '%s#%s%s' "$2" "${FZX_ENTRY_TARGETS[$3]}" "${FZX_ENTRY_ARGS[$3]:+ ${FZX_ENTRY_ARGS[$3]}}"
+}
+
+# fzx::menu_entry_find <var> <module> <id>: the index of the entry with this id among those loaded (fzx::menu_entries)
+fzx::menu_entry_find() {
+  local _i _id
+  for _i in "${!FZX_ENTRY_TARGETS[@]}"; do
+    fzx::menu_entry_id _id "$2" "$_i"
+    [[ "$_id" == "$3" ]] && { printf -v "$1" '%s' "$_i"; return 0; }
+  done
+  return 1
+}
+
 # fzx::summary_path <var> <module> <n>: summary cache file for the module's entry n (FZX_ENTRY_* loaded) in
 # the current directory, or in summary/global when <module>::summary_global says the entry's summary is the
 # same everywhere (a new directory then reuses it instead of running it again). Keyed by what the entry opens (target and args), not its position, so a manifest
@@ -169,7 +185,7 @@ fzx::_menu_collect() {
 }
 
 # fzx::_menu_applicable_save <dir> <count>: state/menu_applicable from a listing's per-module files: the
-# directory it was made in, then one entry id (module#n) per line
+# directory it was made in, then one entry id (fzx::menu_entry_id) per line
 fzx::_menu_applicable_save() {
   local f="$FZX_SESSION_DIR/state/menu_applicable" i
   {
@@ -209,12 +225,13 @@ fzx::_menu_module() {
       fzx::log warn "menu: manifest of $name failed"
       exit 0
     }
-    local i label summary file icon mode color desc group="${FZX_MENU_GROUP:-other}"
+    local i id label summary file icon mode color desc group="${FZX_MENU_GROUP:-other}"
     for i in "${!FZX_ENTRY_TARGETS[@]}"; do
       fzx::menu_entry_args "$i"
+      fzx::menu_entry_id id "$name" "$i"
       # _menu_relist and _menu_known are fzx::_menu_collect's (a redraw after a refresh)
       if ((${_menu_relist:-0})); then
-        [[ -n "${_menu_known[$name#$i]:-}" ]] || continue
+        [[ -n "${_menu_known["$id"]:-}" ]] || continue
       elif declare -F "$name::applicable" > /dev/null &&
         ! "$name::applicable" "${FZX_ENTRY_TARGETS[i]}" "${FZX_ARGS[@]}" 2>> "$FZX_LOG_FILE"; then
         continue
@@ -242,7 +259,7 @@ fzx::_menu_module() {
       desc="${FZX_ENTRY_DESCS[i]}"
       ((${#desc} > 42)) && desc="${desc:0:41}…"
       printf '%s\t%s\e[%sm%-24s\e[0m %-42s \e[%sm%s\e[0m\t%s\t%s\n' \
-        "$name#$i" "$icon" "${FZX_COLORS[menu_target]:-0}" "$label" "$desc" \
+        "$id" "$icon" "${FZX_COLORS[menu_target]:-0}" "$label" "$desc" \
         "${FZX_COLORS[menu_summary]:-0}" "$summary" "${FZX_ENTRY_TARGETS[i]}" "${group//[$'\t\n']/ }"
     done
   ) > "$out.part"
@@ -362,10 +379,11 @@ fzx::menu_refresh() {
     (
       fzx::menu_entries "$name" "$dir" 2>> "$FZX_LOG_FILE" || exit 0
       declare -F "$name::summary" > /dev/null || exit 0
-      local i file _slot pids=()
+      local i id file _slot pids=()
       for i in "${!FZX_ENTRY_TARGETS[@]}"; do
         if ((known)); then
-          [[ -n "${listed[$name#$i]:-}" ]] || continue
+          fzx::menu_entry_id id "$name" "$i"
+          [[ -n "${listed["$id"]:-}" ]] || continue
         fi
         fzx::summary_path file "$name" "$i"
         fzx::_summary_fresh "$file" && continue
@@ -424,7 +442,7 @@ fzx::_summary_run() {
   if ((rc == 0)); then
     IFS= read -r out < "$tmp" || :
   else
-    fzx::log warn "menu: summary of $name#$i failed or timed out rc=$rc"
+    fzx::log warn "menu: summary of ${FZX_ENTRY_TARGETS[i]} failed or timed out rc=$rc"
   fi
   rm -f -- "$tmp"
   if ((rc != 0)) && [[ -s "$file" ]]; then
@@ -432,7 +450,7 @@ fzx::_summary_run() {
   else
     out="${out//[$'\t\r']/ }"
     fzx::_kv_set "$file" "$out"
-    printf '%s\n' "$name#$i" >> "$results"
+    printf '%s\n' "${FZX_ENTRY_TARGETS[i]}" >> "$results"
   fi
   [[ -z "${_FZX_SUMMARY_SEM:-}" ]] || printf . >&"$_FZX_SUMMARY_SEM"
 }

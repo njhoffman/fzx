@@ -261,6 +261,8 @@ Your own modules go in `~/.config/fzx/modules/<name>/` (`FZX_MODULE_PATH`). Conf
 
 - `docs/design.md`: the design, the process model, the module contract and the new-module checklist, every
   setting, and each module's modes, keys and actions
+- `docs/settings.md`: every setting, each with its default and what it does (`just settings` makes it from the
+  config files)
 - `docs/tmux.md`: the tmux module in detail; `docs/components.md`: the components table's design
 - `CHANGELOG.md`: what changed in each version; `TODO.md`: the roadmap and known issues
 - `docs/brief.md`: the brief the project started from

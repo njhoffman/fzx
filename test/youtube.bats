@@ -346,12 +346,15 @@ FORMATS_JSON='{"title":"First video","formats":[
   mapfile -t args < "$BATS_TEST_TMPDIR/yt.args"
   [[ " ${args[*]} " == *" -f 140 "* && " ${args[*]} " == *" -o $BATS_TEST_TMPDIR/music/%(title)s [%(id)s].%(ext)s -- $u " ]]
   [ "$(yt_calls)" -eq 6 ]
+  # a recent search has no video
+  run "$YT_DIR/actions.sh" download search
+  [ "$status" -eq 0 ] && [ "$(yt_calls)" -eq 6 ] || false
   # nothing selected: no call
   FZX_MODE=formats run "$YT_DIR/actions.sh" download "$u"
   [ "$(yt_calls)" -eq 6 ]
 }
 
-@test "under fzx: alt-F opens a video's formats as a child session; elsewhere a bell" {
+@test "under fzx: ctrl-o opens a video's formats as a child session; elsewhere a bell" {
   load_libs log session
   fzx::session_create youtube "$YT_DIR"
   run "$FZX" _cb transform formats https://www.youtube.com/watch?v=aaa
@@ -361,7 +364,7 @@ FORMATS_JSON='{"title":"First video","formats":[
   [ "$output" = bell ]
 }
 
-@test "options: search binds alt-F; formats accepts the format id and downloads on enter and alt-d" {
+@test "options: search binds ctrl-o; formats accepts the format id and downloads on enter and alt-d" {
   stub_fzf
   run "$FZX" -m youtube
   [ "$(fzf_bind ctrl-o)" = "ctrl-o:transform:$FZX _cb transform formats {1}" ]

@@ -376,3 +376,13 @@ ids() { FZX_MODE="$1" FZX_SORT="$2" "$COLORS/source.sh" | cut -f1 | head -n "$3"
   [[ "$(FZX_SORT=from src fzx | head -1)" == *"FROM^"* ]]
   [[ "$(FZX_SORT=author src presets | head -1)" == *"AUTHOR^" ]]
 }
+
+@test "preview: the picker's row of a color of yours has its name, rgb and nearest color, attributes on or not" {
+  printf 'ff8800\tMango\n' > "$BATS_TEST_TMPDIR/custom.tsv"
+  local s
+  for s in '38;2;255;136;0' '1;4;38;2;255;136;0'; do
+    FZX_COLORS_CUSTOM_FILE="$BATS_TEST_TMPDIR/custom.tsv" FZX_MODE=pick run "$FZX_REPO/modules/colors/preview.sh" '#ff8800' '#ff8800' "$s"
+    output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
+    [[ "$output" == *"name    Mango"* && "$output" == *"(255,136,0)"* && "$output" == *"nearest"* ]]
+  done
+}

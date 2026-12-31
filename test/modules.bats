@@ -141,7 +141,24 @@ need() { command -v "$1" > /dev/null || skip "$1 not installed"; }
   run "$FZX" _cb source
   local ids
   ids="$(printf '%s\n' "${lines[@]}" | cut -f1 | tr '\n' ' ')"
-  [[ "$ids" == *"logs#0 "* && "$ids" == *"ps#0 "* ]]
-  if command -v fd > /dev/null; then [[ "$ids" == *"files#0 "* ]]; fi
+  [[ "$ids" == *"logs#logs "* && "$ids" == *"ps#ps "* ]]
+  if command -v fd > /dev/null; then [[ "$ids" == *"files#files "* ]]; fi
 }
 
+
+@test "docs/design.md: every key the module table gives a module is one it has (or a global one)" {
+  local row m k missing="" global
+  global="$(cat "$FZX_REPO"/config/*.sh "$FZX_REPO"/config/*.tsv)"
+  while IFS= read -r row; do
+    m="${row#'| `'}" m="${m%%'`'*}"
+    [ -d "$FZX_REPO/modules/$m" ] || continue
+    local own
+    own="$(cat "$FZX_REPO/modules/$m"/*.{sh,tsv} 2> /dev/null)"$'\n'"$global"
+    # rows a table prints with printf
+    own="${own//'\t'/ }"
+    while IFS= read -r k; do
+      [[ "$own" =~ (^|[^A-Za-z0-9-])$k([^A-Za-z0-9-]|$) ]] || missing+="$m $k"$'\n'
+    done < <(grep -oE '\b(alt|ctrl)-([A-Za-z]|[0-9]|enter|space)\b' <<< "$row" | sort -u)
+  done < <(grep '^| `' "$FZX_REPO/docs/design.md")
+  [ -z "$missing" ] || { printf '%s' "$missing"; false; }
+}

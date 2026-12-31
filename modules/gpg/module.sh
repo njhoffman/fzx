@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gpg: the keys in your keyring (`fzx -m gpg[:secret]`), with their trust, user id, algorithm and dates.
-# ctrl-y copies fingerprints, alt-e the armored public keys, alt-t sets the trust, ctrl-e runs gpg --edit-key,
+# ctrl-y copies fingerprints, alt-Y the armored public keys, alt-t sets the trust, ctrl-e runs gpg --edit-key,
 # alt-x deletes public keys (asks first; a key whose secret key is here is refused).
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

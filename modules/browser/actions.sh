@@ -29,7 +29,7 @@ browser::_firefox_cmd() {
 
 # browser::open <src<TAB>url...>: each profile's URLs in one call to its browser
 browser::open() {
-  local item src url name prof rc=0 cmd
+  local item src url name prof rc=0 cmd dir
   local -A urls=()
   local -a order=()
   fzx::require builtin
@@ -50,7 +50,9 @@ browser::open() {
         rc=1
         continue
       fi
-      fzx::spawn "$BROWSER_CMD" --profile "${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/$prof" "${list[@]}" || rc=1
+      # where profiles.ini has it: a profile can be anywhere
+      dir="$(FZX_TOGGLES=firefox browser::profiles | S="$src" awk -F'\t' '$1 == ENVIRON["S"] { print $3; exit }')"
+      fzx::spawn "$BROWSER_CMD" --profile "${dir:-${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/$prof}" "${list[@]}" || rc=1
     else
       cmd="${FZX_BROWSER_CHROMIUM_CMDS[$name]:-}"
       if [[ -z "$cmd" ]] || ! command -v "$cmd" > /dev/null; then

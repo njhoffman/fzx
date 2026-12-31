@@ -61,9 +61,9 @@ entry() {
   menu_session
   run plain_lines
   # the module's icon first (blank: the fixture sets none)
-  [[ "$(entry 'counter#0')" == "counter#0|  counter "*"Counter in its first mode"* ]]
-  [[ "$(entry 'counter#1')" == 'counter#1|  counter:two --x a\ b '*"Counter in mode two"* ]]
-  [[ "$output" == *$'\n'"ps#0|"?" ps "* ]]
+  [[ "$(entry 'counter#counter')" == "counter#counter|  counter "*"Counter in its first mode"* ]]
+  [[ "$(entry 'counter#counter:two --x a\ b')" == 'counter#counter:two --x a\ b|  counter:two --x a\ b '*"Counter in mode two"* ]]
+  [[ "$output" == *$'\n'"ps#ps|"?" ps "* ]]
 }
 
 @test "source: a mode's own icon and color, else the module's, else the target color" {
@@ -84,13 +84,13 @@ EOF
   export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods:$FZX_MODULE_PATH"
   menu_session
   run "$FZX" _cb source
-  [[ "$output" == *$'iconed#0\t\e[38;5;75mM\e[0m '* ]]
-  [[ "$output" == *$'iconed#1\t\e[38;5;170mG\e[0m '* ]]
-  [[ "$output" == *$'iconed#2\t\e[38;5;75mM\e[0m '* ]]
+  [[ "$output" == *$'iconed#iconed\t\e[38;5;75mM\e[0m '* ]]
+  [[ "$output" == *$'iconed#iconed:grep\t\e[38;5;170mG\e[0m '* ]]
+  [[ "$output" == *$'iconed#iconed:dirs\t\e[38;5;75mM\e[0m '* ]]
   # the next module starts from the defaults: no icon, the target color
-  [[ "$output" == *$'counter#1\t\e[38;5;110m \e[0m '* ]]
+  [[ "$output" == *$'counter#counter:two --x a\\ b\t\e[38;5;110m \e[0m '* ]]
   FZX_ICONS=unicode run plain_lines
-  [[ "$(entry 'iconed#1')" == 'iconed#1|iconed:grep '* ]]
+  [[ "$(entry 'iconed#iconed:grep')" == 'iconed#iconed:grep|iconed:grep '* ]]
 }
 
 @test "source: applicable hides an entry without renumbering the others" {
@@ -108,9 +108,9 @@ EOF
   export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods"
   menu_session
   run plain_lines
-  [ -n "$(entry 'trio#0')" ] && [ -n "$(entry 'trio#2')" ] || false
-  [[ "$(entry 'trio#2')" == *"Trio three"* ]]
-  [[ "$output" != *trio#1* ]]
+  [ -n "$(entry 'trio#trio')" ] && [ -n "$(entry 'trio#trio:three')" ] || false
+  [[ "$(entry 'trio#trio:three')" == *"Trio three"* ]]
+  [[ "$output" != *trio#trio:two* ]]
 }
 
 @test "source: a broken manifest drops only its module" {
@@ -122,7 +122,7 @@ EOF
   menu_session
   run plain_lines
   [[ "$output" != *broken* && "$output" != *syntax* ]]
-  [ -n "$(entry 'counter#0')" ]
+  [ -n "$(entry 'counter#counter')" ]
   grep -q 'menu: manifest of syntax failed' "$LOG"
 }
 
@@ -145,8 +145,8 @@ EOF2
   run plain_lines
   ((EPOCHSECONDS - start < 40))
   # in module order, the slow one in time included
-  [[ "${lines[0]}" == "aaslow#0|"* ]]
-  [ -n "$(entry 'counter#0')" ]
+  [[ "${lines[0]}" == "aaslow#aaslow|"* ]]
+  [ -n "$(entry 'counter#counter')" ]
   [[ "$output" != *zslow* ]]
   grep -q 'menu: zslow took over 10s, left out' "$LOG"
 }
@@ -318,7 +318,7 @@ EOF2
   [ "$(sort "$MIX_DIR/runs" | paste -sd' ')" = "mix mix:here mix:here" ]
   # and the global one shows here too
   run plain_lines
-  [[ "${lines[0]}" == "mix#0|"*"about mix" ]]
+  [[ "${lines[0]}" == "mix#mix|"*"about mix" ]]
 }
 
 @test "summary scope of the real modules: aws and github's account entries are global, the directory's are not" {
@@ -370,7 +370,7 @@ EOF2
   COUNTER_SUMMARY_SLEEP=30 FZX_SUMMARY_TIMEOUT=1 run "$FZX" _cb transform refresh
   ((EPOCHSECONDS - start < 20))
   [ "$output" = "reload:$FZX _cb source" ]
-  grep -q 'summary of counter#0 failed or timed out' "$LOG"
+  grep -q 'summary of counter failed or timed out' "$LOG"
   run "$FZX" _cb transform refresh
   [ -z "$output" ]
 }
@@ -393,7 +393,7 @@ EOF2
   COUNTER_SUMMARY_FAIL=1 run "$FZX" _cb transform refresh
   # nothing new to show: no reload
   [ -z "$output" ]
-  grep -q 'summary of counter#0 failed or timed out' "$LOG"
+  grep -q 'summary of counter failed or timed out' "$LOG"
   run plain_lines
   [[ "${lines[0]}" == *"summary of counter" ]]
   [[ "${lines[1]}" == *"summary of counter:two --x a b" ]]
@@ -438,7 +438,7 @@ EOF2
   menu_session
   # the listing checks both entries once and shows the first
   run plain_lines
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"* ]] || false
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#probe|"* ]] || false
   [ "$(wc -l < "$PROBE_DIR/applicable")" -eq 2 ]
   # the refresh after it checks nothing again and summarizes only what was shown
   run "$FZX" _cb transform refresh
@@ -467,7 +467,7 @@ EOF2
   [ "$output" = "reload:$FZX _cb source" ]
   # the reload: the new summary, the same entries, no checks
   run plain_lines
-  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#0|"*"about probe" ]] || false
+  [ "${#lines[@]}" -eq 1 ] && [[ "${lines[0]}" == "probe#probe|"*"about probe" ]] || false
   [ "$(wc -l < "$PROBE_DIR/applicable")" -eq 2 ]
   [ ! -e "$FZX_SESSION_DIR/state/menu_relist" ]
   # once: the next listing (ctrl-r, a mode) checks again
@@ -510,7 +510,7 @@ EOF2
 @test "nav entry: opens the entry as a child with its mode and args" {
   menu_session
   local menu="$FZX_SESSION"
-  run "$FZX" _cb nav entry counter#1
+  run "$FZX" _cb nav entry 'counter#counter:two --x a\ b'
   [[ "$output" == "become:$FZX --resume "*" -m :two" ]]
   local child="${output% -m*}"
   child="${child##* }"
@@ -521,16 +521,16 @@ EOF2
 
 @test "nav entry: entries of the same module and args share one child" {
   menu_session
-  run "$FZX" _cb nav entry ps#0
+  run "$FZX" _cb nav entry ps#ps
   local first="${output##* }"
-  run "$FZX" _cb nav entry ps#2
+  run "$FZX" _cb nav entry ps#ps:tree
   [[ "$output" == *" $first -m :tree" ]]
 }
 
 @test "nav entry: malformed, unknown and out-of-range ids fail with 2" {
   menu_session
   local id
-  for id in "" counter counter#x nope#0 counter#9; do
+  for id in "" counter counter#x nope#0 counter#1 counter#counter:gone; do
     run "$FZX" _cb nav entry "$id"
     [ "$status" -eq 2 ]
   done
@@ -538,14 +538,14 @@ EOF2
 
 @test "action-returning callbacks log what they print" {
   menu_session
-  "$FZX" _cb nav entry counter#0 > /dev/null
+  "$FZX" _cb nav entry counter#counter > /dev/null
   grep -q "actions: become:$FZX --resume " "$LOG"
 }
 
 @test "preview: the entry, its summary, the module's modes (the entry's marked) and the command it runs" {
   menu_session
   "$FZX" _cb transform refresh > /dev/null
-  run "$FZX" _cb preview counter#1
+  run "$FZX" _cb preview 'counter#counter:two --x a\ b'
   output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   mapfile -t lines <<< "$output"
   [[ "${lines[0]}" == *"counter:two" ]]
@@ -583,7 +583,7 @@ EOF2
   run fzf_bind enter
   [ "$status" -eq 1 ]
   run "$MENU_DIR/source.sh"
-  [[ "$output" == *counter#0$'\t'* ]]
+  [[ "$output" == *counter#counter$'\t'* ]]
 }
 
 # stats row <age_days> <event> <detail>
@@ -838,8 +838,8 @@ EOF2
   mkdir -p "$FZX_CONFIG_DIR/modules/counter"
   printf '%s\n' 'declare -gA FZX_ICON_MODES' 'FZX_ICON_MODES[two]=Z' 'FZX_ICON=Y' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
   FZX_ICONS=nerd run plain_lines
-  [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#1|')" == *"Z "* ]]
-  [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#0|')" == *"Y "* ]]
+  [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#counter:two')" == *"Z "* ]]
+  [[ "$(printf '%s\n' "${lines[@]}" | grep '^counter#counter|')" == *"Y "* ]]
   ! grep -q 'bad array subscript' "$LOG" || false
 }
 
@@ -867,14 +867,14 @@ EOF2
 @test "preview: toggles read by the entry's mode (left out in others); the sort heading's keys from FZX_KEYS" {
   menu_session
   "$FZX" _cb transform refresh > /dev/null
-  COUNTER_SCOPED=1 run "$FZX" _cb preview counter#1
+  COUNTER_SCOPED=1 run "$FZX" _cb preview 'counter#counter:two --x a\ b'
   output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   [[ "$output" == *"loud"*"whisper them"* ]]
   [[ "$output" != *"shout"* && "$output" != *"only1"* && "$output" != *"two: "* ]]
   [[ "$output" == *"▌ sort (f11/f12/ctrl-_)"* ]]
   mkdir -p "$FZX_CONFIG_DIR"
   printf 'FZX_KEYS[sort_prev]=f5\nFZX_KEYS[sort_next]=f6\n' >> "$FZX_CONFIG_DIR/config.sh"
-  COUNTER_SCOPED=1 run "$FZX" _cb preview counter#1
+  COUNTER_SCOPED=1 run "$FZX" _cb preview 'counter#counter:two --x a\ b'
   output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   [[ "$output" == *"▌ sort (f5/f6)"* ]]
 }
@@ -905,4 +905,23 @@ EOF2
   # FNV-1a's own test vector
   fzx::_summary_hash a a
   [ "$a" = af63dc4c8601ec8c ]
+}
+
+@test "ids: what the entry opens, so a menu left open while the manifest changes opens the entry it shows" {
+  menu_session
+  local d="$BATS_TEST_TMPDIR/mods/shift"
+  mkdir -p "$d"
+  printf '#!/usr/bin/env bash\n' > "$d/module.sh" && chmod +x "$d/module.sh"
+  printf 'shift::manifest() { fzx::entry shift "one"; fzx::entry shift:b "two"; }\n' > "$d/manifest.sh"
+  export FZX_MODULE_PATH="$BATS_TEST_TMPDIR/mods${FZX_MODULE_PATH:+:$FZX_MODULE_PATH}"
+  run "$FZX" _cb nav entry shift#shift:b
+  [[ "$output" == "become:$FZX --resume "*":b" ]]
+  # another entry before it
+  printf 'shift::manifest() { fzx::entry shift "one"; fzx::entry shift:a "new"; fzx::entry shift:b "two"; }\n' > "$d/manifest.sh"
+  run "$FZX" _cb nav entry shift#shift:b
+  [[ "$output" == "become:$FZX --resume "*":b" ]]
+  # gone: said, nothing else opened
+  printf 'shift::manifest() { fzx::entry shift "one"; }\n' > "$d/manifest.sh"
+  run "$FZX" _cb nav entry shift#shift:b
+  [ "$status" -eq 2 ] && [[ "$output" != *become* ]] && grep -q 'no entry shift#shift:b' "$LOG" || false
 }

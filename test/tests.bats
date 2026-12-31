@@ -324,3 +324,14 @@ tmux new-window -a -c $BETA -n tests:beta -- test-progress -C $BETA" ]
   FZX_SESSION="$sid" "$FZX" _cb source > /dev/null
   [ ! -e "$FZX_RUNTIME_DIR/sessions/$sid/state/bg_pgid" ]
 }
+
+@test "failures: more than one argument holds (128 KB), a name with a backslash as it is" {
+  local i
+  for ((i = 3; i < 1100; i++)); do
+    printf '{"t": "result", "n": %d, "status": "fail", "name": "long %0140d a\\\\b", "file": "test/x.bats"}\n' "$i" "$i"
+  done >> "$B1/events.jsonl"
+  run rows failures
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 1098 ]
+  [[ "${lines[5]}" == *'a\b'* && "${lines[5]}" != *'a\\b'* ]]
+}
