@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.223.0] - 2026-12-30
+
+### Changed
+
+- todos: the preview says how long ago an incomplete item last changed beside its state, "☐ incomplete (23 minutes ago)",
+  in place of "updated ..." on the second line. After an edit the preview reads the times again by itself, not only the
+  updated sort.
+
 ## [0.222.1] - 2026-12-30
 
 ### Fixed
@@ -4026,7 +4034,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.222.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.223.0...HEAD
+[0.223.0]: https://github.com/njhoffman/fzx/compare/v0.222.1...v0.223.0
 [0.222.1]: https://github.com/njhoffman/fzx/compare/v0.222.0...v0.222.1
 [0.222.0]: https://github.com/njhoffman/fzx/compare/v0.221.0...v0.222.0
 [0.221.0]: https://github.com/njhoffman/fzx/compare/v0.220.0...v0.221.0

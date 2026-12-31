@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # todos preview: todo-fzf's card. The section with the item's state at its right, the item's priority, category, due date, how long ago it
-# was added and last changed (from the updated sort's cache, when it has one), its title
+# was added and last changed (from the updated sort's cache, read again when the file is newer), its title
 # and file:line, then its details (the text after the title, continuation lines joined into paragraphs) as
 # markdown (lib/render.sh: FZX_PREVIEW_VIEWERS, nvcat, bat, plain).
 # shellcheck source=./source.sh
@@ -59,6 +59,13 @@ todos::preview() {
     fi
   else
     status="${OFF}☐$R ${S}incomplete$R"
+    todos::updated_later "$file"
+    todos::item_updated "$file" "$start" "$end" updated
+    if [[ "$updated" =~ ^[1-9][0-9]*$ ]]; then
+      local changed
+      todos::ago $(($(todos::now) - updated)) changed 1
+      status+=" ($changed)"
+    fi
   fi
   # the section, and the state at the right end of its line (under it when the two do not fit)
   local LC_ALL=C.UTF-8 plain pad
@@ -74,7 +81,7 @@ todos::preview() {
   if [[ -n "$due" ]]; then
     if ((over)); then printf '   %sdue %s OVERDUE%s' "$OVER" "$due" "$R"; else printf '   %sdue %s%s' "$DUE" "$due" "$R"; fi
   fi
-  # the day it was written down, and its last change when the updated sort has the file's times, as time ago,
+  # the day it was written down, and its last change when the updated sort's cache has it, as time ago,
   # each in its own muted color (FZX_COLORS[todos_added], [todos_updated])
   local now ago day
   now="$(todos::now)"
@@ -85,7 +92,8 @@ todos::preview() {
     printf '   \e[%smadded %s%s' "${FZX_COLORS[todos_added]:-38;5;110}" "$ago" "$R"
   fi
   todos::item_updated "$file" "$start" "$end" updated
-  if [[ "$updated" =~ ^[1-9][0-9]*$ ]]; then
+  # (an incomplete item has it on the first line)
+  if [[ "$updated" =~ ^[1-9][0-9]*$ ]] && ((isdone || wip)); then
     todos::ago $((now - updated)) ago
     printf '   \e[%smupdated %s%s' "${FZX_COLORS[todos_updated]:-38;5;180}" "$ago" "$R"
   fi

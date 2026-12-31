@@ -699,6 +699,26 @@ todos::item_updated() {
   printf -v "$4" '%s' "$(awk -v from="$2" -v to="$3" 'NR > 1 && NR - 1 >= from && NR - 1 <= to && $1 > best { best = $1 } END { print best + 0 }' "$_cache")"
 }
 
+# todos::updated_later <file>: in a session, the file's times read again when its cache is older than the file, in a
+# process of its own (fzf ends a preview's), one at a time. After an edit only that is read, so it is waited for, at
+# most half a second; the first read of a file's whole history can take seconds and is not
+todos::updated_later() {
+  local _cache="$FZX_CACHE_DIR/todos/updated/${1//\//%}" _stamp _have="" _i
+  [[ -n "${FZX_SESSION_DIR:-}" ]] && command -v setsid > /dev/null && command -v flock > /dev/null || return 0
+  _stamp="$(command stat -c '%.9Y %s' -- "$1" 2> /dev/null)" || return 0
+  [[ -f "$_cache" ]] && IFS= read -r _have < "$_cache"
+  [[ "$_have" == "$_stamp" ]] && return 0
+  mkdir -p "${_cache%/*}" 2> /dev/null || return 0
+  # shellcheck disable=SC2016  # expanded by the shell it starts
+  setsid -f flock -n "${_cache%/*}/.lock" bash -c 'source "$1/lib/core.sh" && fzx::require log config session
+    source "$1/modules/todos/source.sh"; todos::updated "$2"' _ "$FZX_ROOT" "$1" > /dev/null 2>&1 < /dev/null
+  [[ -f "$_cache.base" ]] || return 0
+  for ((_i = 0; _i < 10; _i++)); do
+    sleep 0.05
+    IFS= read -r _have < "$_cache" 2> /dev/null && [[ "$_have" == "$_stamp" ]] && return 0
+  done
+}
+
 # todos::watch_start <files...>: in a session, the watcher that reloads the list when one of the files changes
 # (todos::watch), in a process group of its own recorded in state/bg_pgid, which leaving the screen ends
 # (fzx::bg_stop). One already following the same files is kept; another list (a mode switch) replaces it.

@@ -792,13 +792,28 @@ posts_reach() {
   local id
   id="$(cd "$R" && FZX_SORT=updated FZX_MODE=here "$TODOS/source.sh" | sed -n 3p | cut -f1)"
   run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
-  [[ "$output" == *'added 10 months ago'*'updated 8 months ago'* && "$output" == *'Middle'* ]]
+  [[ "$output" == *'☐ incomplete (8 months ago)'*'added 10 months ago'* && "$output" == *'Middle'* && "$output" != *updated* ]]
   [[ "$output" != *'2025-12-01'* && "$output" != *'2026-02-01'* ]]
-  # each in its own color
+  # each in its own color, the change on the second line for an item that is not incomplete
   run "$TODOS/preview.sh" "$id"
-  [[ "$output" == *$'\e[38;5;110madded '* && "$output" == *$'\e[38;5;180mupdated '* ]]
+  [[ "$output" == *$'\e[38;5;110madded '* ]]
   [[ "$output" != *"(done"* ]]
   [[ "$output" != *'(added'* ]]
+  id="$(cd "$R" && FZX_TOGGLES=done FZX_SORT=updated FZX_MODE=here "$TODOS/source.sh" | sed -n 4p | cut -f1)"
+  run "$TODOS/preview.sh" "$id"
+  [[ "$output" == *$'\e[38;5;180mupdated '* ]]
+  # in a session, a cache older than the file is read again by the preview itself
+  sed -i 's/details, more of them$/details, even more/' "$R/TODO.md"
+  touch -d '2026-10-26 08:52' "$R/TODO.md"
+  id="$(cd "$R" && FZX_MODE=here "$TODOS/source.sh" | grep -a Middle | cut -f1)"
+  mkdir -p "$BATS_TEST_TMPDIR/sess"
+  local _i
+  for _i in {1..40}; do
+    FZX_SESSION_DIR="$BATS_TEST_TMPDIR/sess" run bash -c "'$TODOS/preview.sh' \"\$1\" | sed 's/\x1b\[[0-9;:]*m//g'" _ "$id"
+    [[ "${lines[0]}" == *'incomplete (23 minutes ago)' ]] && break
+    sleep 0.25
+  done
+  [[ "${lines[0]}" == *'incomplete (23 minutes ago)' ]]
 }
 
 @test "updated sort: a file outside git takes its mtime for every line; recently finished before the done" {
