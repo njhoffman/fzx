@@ -6,6 +6,20 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.232.3] - 2026-12-31
+
+### Fixed
+
+- The typed query was lost on a restart (alt-r, another placement) in repl, and in history, todos and files opened with a
+  query of their own; `--query` was ignored there too.
+- network: ctrl-x on a process that had ended ran `sudo kill` on its id. It says so now, and a process with several rows
+  selected gets one signal.
+- firewall: forwarded (`route`) rules could not be deleted while ufw is off, nor added.
+- packages: upgradable listed another architecture's package under its plain name, so upgrade and remove acted on this
+  system's.
+- repl: piped lines with tabs were cut at the first one.
+- quick: with tab-separated fields, an empty one shifted those after it.
+
 ## [0.232.2] - 2026-12-31
 
 ### Fixed
@@ -4173,7 +4187,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.2...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.232.3...HEAD
+[0.232.3]: https://github.com/njhoffman/fzx/compare/v0.232.2...v0.232.3
 [0.232.2]: https://github.com/njhoffman/fzx/compare/v0.232.1...v0.232.2
 [0.232.1]: https://github.com/njhoffman/fzx/compare/v0.232.0...v0.232.1
 [0.232.0]: https://github.com/njhoffman/fzx/compare/v0.231.0...v0.232.0

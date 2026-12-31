@@ -217,10 +217,22 @@ ufw disable" ]
   [ "$(grep '^ufw' "$BATS_TEST_TMPDIR/calls")" = "ufw delete limit 2222/tcp
 ufw delete deny Postfix SMTPS
 ufw --force delete 3" ]
+  # a forwarded one: route comes before delete
+  : > "$BATS_TEST_TMPDIR/calls"
+  FZX_MODE=rules "$FW/actions.sh" delete "added:route allow in on eth0 out on eth1"
+  [ "$(grep '^ufw' "$BATS_TEST_TMPDIR/calls")" = "ufw route delete allow in on eth0 out on eth1" ]
   source "$FW/source.sh" || :
   source "$FW/actions.sh" || :
   firewall::_words "allow from 10.0.0.1 to any app 'Postfix SMTPS' comment 'x y'"
   [ "${#FIREWALL_WORDS[@]}" -eq 7 ] && [ "${FIREWALL_WORDS[6]}" = "Postfix SMTPS" ] || false
+}
+
+@test "ufw off: a forwarded rule shows its action, not route" {
+  source "$FW/source.sh" || :
+  firewall::ufw() { printf "ufw route allow in on eth0 out on eth1\nufw deny 25\n"; }
+  run firewall::added
+  [[ "${lines[0]}" == $'added:route allow in on eth0 out on eth1\t'*"  ALLOW FWD   in on eth0 out on eth1  "* ]]
+  [[ "${lines[1]}" == *"  DENY        25  "* ]]
 }
 
 @test "ufw off with no rules added: the header does not say any are; no rows" {
@@ -254,6 +266,15 @@ ufw insert 3 deny out 25" ]
   [ "$(grep -c '^ufw' "$BATS_TEST_TMPDIR/calls")" -eq 1 ]
   run firewall::_add "" "reset"
   [ "$status" -eq 2 ] && [[ "$output" == *"starts with allow, deny, reject or limit"* ]] || false
+  run firewall::_add "" "route reset"
+  [ "$status" -eq 2 ]
+  : > "$BATS_TEST_TMPDIR/calls"
+  firewall::_add "" "route allow in on eth0"
+  firewall::_add 2 "ufw route deny out on eth1"
+  [ "$(grep '^ufw' "$BATS_TEST_TMPDIR/calls")" = "ufw --dry-run route allow in on eth0
+ufw route allow in on eth0
+ufw --dry-run route insert 2 deny out on eth1
+ufw route insert 2 deny out on eth1" ]
   # insert without a numbered rule (the header row, rules added while ufw is off)
   FZX_MODE=rules run "$FW/actions.sh" insert - "added:allow 22/tcp"
   [ "$status" -eq 2 ] && [[ "$output" == *"above a numbered rule"* ]] || false

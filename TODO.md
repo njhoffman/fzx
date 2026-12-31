@@ -1084,6 +1084,9 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       is the owner's; a pane closed by hand counts as an abort" (status not 130), menu.bats "source: applicable hides
       an entry without renumbering the others" (passes alone, with and without that day's change). Find each one's
       fixed wait or timing assumption and replace it with a bounded poll, as with the tmux sleeps above.
+- [ ] **ps.bats: "load callback produces ps output" failed once under load** (p3) [tests] (added 2026-12-31): a status other
+      than 0 in a full run at load 24; alone, and 100 times in 4 parallel loops, it passes. The test prints the output
+      and the log's end when it fails again: start from those.
 - [x] **README: install leaves out the man page and the bash completion** (p3) [docs] (added 2026-12-29) (done 2026-12-30 03:17):
       `just install` also links man/fzx.1; `fzx completion bash` and where to put it are not mentioned.
 - [x] **pass: a copied secret stays on the clipboard when the pane closes** (p1) [bug] (added 2026-12-30) (done 2026-12-31 01:47): the timer
@@ -1100,7 +1103,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       MODULE:MODE` calls fzx::comp_load without `fzx::require components`, so a hidden mode's session is not kept
       apart: from the menu git:templates, back, then git opens the templates again (reproduced; lib/nav.sh
       fzx::_nav_goto; "comp_load: command not found" in the log).
-- [ ] **The typed query is lost on restart where a module sets --query** (p2) [bug] (added 2026-12-30): the saved
+- [x] **The typed query is lost on restart where a module sets --query** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): the saved
       query is added before the module's options, so theirs wins: repl, history, todos and files with args, on alt-r,
       a placement change, a reopened entry and --query on the command line (reproduced with --dry-run). Add it after
       them (lib/opts.sh).
@@ -1133,16 +1136,16 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
 - [x] **i3: actions hit the wrong workspace with workspace_auto_back_and_forth** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): on
       here: `workspace X` on the focused one goes to the previous, so alt-O moves that and enter leaves (reproduced in
       a private i3). `--no-auto-back-and-forth` in all three commands (modules/i3/actions.sh).
-- [ ] **network: ctrl-x on a process that has ended goes to sudo** (p2) [bug] (added 2026-12-30): `-O /proc/PID` is
+- [x] **network: ctrl-x on a process that has ended goes to sudo** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): `-O /proc/PID` is
       false for a missing pid too, so a stale row runs `sudo kill` on it (reproduced with a stub). Say it is gone;
       signal each pid once.
 - [x] **pass: alt-N without a display makes the entry, then fails** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:17): `pass generate
       --clip` writes the entry before its clip fails (read in both scripts, not run). Generate without --clip, then
       copy through pass::clip_secret; FZX_PASS_CLIP_TIME should hold for pass's own --clip too.
-- [ ] **firewall: route rules cannot be deleted while ufw is off, nor added** (p2) [bug] (added 2026-12-30): `ufw
+- [x] **firewall: route rules cannot be deleted while ufw is off, nor added** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): `ufw
       delete route allow ...` is refused, `ufw route delete allow ...` is what it takes (checked with ufw's parser);
       the add prompt refuses `route`.
-- [ ] **packages: the upgradable list drops the architecture** (p2) [bug] (added 2026-12-30): `apt list`'s i386 rows
+- [x] **packages: the upgradable list drops the architecture** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): `apt list`'s i386 rows
       get the id apt:NAME, so upgrade and remove act on the amd64 package (reproduced with a stub). Append :ARCH when
       it is neither native nor all.
 - [ ] **bluetooth: a device name that is not ASCII can empty the list** (p2) [bug] (added 2026-12-30): in the text
@@ -1162,9 +1165,9 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       reporting a failure after ctrl-c.
 - [ ] **sandbox: --bind on a letter key is dropped** (p2) [bug] (added 2026-12-30): write_target takes ctrl-a, enter,
       tab for event names and never writes them (reproduced). Only names in the events list are events.
-- [ ] **repl: piped lines with tabs are cut at the first one** (p2) [bug] (added 2026-12-30): repl::stdin_rows splits
+- [x] **repl: piped lines with tabs are cut at the first one** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): repl::stdin_rows splits
       on every tab (reproduced). Split at the first only and keep the raw line.
-- [ ] **quick: an empty field shifts the ones after it** (p2) [bug] (added 2026-12-30): with FZX_QUICK_DELIM=tab
+- [x] **quick: an empty field shifts the ones after it** (p2) [bug] (added 2026-12-30) (done 2026-12-31 02:44): with FZX_QUICK_DELIM=tab
       `read` joins tabs in a row, so {2} is the third field in the preview and in FZX_QUICK_RUN (reproduced;
       quick::fill). `mapfile -d`.
 - [ ] **Menu: rows open entries by their place in the manifest** (p3) [bug] (added 2026-12-30): ids are MODULE#N, so a

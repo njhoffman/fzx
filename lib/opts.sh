@@ -634,7 +634,6 @@ fzx::opts_build() {
       done < <(fzx::comp_rows scope)
     fi
     # restore what the previous interface of this session saved before become()
-    fzx::state_get query query && [[ -n "$query" ]] && FZX_OPTS+=("--query=$query")
     # result-final: once the list is complete (load is the prompt's); then it unbinds itself
     fzx::state_get pos pos && [[ "$pos" =~ ^[0-9]+$ ]] && ((pos > 1)) &&
       FZX_OPTS+=(--bind "result-final:pos($pos)+unbind(result-final)")
@@ -669,6 +668,11 @@ fzx::opts_build() {
     fi
     fzx::require actions
     fzx::_module_bound "$module" enter && own_enter=1
+  fi
+  # what was typed, saved before become(): after the module's own starting query (fzf takes the last), also when it
+  # was cleared
+  if fzx::in_session && fzx::state_get query query && [[ -n "$query" || " ${FZX_OPTS[*]} " == *" --query="* ]]; then
+    FZX_OPTS+=("--query=$query")
   fi
   # a view with a header row (lib/header.sh) shows the source's first line as fzf's header, unless the
   # module always has one

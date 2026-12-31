@@ -23,7 +23,8 @@ quick::usable() {
 quick::fill() {
   local _t="$1" _row="$2" _f=() _out="" _n _ref _pre _rest _c _i _st=0
   if [[ "${FZX_QUICK_DELIM[${FZX_MODE:-none}]:-}" == tab ]]; then
-    IFS=$'\t' read -r -a _f <<< "$_row"
+    # not read: it takes tabs in a row as one, and an empty field would be gone
+    mapfile -d $'\t' -t _f < <(printf '%s\t' "$_row")
   else
     read -r -a _f <<< "$_row"
   fi

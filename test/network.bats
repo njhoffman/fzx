@@ -216,6 +216,18 @@ EOF
   grep -qx 'sudo fuser -k -TERM 22/tcp' "$CALLS"
 }
 
+@test "kill: a process that has ended is said to be gone, never sent to sudo; one with several ports is signalled once" {
+  sleep 0 3>&- &
+  local gone=$!
+  wait "$gone"
+  run act ports kill "$gone/tcp/8080"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"process $gone has ended"* ]]
+  act ports kill "1/tcp/631" "1/udp/631" "1/tcp/632" || :
+  [ "$(grep -c '^sudo kill' "$CALLS")" -eq 1 ]
+  ! grep -q -- "-- $gone" "$CALLS" || false
+}
+
 @test "kill: a connection without a visible process is refused, not its whole port" {
   run act connections kill "-/tcp/22"
   [ "$status" -ne 0 ]

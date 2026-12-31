@@ -99,7 +99,7 @@ repl::rows() {
 
 # repl::stdin_rows: piped input (lib/stdin.sh) -> rows "ID<TAB>LINE<TAB>SHOWN"
 repl::stdin_rows() {
-  repl::rows "${FZX_MODE:-jq}" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ print $1, $2, $2 }'
+  repl::rows "${FZX_MODE:-jq}" | LC_ALL=C awk '{ i = index($0, "\t"); l = substr($0, i + 1); print substr($0, 1, i) l "\t" l }'
 }
 
 # repl::source [FILE]: the rows of the input; a note when there is none, or the mode's tool is missing

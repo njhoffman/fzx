@@ -90,6 +90,9 @@ setup() {
   [ "$output" = $'.a\t.a\t.a\n.a.b\t.a.b\t.a.b' ]
   run bash -c "source '$FZX_REPO/lib/core.sh'; source '$REPL/source.sh'; FZX_MODE=awk repl::stdin_rows < '$BATS_TEST_TMPDIR/l.txt' | head -1"
   [ "$output" = $'1\ta 1\ta 1' ]
+  # a line with tabs of its own stays whole
+  run bash -c "source '$FZX_REPO/lib/core.sh'; source '$REPL/source.sh'; printf 'a\tb\t\tc\n' | FZX_MODE=awk repl::stdin_rows"
+  [ "$output" = $'1\ta\tb\t\tc\ta\tb\t\tc' ]
 }
 
 @test "under fzx: the mode's starting query, a history per tool, the preview on the query; awk is not filtered by it" {
@@ -104,6 +107,23 @@ setup() {
   run "$FZX" -m repl:awk "$BATS_TEST_TMPDIR/l.txt"
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* && " ${FZF_ARGS[*]} " == *" --query={ print } "* ]]
+}
+
+@test "under fzx: a typed query comes back over the mode's starting one, a cleared one too" {
+  stub_fzf
+  run "$FZX" --keep -m repl:jq "$BATS_TEST_TMPDIR/t.json"
+  local sid
+  sid="$(< "$BATS_TEST_TMPDIR/fzf.session")"
+  last_query() { read_fzf_args; local a q=none; for a in "${FZF_ARGS[@]}"; do [[ "$a" == --query=* ]] && q="${a#--query=}"; done; printf '<%s>' "$q"; }
+  [ "$(last_query)" = "<.>" ]
+  printf '.a.b' > "$FZX_RUNTIME_DIR/sessions/$sid/state/query"
+  run "$FZX" --resume "$sid"
+  [ "$(last_query)" = "<.a.b>" ]
+  : > "$FZX_RUNTIME_DIR/sessions/$sid/state/query"
+  run "$FZX" --resume "$sid"
+  [ "$(last_query)" = "<>" ]
+  run "$FZX" -m repl:jq --query=.x "$BATS_TEST_TMPDIR/t.json"
+  [ "$(last_query)" = "<.x>" ]
 }
 
 @test "paths: keys that are not identifiers quoted, so each path runs as a jq filter" {

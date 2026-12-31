@@ -160,6 +160,13 @@ stub_apt() {
   [ "$(grep -c '^apt list' "$BATS_TEST_TMPDIR/calls")" -eq 2 ]
 }
 
+@test "packages: upgradable: a package of another architecture is NAME:ARCH, one of this system or all its name" {
+  stub_apt
+  stub_cmd apt 'printf "Listing...\nzsh/noble-updates 5.9-9 amd64 [upgradable from: 5.9-8]\nzsh/noble-updates 5.9-9 i386 [upgradable from: 5.9-8]\ntz/noble 2 all [upgradable from: 1]\n"'
+  FZX_MODE=upgradable run "$MODS/packages/source.sh"
+  [ "$(ids)" = "apt:tz apt:zsh apt:zsh:i386 " ]
+}
+
 @test "packages: snap, flatpak (runtimes with the toggle), uv, cargo, pnpm and gem" {
   stub_cmd snap 'printf "Name  Version  Rev  Tracking  Publisher  Notes\nyq  4.40  2  latest/stable  mikefarah*  -\ncore22  2024  1  latest/stable  canonical**  base\n"'
   FZX_MODE=snap run "$MODS/packages/source.sh"

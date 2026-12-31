@@ -3,11 +3,18 @@
 # so and does nothing.
 
 # network::_kill <PID/PROTO/PORT>: SIGTERM to the process: as you when it is yours, else through sudo; a
-# port whose process is not visible goes to `sudo fuser -k`
+# port whose process is not visible goes to `sudo fuser -k`. One that has ended since the list was read is said to be gone
 network::_kill() {
-  local pid="${1%%/*}" rest="${1#*/}"
+  local pid="${1%%/*}" rest="${1#*/}" err
   if [[ "$pid" =~ ^[0-9]+$ ]]; then
-    if [[ -O "/proc/$pid" ]]; then kill -TERM -- "$pid"; else command sudo kill -TERM -- "$pid"; fi
+    if err="$(LC_ALL=C && kill -0 "$pid" 2>&1)"; then
+      kill -TERM -- "$pid"
+    elif [[ "$err" == *"No such process"* ]]; then
+      printf 'network: process %s has ended: reload the list\n' "$pid" >&2
+      return 1
+    else
+      command sudo kill -TERM -- "$pid"
+    fi
   else
     # PROTO/PORT -> PORT/PROTO, as fuser takes it
     command sudo fuser -k -TERM "${rest#*/}/${rest%%/*}"
@@ -22,6 +29,7 @@ network::_wifi_device() {
 # network::action <action> <id...>
 network::action() {
   local action="${1:-}" mode="${FZX_MODE:-ports}" id ssid rc=0
+  local -A sent=()
   shift
   case "$action:$mode" in
     kill:ports | kill:connections)
@@ -32,6 +40,8 @@ network::action() {
           rc=1
           continue
         fi
+        # a process has a row per port and connection: one signal
+        [[ "$id" =~ ^[0-9]+/ ]] && { [[ -z "${sent[${id%%/*}]:-}" ]] || continue; sent[${id%%/*}]=1; }
         network::_kill "$id" || rc=$?
       done
       ;;

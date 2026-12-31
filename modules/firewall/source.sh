@@ -123,8 +123,10 @@ firewall::added() {
   firewall::ufw show added 2> /dev/null | awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" '
     /^ufw / {
       spec = substr($0, 5); act = $2; rest = spec; sub(/^[^ ]+ */, "", rest)
+      # a forwarded one: "route allow ...", FWD as the numbered list has it
+      if (act == "route") { act = $3; sub(/^[^ ]+ */, "", rest); fwd = " fwd" } else fwd = ""
       c = (act == "allow" ? a : act == "limit" ? l : x)
-      printf "added:%s\t%s\t%s  -%s  %s%-10s%s  %s  %s(not in effect)%s\n", spec, spec, d, r, c, toupper(act), r, rest, d, r
+      printf "added:%s\t%s\t%s  -%s  %s%-10s%s  %s  %s(not in effect)%s\n", spec, spec, d, r, c, toupper(act fwd), r, rest, d, r
     }'
 }
 

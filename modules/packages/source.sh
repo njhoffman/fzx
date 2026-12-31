@@ -163,21 +163,29 @@ packages::available() {
     }' raw="$raw" - "$raw" | cut -f2-
 }
 
-# packages::_upgradable_raw: "package<TAB>suite<TAB>new<TAB>old" from apt list --upgradable
+# packages::_upgradable_stamp: what the upgradable list depends on (v2: a foreign package's name has its architecture)
+packages::_upgradable_stamp() {
+  printf 'v2 '
+  packages::_stamp "$(packages::_apt_lists)" "$(packages::_dpkg_status)"
+}
+
+# packages::_upgradable_raw: "package<TAB>suite<TAB>new<TAB>old" from apt list --upgradable; a package of another
+# architecture than this system's is NAME:ARCH, as apt takes it (NAME alone is this one's)
 packages::_upgradable_raw() {
   local -
   set -o pipefail
-  command apt list --upgradable 2> /dev/null | awk '
+  command apt list --upgradable 2> /dev/null | awk -v native="$(command dpkg --print-architecture 2> /dev/null)" '
     / \[upgradable from: / {
       split($1, ps, "/"); old = $0; sub(/.*\[upgradable from: /, "", old); sub(/\].*/, "", old)
-      print ps[1] "\t" ps[2] "\t" $2 "\t" old
+      arch = native == "" || $3 == native || $3 == "all" ? "" : ":" $3
+      print ps[1] arch "\t" ps[2] "\t" $2 "\t" old
     }' | sort -t $'\t' -k1,1
 }
 
 # packages::upgradable: installed packages with a newer candidate: installed -> candidate, the suite
 packages::upgradable() {
   local stamp
-  stamp="$(packages::_stamp "$(packages::_apt_lists)" "$(packages::_dpkg_status)")"
+  stamp="$(packages::_upgradable_stamp)"
   packages::_cached upgradable "$stamp" packages::_upgradable_raw | packages::_awk '
     { row("", "apt:" $1, $1, up "↑\033[0m", cell(d, $4, 24, 0) " " cell(v, $3, 24, 0) " " d $2 "\033[0m") }' | cut -f2-
 }

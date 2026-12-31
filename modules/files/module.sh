@@ -172,6 +172,8 @@ files::opts_flags() {
   }
   files::flags_get "$FILES_TOOL" saved
   fzx::meta_set view ""
+  # opened again after esc, it starts with the saved flags, not with what was typed and left
+  fzx::in_session && rm -f -- "$FZX_SESSION_DIR/state/query"
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=2

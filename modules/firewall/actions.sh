@@ -94,20 +94,26 @@ firewall::_words() {
 firewall::rule_history() { printf '%s/firewall/rule_history' "$FZX_STATE_DIR"; }
 
 # firewall::_add <position|""> <rule>: check the rule with `ufw --dry-run`, then add it (at the position:
-# `ufw insert N`). A rule starts with allow, deny, reject or limit; a leading "ufw" is dropped
+# `ufw insert N`). A rule starts with allow, deny, reject or limit, or with route and one of these (a forwarded one:
+# `ufw route insert N ...`); a leading "ufw" is dropped
 firewall::_add() {
-  local pos="$1" rule="$2" out pre=()
+  local pos="$1" rule="$2" out verb pre=()
   rule="${rule#"${rule%%[![:space:]]*}"}"
   rule="${rule#ufw }"
   firewall::_words "$rule" keep
-  case "${FIREWALL_WORDS[0]:-}" in
+  verb="${FIREWALL_WORDS[0]:-}"
+  if [[ "$verb" == route ]]; then
+    pre=(route) verb="${FIREWALL_WORDS[1]:-}"
+    FIREWALL_WORDS=("${FIREWALL_WORDS[@]:1}")
+  fi
+  case "$verb" in
     allow | deny | reject | limit) ;;
     *)
-      printf 'firewall: a rule starts with allow, deny, reject or limit: %s\n' "$rule" >&2
+      printf 'firewall: a rule starts with allow, deny, reject or limit (after route for a forwarded one): %s\n' "$rule" >&2
       return 2
       ;;
   esac
-  [[ -n "$pos" ]] && pre=(insert "$pos")
+  [[ -n "$pos" ]] && pre+=(insert "$pos")
   if ! out="$(firewall::_as_root --dry-run "${pre[@]}" "${FIREWALL_WORDS[@]}" 2>&1)"; then
     printf '%s\n' "$out" >&2
     return 1
@@ -161,7 +167,11 @@ firewall::action() {
       for id in "${ids[@]}"; do
         [[ "$id" == added:* ]] || continue
         firewall::_words "${id#added:}"
-        firewall::_as_root delete "${FIREWALL_WORDS[@]}" || rc=$?
+        if [[ "${FIREWALL_WORDS[0]:-}" == route ]]; then
+          firewall::_as_root route delete "${FIREWALL_WORDS[@]:1}" || rc=$?
+        else
+          firewall::_as_root delete "${FIREWALL_WORDS[@]}" || rc=$?
+        fi
       done
       mapfile -t ids < <(printf '%s\n' "${ids[@]}" | grep -E '^[0-9]+$' | sort -rn)
       for id in "${ids[@]}"; do firewall::_as_root --force delete "$id" || rc=$?; done

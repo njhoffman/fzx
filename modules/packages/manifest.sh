@@ -39,7 +39,7 @@ packages::summary() {
       printf '%s\n' "$(fzx::plural "$n" package)"
       ;;
     packages:upgradable)
-      n="$(packages::_cached upgradable "$(packages::_stamp "$(packages::_apt_lists)" "$(packages::_dpkg_status)")" packages::_upgradable_raw | wc -l)"
+      n="$(packages::_cached upgradable "$(packages::_upgradable_stamp)" packages::_upgradable_raw | wc -l)"
       printf '%s upgradable\n' "$n"
       ;;
     packages:snap | packages:flatpak | packages:uv | packages:cargo | packages:pnpm | packages:gem)

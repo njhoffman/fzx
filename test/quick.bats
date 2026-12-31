@@ -58,6 +58,13 @@ EOF
   # (no accepted field: the word is the whole row, its tab fields joined by a space)
   run "$FZX" preview-item quick:cells 'a b c d'
   [ "$output" = 'c d' ]
+  # an empty field is a field
+  source "$QUICK/source.sh" || :
+  declare -gA FZX_QUICK_DELIM=([cells]=tab)
+  local cmd
+  FZX_MODE=cells quick::fill 'printf "<%s>" {1} {2} {3} {-1}' $'a\t\tc\t' cmd
+  run quick::exec "$cmd"
+  [ "$output" = '<a><><c><>' ]
 }
 
 @test "run: once per selected row, the row filled in; a list without a run command says so" {
