@@ -723,7 +723,8 @@ render() {
 
 @test "FZX_PREVIEW_DEBUG=1 on a megabyte in one line does not take a minute" {
   python3 -I -c "import json; print(json.dumps([{'id': i, 'name': 'item %d' % i, 'ok': True} for i in range(45000)]))" > "$BATS_TEST_TMPDIR/big.json"
-  stub bat 'cat -- "${@: -1}"'
+  # (no line break at the end, as bat's: cutting one off that is not there is what took so long)
+  stub bat 'printf %s "$(< "${@: -1}")"'
   FZX_PREVIEW_DEBUG=1 run timeout 20 env PATH="$STUBS:$PATH" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$BATS_TEST_TMPDIR/big.json' | head -c 200"
   [ "$status" -eq 0 ]
   [[ "$output" == *"ext:json"* ]]
