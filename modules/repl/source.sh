@@ -32,31 +32,33 @@ repl::tool() {
 }
 
 # repl::run <mode> <query> <input> [color 0|1]: the filter over the input, its output on stdout, its errors on
-# stderr. An empty sed script or grep pattern passes the input through.
+# stderr. An empty sed script or grep pattern passes the input through. REPL_LIMIT: words before the program (the
+# preview's timeout). The query follows a --, so one that starts with a dash is no switch (yq's -i edits the file)
 repl::run() {
-  local mode="$1" q="$2" in="$3" color="${4:-0}" c=()
+  local mode="$1" q="$2" in="$3" color="${4:-0}" c=() rc=0
   case "$mode" in
     jq)
       ((color)) && c=(-C) || c=(-M)
-      command jq "${c[@]}" -- "$q" "$in"
+      command "${REPL_LIMIT[@]}" jq "${c[@]}" -- "$q" "$in"
       ;;
     yq)
       ((color)) && c=(-C) || c=(-M)
-      command yq "${c[@]}" eval "$q" "$in"
+      command "${REPL_LIMIT[@]}" yq "${c[@]}" eval -- "$q" "$in"
       ;;
-    awk) command gawk --sandbox -- "$q" "$in" ;;
-    sed) command sed --sandbox -E -- "$q" "$in" ;;
+    awk) command "${REPL_LIMIT[@]}" gawk --sandbox -- "$q" "$in" ;;
+    sed) command "${REPL_LIMIT[@]}" sed --sandbox -E -- "$q" "$in" ;;
     grep)
       if [[ -z "$q" ]]; then
         command cat -- "$in"
       else
         ((color)) && c=(--color=always) || c=(--color=never)
-        command grep -E "${c[@]}" -- "$q" "$in"
+        command "${REPL_LIMIT[@]}" grep -E "${c[@]}" -- "$q" "$in" || rc=$?
         # no match is not an error
-        (($? < 2))
+        ((rc == 1)) && rc=0
+        return "$rc"
       fi
       ;;
-    sh) command bash -c "$q" < "$in" ;;
+    sh) command "${REPL_LIMIT[@]}" bash -c "$q" < "$in" ;;
     *)
       printf 'repl: unknown mode: %s\n' "$mode" >&2
       return 2
@@ -64,18 +66,33 @@ repl::run() {
   esac
 }
 
-# repl::command <mode> <query> [file]: the command line that runs the filter, the query single-quoted; without a
-# file (piped input) the command reads stdin
+# repl::capped: stdin up to FZX_REPL_MAX_KB, the rest not read (what writes it ends), and a line that says so
+repl::capped() {
+  local max=$((${FZX_REPL_MAX_KB:-2048} * 1024))
+  LC_ALL=C head -c "$max" | LC_ALL=C awk -v max="$max" -v dim="${FZX_COLORS[dim]:-38;5;244}" -v plain="${NO_COLOR:+x}" '
+    { n += length($0) + 1; print }
+    END { if (n >= max) { s = "... cut at " max / 1024 " KB (FZX_REPL_MAX_KB)"; print plain != "" ? s : "\033[0;" dim "m" s "\033[0m" } }'
+}
+
+# repl::command <mode> <query> [file]: the command line that runs the filter, the query single-quoted (after a -- when it
+# starts with a dash); without a file (piped input) the command reads stdin
 repl::command() {
   local q="'${2//\'/\'\\\'\'}'" f=""
   [[ -n "${3:-}" ]] && printf -v f ' %q' "$3"
+  [[ "$1" != sh && "$2" == -* ]] && q="-- $q"
   case "$1" in
     jq) printf 'jq %s%s\n' "$q" "$f" ;;
     yq) printf 'yq eval %s%s\n' "$q" "$f" ;;
     awk) printf 'awk %s%s\n' "$q" "$f" ;;
     sed) printf 'sed -E %s%s\n' "$q" "$f" ;;
     grep) printf 'grep -E %s%s\n' "$q" "$f" ;;
-    sh) if [[ -n "$f" ]]; then printf '%s <%s\n' "$2" "$f"; else printf '%s\n' "$2"; fi ;;
+    sh)
+      # the input goes to the first command, as it ran: a redirection after a pipeline is its last command's
+      if [[ -z "$f" ]]; then printf '%s\n' "$2"
+      elif [[ "$2" != *[$'|;&#()<>\n']* ]]; then printf '%s <%s\n' "$2" "$f"
+      elif [[ "$2" == *[$'#\n']* || "$2" =~ [\;\&][[:space:]]*$ ]]; then printf 'bash -c %s <%s\n' "$q" "$f"
+      else printf '{ %s; } <%s\n' "$2" "$f"; fi
+      ;;
   esac
 }
 

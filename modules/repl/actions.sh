@@ -34,7 +34,10 @@ repl::transform() {
       # run <query> <input>: sh's pipeline over the input, its output (and errors) kept in the session
       local q="${1-}" in="${2-}" out="${FZX_SESSION_DIR:-}/repl-sh.out"
       [[ -n "${FZX_SESSION_DIR:-}" && -n "$in" && -r "$in" ]] || return 0
-      repl::run sh "$q" "$in" > "$out.tmp" 2>&1
+      local REPL_LIMIT=(timeout "${FZX_REPL_RUN_TIMEOUT:-60}") rc
+      repl::run sh "$q" "$in" 2>&1 | repl::capped > "$out.tmp"
+      rc="${PIPESTATUS[0]}"
+      ((rc == 124)) && printf 'stopped after %s seconds (FZX_REPL_RUN_TIMEOUT)\n' "${FZX_REPL_RUN_TIMEOUT:-60}" >> "$out.tmp"
       printf '%s' "$q" > "${out%.out}.query"
       mv -f -- "$out.tmp" "$out"
       printf 'refresh-preview\n'

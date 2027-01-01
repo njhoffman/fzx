@@ -22,6 +22,11 @@ FZX_KEYS[repl.history_next]=alt-down
 # jq and yq: the focused path into the query
 FZX_KEYS[repl.path]=tab
 
+# a filter that does not end: the seconds it may run as you type, and the pipeline alt-e runs; and the output shown, in KB
+FZX_REPL_TIMEOUT="${FZX_REPL_TIMEOUT:-10}"
+FZX_REPL_RUN_TIMEOUT="${FZX_REPL_RUN_TIMEOUT:-60}"
+FZX_REPL_MAX_KB="${FZX_REPL_MAX_KB:-2048}"
+
 # the output is the point: a large preview, below
 FZX_PREVIEW_LAYOUTS=("0:down,75%,border-top")
 

@@ -26,8 +26,16 @@ repl::preview() {
     return 0
   fi
   fzx::mktemp err || return 0
-  repl::run "$mode" "$q" "$in" "$color" 2> "$err" || rc=$?
-  if [[ -s "$err" ]]; then
+  # a filter can run for ever, and fzf keeps all it prints: both bounded. --foreground: fzf still stops it on the next key
+  local REPL_LIMIT=(timeout --foreground "${FZX_REPL_TIMEOUT:-10}")
+  repl::run "$mode" "$q" "$in" "$color" 2> "$err" | repl::capped
+  rc="${PIPESTATUS[0]}"
+  # (141: cut, the cap closed its output)
+  if ((rc == 141)); then
+    rc=0
+  elif ((rc == 124)); then
+    printf '%sstopped after %s seconds (FZX_REPL_TIMEOUT)%s\n' "$e" "${FZX_REPL_TIMEOUT:-10}" "$r"
+  elif [[ -s "$err" ]]; then
     printf '%s' "$e"
     command cat -- "$err"
     printf '%s' "$r"

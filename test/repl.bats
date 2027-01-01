@@ -79,7 +79,14 @@ setup() {
   FZX_MODE=awk run "$REPL/actions.sh" command '{ print $1 }' "$BATS_TEST_TMPDIR/l.txt" ''
   [ "$output" = "awk '{ print \$1 }'" ]
   FZX_MODE=sh run "$REPL/actions.sh" command 'sort | uniq -c' "$BATS_TEST_TMPDIR/l.txt" "$BATS_TEST_TMPDIR/l.txt"
-  [ "$output" = "sort | uniq -c < $BATS_TEST_TMPDIR/l.txt" ]
+  [ "$output" = "{ sort | uniq -c; } < $BATS_TEST_TMPDIR/l.txt" ]
+  # as it ran, whatever its shape: one command, a comment at the end, a query that looks like a switch
+  FZX_MODE=sh run "$REPL/actions.sh" command 'sort -r' "$BATS_TEST_TMPDIR/l.txt" "$BATS_TEST_TMPDIR/l.txt"
+  [ "$output" = "sort -r < $BATS_TEST_TMPDIR/l.txt" ]
+  FZX_MODE=sh run "$REPL/actions.sh" command 'head -1 | cat # one' "$BATS_TEST_TMPDIR/l.txt" "$BATS_TEST_TMPDIR/l.txt"
+  [ "$(bash -c "$output")" = "a 1" ]
+  FZX_MODE=grep run "$REPL/actions.sh" command '-v' "$BATS_TEST_TMPDIR/l.txt" "$BATS_TEST_TMPDIR/l.txt"
+  [[ "$output" == *" -- '-v' "* || "$output" == *" -- -v "* ]]
   # the transform for tab: the path as the query
   run bash -c "source '$FZX_REPO/lib/core.sh'; source '$REPL/actions.sh'; repl::transform path '.a.b[]'"
   [ "$output" = 'change-query:.a.b[]' ]
@@ -148,4 +155,16 @@ setup() {
   for a in "${FZF_ARGS[@]}"; do [[ "$a" == *"transform run"* ]] && run+="${a%%:*} "; done
   [ "$run" = "alt-e " ]
   [[ " ${FZF_ARGS[*]} " == *" alt-up:prev-history "* && " ${FZF_ARGS[*]} " == *" alt-down:next-history "* ]] || false
+}
+
+@test "a filter that does not end is stopped, its output cut; yq takes a query with a dash as an expression" {
+  FZX_MODE=awk FZX_REPL_TIMEOUT=1 run timeout 20 "$REPL/preview.sh" 'BEGIN { while (1); }' "$BATS_TEST_TMPDIR/l.txt"
+  [[ "$output" == *"stopped after 1 seconds"* ]]
+  FZX_MODE=awk FZX_REPL_MAX_KB=1 run timeout 20 "$REPL/preview.sh" 'BEGIN { while (1) print "y" }' "$BATS_TEST_TMPDIR/l.txt"
+  [[ "$output" == *"cut at 1 KB (FZX_REPL_MAX_KB)" && "${#output}" -lt 1200 ]]
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/usr/bin/env bash\nprintf "%%s|" "$@"\n' > "$BATS_TEST_TMPDIR/bin/yq"
+  chmod +x "$BATS_TEST_TMPDIR/bin/yq"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_MODE=yq run "$REPL/preview.sh" '-i' "$BATS_TEST_TMPDIR/l.txt"
+  [[ "$output" == *"eval|--|-i|$BATS_TEST_TMPDIR/l.txt|"* ]]
 }
