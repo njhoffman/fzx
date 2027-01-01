@@ -10,14 +10,17 @@ gpg::_has_secret() { command gpg --list-secret-keys --with-colons -- "$1" > /dev
 
 # gpg::action <name> <fingerprints...>
 gpg::action() {
-  local action="${1:-}" fpr rc=0
+  local action="${1:-}" fpr rc=0 keys
   shift
   (($#)) || return 0
   case "$action" in
     export)
       # public keys only: a secret key never goes to the clipboard from here
       fzx::require builtin
-      command gpg --armor --export -- "$@" | fzx::clip
+      # (gpg succeeds, with a warning, when none of them is there: nothing copied over what the clipboard has)
+      keys="$(command gpg --armor --export -- "$@")" || return
+      [[ -n "$keys" ]] || { printf 'gpg: no public key to export\n' >&2; return 1; }
+      printf '%s\n' "$keys" | fzx::clip
       ;;
     trust) command gpg --edit-key "$1" trust quit ;;
     edit) command gpg --edit-key "$1" ;;

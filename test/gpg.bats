@@ -127,3 +127,15 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
   [[ "$output" == *$'FPR9\t● Dave: Ops André <d@example.org>'* ]]
   [[ "$output" != *'\x'* ]]
 }
+
+@test "export: a failed or empty one leaves the clipboard as it is" {
+  echo before > "$BATS_TEST_TMPDIR/clipboard"
+  printf '#!/bin/sh\necho "gpg: WARNING: nothing exported" >&2\n' > "$BATS_TEST_TMPDIR/bin/gpg"
+  run "$GPGM/actions.sh" export GONE
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no public key to export"* ]]
+  printf '#!/bin/sh\necho half; exit 2\n' > "$BATS_TEST_TMPDIR/bin/gpg"
+  run "$GPGM/actions.sh" export FPR2
+  [ "$status" -eq 2 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = before ]
+}
