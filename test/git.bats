@@ -1538,3 +1538,162 @@ EOF2
   FZX_SORT_HEADER=1 run src commit --rev HEAD
   [[ "${lines[1]}" == *"the commit changes no files"* ]]
 }
+
+# go_act <mode> <action> [args...] -- <ids...>: an action as fzx runs it, its editor one that changes nothing
+go_act() { FZX_MODE="$1" GIT_EDITOR=true FZX_TTY="$BATS_TEST_TMPDIR/answer" "$GIT_DIR_MOD/actions.sh" "${@:2}"; }
+
+# answer <y|n>: what the next questions get
+answer() { printf '%s' "$1" > "$BATS_TEST_TMPDIR/answer"; }
+
+# clash: a clean tree on main, whose topic branch changes a.txt's line in another way in two commits
+clash() {
+  git reset -q --hard && git clean -qfd
+  git switch -qc topic main~1
+  echo topic > a.txt && git commit -qam "topic one"
+  echo more > more.txt && git add more.txt && git commit -qm "topic two"
+  git switch -q main
+}
+
+# operation: what git::operation says of the repository here
+operation() { (source "$GIT_DIR_MOD/source.sh" || :; git::args && git::operation op text && printf '%s|%s' "$op" "$text"); }
+
+# the actions listed here for an operation in progress
+going_on() { FZX_ARGS_Q="" "$GIT_DIR_MOD/components.tsv" | awk -F'\t' '$1 == "action" && $3 == "-" { printf "%s ", $2 }'; }
+
+@test "operation: none; a merge in conflict, said in the header, its sides, continue" {
+  clash
+  run operation
+  [ "$status" -ne 0 ]
+  [ -z "$(going_on)" ]
+  ! git merge -q topic || false
+  [ "$(operation)" = "merge|merge $(git rev-parse --short topic)" ]
+  [ "$(going_on)" = "continue skip abort ours theirs " ]
+  run "$FZX" -m git --dry-run
+  [[ "$output" == *"in progress"* ]]
+  run go_act status skip --
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no commit to skip"* ]]
+  run go_act status theirs -- "$REAL/a.txt" "$REAL/more.txt"
+  [[ "$output" == *"skipped, not in conflict: more.txt"* ]]
+  [ "$(cat a.txt)" = topic ]
+  [ -z "$(git ls-files --unmerged)" ]
+  go_act status continue --
+  [ "$(git rev-list --merges --count HEAD~1..HEAD)" -ge 1 ]
+  run go_act status continue --
+  [[ "$output" == *"no merge, rebase, cherry-pick or revert in progress"* ]]
+}
+
+@test "operation: a rebase with its place, branch and base; skip; abort asks; a side that deleted the file" {
+  clash
+  git switch -q topic
+  ! git rebase -q main || false
+  [ "$(operation)" = "rebase|rebase 1/2 of topic onto $(git rev-parse --short main)" ]
+  answer n
+  run go_act status abort --
+  [ "$(operation)" != "" ]
+  answer y
+  go_act status abort --
+  run operation
+  [ "$status" -ne 0 ]
+  [ "$(git symbolic-ref --short HEAD)" = topic ]
+  ! git rebase -q main || false
+  go_act status skip --
+  run operation
+  [ "$status" -ne 0 ]
+  [ "$(git log -1 --format=%s)" = "topic two" ]
+  [ "$(git rev-list --count main..HEAD)" -eq 1 ]
+  # deleted here, changed there
+  git switch -q main
+  git rm -q a.txt && git commit -qm gone
+  ! git cherry-pick topic~1 2> /dev/null || false
+  git cherry-pick --abort 2> /dev/null || :
+  git switch -qc other main~1 && echo o > a.txt && git commit -qam other && git switch -q main
+  ! git cherry-pick other || false
+  [[ "$(operation)" == "cherry-pick|cherry-pick "* ]]
+  go_act status ours -- "$REAL/a.txt"
+  [ ! -e a.txt ]
+  [ -z "$(git ls-files --unmerged)" ]
+}
+
+@test "pick and revert: a merge with -m 1 once agreed to; merges among plain commits are refused" {
+  git reset -q --hard && git clean -qfd
+  git switch -qc side main && echo s > side.txt && git add side.txt && git commit -qm side
+  git switch -qc base main && git merge -q --no-ff -m "merge side" side
+  git switch -q main
+  local m
+  m="$(git rev-parse base)"
+  answer n
+  go_act log pick -- "$m"
+  [ ! -e side.txt ]
+  run go_act log pick -- "$m" "$(git rev-parse feature)"
+  [[ "$output" == *"cannot be taken together"* ]]
+  [ ! -e side.txt ]
+  answer y
+  go_act log pick -- "$m"
+  [ -e side.txt ]
+  git reset -q --hard base
+  answer y
+  go_act log revert -- "$m"
+  [ ! -e side.txt ]
+}
+
+@test "remotes: address without a password, branches, last fetch, ahead and behind; its branches; fetch takes the chosen" {
+  git remote add other https://me:sekret@host.test/o/r.git
+  run src remotes
+  [ "$status" -eq 0 ]
+  [[ "${lines[-2]}" == origin$'\t'origin*"$REMOTE"*" 2 "*"↑1 ↓0"* ]]
+  [[ "${lines[-1]}" == other$'\t'other*"https://host.test/o/r.git"*" 0   never"* ]]
+  [[ "$output" != *sekret* ]]
+  run env FZX_MODE=remotes "$GIT_DIR_MOD/preview.sh" -- other
+  [[ "$output" == "https://host.test/o/r.git"* && "$output" != *sekret* ]]
+  run env FZX_MODE=remotes "$GIT_DIR_MOD/preview.sh" -- origin
+  [[ "$output" == *"feature work"* ]]
+  run src branches --remote origin
+  [[ "$output" == *$'origin/main\t'* && "$output" == *$'origin/feature\t'* && "$output" != *$'\nmain\t'* ]]
+  # other is never asked
+  run go_act remotes fetch -- origin
+  [ "$status" -eq 0 ]
+  git remote remove other && git remote remove origin
+  run src remotes
+  [[ "$output" == *"no remotes"* ]]
+}
+
+@test "remotes: enter opens the branches, in a picker it prints the name" {
+  stub_fzf
+  run "$FZX" -m git:remotes
+  read_fzf_args
+  [[ "$(fzf_bind enter)" == *"transform into"* ]]
+  run "$FZX" --print -m git:remotes
+  read_fzf_args
+  [[ "$(fzf_bind enter)" != *"transform into"* ]]
+}
+
+@test "bare: the log first, and the modes that need no work tree; the others say what git says" {
+  cd "$REMOTE"
+  run src log
+  [[ "$output" == *first* ]]
+  run src branches
+  [[ "$output" == *$'feature\t'* ]]
+  run src worktrees
+  [[ "$output" == *bare* ]]
+  run src status
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"must be run in a work tree"* ]]
+  run src templates
+  [ "$status" -ne 0 ]
+  [ ! -e "$REMOTE/.gitignore" ]
+  (source "$GIT_DIR_MOD/source.sh" || :; FZX_ARGS=(); git::start_mode status m; [ "$m" = log ]; git::start_mode tags m; [ "$m" = tags ])
+  source "$GIT_DIR_MOD/manifest.sh"
+  git::applicable git:log
+  ! git::applicable git || false
+  ! git::applicable git:remotes || false
+  cd "$REPO"
+  unset _GIT_WORK_TREE
+  git::applicable git
+  git::applicable git:remotes
+  cd "$BATS_TEST_TMPDIR"
+  unset _GIT_WORK_TREE
+  ! git::applicable git:log || false
+  run src log
+  [[ "$output" == *"not inside a git work tree"* ]]
+}

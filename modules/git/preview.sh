@@ -207,6 +207,22 @@ git::file_log() {
   printf -v "$_var" '%s' "$_commits"
 }
 
+# git::preview_remote <name>: its addresses, without a password, and its branches, the last commit first
+git::preview_remote() {
+  local url push
+  [[ -n "$1" ]] || return 0
+  fzx::require remote
+  url="$(git::g remote get-url -- "$1")" || return
+  push="$(git::g remote get-url --push -- "$1")"
+  fzx::remote_shown "$url" url
+  fzx::remote_shown "$push" push
+  printf '%s\n' "$url"
+  [[ "$push" == "$url" ]] || printf 'push: %s\n' "$push"
+  printf '\n'
+  git::g for-each-ref --color=always --sort=-committerdate --count=40 "refs/remotes/$1" \
+    --format='%(color:red)%(refname:lstrip=3)%(color:reset) %(color:green)%(committerdate:relative)%(color:reset) %(subject)'
+}
+
 git::preview() {
   git::split "$@" || return
   # (as in git::source: a preview is stopped whenever the cursor moves)
@@ -243,6 +259,7 @@ git::preview() {
       printf '\n'
       GIT_TOP="$id" git::g log --color=always --oneline --decorate --max-count=20 --
       ;;
+    remotes) git::preview_remote "$id" ;;
     *)
       printf 'git: unknown mode: %s\n' "$FZX_MODE"
       return 2

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# git menu entries, shown only inside a work tree; summaries describe the repository here
+# git menu entries, shown only inside a work tree (in a bare repository those that need none); summaries describe the repository here
 
 git::manifest() {
   fzx::entry git "Changed files: stage, unstage, edit"
@@ -10,6 +10,7 @@ git::manifest() {
   fzx::entry git:stash "Stashes"
   fzx::entry git:reflog "Where HEAD has been"
   fzx::entry git:worktrees "Linked work trees"
+  fzx::entry git:remotes "Remotes: address, last fetch, ahead and behind"
   fzx::entry git:diff "Changed files, diffed"
   fzx::entry git:blame "Tracked files, blamed in the preview"
   fzx::entry git:grep "Search tracked files as you type"
@@ -32,13 +33,19 @@ git::applicable() {
   fi
   # the work tree is checked once per menu listing, not once per entry
   if [[ -z "${_GIT_WORK_TREE:-}" ]]; then
-    command git rev-parse --is-inside-work-tree > /dev/null 2>&1
-    _GIT_WORK_TREE=$?
+    # inside .git itself it says false, as in a bare repository
+    _GIT_WORK_TREE="$(command git rev-parse --is-inside-work-tree --is-bare-repository 2> /dev/null | tr '\n' ' ')"
+    _GIT_WORK_TREE="${_GIT_WORK_TREE:-none}"
   fi
-  ((_GIT_WORK_TREE == 0)) || return 1
+  case "$_GIT_WORK_TREE" in
+    "true "*) ;;
+    "false true ") [[ "$1" =~ ^git:(log|branches|tags|reflog|worktrees|remotes)$ ]] || return 1 ;;
+    *) return 1 ;;
+  esac
   case "$1" in
     git:stash) command git rev-parse --quiet --verify refs/stash > /dev/null ;;
     git:tags) [[ -n "$(command git for-each-ref --count=1 refs/tags --format=x)" ]] ;;
+    git:remotes) [[ -n "$(command git remote)" ]] ;;
     git:worktrees) (($(command git worktree list | wc -l) > 1)) ;;
     *) return 0 ;;
   esac
@@ -100,6 +107,7 @@ git::summary() {
         "$(command git for-each-ref --sort=-creatordate --count=1 refs/tags --format='%(refname:short)')"
       ;;
     git:reflog) printf '%s\n' "$(fzx::plural "$(command git reflog | wc -l)" entry entries)" ;;
+    git:remotes) printf '%s\n' "$(fzx::plural "$(command git remote | wc -l)" remote)" ;;
     git:worktrees) printf '%s\n' "$(fzx::plural "$(command git worktree list | wc -l)" 'work tree')" ;;
     *) return 0 ;;
   esac

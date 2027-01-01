@@ -281,10 +281,10 @@ Reviewed: 2026-12-31
 - [x] **shell:problems: what zsh-complete lint found, and a count in shell:completions** (p2) [feature] (added 2026-12-31) (done 2026-12-31 18:18): from
       `zsh-complete lint --report --tsv`, with edit, recheck, compare, choose, allow and issues; PROB column and sort in
       shell:completions; known problems in the previews of shell:completions and shell:matches.
-- [~] **git: show and continue an operation in progress** (p2) [feature] (added 2026-12-31): During a merge, rebase,
+- [x] **git: show and continue an operation in progress** (p2) [feature] (added 2026-12-31) (done 2027-01-01 00:33): During a merge, rebase,
       cherry-pick or revert nothing says so and nothing continues it. The state in the header, actions continue, skip,
       abort, ours and theirs while it lasts, and -m 1 offered for picking or reverting a merge.
-- [~] **git: a remotes mode, and bare repositories** (p3) [feature] (added 2026-12-31): remotes: URL, last fetch,
+- [x] **git: a remotes mode, and bare repositories** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:33): remotes: URL, last fetch,
       ahead and behind; it would also serve `git push **<TAB>`. In a bare repository the module does not start: allow
       the modes that need no work tree (log, branches, tags, worktrees), and show git's own message for one it
       refuses.

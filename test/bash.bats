@@ -27,7 +27,7 @@ MAPPING=(
   "docker volume rm|docker:volumes"
   "git add|git:status"
   "git checkout|git:branches"
-  "git push|"
+  "git push|git:remotes"
   "git push -u origin|git:branches"
   "git commit|"
   "git commit --fixup|git:log"

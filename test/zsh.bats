@@ -181,7 +181,7 @@ git tag -d: git:tags
 git stash pop: git:stash
 git worktree remove: git:worktrees
 git clone: 
-git push: 
+git push: git:remotes
 git push -u origin: git:branches
 git commit: 
 git commit --fixup: git:log" ]

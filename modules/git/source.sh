@@ -3,18 +3,21 @@
 #   status    id: absolute path        log       id: commit hash
 #   branches  id: short ref name       tags      id: tag name
 #   stash     id: stash@{n}            reflog    id: commit hash
-#   worktrees id: the work tree's path commit    id: absolute path, then "<TAB>original path" for renames
+#   worktrees id: the work tree's path remotes   id: the remote's name
+#   commit    id: absolute path, then "<TAB>original path" for renames
 # commit (hidden: opened by ctrl-o) lists the files the --rev commit changed against its first parent.
 # Mode from $FZX_MODE (default status).
 
-# git::args [--all] [--rev REV] [--dotfiles] [DIR]: GIT_TOP (work tree root), GIT_ALL, GIT_REV, GIT_DOTFILES and
+# git::args [--all] [--rev REV] [--remote NAME] [--dotfiles] [DIR]: GIT_TOP (work tree root; of a bare repository its
+# directory, and GIT_BARE 1: what needs a work tree fails there with git's own words), GIT_ALL, GIT_REV, GIT_REMOTE (the
+# branches of that remote alone), GIT_DOTFILES and
 # GIT_REPO_ARGS (--git-dir and --work-tree for git::g), GIT_WHERE (what names this repository to another git
 # screen: --dotfiles, or the work tree). --dotfiles is the dotbare repository
 # (FZX_GIT_DOTBARE_DIR, a bare one, and its work tree FZX_GIT_DOTBARE_TREE); its git options stay in
 # GIT_REPO_ARGS instead of GIT_DIR in the environment, which fzf would hand to every module reached from here.
 git::args() {
-  local dir=""
-  GIT_ALL=0 GIT_REV="" GIT_DOTFILES=0 GIT_REPO_ARGS=() GIT_WHERE=()
+  local dir="" err
+  GIT_ALL=0 GIT_BARE=0 GIT_REV="" GIT_REMOTE="" GIT_DOTFILES=0 GIT_REPO_ARGS=() GIT_WHERE=()
   while (($#)); do
     case "$1" in
       --all) GIT_ALL=1 ;;
@@ -25,6 +28,14 @@ git::args() {
           return 2
         }
         GIT_REV="$2"
+        shift
+        ;;
+      --remote)
+        [[ -n "${2:-}" ]] || {
+          printf 'git: --remote needs the name of a remote\n' >&2
+          return 2
+        }
+        GIT_REMOTE="$2"
         shift
         ;;
       -*)
@@ -57,8 +68,18 @@ git::args() {
     return 0
   fi
   GIT_TOP="$(command git -C "${dir:-.}" rev-parse --show-toplevel 2> /dev/null)" || {
-    printf 'git: not inside a git work tree: %s\n' "${dir:-$PWD}" >&2
-    return 2
+    if [[ "$(command git -C "${dir:-.}" rev-parse --is-bare-repository 2> /dev/null)" == true ]]; then
+      GIT_BARE=1
+      GIT_TOP="$(command git -C "${dir:-.}" rev-parse --absolute-git-dir)" || return 2
+    else
+      # a repository git refuses (another user's: dubious ownership) is told in git's words
+      err="$(LC_ALL=C command git -C "${dir:-.}" rev-parse --show-toplevel 2>&1 > /dev/null)"
+      case "$err" in
+        *"not a git repository"* | *"must be run in a work tree"* | "") printf 'git: not inside a git work tree: %s\n' "${dir:-$PWD}" >&2 ;;
+        *) printf '%s\n' "$err" >&2 ;;
+      esac
+      return 2
+    fi
   }
   # shellcheck disable=SC2034  # read by actions.sh
   GIT_WHERE=("$GIT_TOP")
@@ -73,6 +94,56 @@ git::g() {
   local cfg=() kv
   for kv in "${FZX_GIT_COLOR_CONFIG[@]}"; do cfg+=(-c "$kv"); done
   command git -C "$GIT_TOP" "${GIT_REPO_ARGS[@]}" "${cfg[@]}" "$@"
+}
+
+# git::start_mode <mode> <var>: a bare repository has no files to show the status of: its log
+git::start_mode() {
+  local _m="$1"
+  git::args "${FZX_ARGS[@]}" 2> /dev/null && ((GIT_BARE)) && [[ "$_m" == status ]] && _m=log
+  printf -v "$2" '%s' "$_m"
+}
+
+# git::operation <var> [text var]: the operation in progress (merge, rebase, am, cherry-pick, revert), and how far it is:
+# "rebase 2/5 of topic onto 1a2b3c4" (var may be _, for the text alone); fails when there is none
+git::operation() {
+  local _dir _op="" _text="" _n="" _of="" _branch="" _onto=""
+  _dir="$(git::g rev-parse --absolute-git-dir 2> /dev/null)" || return 1
+  if [[ -d "$_dir/rebase-merge" ]]; then
+    _op=rebase
+    read -r _n 2> /dev/null < "$_dir/rebase-merge/msgnum"
+    read -r _of 2> /dev/null < "$_dir/rebase-merge/end"
+    read -r _branch 2> /dev/null < "$_dir/rebase-merge/head-name"
+    read -r _onto 2> /dev/null < "$_dir/rebase-merge/onto"
+  elif [[ -d "$_dir/rebase-apply" ]]; then
+    _op=rebase
+    [[ -f "$_dir/rebase-apply/applying" ]] && _op=am
+    read -r _n 2> /dev/null < "$_dir/rebase-apply/next"
+    read -r _of 2> /dev/null < "$_dir/rebase-apply/last"
+    [[ "$_op" == am ]] || { read -r _branch < "$_dir/rebase-apply/head-name"; read -r _onto < "$_dir/rebase-apply/onto"; } 2> /dev/null
+  elif [[ -f "$_dir/MERGE_HEAD" ]]; then
+    _op=merge
+    read -r _onto < "$_dir/MERGE_HEAD"
+  elif [[ -f "$_dir/CHERRY_PICK_HEAD" ]]; then
+    _op=cherry-pick
+    read -r _onto < "$_dir/CHERRY_PICK_HEAD"
+  elif [[ -f "$_dir/REVERT_HEAD" ]]; then
+    _op=revert
+    read -r _onto < "$_dir/REVERT_HEAD"
+  elif [[ -f "$_dir/sequencer/todo" ]]; then
+    # between two commits: the one that stopped it was committed by hand
+    read -r _op _ < "$_dir/sequencer/todo"
+    case "$_op" in pick) _op=cherry-pick ;; revert) ;; *) return 1 ;; esac
+  else
+    return 1
+  fi
+  _text="$_op${_n:+ $_n${_of:+/$_of}}"
+  [[ -z "$_branch" ]] || _text+=" of ${_branch#refs/heads/}"
+  if [[ -n "$_onto" ]]; then
+    case "$_op" in rebase) _text+=" onto" ;; esac
+    _text+=" $(git::g rev-parse --short "$_onto" 2> /dev/null)"
+  fi
+  printf -v "$1" '%s' "$_op"
+  [[ -z "${2:-}" ]] || printf -v "$2" '%s' "$_text"
 }
 
 # git::paths <args...>: git::g with the paths taken as they are: a pathspec is a glob, and `[id].tsx` would match
@@ -304,19 +375,24 @@ git::emoji() {
 
 # FZX_SORT: recent (last commit first, default), name or upstream (the ones ahead of, behind or without theirs first)
 git::source_branches() {
-  local order=-committerdate keyed=""
+  local order=-committerdate keyed="" refs=(refs/heads refs/remotes)
+  [[ -z "$GIT_REMOTE" ]] || refs=("refs/remotes/$GIT_REMOTE")
   case "${FZX_SORT:-recent}" in
     name) order=refname ;;
     upstream) keyed=1 ;;
   esac
-  if [[ -z "$(git::g for-each-ref --count=1 refs/heads refs/remotes)" ]]; then
+  if [[ -z "$(git::g for-each-ref --count=1 "${refs[@]}")" ]]; then
     git::empty_header BRANCH UPSTREAM COMMITTED SUBJECT
-    fzx::note_row 1 "no branches yet: the first commit makes one"
+    if [[ -n "$GIT_REMOTE" ]]; then
+      fzx::note_row 1 "no branches of $GIT_REMOTE here: fetch it"
+    else
+      fzx::note_row 1 "no branches yet: the first commit makes one"
+    fi
     return 0
   fi
   git::dates
   # filtered on the full ref name: newer git shortens refs/remotes/origin/HEAD to just "origin"
-  git::g for-each-ref --sort="$order" refs/heads refs/remotes \
+  git::g for-each-ref --sort="$order" "${refs[@]}" \
     --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:unix)\t%(committerdate:short)\t%(subject)' |
     LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       BEGIN {
@@ -433,6 +509,38 @@ git::source_worktrees() {
       /^(locked|prunable)/ { flags = flags " \033['"${FZX_COLORS[bad]:-38;5;203}"'m" $1 "\033[0m"; next }
       END { flush() }' | git::by_key "$keyed"
   return "${PIPESTATUS[0]}"
+}
+
+# remotes: the address (without its password), its branches here, when it last brought something (its newest ref's
+# reflog; with one remote the last fetch, which may have found nothing), and the branch checked out against the remote's of
+# the same name
+git::source_remotes() {
+  local name url dir branch n at now ahead behind to logs=() names=()
+  mapfile -t names < <(git::g remote)
+  fzx::require header remote
+  fzx::header_print 1 "" REMOTE 16 0 URL 50 0 BRANCHES 8 1 FETCHED 7 1 "THIS BRANCH" 0 0
+  ((${#names[@]})) || { fzx::note_row 1 "no remotes"; return 0; }
+  # shared by linked work trees, unlike FETCH_HEAD
+  dir="$(git::g rev-parse --path-format=absolute --git-common-dir)" || return
+  branch="$(git::g symbolic-ref --quiet --short HEAD 2> /dev/null)" || branch=""
+  printf -v now '%(%s)T' -1
+  for name in "${names[@]}"; do
+    url="$(git::g remote get-url -- "$name" 2> /dev/null)" || url=""
+    fzx::remote_shown "$url" url
+    n="$(git::g for-each-ref --format='%(refname)' "refs/remotes/$name" | grep -vc '/HEAD$')"
+    logs=()
+    mapfile -t logs < <(find "$dir/logs/refs/remotes/$name" -type f 2> /dev/null)
+    ((${#names[@]} == 1)) && logs+=("$(git::g rev-parse --path-format=absolute --git-path FETCH_HEAD)")
+    at="$(stat -c %Y -- "${logs[@]}" 2> /dev/null | sort -rn | head -n 1)"
+    to=""
+    if [[ -n "$branch" ]] && read -r ahead behind < <(git::g rev-list --left-right --count "HEAD...refs/remotes/$name/$branch" -- 2> /dev/null); then
+      to="↑$ahead ↓$behind"
+    fi
+    printf '%s\037%s\037%s\037%s\037%s\n' "$name" "$url" "$n" "$at" "$to"
+  done | LC_ALL=C.UTF-8 awk -F'\037' -v now="$now" -v d="${FZX_COLORS[dim]:-38;5;244}" "$FZX_AWK_AGE$FZX_AWK_CELLS"'
+    function c(code, s) { return "\033[" code "m" s "\033[0m" }
+    { gsub(/\t/, " ")
+      printf "%s\t%s %s %8s %s %s\n", $1, c("31", cell_pad($1, 16)), cell_pad($2, 50), $3, c(d, sprintf("%7s", $4 == "" ? "never" : age_short(now - $4))), c("36", $5) }'
 }
 
 # git::commit_base <var>: the --rev commit's first parent, or empty for a root commit
@@ -668,12 +776,16 @@ git::source() {
     stash) git::plain 2 git::source_stash ;;
     reflog) git::plain 2 git::source_reflog ;;
     worktrees) git::plain 2 git::source_worktrees ;;
+    remotes) git::plain 2 git::source_remotes ;;
     grep) git::plain 3 git::source_grep ;;
     clean) git::source_clean ;;
     commit) git::source_commit ;;
     diff) git::source_diff ;;
     blame) git::source_blame ;;
-    templates) git::plain 2 git::source_templates ;;
+    templates)
+      ((!GIT_BARE)) || { printf 'git: a bare repository has no .gitignore\n' >&2; return 2; }
+      git::plain 2 git::source_templates
+      ;;
     *)
       printf 'git: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

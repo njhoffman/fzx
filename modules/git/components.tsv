@@ -15,6 +15,7 @@ mode  tags       -  tags, newest first                       -
 mode  stash      -  stashes                                  -
 mode  reflog     -  where HEAD (or --rev REF) has been       -
 mode  worktrees  -  linked work trees                        -
+mode  remotes    -  remotes: address, branches, last fetch, ahead and behind   -
 mode  grep       -  search tracked files as you type (git grep; --rev REV: at a commit)  restart,nopersist
 mode  clean      -  what git clean would remove               -
 toggle  tree     alt-T  log: the branch graph (git log --graph), else a flat list   on
@@ -45,9 +46,24 @@ action  stash    alt-Z   status: stash the selected files; stash: pop the stash 
 action  ignore   alt-i   status: add the selected paths to .gitignore                             foreground,reload
 action  commit   alt-m   commit what is staged                                                    foreground,restart
 action  amend    alt-M   amend the last commit with what is staged (refused once it is pushed)    foreground,restart
-action  fetch    alt-F   fetch every remote, pruning deleted branches                             foreground,restart
+action  fetch    alt-F   fetch every remote (remotes: the selected ones), pruning deleted branches   foreground,restart
 action  copy     ctrl-y  copy the selection (paths, hashes, names)                                silent,builtin
 EOF
+
+# an operation in progress (lib: read again each time the screen starts): no keys of their own, in the actions menu
+if (
+  # shellcheck source=./source.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
+  eval "set -- ${FZX_ARGS_Q:-}"
+  git::args "$@" 2> /dev/null && git::operation op
+); then
+  printf 'action\t%s\t-\t%s\t%s\n' \
+    continue "go on with the merge, rebase, cherry-pick or revert in progress" foreground,restart \
+    skip "leave this commit out of the rebase, cherry-pick or revert in progress" foreground,restart \
+    abort "undo the merge, rebase, cherry-pick or revert in progress (asks)" foreground,restart,asks \
+    ours "status: a file in conflict as our side has it, staged (in a rebase: the branch rebased onto)" foreground,reload \
+    theirs "status: a file in conflict as their side has it, staged (in a rebase: the commit being applied)" foreground,reload
+fi
 
 # the log's rows are two fields, split after the author (config.sh: FZX_FREEZE_COLS); unsplit there is one
 if [[ "${FZX_FREEZE_LEFT:-1}" != 0 ]]; then

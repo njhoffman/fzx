@@ -46,8 +46,9 @@ fzx-complete-target() {
       case "$sub" in
         add | restore | rm | mv | diff | checkout-index | difftool | mergetool | blame) target=git:status ;;
         checkout | switch | merge | rebase | branch | range-diff) target=git:branches ;;
-        # the first operand is a remote (no mode lists them: the shell's own completion then); the branches after it
-        push | pull | fetch) if [ -n "$sub2" ]; then target=git:branches; fi ;;
+        # the first operand is a remote, the branches after it
+        push | pull | fetch) if [ -n "$sub2" ]; then target=git:branches; else target=git:remotes; fi ;;
+        remote) case "$sub2" in rename | remove | rm | show | prune | update | get-url | set-url | set-branches | set-head) target=git:remotes ;; esac ;;
         show | cherry-pick | revert | reset | log | format-patch | bisect) target=git:log ;;
         # commit takes paths; a commit only after the switches that name one
         commit)

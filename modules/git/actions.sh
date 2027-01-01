@@ -372,10 +372,58 @@ git::amend() {
   git::g commit --amend
 }
 
+# git::go_on <continue|skip|abort>: the operation in progress (git::operation) goes on, leaves this commit out or is undone
+git::go_on() {
+  local op
+  git::operation op || { printf 'git: no merge, rebase, cherry-pick or revert in progress\n' >&2; return 1; }
+  case "$1:$op" in
+    skip:merge) printf 'git: a merge has no commit to skip: continue or abort it\n' >&2; return 1 ;;
+    # a no is not a failure
+    abort:*) git::confirm "abort the $op, undoing what it did and the conflicts solved so far?" || return 0 ;;
+  esac
+  git::g "$op" "--$1"
+}
+
+# git::side <ours|theirs> <files...>: that side's whole file in place of the conflict, staged; deleted where that side
+# deleted it
+git::side() {
+  local side="$1" stage=2 f stages rc=0
+  [[ "$side" == theirs ]] && stage=3
+  shift
+  for f; do
+    stages="$(git::paths ls-files --unmerged -- "$f" | awk '{ print $3 }')"
+    if [[ -z "$stages" ]]; then
+      printf 'skipped, not in conflict: %s\n' "${f#"$GIT_TOP"/}" >&2
+      rc=1
+    elif [[ $'\n'"$stages"$'\n' == *$'\n'"$stage"$'\n'* ]]; then
+      git::paths checkout "--$side" -- "$f" && git::paths add -- "$f" || rc=$?
+    else
+      git::paths rm --quiet -- "$f" || rc=$?
+    fi
+  done
+  return "$rc"
+}
+
+# git::mainline <pick|revert> <commits...>: GIT_MAINLINE, the -m 1 that picking or reverting merges takes, once agreed
+# to; empty for plain commits. Fails for a no (1) and for merges among plain commits (2), which git takes in no one call
+git::mainline() {
+  local verb="$1" n
+  shift
+  GIT_MAINLINE=()
+  n="$(git::g rev-list --no-walk --merges "$@" | wc -l)"
+  ((n)) || return 0
+  if ((n < $#)); then
+    printf 'git: merges and plain commits cannot be taken together: %s the merges on their own\n' "$verb" >&2
+    return 2
+  fi
+  git::confirm "$verb a merge as its changes against its first parent (-m 1):" "$@" || return 1
+  GIT_MAINLINE=(-m 1)
+}
+
 # git::action <name> [module args...] -- <ids...>: the verbs of components.tsv. commit, amend and fetch
 # need no selection; the others act on it, in the modes their description names, and do nothing elsewhere.
 git::action() {
-  local action="${1:-}" refs=()
+  local action="${1:-}" refs=() rc
   shift
   git::split "$@" || return
   git::_stash_commits
@@ -383,8 +431,13 @@ git::action() {
   case "$action" in
     commit) git::g commit; fzx::pause $?; return ;;
     amend) git::amend; fzx::pause $?; return ;;
-    fetch) git::g fetch --all --prune; fzx::pause $?; return ;;
-    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template | restore) ;;
+    fetch)
+      if [[ "${FZX_MODE:-}" == remotes ]] && (($#)); then git::g fetch --multiple --prune "$@"; else git::g fetch --all --prune; fi
+      fzx::pause $?
+      return
+      ;;
+    continue | skip | abort) git::go_on "$action"; fzx::pause $?; return ;;
+    stage | unstage | patch | edit | switch | pick | revert | branch | stash | ignore | reset | template | restore | ours | theirs) ;;
     drop)
       # clean has its own question and needs no flag: it removes only what the list shows, chosen
       [[ "${FZX_MODE:-status}" == clean ]] || git::destructive "$action" || { fzx::pause 1; return; }
@@ -407,6 +460,7 @@ git::action() {
         git::paths rm --cached -r --quiet -- "$@"
       fi
       ;;
+    ours:status | theirs:status) git::side "$action" "$@" ;;
     patch:status) git::paths add -p -- "$@" ;;
     edit:status | edit:commit | edit:diff | edit:blame | edit:grep)
       local editor=()
@@ -435,12 +489,14 @@ git::action() {
     switch:commit) git::restore_at "$@" ;;
     pick:log | pick:reflog)
       mapfile -t refs < <(git::ordered oldest "$@")
-      git::g cherry-pick "${refs[@]}"
+      git::mainline pick "${refs[@]}" || { rc=$?; ((rc == 2)) || return 0; fzx::pause 1; return; }
+      git::g cherry-pick "${GIT_MAINLINE[@]}" "${refs[@]}"
       ;;
     pick:stash) git::stash_one apply "$1" ;;
     revert:log | revert:reflog)
       mapfile -t refs < <(git::ordered newest "$@")
-      git::g revert --no-edit "${refs[@]}"
+      git::mainline revert "${refs[@]}" || { rc=$?; ((rc == 2)) || return 0; fzx::pause 1; return; }
+      git::g revert --no-edit "${GIT_MAINLINE[@]}" "${refs[@]}"
       ;;
     branch:branches | branch:tags | branch:log | branch:reflog) git::new_branch "$1" ;;
     stash:status) git::stash_files "$@" ;;
@@ -463,7 +519,7 @@ git::action() {
 
 # git::transform <into|view|templates|template-done|new-branch|missing> [module args...] -- <id>
 #   into: ctrl-o. Branches and tags open their log, log, reflog and stash entries the files the commit
-#         changed, a work tree its status; each as a child session
+#         changed, a work tree its status, a remote its branches; each as a child session
 #   view: alt-v. Status and commit previews switch between the diff and the blame
 #   new-branch: alt-N in branches. A branch named by the query (FZF_QUERY), at HEAD, switched to
 #   missing: alt-H in branches. The log of HEAD..BRANCH, the commits to pick from it
@@ -483,6 +539,7 @@ git::transform() {
           ;;
         log | reflog | stash) fzx::nav goto git:commit --rev "$id" "${GIT_WHERE[@]}" ;;
         worktrees) fzx::nav goto git:status "$id" ;;
+        remotes) fzx::nav goto git:branches --remote "$id" "${GIT_WHERE[@]}" ;;
         *) return 0 ;;
       esac
       ;;
