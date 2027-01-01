@@ -207,3 +207,14 @@ displayd start" ]
   run src outputs
   [ "$(cell_of "${lines[1]}" 1920x1080@)" = 34 ] && [ "$(cell_of "${lines[2]}" "off (")" = 34 ] || false
 }
+
+@test "preview: displayd's names from what the session's list read" {
+  export FZX_SESSION_DIR="$BATS_TEST_TMPDIR/session"
+  mkdir -p "$FZX_SESSION_DIR/data"
+  FZX_MODE=outputs "$DSP/source.sh" > /dev/null
+  [ -s "$FZX_SESSION_DIR/data/store-monitors" ]
+  : > "$CALLS"
+  FZX_MODE=outputs run "$DSP/preview.sh" DP-3 on
+  [[ "$output" == *fingerprint* ]]
+  ! grep -q 'displayd monitors' "$CALLS" || false
+}

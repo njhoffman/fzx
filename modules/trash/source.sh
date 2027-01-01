@@ -12,10 +12,12 @@ trash::json() {
   command trash-list -a --json
 }
 
-# trash::item <info>: the item's JSON
+# trash::item <info> [command...]: the item's JSON, from trash-list, or from the JSON the command prints
 trash::item() {
+  local from=("${@:2}")
+  ((${#from[@]})) || from=(trash::json)
   # shellcheck disable=SC2016
-  trash::json | command jq -c --arg i "$1" '.items[] | select(.info == $i)'
+  "${from[@]}" | command jq -c --arg i "$1" '.items[] | select(.info == $i)'
 }
 
 trash::source() {
@@ -27,7 +29,7 @@ trash::source() {
   fzx::require header
   fzx::header_print 1 "$col" AGE 4 1 SIZE 6 1 "" 1 0 PATH 0 0
   # shellcheck disable=SC2016
-  trash::json | command jq -r --arg here "$here" --arg sort "${FZX_SORT:-recent}" --arg home "$HOME" '
+  fzx::store_keep trash trash::json | command jq -r --arg here "$here" --arg sort "${FZX_SORT:-recent}" --arg home "$HOME" '
       def flat: gsub("[\\x00-\\x1f\\x7f-\\x9f]+"; " ");
       ([.volumes[] | {key: .name, value: .kind}] | from_entries) as $kind
       | [.items[] | select($here == "" or (.path | startswith($here + "/")))

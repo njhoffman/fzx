@@ -12,6 +12,7 @@ clipboard::preview() {
   if [[ "$id" == *[!0-9]* ]]; then
     json="$(clipboard::now_json | command jq -c --arg id "$id" 'select(.id == $id)')"
   else
+    # read again each time: what the list read is private, and is not kept (config.sh)
     json="$(clipboard::clipd history --json | command jq -c --argjson id "$id" '.[] | select(.id == $id)')"
   fi
   [[ -n "$json" ]] || return 0

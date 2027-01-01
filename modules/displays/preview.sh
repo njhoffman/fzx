@@ -19,7 +19,7 @@ displays::preview() {
       [[ -n "$line" ]] || { printf 'no output %s\n' "$id"; return 0; }
       IFS=$'\x1f' read -r name state primary mode rate pos rot pref <<< "$line"
       if command -v "${FZX_DISPLAYS_DISPLAYD:-displayd}" > /dev/null; then
-        read -r _ fp _ _ label < <(command "${FZX_DISPLAYS_DISPLAYD:-displayd}" monitors 2> /dev/null | awk -v o="$id" '$1 == o')
+        read -r _ fp _ _ label < <(fzx::stored monitors displays::monitors | awk -v o="$id" '$1 == o')
       fi
       printf '%s%s%s  %s\n' "$b" "$name" "$r" "${label:-}"
       [[ -n "$fp" ]] && printf '%sfingerprint%s  %s\n' "$dim" "$r" "$fp"

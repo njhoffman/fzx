@@ -317,6 +317,25 @@ fzx::glyphs_plain() {
   fi
 }
 
+# fzx::store_keep <name> <command...>: the command's output, kept in the session too (owner-only, gone with it), for the
+# previews of the rows made of it: fzx::stored. Its exit status; a run that fails keeps nothing new
+fzx::store_keep() {
+  local _sk_file="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/data/store-$1}" _sk_rc=0
+  local _sk_tmp="$_sk_file.$BASHPID"
+  shift
+  [[ -n "$_sk_file" && -d "${_sk_file%/*}" ]] || { "$@"; return; }
+  (umask 077; "$@" > "$_sk_tmp") || _sk_rc=$?
+  command cat -- "$_sk_tmp"
+  if ((_sk_rc == 0)); then command mv -f -- "$_sk_tmp" "$_sk_file"; else command rm -f -- "$_sk_tmp"; fi
+  return "$_sk_rc"
+}
+
+# fzx::stored <name> <command...>: what the session's list kept under that name, else the command's output
+fzx::stored() {
+  local _st_file="${FZX_SESSION_DIR:+$FZX_SESSION_DIR/data/store-$1}"
+  if [[ -n "$_st_file" && -f "$_st_file" ]]; then command cat -- "$_st_file"; else "${@:2}"; fi
+}
+
 # fzx::tee <tee's arguments>: GNU's tee where it goes by another name (Ubuntu, whose tee is uutils'): that of uutils 0.10
 # aborts, the list cut short with it, when the user's pipes are near the kernel's limit and new ones come small
 fzx::tee() {

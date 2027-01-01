@@ -85,6 +85,9 @@ displays::modes() {
     END { for (i = 1; i <= rows; i++) { f = mark[order[i]]; printf "%s\t%s%s\n", order[i], (f ~ /\*/ ? "*" : ""), (f ~ /\+/ ? "+" : "") } }'
 }
 
+# displays::monitors: `displayd monitors`
+displays::monitors() { command "${FZX_DISPLAYS_DISPLAYD:-displayd}" monitors 2> /dev/null; }
+
 # displays::labels <var>: the assoc var filled with displayd's names for the outputs (`displayd monitors`:
 # "OUTPUT  FINGERPRINT  KIND  MODE  NAME"), empty without displayd
 displays::labels() {
@@ -93,7 +96,7 @@ displays::labels() {
   command -v "${FZX_DISPLAYS_DISPLAYD:-displayd}" > /dev/null || return 0
   while read -r _dl_o _dl_fp _dl_kind _dl_mode _dl_name; do
     [[ -n "$_dl_o" && -n "$_dl_name" ]] && _dl_out["$_dl_o"]="$_dl_name"
-  done < <(command "${FZX_DISPLAYS_DISPLAYD:-displayd}" monitors 2> /dev/null)
+  done < <(fzx::store_keep monitors displays::monitors)
 }
 
 # displays::profiles: `displayd list` as "name<TAB>kind<TAB>marks", marks * (the default for what is

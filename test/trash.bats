@@ -115,3 +115,29 @@ act() { "$TR/actions.sh" "$@"; }
   [ "$status" -eq 1 ]
   [ "$(< "$T/clipboard")" = "$HOME/proj/note.txt" ]
 }
+
+@test "preview: from what the session's list read, no volume read again; a row from elsewhere is looked up" {
+  export FZX_SESSION_DIR="$T/session"
+  mkdir -p "$FZX_SESSION_DIR/data"
+  "$TR/source.sh" > /dev/null
+  [ "$(stat -c %a "$FZX_SESSION_DIR/data/store-trash")" = 600 ]
+  printf '#!/bin/sh\n# --json\necho read >> "$CALLS"\ncat "$T/list.json"\n' > "$T/bin/trash-list"
+  run "$TR/preview.sh" "$NOTE"
+  [[ "$output" == *"the note"* ]]
+  [ ! -s "$CALLS" ]
+  jq '.items |= map(select(.volume == "home"))' "$T/list.json" > "$FZX_SESSION_DIR/data/store-trash"
+  run "$TR/preview.sh" "$FILM"
+  [[ "$output" == *film* ]]
+  [ "$(cat "$CALLS")" = read ]
+}
+
+@test "a list that fails keeps nothing for the previews, and its exit status" {
+  export FZX_SESSION_DIR="$T/session"
+  mkdir -p "$FZX_SESSION_DIR/data"
+  printf '#!/bin/sh\n# --json\necho "{}"\nexit 3\n' > "$T/bin/trash-list"
+  load_libs
+  source "$TR/source.sh" || :
+  run fzx::store_keep trash trash::json
+  [ "$status" -eq 3 ]
+  [ -z "$(ls -A "$FZX_SESSION_DIR/data")" ]
+}

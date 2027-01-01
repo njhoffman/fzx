@@ -761,10 +761,11 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       audit:runtimes 2.7 s, tests:runs and projects 2 s, menu:list 1 s; per cursor move colors:claude 1.3 s (28 jq and
       28 basename), menu 1 s, nvim:buffers 1 s, displays 1 s, colors:presets 0.7 s, clipboard:now 0.7 s. tests: keep
       each finished run's parsed outcome.
-- [~] **trash, clipboard: each preview reads the whole store again** (p2) [perf] (added 2026-12-31): trash runs
+- [x] **trash, clipboard: each preview reads the whole store again** (p2) [perf] (added 2026-12-31) (done 2027-01-01 00:14): trash runs
       `trash-list -a --json` over every volume per cursor move (about 0.3 s, up to 5 s on a slow share;
       source.sh:16-18); clipboard reads the whole `clipd history --json` (476 KB here; preview.sh:16). Preview from
       what the source read.
+      clipboard still reads clipd each time (0.1 s): no list of copies is written to disk.
 - [ ] **test: a few files take most of the time** (p3) [test] (added 2026-12-31): Of a 1054 s run: theme.bats 163 s
       (palette rows 56 s), actions 109 s, menu 94 s, reserved-keys 82 s, one bench test 49 s. Split theme.bats for the
       parallel run.
