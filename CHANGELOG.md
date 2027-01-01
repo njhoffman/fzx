@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.245.3] - 2026-12-31
+
+### Fixed
+
+- Outside popups, the line under the footer is always there: it was the top border of a preview below the list, and went
+  away with the preview hidden or beside the list. A full border now keeps its bottom line as well as its top one.
+
 ## [0.245.2] - 2026-12-31
 
 ### Fixed
@@ -4457,7 +4464,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.2...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.3...HEAD
+[0.245.3]: https://github.com/njhoffman/fzx/compare/v0.245.2...v0.245.3
 [0.245.2]: https://github.com/njhoffman/fzx/compare/v0.245.1...v0.245.2
 [0.245.1]: https://github.com/njhoffman/fzx/compare/v0.245.0...v0.245.1
 [0.245.0]: https://github.com/njhoffman/fzx/compare/v0.244.0...v0.245.0

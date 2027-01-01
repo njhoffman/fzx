@@ -332,8 +332,8 @@ fzx::_border_full() {
   [[ "$_b" == @(rounded|sharp|bold|double|block|thinblock) ]]
 }
 
-# fzx::_borderless_set: FZX_BORDERLESS=1 (exported: the callbacks fzf runs read it) when fzf will draw only the top
-# line of the user's full border, outside any popup (fzx::_placement); the prompt then starts a column in
+# fzx::_borderless_set: FZX_BORDERLESS=1 (exported: the callbacks fzf runs read it) when fzf will draw only the top and
+# bottom lines of the user's full border, outside any popup (fzx::_placement); the prompt then starts a column in
 # (fzx::prompt) and previews keep a column each side (the preview callback). Unset elsewhere
 fzx::_borderless_set() {
   local _bl_p
@@ -395,8 +395,9 @@ fzx::placement_from_fzf_tmux() {
 # line visible inline) would leave rows empty under its border. So is fzf inline in a tmux popup a binding opens
 # around fzx (display-popup -E "fzx ..."): no shell line there to keep. fzf's --popup sizes its own fzf already.
 # Only a popup (fzf's, a fit, or a tmux popup around fzx, which draws no border of its own) keeps the user's
-# border all round; anywhere else a full border is cut to its top line, which carries the label
-# (FZX_BORDERLESS: the prompt and previews keep a column off the edges).
+# border all round; anywhere else a full border is cut to its top line, which carries the label, and its bottom
+# one, which closes the footer whether the preview is below it, beside it or hidden (FZX_BORDERLESS: the prompt and
+# previews keep a column off the edges).
 fzx::_placement() {
   local dry_run="${1:-0}" p spec geo fit=0 tmux_popup=0
   fzx::placement p
@@ -406,7 +407,7 @@ fzx::_placement() {
   fi
   case "$p" in
     popup | popup:* | fit) ;;
-    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=top) ;;
+    *) ((tmux_popup)) || ! fzx::_border_full || FZX_OPTS+=(--border=horizontal) ;;
   esac
   # fit: a popup sized to its rows (lib/fit.sh); a module with FZX_POPUP_FIT=1 sizes its plain popups so too
   [[ "$p" == fit || ("$p" == popup && "${FZX_POPUP_FIT:-0}" == 1) ]] && fit=1
