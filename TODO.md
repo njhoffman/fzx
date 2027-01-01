@@ -14,7 +14,7 @@ category: `[bug]` `[feature]` `[refactor]` `[docs]` `[test]` `[chore]` `[perf]`,
 
 Categories: module
 
-Reviewed: 2026-12-30
+Reviewed: 2026-12-31
 
 ## 3. Keys and help
 
@@ -45,6 +45,11 @@ Reviewed: 2026-12-30
       expects exit 0; test/usage.bats:219 checks only their layout.
 - [x] **old-style `usage:` lines for gc, rows and preview-item** (p3) [chore] (added 2026-12-30) (done 2026-12-30 09:15): lib/gc.sh:13, lib/rows.sh:209 and :262 print `usage: fzx gc [--all]` (which also omits --quiet) on a bad
       switch, where stats and bench print an error and the help-format v1 page. Same treatment as stats.
+- [ ] **help: module summaries cut in the middle of a word** (p3) [bug] (added 2026-12-31): Twelve, at 70 characters
+      (lib/complete.sh:31): git, github, aws, capture, clipboard, colors, cron, kdeconnect, network, nvim, packages,
+      ... Also in completions and the man page. Shorten line 2 of those module.sh files, and test the length.
+- [ ] **completion: fzx help debug offers modules** (p3) [bug] (added 2026-12-31): Not debug's own subcommands (tail,
+      state, ...); likely the same for builtin and completion (bash verified, zsh read only).
 
 ## 4. Core features
 
@@ -119,6 +124,11 @@ Reviewed: 2026-12-30
 - [x] **bash shell integration** (p3) [feature] (added 2026-12-30) (done 2026-12-30 10:26): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract
       (`_fzf_setup_completion`), and fzx-complete-target's mapping is shell-independent: move it into
       `fzx _complete target CMD WORDS...` and add a small shell/fzx.bash with `**<TAB>` and a few `bind -x` widgets.
+- [ ] **Keep the marked rows through menus and placement moves** (p2) [feature] (added 2026-12-31): Marking rows, then
+      opening the actions menu and leaving it, the menu, or moving to a popup drops the selection; the cursor and the
+      query stay. Reuse the snapshot's restore (by FZX_ID_NTH) for restarts inside a tree.
+- [ ] **Piped lines separated by NUL** (p3) [feature] (added 2026-12-31): `find -print0 | fzx` warns about null bytes
+      and lands in the stdin module. Detect them, or a --read0 switch (FZX_READ0 exists for modules).
 
 ## 5. Module improvements
 
@@ -269,6 +279,19 @@ Reviewed: 2026-12-30
 - [x] **shell:problems: what zsh-complete lint found, and a count in shell:completions** (p2) [feature] (added 2026-12-31) (done 2026-12-31 18:18): from
       `zsh-complete lint --report --tsv`, with edit, recheck, compare, choose, allow and issues; PROB column and sort in
       shell:completions; known problems in the previews of shell:completions and shell:matches.
+- [ ] **git: show and continue an operation in progress** (p2) [feature] (added 2026-12-31): During a merge, rebase,
+      cherry-pick or revert nothing says so and nothing continues it. The state in the header, actions continue, skip,
+      abort, ours and theirs while it lasts, and -m 1 offered for picking or reverting a merge.
+- [ ] **git: a remotes mode, and bare repositories** (p3) [feature] (added 2026-12-31): remotes: URL, last fetch,
+      ahead and behind; it would also serve `git push **<TAB>`. In a bare repository the module does not start: allow
+      the modes that need no work tree (log, branches, tags, worktrees), and show git's own message for one it
+      refuses.
+- [ ] **tasks: recipes of just modules** (p3) [feature] (added 2026-12-31): `mod sub` recipes are not listed:
+      source.sh:112 reads only .recipes. Walk .modules, named sub::recipe.
+- [ ] **applications: names in your language, and keywords** (p3) [feature] (added 2026-12-31): Name[xx], GenericName
+      and Comment are never localized, and Keywords are only in the preview: search them too, as desktop launchers do.
+- [ ] **snippets: placeholders asked for on insert** (p3) [feature] (added 2026-12-31): {{name}} in a snippet is
+      pasted as it is.
 
 ## 6. New modules
 
@@ -519,6 +542,240 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       module asks for wrap", "29 modules whole". README does not name docs/settings.md. snippets' saved mode says
       alt-n for alt-N; gpg's module.sh alt-e for alt-Y. A test comparing the module table's keys with components.tsv
       would catch these.
+- [ ] **zsh: running fzx or alt-s leaves umask 077 in the shell** (p1) [bug] (added 2026-12-31):
+      modules/shell/dump.zsh:87 and :114 set `umask 077` in the calling shell (`emulate -L` does not restore it); the
+      `fzx` function and the alt-s widget call them in the foreground. Reproduced: 022 before, 077 after, so every
+      file made there later is owner-only. Run the bodies in a subshell, and test umask before and after.
+- [ ] **keybindings:tmux: every preview fails** (p1) [bug] (added 2026-12-31): modules/keybindings/preview.sh:115
+      passes ID, DISPLAY and METADATA to tmux-env's preview, which takes ID and METADATA (since 0.242.0): "tmux:
+      Expecting value: line 1 column 2". Pass "$1" "${3:-}", and test a preview of the mode.
+- [ ] **git: lists with nothing in them show a blank row** (p2) [bug] (added 2026-12-31): emojify prints a newline for
+      empty input (modules/git/source.sh:240 git::emoji), which fzx::or_note takes for a row: git:stash without
+      stashes lists an empty row whose preview fails ("refs/stash@{} is not a valid reference"), and log, branches,
+      tags and reflog do the same in a repository without any. Skip emojify on empty input, and give log and reflog a
+      note instead of git's raw "fatal:".
+- [ ] **git status in previews and scans takes index.lock** (p2) [bug] (added 2026-12-31): Nothing sets
+      GIT_OPTIONAL_LOCKS=0: git preview.sh:228, repos preview.sh:22 and source.sh:26, recent preview.sh:12, workspaces
+      preview.sh:45. A killed worktrees preview left a stale .git/index.lock in 8 of 80 simulated kills (50k-file
+      repository), which blocks the next commit. Export it for sources, previews and headers.
+- [ ] **files: a name with a tab or a newline gives a row that acts on another file** (p2) [bug] (added 2026-12-31):
+      Rows are read a line at a time (modules/files/source.sh, fd and rg output): with `tab` and `tab<TAB>here`
+      present, trash on the second was sent `tab` (stub). git's status has the same with a newline (source.sh:172-202:
+      drop removed the wrong untracked file). NUL output from the tools, and such names left out with a note, or shown
+      escaped with no id.
+- [ ] **todos: done and add misread a code fence that holds a shorter fence** (p2) [bug] (added 2026-12-31):
+      modules/todos/actions.sh:66, :86 and :137 flip `fence` on any fence line, while todos::parse compares its
+      character and length. An item with a four-backtick block holding a three-backtick line and a "## " line: ticking
+      it moved the section, an open item included, under "## Completed", and add then failed. Use the parser's rule in
+      all three.
+- [ ] **repl:yq: a query starting with - reaches yq as a switch while typing** (p2) [bug] (added 2026-12-31):
+      modules/repl/source.sh:51 runs `yq -C eval "$q" "$in"`: typing `-i` passes yq's in-place edit for the file being
+      previewed (arguments verified with a stub; yq is not installed here, so the edit itself is not). Use
+      --expression="$q", and test it.
+- [ ] **repl: a filter that never ends grows fzf until the next key** (p2) [bug] (added 2026-12-31): No output limit
+      in modules/repl/preview.sh:38: an awk `while(1)print` took fzf from 67 to 214 MB in 5 s, not given back. alt-e
+      writes without a limit too (actions.sh:38). Cap the lines and bytes ("... cut"), and add a timeout.
+- [ ] **repl: alt-enter prints a command that differs from what ran** (p2) [bug] (added 2026-12-31): repl:sh prints
+      `PIPELINE < FILE`, which feeds the last command only: `grep a | wc -l` ran as 1 and prints 3
+      (modules/repl/source.sh, repl::command). grep's line also leaves out the `--` for a pattern starting with "-".
+      Print `{ PIPELINE; } < FILE` and the `--`; test/repl.bats asserts the wrong form.
+- [ ] **snapshots: rows of private modules are kept on disk** (p2) [bug] (added 2026-12-31): Leaving a clipboard list
+      (kdeconnect, notifications by reading) copies the cursor's row, the selection and the query to
+      $FZX_STATE_DIR/snapshots, up to 200 entries, though FZX_LOG_ARGS=0 keeps them out of the log: text removed from
+      the clipboard history survives there (mode 600). lib/snapshot.sh:26. Save only ids for a private session, or
+      skip it.
+- [ ] **preview: DER and compressed private keys are drawn** (p2) [bug] (added 2026-12-31): design.md: a private key
+      is named and never shown. `_pv_cert` and `_pv_compressed` (lib/preview.sh) look for PEM and PuTTY markers only:
+      a DER key is hex-dumped, and key.pem.gz shows the key. Try `openssl pkey -inform DER -noout`, and check the
+      decompressed start.
+- [ ] **preview: tar archives are hex-dumped without bsdtar or 7z** (p2) [bug] (added 2026-12-31): As on this machine:
+      `_pv_archive` (lib/preview.sh:252) never tries `tar -tvf`, so every .tar, .tgz and .tar.xz shows xxd. Fall back
+      to tar, and have doctor list bsdtar and 7z.
+- [ ] **config: a config.sh whose last line is false stops fzx** (p2) [bug] (added 2026-12-31): `[[ -n "$SSH_TTY" ]]
+      && FZX_ICONS=none` as the last line: "config layer failed", exit 1, no reason (lib/config.sh). Fail on a syntax
+      error or an unreadable file only.
+- [ ] **sandbox: option values lose their backslashes** (p2) [bug] (added 2026-12-31): modules/sandbox/source.sh:274
+      passes the line through `awk -v`: a `\t` delimiter is stored as a tab, nth `\d+` as `d+`, and `\n` splits the
+      line. Use ENVIRON.
+- [ ] **capture: the preview of another pane shows the wrong lines when it has wrapped ones** (p2) [bug] (added
+      2026-12-31): Rows are numbered after `capture-pane -J` joined wrapped lines, and the preview takes that number
+      as a physical line (source.sh:112-131, preview.sh:35): on an 80-column pane `line400` previewed line 1438. The
+      origin pane reads a snapshot and is right: do that for every pane.
+- [ ] **snippets: the preview garbles text that is not ASCII** (p2) [bug] (added 2026-12-31): `cat -v`
+      (modules/snippets/preview.sh:19) turns "café" into "cafM-CM-)". Drop the control characters and keep UTF-8, as
+      clipboard's preview does.
+- [ ] **browser:tabs: one title cut inside an emoji loses every later tab** (p2) [bug] (added 2026-12-31): A lone
+      surrogate in Firefox's session file raises UnicodeEncodeError in print (modules/browser/tabs.py:184). Encode
+      with "replace" in clean().
+- [ ] **browser: a snap, flatpak or XDG Firefox is never found** (p2) [bug] (added 2026-12-31): Only
+      ~/.mozilla/firefox is read (config.sh:39, source.sh:27); here Firefox is the snap, so its history, bookmarks and
+      tabs are missing without a word. A list of roots (~/snap/firefox/common/.mozilla/firefox,
+      ~/.var/app/org.mozilla.firefox, ~/.config/mozilla/firefox; ~/snap/chromium), each with its open command.
+- [ ] **github: paths with #, ? or %20 fetch the wrong file** (p2) [bug] (added 2026-12-31): github::parse_url
+      (source.sh:384) cuts at ? and # and decodes nothing, and github::uri encodes again: `C#/p.cs` requests
+      `contents/C`, `a%20b.txt` requests `a%2520b.txt` (stub gh). Encode the URLs the module builds, decode what it
+      parses.
+- [ ] **github: fetched files lose their mode** (p2) [bug] (added 2026-12-31): Every fetched file is 0600, from mktemp
+      (modules/github/actions.sh:15-26, :155-168): scripts are not executable, and a symlink becomes a file holding
+      its target. Take the mode from the tree; links only when they stay inside the destination.
+- [ ] **git: squash and reword do nothing with rebase.abbreviateCommands** (p2) [bug] (added 2026-12-31): The sed
+      expects "pick " and git writes "p " (modules/git/actions.sh:350, :356): "Successfully rebased", nothing changed.
+      Pass `-c rebase.abbreviateCommands=false` in git::rebase_from.
+- [ ] **git: a stash of untracked files alone shows nothing** (p2) [bug] (added 2026-12-31): Empty preview
+      (preview.sh:226 lacks --include-untracked) and an empty ctrl-o (source.sh:384-396 reads the first parent only),
+      though the module's own stash action makes such stashes.
+- [ ] **ssh: hosts from combined options and the real ssh_config syntax** (p2) [bug] (added 2026-12-31): History: `ssh
+      -fNL 8080:localhost:80 host` lists "8080:localhost:80" and `ssh -vp 2222 host` "2222", never the host
+      (source.sh:62). Config: nested Includes, `Host=name`, quoted names and trailing `# comments` are misread
+      (source.sh:9-28). Walk a bundle's letters; recurse, split on blanks or "=", honor quotes and #.
+- [ ] **network: kill on a shared port signals the first process only** (p2) [bug] (added 2026-12-31): `nginx +1`
+      keeps only the first pid of ss's list (source.sh:103, actions.sh:35): the other lived on, and the question does
+      not say so. Keep every pid and name them in the question.
+- [ ] **firewall: enable and deleting a rule do not warn about the ssh session** (p2) [bug] (added 2026-12-31):
+      Denying a profile warns when it covers this session's port; `ufw --force enable` and `--force delete` skip that,
+      and --force skips ufw's own warning (modules/firewall/actions.sh:199). Reuse the check.
+- [ ] **docker: run with a command breaks images with an ENTRYPOINT** (p2) [bug] (added 2026-12-31): `log --oneline`
+      for alpine/git runs `docker run ... alpine/git sh -c 'log --oneline'` (modules/docker/actions.sh:171). Use
+      `--entrypoint sh IMAGE -c CMD`, as the empty command does.
+- [ ] **tests: failures leaves out a run whose events end mid-line** (p2) [bug] (added 2026-12-31): `jq -rs` loses the
+      file on one bad line (modules/tests/source.sh:82), so an interrupted run shows its failures in runs but not
+      there. `jq -nR '[inputs | fromjson?]'`, as _outcomes does.
+- [ ] **actions that fail without a word** (p2) [bug] (added 2026-12-31): Silent without notify: capture open; github
+      browser, settings and web; network open; repos browse (no origin: prints it and returns 0); youtube browser;
+      todos done and wip ("the file changed; reload" reaches only the log); audit done, wip, wont-do and reopen. Add
+      notify and a non-zero exit, and a test that asks notify of silent actions.
+- [ ] **copying says "copied 3" where rows carry an id** (p2) [bug] (added 2026-12-31): The note shows the copy
+      action's argument (lib/callback.sh:634-650): an entry's number in transcript; by reading also history,
+      clipboard, notifications, snippets and trash. Let an action give its note's text, or pass the shown field.
+- [ ] **tasks: picks are lost, and the note row can be picked** (p2) [bug] (added 2026-12-31): A pick from a
+      repository outside ghq and FZX_TASKS_ROOTS shows nowhere else, nor as picked there (source.sh:208-233). ctrl-t
+      or enter on an empty list's note appends blank lines to the state files, which the menu then counts: the guards
+      test for "-" and the id is empty now (actions.sh:190-206).
+- [ ] **fzx keys lists fzx's own keys as free** (p2) [bug] (added 2026-12-31): Run by hand the page has no fzx
+      section: f1, f2, alt-o, alt-0 and others are under "free" (lib/keys.sh:269). Also `fzx keys KEY` prints the
+      whole page, and `fzx keys nope` and `--bogus` exit 0. Add the FZX_KEYS rows (keybindings::fzx_binds), filter to
+      the keys named, refuse the rest.
+- [ ] **zsh and bash: a file named -n is inserted as a switch** (p3) [bug] (added 2026-12-31): Making a path relative
+      turns /dir/-n into -n (fzx-format, fzx-bash-format): `rm ` and alt-f gives `rm -n`. Prefix ./ when the result
+      starts with "-". Also `ghs "-language:go x"` needs --query="$*".
+- [ ] **shell: dump files are left behind, and two dumps collide** (p3) [bug] (added 2026-12-31): dump.tsv.$$ and its
+      like (modules/shell/dump.zsh, keybindings/dump.zsh): 26 left in ~/.local/state/fzx/shell, and $$ is the same in
+      two background dumps of a shell ("mv: cannot stat"). A unique name, cleanup, and a gc sweep.
+- [ ] **files: replace applies twice to hard links** (p3) [bug] (added 2026-12-31): foo to foobar over two names of
+      one inode gives foobarbar, and undo restores half (modules/files/actions.sh:106-130). Skip a device:inode
+      already done.
+- [ ] **git: settings and names that break lists and previews** (p3) [bug] (added 2026-12-31): log.showSignature=true
+      adds a row without an id per commit (--no-show-signature); grep.column=true puts the column in the text
+      (--no-column); a branch named as a tag shows the tag in the preview, ctrl-o and alt-H, and alt-B fails (pass
+      refs/heads/NAME); a failing `git status` reads as "the work tree matches HEAD" (source.sh:202); dropping names
+      with a tab in clean likely removes nothing (read only).
+- [ ] **columns padded by bytes or characters, not cells** (p3) [bug] (added 2026-12-31): design.md: padding counts
+      screen cells. Non-ASCII names shift the columns in gpg (source.sh:67, which can also cut a character), i3, logs,
+      ssh and git's author (source.sh:129); by reading displays, audio and kdeconnect. A log name over 28 and gpg's
+      brainpoolP256r1 overflow too. cell_pad, or one bash helper.
+- [ ] **empty lists still blank** (p3) [bug] (added 2026-12-31): Nothing, or the header alone: systemd:failed (the
+      healthy state), logs:units, audio:streams, ps --ppid without children, network:wifi and routes, claude:own and
+      active, sessions, nvim, tmux --prefix, transcript, music, torrents, repl jq, cron:user, bluetooth. fzx::or_note,
+      and one test over every mode with empty tools (test/nvim.bats:118 asserts the blank).
+- [ ] **clicks on some column headers do nothing** (p3) [bug] (added 2026-12-31): A sort needs column= when its name
+      is not the header's: AGE in pass, clipboard, notifications and trash, PROGRAM in notifications. Newest first is
+      also AGE down in some modules and up in repos and logs. Test that every sorted header maps back to its sort.
+- [ ] **URLs lose a closing bracket that is theirs** (p3) [bug] (added 2026-12-31): `.../Foo_(bar)` is cut in capture
+      (source.sh:210) and in clipboard's alt-O (source.sh:30). Strip a closing bracket only when the URL has no
+      opening one.
+- [ ] **numeric settings with a unit fail with raw bash errors** (p3) [bug] (added 2026-12-31): FZX_LOG_MAX_KB=1M
+      stops fzx, FZX_CACHE_MAX_AGE_DAYS=7d and --float=45.5% print arithmetic errors, and 0 days likely removes
+      nothing (gc.sh:53). One check after the config is loaded, with a warning and the default.
+- [ ] **settings that do not reach everything** (p3) [bug] (added 2026-12-31): `fzx preview` loads no config, so
+      FZX_PREVIEW_TEXT and VIEWERS in config.sh are ignored, and they are missing from docs/settings.md;
+      FZX_RESIZE_SETTLE_MS runs from a tmux hook and cannot be set (read only); FZX_STATS=0 for one module silences
+      every later screen (exported, lib/run.sh:253); `--resume=SID --query Q` drops Q; `--border="rounded"` and
+      `--border none` in FZF_DEFAULT_OPTS are misread (_border_full).
+- [ ] **preview: blank or misleading previews** (p3) [bug] (added 2026-12-31): An mp3 without a tag and a scanned PDF
+      are blank; fifos and /proc files say "empty file"; gzip without an extension is hex-dumped; foo.tar.gz.sha256
+      and .asc are taken for archives (lib/preview.sh, `*.tar.*`). FZX_PREVIEW_DEBUG=1 on a one-line JSON over 1 MB
+      takes 44 s.
+- [ ] **fzx:history: an entry with an empty date breaks the list** (p3) [bug] (added 2026-12-31): _fm_ago
+      (modules/fzx/source.sh:7) on an empty `at` file: "arithmetic syntax error"; whether the rows after it are lost
+      is unsure. Take a non-numeric one as 0.
+- [ ] **ps: long user names, and children of kthreadd** (p3) [bug] (added 2026-12-31): `-o user` cuts names over 8 to
+      systemd+ (source.sh:133): user:32 and a computed width. `--ppid 2` lists nothing, as the kernel-thread filter
+      applies to it too.
+- [ ] **network: routes, mDNS names and wifi** (p3) [bug] (added 2026-12-31): `blackhole PREFIX`, `unreachable`,
+      `local` and nexthop lines show the type as the destination (source.sh:159); avahi's escaped UTF-8 is garbled
+      (source.sh:258: LC_ALL=C); connect ignores the access point picked for a saved network, and rescan hides a
+      failure (actions.sh:52).
+- [ ] **gpg: a failed export empties the clipboard** (p3) [bug] (added 2026-12-31): `gpg --export | fzx::clip`
+      (actions.sh:20) copies nothing over what was there; notifications actions.sh:46 has the same shape. Copy only
+      what succeeded.
+- [ ] **pass: linked entries and folders are missing** (p3) [bug] (added 2026-12-31): `find -H ... -type f`
+      (source.sh:49, manifest.sh:15); pass itself follows them: find -L.
+- [ ] **ssh: smaller gaps** (p3) [bug] (added 2026-12-31): IPv6 addresses in known_hosts are listed as hosts; sending
+      a local file named a:b.txt is taken for a remote one (prefix ./); a failed connection closes its tmux window
+      before the error can be read: keep it until a key on exit 255.
+- [ ] **systemd: an overdue timer reads "in 10m"** (p3) [bug] (added 2026-12-31): source.sh:17 takes the absolute
+      value of the next run. Say "due". cron also calls cronie's random ranges (`0~30`) invalid.
+- [ ] **tmux: rename runs what is typed as a format** (p3) [bug] (added 2026-12-31): `#S` expands and `#(cmd)` starts
+      a command (modules/tmux/actions.sh:200-204): pass it through fzx::tmux_literal. tmux-env: running a binding on
+      `;` does nothing and reports success (actions.sh:60: escape the last ;).
+- [ ] **nvim: unmodified buffers previewed as unsaved changes** (p3) [bug] (added 2026-12-31): Any buffer without a
+      file goes through _preview_text (preview.sh:18, :40-46), so terminals and untouched new files get the label.
+- [ ] **sessions, claude, transcript: smaller bugs** (p3) [bug] (added 2026-12-31): sessions: a line break in an
+      argument splits the row (source.sh:100-102), and a copy of a live session may use an old query (read only).
+      claude: a session without a title shows its prompt uncut (preview.sh:148: IFS tab drops the empty field).
+      transcript: completion offers entry numbers, and another project's newest session is shown without naming it.
+- [ ] **tasks: make targets that are not there, and files that do not parse** (p3) [bug] (added 2026-12-31): `::=`,
+      `&:`, escaped colons and define blocks are listed as targets, and included files are not read (source.sh:84-95);
+      backslashes from jq's @tsv stay doubled; a justfile, package.json or TOML with a syntax error reads as "no tasks
+      here".
+- [ ] **applications: desktop files read in two ways** (p3) [bug] (added 2026-12-31): The list strips CR and allows
+      `Key = value`; launching, alt-Y and the preview do not (preview.sh:83-98), so alt-Y copies an empty line and
+      says it copied. One reader.
+- [ ] **clipboard, snippets, fonts, colors, browser, man, torrents: small bugs** (p3) [bug] (added 2026-12-31):
+      clipboard: pick with one id gone succeeds, 8-bit control characters reach the row. snippets:history: a file with
+      a short name ends the list. fonts: alt-Y copies a file per face. colors:256: a color may be named + or 214.
+      browser: a tab in a folder's title shifts the columns. man:content: a bad regex reads as no match. torrents:
+      tracker errors show only in the preview.
+- [ ] **todos: files with CRLF** (p3) [bug] (added 2026-12-31): The CR stays in section names and plain titles, so in
+      ids and pasted text, and the done tag goes after it. A TODO.md without a "## " heading also lists as "no TODO.md
+      here".
+- [ ] **repos, github: remote URLs parsed in two ways** (p3) [bug] (added 2026-12-31): repos::url keeps the ssh port
+      and a token, and leaves git:// alone (actions.sh:58-70); github::remote_repo takes notgithub.com for GitHub and
+      refuses ssh.github.com:443 (issues.sh:13-20). One parser.
+- [ ] **paths: ~ is put for a directory that only starts like home** (p3) [bug] (added 2026-12-31): /home/nicholas2/x
+      shows as ~2/x in dirs (source.sh:184); repos source.sh:109 and the `${x/#$HOME/\~}` form in many files do the
+      same. One helper with the / boundary.
+- [ ] **keybindings, keys_outside: bindings misread** (p3) [bug] (added 2026-12-31): alacritty's single-quoted strings
+      are ignored, and an i3 variable that starts another's name is expanded first ($m in $mod), in
+      lib/keys_outside.sh; "bound to" is empty for a macro with a backslash (keybindings preview.sh:15-32, awk -v).
+- [ ] **shell: secrets the pattern misses, and a function cut at a }** (p3) [bug] (added 2026-12-31):
+      FZX_SHELL_SECRETS misses API_KEYS, GH_PAT, PASSPHRASE and passwords in URLs, which show in the preview and go to
+      dump.tsv. A function with a lone } in a heredoc is cut there (preview.sh:134).
+- [ ] **rows: a trailing space in a name is dropped** (p3) [bug] (added 2026-12-31): `trail ` lists as `trail`, and
+      preview-item finds no such item (lib/rows.sh, word and field). Trim only lists split on blanks.
+- [ ] **CLI: wrong names and extra words pass silently** (p3) [bug] (added 2026-12-31): `fzx bench nope` exits 0 and
+      keeps the name in --report; `fzx stats --module nope`, `help --bogus`, `config git extra` exit 0; `fzx debug
+      tail nosuch` waits for ever; `fzx config git:log` is not found. Also bench's "cold" runs 2 and 3 read the
+      persistent cache (browser:history 609, 290, 332 ms).
+- [ ] **perf: slow lists and previews** (p2) [perf] (added 2026-12-31): At load 6 on 12 cores: tests:flaky over 5 s,
+      audit:runtimes 2.7 s, tests:runs and projects 2 s, menu:list 1 s; per cursor move colors:claude 1.3 s (28 jq and
+      28 basename), menu 1 s, nvim:buffers 1 s, displays 1 s, colors:presets 0.7 s, clipboard:now 0.7 s. tests: keep
+      each finished run's parsed outcome.
+- [ ] **trash, clipboard: each preview reads the whole store again** (p2) [perf] (added 2026-12-31): trash runs
+      `trash-list -a --json` over every volume per cursor move (about 0.3 s, up to 5 s on a slow share;
+      source.sh:16-18); clipboard reads the whole `clipd history --json` (476 KB here; preview.sh:16). Preview from
+      what the source read.
+- [ ] **test: a few files take most of the time** (p3) [test] (added 2026-12-31): Of a 1054 s run: theme.bats 163 s
+      (palette rows 56 s), actions 109 s, menu 94 s, reserved-keys 82 s, one bench test 49 s. Split theme.bats for the
+      parallel run.
+- [ ] **test: actions no test mentions** (p3) [test] (added 2026-12-31): displays save, audio previous, tmux
+      theme-main and sandbox clear first; then applications copy-exec, repos browse, youtube browser, fonts copy and
+      copy-files, the copy actions of audio, bluetooth, keybindings, sandbox and workspaces; kdeconnect's recent sort,
+      tmux-env's short toggle.
+- [ ] **docs and dead code** (p3) [docs] (added 2026-12-31): design.md says tmux's commands and options are not
+      listable, and its module table lacks ps kernel, git reset, todos icons, shell recheck, allow, issues and
+      matches; glyphs' components.tsv:11 holds the glyph itself where \uEB99 was meant; doctor --help says bash 5, the
+      code needs 5.1. Without a caller: fzx::help_topics, fzx::key_hints.
 
 ## 8. Upstream fzf
 
