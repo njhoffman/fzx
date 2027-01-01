@@ -288,8 +288,9 @@ Reviewed: 2026-12-31
       refuses.
 - [x] **tasks: recipes of just modules** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:14): `mod sub` recipes are not listed:
       source.sh:112 reads only .recipes. Walk .modules, named sub::recipe.
-- [~] **applications: names in your language, and keywords** (p3) [feature] (added 2026-12-31): Name[xx], GenericName
+- [x] **applications: names in your language, and keywords** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:14): Name[xx], GenericName
       and Comment are never localized, and Keywords are only in the preview: search them too, as desktop launchers do.
+      The keywords show, dimmed: fzf does not search what it hides.
 - [ ] **snippets: placeholders asked for on insert** (p3) [feature] (added 2026-12-31): {{name}} in a snippet is
       pasted as it is.
 

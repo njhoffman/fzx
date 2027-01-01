@@ -8,17 +8,49 @@
 
 # The one reader of a desktop file's lines, for every awk here. desktop(line): 1 for a "key = value" line, with G its
 # group ("Desktop Entry"), K and V; a CR, and blanks around the = and after a group, are not part of them. Of a key
-# given twice the last counts, as GLib has it. Set G = "" before a file's first line
+# given twice the last counts, as GLib has it. Key[xx] is the key in the first of the languages in APPLICATIONS_LANGS that
+# the file has (applications::langs), and nothing in another: desktop() is 1 only for a value at least as good as the one
+# before it, so the last one counts. Start a file with desktop_start()
 # shellcheck disable=SC2016  # awk's, not the shell's
 APPLICATIONS_AWK='
-  function desktop(line) {
+  function desktop_start() { G = ""; split("", RANK) }
+  function desktop(line,   l, i, n, langs, rank) {
     sub(/\r$/, "", line)
     if (line ~ /^\[/) { G = line; sub(/^\[/, "", G); sub(/\][ \t]*$/, "", G); return 0 }
-    if (!match(line, /^[A-Za-z0-9-]+[ \t]*=/)) return 0
+    if (!match(line, /^[A-Za-z0-9-]+(\[[^]]*\])?[ \t]*=/)) return 0
     K = substr(line, 1, RLENGTH); sub(/[ \t]*=$/, "", K); V = substr(line, RLENGTH + 1); sub(/^[ \t]+/, "", V)
+    rank = 0
+    if (i = index(K, "[")) {
+      l = substr(K, i + 1, length(K) - i - 1); K = substr(K, 1, i - 1)
+      n = split(ENVIRON["APPLICATIONS_LANGS"], langs, ":")
+      for (i = 1; i <= n; i++) if (langs[i] == l) { rank = n - i + 1; break }
+      if (!rank) return 0
+    }
+    if (rank < RANK[G, K] + 0) return 0
+    RANK[G, K] = rank
     return 1
   }
 '
+
+# applications::langs: APPLICATIONS_LANGS, the languages names are wanted in, best first, as desktop files write them
+# (pt_BR, then pt): LANGUAGE's, then the locale's own; none for C and POSIX
+applications::langs() {
+  local locale="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" l want base mod all=() out=""
+  export APPLICATIONS_LANGS=""
+  case "${locale%%.*}" in "" | C | POSIX) return 0 ;; esac
+  IFS=: read -ra all <<< "${LANGUAGE:-}"
+  for l in "${all[@]}" "$locale"; do
+    mod=""
+    [[ "$l" == *@* ]] && mod="@${l#*@}"
+    l="${l%%@*}" l="${l%%.*}" base="${l%%_*}"
+    [[ -n "$l" ]] || continue
+    # English is what the plain keys are in: nothing after it is better than those
+    for want in "$l$mod" "$l" "$base$mod" "$base"; do [[ ":$out:" == *":$want:"* ]] || out+="${out:+:}$want"; done
+    [[ "$base" != en ]] || break
+  done
+  APPLICATIONS_LANGS="$out"
+}
+applications::langs
 
 # applications::dirs: the applications directories, highest precedence first
 applications::dirs() {
@@ -43,7 +75,7 @@ applications::_files() {
   done < <(applications::dirs)
 }
 
-# applications::entries: "file id name generic comment categories icon exec terminal hidden" per entry,
+# applications::entries: "file id name generic comment categories icon exec terminal hidden keywords" per entry,
 # the [Desktop Entry] group only, the first file of each ID
 applications::entries() {
   applications::_files | awk -F'\t' -v OFS='\t' -v desktops="${XDG_CURRENT_DESKTOP:-}" -v path="$PATH" "$APPLICATIONS_AWK"'
@@ -67,7 +99,7 @@ applications::entries() {
       file = $1; id = $2
       if (id in seen) next
       seen[id] = 1
-      G = ""; type = ""; name = ""; gen = ""; com = ""; cat = ""; icon = ""; ex = ""; term = ""; hid = 0; try = ""; only = ""; not = ""
+      desktop_start(); kw = ""; type = ""; name = ""; gen = ""; com = ""; cat = ""; icon = ""; ex = ""; term = ""; hid = 0; try = ""; only = ""; not = ""
       while ((getline line < file) > 0) {
         if (!desktop(line) || G != "Desktop Entry") continue
         k = K; v = V
@@ -75,6 +107,7 @@ applications::entries() {
         else if (k == "Name") name = v
         else if (k == "GenericName") gen = v
         else if (k == "Comment") com = v
+        else if (k == "Keywords") kw = v
         else if (k == "Categories") cat = v
         else if (k == "Icon") icon = v
         else if (k == "Exec") ex = v
@@ -88,7 +121,7 @@ applications::entries() {
       if (type != "Application" || name == "") next
       if (try != "" && !installed(try)) hid = 1
       if (desktops != "" && ((only != "" && !names(only)) || (not != "" && names(not)))) hid = 1
-      print file, id, clean(name), clean(gen), clean(com), clean(cat), clean(icon), clean(ex), term, hid
+      print file, id, clean(name), clean(gen), clean(com), clean(cat), clean(icon), clean(ex), term, hid, clean(kw)
     }'
 }
 
@@ -133,8 +166,9 @@ applications::source() {
   local show=0 c=$'\e['"${FZX_COLORS[applications_category]:-38;5;110}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" hidden "* ]] && show=1
   [[ -n "${NO_COLOR:+x}" ]] && c="" d="" r=""
-  # name, generic name and comment as drawn, before they are padded to their width
-  applications::entries | fzx::glyphs_plain 3,4,5 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+  # name, generic name, comment and keywords as drawn, before they are padded to their width. The keywords are there to be
+  # searched (fzf searches what it shows), so those the row has already are left out
+  applications::entries | fzx::glyphs_plain 3,4,5,11 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     # the first registered main category in Categories
     function main_cat(c,   n, p, i) {
       n = split(c, p, ";")
@@ -142,9 +176,16 @@ applications::source() {
       return n ? p[1] : ""
     }
     function pad(t, w) { return cell_pad(t, w) }
+    function more(list, has,   n, k, i, out) {
+      has = tolower(has); n = split(list, k, ";")
+      for (i = 1; i <= n; i++) if (k[i] != "" && !index(has, tolower(k[i]))) { out = out (out == "" ? "" : ", ") k[i]; has = has " " tolower(k[i]) }
+      return out
+    }
     $10 == 1 && !show { next }
     {
       text = $5 != "" ? $5 : $4
+      # the generic name ("Web Browser") is a word to find it by, where the comment is what shows
+      kw = more(($5 != "" ? $4 ";" : "") $11, $3 " " text); if (kw != "") text = text (text == "" ? "" : "  ") "(" kw ")"
       nm = $10 == 1 ? d pad($3, 32) r : pad($3, 32)
       print $1, $2, nm "  " c pad(main_cat($6), 12) r "  " d text r, $3, $7
     }' | sort -t$'\t' -k4,4f

@@ -54,7 +54,7 @@ setup() {
   [ "$(printf '%s\n' "${lines[@]}" | cut -f2,4 | tr '\t\n' '| ')" = "kde-tool.desktop|alpha tool editor.desktop|Editor browser.desktop|My Browser " ]
   [ "$(printf '%s\n' "${lines[@]}" | cut -f1 | sed -n 3p)" = "$H/browser.desktop" ]
   # name, main category, comment (else the generic name)
-  [[ "${lines[1]}" == *$'\tEditor                            Utility       Edit text\tEditor\teditor' ]]
+  [[ "${lines[1]}" == *$'\tEditor                            Utility       Edit text  (Text Editor)\tEditor\teditor' ]]
   [[ "${lines[2]}" == *"My Browser                        Network       "$'\t'* ]]
   [[ "${lines[0]}" == *"Tabbed comment"* ]]
 }
@@ -226,4 +226,18 @@ gtk-launch kde-tool.desktop" ]
   run "$APPS/actions.sh" copy-exec "$S/bus.desktop"
   [ "$status" -eq 1 ] && [[ "$output" == *"no Exec line"* ]] || false
   [ ! -e "$BATS_TEST_TMPDIR/clipboard" ]
+}
+
+@test "entries: names in the user's language, pt_BR before pt, English as it is; keywords to search by" {
+  entry "$S/web.desktop" "[Desktop Entry]" "Type=Application" "Name[pt]=Navegador" "Name=Web" "Name[pt_BR]=Navegador BR" \
+    "Name[de]=Netz" "Keywords=internet;web;" "Keywords[de]=Surfen;" "Exec=web"
+  row() { LC_ALL= LC_MESSAGES= LANG="$1" LANGUAGE="$2" "$APPS/source.sh" | grep $'\tweb.desktop\t\|^[^\t]*/web.desktop'; }
+  [ "$(row C "" | cut -f4)" = Web ]
+  [ "$(row en_US.UTF-8 en_US:de | cut -f4)" = Web ]
+  [ "$(row pt_BR.UTF-8 "" | cut -f4)" = "Navegador BR" ]
+  [ "$(row pt_PT.UTF-8 "" | cut -f4)" = Navegador ]
+  [ "$(row fr_FR.UTF-8 fr:de | cut -f4)" = Netz ]
+  # those the name has already are left out
+  [[ "$(row C "")" == *"(internet)"* ]]
+  [[ "$(row de_DE.UTF-8 "")" == *"(Surfen)"* ]]
 }
