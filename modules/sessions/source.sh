@@ -55,7 +55,8 @@ sessions::_tree() {
   done | sort -rn | while read -r _ sid; do sessions::_walk "$sid" 0; done
 }
 
-sessions::source() {
+# sessions::_rows: a row per session, the trees newest first
+sessions::_rows() {
   local own="" sid depth dir root rstate=dead mode module query cwd label args now current started
   local k=$'\e['"${FZX_COLORS[sessions_kept]:-38;5;114}m" l=$'\e['"${FZX_COLORS[sessions_live]:-38;5;75}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' r=$'\e[0m' c
@@ -98,7 +99,11 @@ sessions::source() {
     ((${#args[@]})) && args=("${args[*]}") && printf '  %s' "${args[0]//[[:cntrl:]]/ }"
     [[ -n "$query" ]] && printf '  %sq:%s %s' "$d" "$r" "${query//[[:cntrl:]]/ }"
     printf '\n'
-  done < <(sessions::_tree) | fzx::or_note 2 "no other fzx sessions: one runs in another terminal, or is kept with --keep"
+  done < <(sessions::_tree)
+}
+
+sessions::source() {
+  sessions::_rows | fzx::or_note 2 "no other fzx sessions: one runs in another terminal, or is kept with --keep"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {
