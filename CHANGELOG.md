@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.245.2] - 2026-12-31
+
+### Fixed
+
+- The test that lists every mode no longer leaves processes of the sources it cut off running.
+
 ## [0.245.1] - 2026-12-31
 
 ### Fixed
@@ -4451,7 +4457,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.2...HEAD
+[0.245.2]: https://github.com/njhoffman/fzx/compare/v0.245.1...v0.245.2
 [0.245.1]: https://github.com/njhoffman/fzx/compare/v0.245.0...v0.245.1
 [0.245.0]: https://github.com/njhoffman/fzx/compare/v0.244.0...v0.245.0
 [0.244.0]: https://github.com/njhoffman/fzx/compare/v0.243.0...v0.244.0

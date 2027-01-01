@@ -197,3 +197,13 @@ wait_pane() {
   done
   return 0
 }
+
+# kill_left_behind: end what a test started and left running, known by the test's FZX_CACHE_DIR in its environment.
+# SIGKILL: a child stuck before its exec blocks every other signal, so a `timeout` around it does not reach it
+kill_left_behind() {
+  local f pid
+  while IFS= read -r f; do
+    pid="${f#/proc/}" pid="${pid%/environ}"
+    [[ "$pid" == "$$" || "$pid" == "$BASHPID" ]] || kill -KILL "$pid" 2> /dev/null || :
+  done < <(grep -lzxF -- "FZX_CACHE_DIR=$FZX_CACHE_DIR" /proc/[0-9]*/environ 2> /dev/null)
+}

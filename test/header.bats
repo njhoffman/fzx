@@ -135,6 +135,19 @@ line_for() {
   [[ " ${FZF_ARGS[*]} " == *" --footer="*one*two*three* ]]
 }
 
+@test "kill_left_behind: ends a process of this test that blocks every other signal, and no other" {
+  local stuck other i
+  python3 -c 'import signal, time; signal.pthread_sigmask(signal.SIG_BLOCK, range(1, 65)); print("on", flush=True); time.sleep(60)' > "$BATS_TEST_TMPDIR/on" 3>&- &
+  stuck=$!
+  FZX_CACHE_DIR=/elsewhere sleep 60 3>&- &
+  other=$!
+  for ((i = 0; i < 100; i++)); do [[ -s "$BATS_TEST_TMPDIR/on" ]] && break; sleep 0.1; done
+  kill_left_behind
+  wait "$stuck" || [ "$?" -eq 137 ]
+  kill -0 "$other"
+  kill "$other"
+}
+
 @test "views with a header row print one first (else the first item is lost to --header-lines): every mode listed offline" {
   # the modules FZX_BENCH_NAMED_ONLY names (remote, slow or with side effects) are left out; a mode whose source
   # fails or prints nothing here passes. A header row: no word (or "-"), the sort arrow, or a column title
@@ -166,5 +179,7 @@ EOF
   ((${#targets[@]} > 20))
   export FZX_SORTED_SHOW=header
   run bash -c 'printf "%s\n" "${@:3}" | xargs -P 8 -I{} timeout 60 bash "$1" {} "$2"' _ "$probe" "$FZX_REPO" "${targets[@]}"
+  # a source cut off by its timeout can leave a child
+  kill_left_behind
   [ -z "$output" ] || { printf '%s\n' "$output"; return 1; }
 }
