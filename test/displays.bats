@@ -218,3 +218,15 @@ displayd start" ]
   [[ "$output" == *fingerprint* ]]
   ! grep -q 'displayd monitors' "$CALLS" || false
 }
+
+@test "save: the layout under the name asked for, as the default only on y; nothing without a name" {
+  # (the name's first letter is read again as the answer: the terminal is a file here)
+  printf 'yard\n' > "$FZX_TTY"
+  FZX_MODE=profiles run "$DSP/actions.sh" save
+  [ "$status" -eq 0 ]
+  printf 'nook\n' > "$FZX_TTY"
+  FZX_MODE=profiles run "$DSP/actions.sh" save
+  printf '\n' > "$FZX_TTY"
+  FZX_MODE=profiles run "$DSP/actions.sh" save
+  [ "$(grep ' save' "$CALLS")" = $'displayd save yard --default\ndisplayd save nook' ]
+}

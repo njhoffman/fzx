@@ -361,3 +361,12 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$output" == *'\d+\n'* && "$output" != *'\t|'* ]]
 }
+
+@test "clear: the event log is emptied, the options stay" {
+  printf '10:00:00.000\tstart\tq=\n' > "$DIR/events"
+  printf -- '--border\n' > "$DIR/kept"
+  sb 'sandbox::action clear'
+  [ -f "$DIR/events" ]
+  [ ! -s "$DIR/events" ]
+  [ -s "$DIR/kept" ]
+}

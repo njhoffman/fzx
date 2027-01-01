@@ -29,7 +29,7 @@ conf() {
 @test "every module's colors name the palette's, and none is missing" {
   local dir
   for dir in "$FZX_ROOT"/modules/*/; do
-    (fzx::config_load "${dir%/}" "$(basename "$dir")"; [[ "${FZX_COLORS[*]}" != *@* ]]) || { echo "$dir"; return 1; }
+    (untraced; fzx::config_load "${dir%/}" "$(basename "$dir")"; [[ "${FZX_COLORS[*]}" != *@* ]]) || { echo "$dir"; return 1; }
   done
   run ! grep -q "palette:" "$FZX_STATE_DIR/fzx.log"
 }

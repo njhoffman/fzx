@@ -316,3 +316,16 @@ repos_fn() {
   run "$REPOS/preview.sh" "$A"
   [[ "$output" == *"https://git.test/o/r.git"* && "$output" != *sekret* ]]
 }
+
+@test "browse: each repository's web address; one without a remote is named, the others still open" {
+  g -C "$G/github.com/other/beta" remote add origin git@github.com:other/beta.git
+  mkdir -p "$BATS_TEST_TMPDIR/xbin"
+  printf '#!/usr/bin/env bash\necho "$1" >> "%s/opened"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/xbin/xdg-open"
+  chmod +x "$BATS_TEST_TMPDIR/xbin/xdg-open"
+  PATH="$BATS_TEST_TMPDIR/xbin:$PATH" run "$FZX_REPO/modules/repos/actions.sh" browse "$G/gitlab.com/team/gamma" "$G/github.com/other/beta"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no origin remote: $G/gitlab.com/team/gamma"* ]]
+  local i
+  for ((i = 0; i < 50; i++)); do [[ -s "$BATS_TEST_TMPDIR/opened" ]] && break; sleep 0.1; done
+  [ "$(< "$BATS_TEST_TMPDIR/opened")" = https://github.com/other/beta ]
+}

@@ -215,3 +215,10 @@ cell_of() {
     printf '%s\n' "$1" | sed 's/\x1b\[[0-9;:]*m//g' |
       _T="$2" LC_ALL=C.UTF-8 awk "$FZX_AWK_CELLS"'{ i = index($0, ENVIRON["_T"]); s = substr($0, 1, i - 1); sub(/.*\t/, "", s); print (i ? cells(s) : -1) }')
 }
+
+# untraced: in a subshell ($(untraced; ...)), no bats trace of each command (a DEBUG trap functions inherit): code called in
+# the test itself, not through a script, takes many times as long with it. A failure is still one, without its inner line
+untraced() {
+  set +T
+  trap - DEBUG
+}

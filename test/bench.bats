@@ -44,11 +44,12 @@ setup() {
   load_libs log config session stats bench
   fzx::config_load
   local t
-  fzx::bench_targets t
+  targets() { mapfile -t t < <(untraced; fzx::bench_targets t && printf '%s\n' "${t[@]}"); }
+  targets
   [[ " ${t[*]} " == *" ps "* && " ${t[*]} " == *" counter "* ]]
   [[ " ${t[*]} " != *" aws"* && " ${t[*]} " != *" github"* && " ${t[*]} " != *" fzx:"* ]]
   FZX_BENCH_NAMED_ONLY=(counter)
-  fzx::bench_targets t
+  targets
   [[ " ${t[*]} " != *" counter "* && " ${t[*]} " == *" ps "* ]]
 }
 

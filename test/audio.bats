@@ -148,9 +148,11 @@ set-sink-input-mute 816 toggle
 set-sink-input-mute 900 toggle" ]
   FZX_MODE=players FZX_AUDIO_STEP=10 "$AUDIO/actions.sh" up -- spotify
   FZX_MODE=players "$AUDIO/actions.sh" next -- spotify
+  FZX_MODE=players "$AUDIO/actions.sh" previous -- spotify
   FZX_MODE=players "$AUDIO/actions.sh" mute -- spotify
   [ "$(cat "$BATS_TEST_TMPDIR/playerctl.calls")" = "-p spotify volume 0.10+
 -p spotify next
+-p spotify previous
 -p spotify play-pause" ]
   FZX_MODE=sinks run "$AUDIO/actions.sh" bogus -- x
   [ "$status" -eq 2 ]

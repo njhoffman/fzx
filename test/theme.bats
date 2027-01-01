@@ -33,7 +33,7 @@ lib() {
   fzx::state_set mode fzf
 }
 
-row() { colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
+row() { untraced; colors::theme_values | awk -F'\t' -v id="$1" '$1 == id'; }
 
 @test "fzf options: the --color specs of the options file then FZF_DEFAULT_OPTS, comments skipped, aliases resolved" {
   lib
@@ -384,18 +384,18 @@ EOF2
 
 @test "palette values in the picker: a color, @NAME with attributes; no unknown name, none that leads back; surface is a background" {
   lib
-  local v
-  colors::pick_value pal:ok "" 81 "" v && [ "$v" = "38;5;81" ]
-  colors::pick_value pal:ok "" "" "@teal" v && [ "$v" = "@teal" ]
-  colors::pick_value pal:name "" "" "1;@teal" v && [ "$v" = "1;@teal" ]
-  colors::pick_value pal:surface "" 81 "" v && [ "$v" = "48;5;81" ]
-  ! colors::pick_value pal:ok "" "" "@nosuch" v || false
-  ! colors::pick_value pal:ok "" "" "@ok" v || false
-  ! colors::pick_value pal:green "" "" "@ok" v || false
+  pick() { local v=""; untraced; colors::pick_value "$@" v && printf '%s' "$v"; }
+  [ "$(pick pal:ok "" 81 "")" = "38;5;81" ]
+  [ "$(pick pal:ok "" "" "@teal")" = "@teal" ]
+  [ "$(pick pal:name "" "" "1;@teal")" = "1;@teal" ]
+  [ "$(pick pal:surface "" 81 "")" = "48;5;81" ]
+  ! (pick pal:ok "" "" "@nosuch") || false
+  ! (pick pal:ok "" "" "@ok") || false
+  ! (pick pal:green "" "" "@ok") || false
   colors::theme_pend pal:ok "@teal"
-  colors::pick_value pal:green "" "" "@ok" v && [ "$v" = "@ok" ]
+  [ "$(pick pal:green "" "" "@ok")" = "@ok" ]
   # an fzx key takes no palette name here: theme.sh would keep it, the list could not draw it
-  ! colors::pick_value fzx:ok "" "" "@teal" v || false
+  ! (pick fzx:ok "" "" "@teal") || false
 }
 
 @test "palette scheme: enter opens the presets for it, the terminal's among them; enter there sets the scheme, fzf's keys stay" {
