@@ -293,8 +293,6 @@ Reviewed: 2026-12-31
 - [x] **applications: names in your language, and keywords** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:14): Name[xx], GenericName
       and Comment are never localized, and Keywords are only in the preview: search them too, as desktop launchers do.
       The keywords show, dimmed: fzf does not search what it hides.
-- [~] **snippets: placeholders asked for on insert** (p3) [feature] (added 2026-12-31): {{name}} in a snippet is
-      pasted as it is.
 
 ## 6. New modules
 
@@ -309,7 +307,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       again, copy its text, hide an app for a while, pause all.
 - [x] **trash** (p2) [module] (added 2026-12-31) (done 2026-12-31 12:04): what the trash holds (`trash-list --json`), restore, delete for good;
       files only puts things there.
-- [~] **notes: rethink zettelkasten setup** (p3) [module] (added 2026-12-31): on hold. A module over the zettelkasten
+- [ ] **notes: rethink zettelkasten setup** (p3) [module] (added 2026-12-31): on hold. A module over the zettelkasten
       (search by title and text, today's note, a new one) waits until its setup is rethought.
 - [x] **repl** (p2) [module] (added 2026-10-20) (done 2026-12-30 05:24): live jq/awk/sed/grep/sh filter over a file with the result in the preview
       (`change:reload`). Refs: ref/mods/repl.sh + repl-data, development/fzr-*, fzf/_scratch/repl.*.
