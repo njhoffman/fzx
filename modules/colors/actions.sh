@@ -379,7 +379,7 @@ colors::_transform_custom() {
   fi
   fzx::require callback
   if ! colors::custom_parse "${FZF_QUERY:-}" hex name || ! colors::custom_save "$hex" "$name"; then
-    fzx::note_fail "${FZF_QUERY:+not a color: $FZF_QUERY  }type #rrggbb or r,g,b, then a name" act
+    fzx::note_fail "${FZF_QUERY:+not a color: $FZF_QUERY  }type #rrggbb or r,g,b, then a name (not a number)" act
     printf '%s' "$act"
     return 0
   fi

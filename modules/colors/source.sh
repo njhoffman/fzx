@@ -66,8 +66,8 @@ colors::custom_list() {
 }
 
 # colors::custom_parse <text> <hex var> <name var>: a typed color: an optional ":", then #rrggbb or rrggbb, or
-# r,g,b, (r,g,b) or r g b (each 0-255), then an optional name (else the next free CustomColorN). Fails on
-# anything else
+# r,g,b, (r,g,b) or r g b (each 0-255), then an optional name (else the next free CustomColorN). A name is the
+# row's id, so it is not one the other rows have: the add row's +, a dash, or a number (the palette's). Fails on anything else
 colors::custom_parse() {
   local _t="$1" _h _n _r _g _b
   local _re_hex='^#?([0-9a-fA-F]{6})([[:space:]]+(.*))?$'
@@ -85,6 +85,7 @@ colors::custom_parse() {
   else
     return 1
   fi
+  [[ "$_n" =~ ^([-+]|[0-9]+)$ ]] && return 1
   [[ -n "$_n" ]] || colors::custom_next_name _n
   printf -v "$2" '%s' "$_h"
   printf -v "$3" '%s' "$_n"

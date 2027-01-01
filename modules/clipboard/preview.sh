@@ -30,7 +30,7 @@ clipboard::preview() {
       "holds", (if .concealed then "hidden: its program marked it as secret" elif .text == "" then
         (if (.targets | length) > 0 then "not text: " + (.targets | join(", ")) else "nothing" end) else "" end),
       "same as", (if .same then "another of the three (= in the list)" else "" end)
-    end | tostring | gsub("[\\x00-\\x1f\\x7f-\\x9f]+"; " ")' <<< "$json" | fzx::glyphs_plain)
+    end | tostring | gsub("[\u0000-\u001f\u007f-\u009f]+"; " ")' <<< "$json" | fzx::glyphs_plain)
   title="${kv[0]}" note="${kv[1]}" type="${kv[2]}"
   fzx::pv_title "$title" "$note"
   fzx::pv_kv "${kv[@]:3}"

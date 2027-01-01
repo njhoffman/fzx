@@ -189,3 +189,26 @@ act() { "$CB/actions.sh" "$@"; }
   [ "$(grep '^open' "$CALLS")" = "$(printf 'open %s\n' 'https://a.test/Foo_(bar)' 'https://a.test/Foo_(baz)' https://a.test/md \
     'http://[::1]:80/x' https://a.test/b)" ]
 }
+
+@test "a copy that is gone: nothing is copied, pasted or saved of the others" {
+  # clipd's answer to an entry it no longer has
+  sed -i 's|^  "history --show").*|  "history --show") jq -ej --argjson id "$3" ".[] \| select(.id == \\$id) \| .content" "$T/history.json" ;;|' "$T/bin/clipd"
+  : > "$CALLS"
+  local a
+  for a in pick copy oneline paste open; do
+    run act "$a" 7 99
+    [ "$status" -ne 0 ] && [[ "$output" != *example* ]] || false
+  done
+  [ ! -s "$CALLS" ] && [ ! -e "$T/clip" ] || false
+  # both there: as before, the last line break kept
+  act pick 7 9
+  [ "$(cat "$T/clip"; printf x)" = $'see https://example.com/a?b=1, and (https://example.org/x).\n\n  local x = 1\n\treturn x\nx' ]
+}
+
+@test "8-bit control characters reach neither the rows nor the preview's facts; what is not one stays" {
+  jq '.[1].content = "a\u009b31mb\u0085c é" | .[1].ctx.title = "t\u009b31m"' "$T/history.json" > "$T/h" && mv "$T/h" "$T/history.json"
+  run "$CB/source.sh"
+  [[ "${lines[1]}" == *'a 31mb c é'* && "$output" != *$'\u009b'* ]]
+  run "$CB/preview.sh" 7
+  [[ "$output" == *'31m'* && "$output" != *$'\u009b'* ]]
+}

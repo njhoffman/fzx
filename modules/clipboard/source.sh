@@ -15,7 +15,7 @@ clipboard::clipd() {
 # was made; the age's seconds
 # shellcheck disable=SC2016  # jq's, not the shell's
 CLIPBOARD_JQ='
-  def flat(n): .[0:(n * 3)] | gsub("^\\s+|\\s+$"; "") | gsub("\\s*\\n\\s*"; " ↵ ") | gsub("[\\x00-\\x1f\\x7f-\\x9f]+"; " ") | .[0:n];
+  def flat(n): .[0:(n * 3)] | gsub("^\\s+|\\s+$"; "") | gsub("\\s*\\n\\s*"; " ↵ ") | gsub("[\u0000-\u001f\u007f-\u009f]+"; " ") | .[0:n];
   def tilde: if . == $home then "~" elif startswith($home + "/") then "~" + .[($home | length):] else . end;
   # a path keeps its end, which names it (32 columns, the FROM column)
   def tail(n): if length > n then "…" + .[-(n - 1):] else . end;
@@ -48,7 +48,7 @@ clipboard::now_json() {
 # clipboard::text <id>: the text itself, as clipd has it (no line break added)
 clipboard::text() {
   case "$1" in
-    clipboard | primary | tmux) clipboard::now_json | command jq -j --arg id "$1" 'select(.id == $id) | .text' ;;
+    clipboard | primary | tmux) clipboard::now_json | command jq -ej --arg id "$1" 'select(.id == $id) | .text' ;;
     *[!0-9]* | "") printf 'clipboard: no such copy: %s\n' "$1" >&2; return 1 ;;
     *) clipboard::clipd history --show "$1" ;;
   esac

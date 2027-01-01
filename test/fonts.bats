@@ -124,3 +124,9 @@ STUB
   [ "$status" -eq 1 ]
   [[ "$output" == *"xdg-open $BATS_TEST_TMPDIR/f failed (exit 4)"* ]]
 }
+
+@test "copy-files: a file with many faces once" {
+  printf 'Coll\t%s\t\tTrueType\t/f/Coll.ttc\n' Regular Bold Light >> "$BATS_TEST_TMPDIR/fonts"
+  "$FONTS/actions.sh" copy-files Coll "Zed Dual" Coll
+  [ "$(< "$BATS_TEST_TMPDIR/clipboard")" = $'/f/Coll.ttc\n/f/ZedDual.ttf' ]
+}

@@ -168,8 +168,12 @@ man::content() {
     fzx::note_row 1 "type ${FZX_MAN_CONTENT_MIN:-3} characters or more: the pages whose text matches are listed"
     return 0
   fi
+  # man says so too, but only on stderr: asked of bash, which reads the same expressions
+  local secs none rc=0
+  # shellcheck disable=SC2319  # 2: the expression is invalid
+  [[ "" =~ $q ]] 2> /dev/null || rc=$?
+  ((rc != 2)) || { fzx::note_row 1 "not a regular expression: $q"; return 0; }
   [[ -n "${NO_COLOR:+x}" ]] && n="" s="" r=""
-  local secs none
   printf -v secs '%s:' "${FZX_MAN_SECTIONS[@]}"
   fzx::_note_text 1 "no page's text matches $q" none
   command man -K -w -s "${secs%:}" --regex -- "$q" 2> /dev/null |

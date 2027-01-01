@@ -52,7 +52,8 @@ snippets::source() {
     history)
       [[ -d "$dir/history" ]] || { fzx::note_row 1 "nothing pasted yet: capture's and tmux's pastes are kept here"; return 0; }
       command ls -1 -- "$dir/history" 2> /dev/null | LC_ALL=C sort -r | while IFS= read -r entry; do
-        [[ "$entry" == .* ]] && continue
+        # a file that is not one of fzx's (its time in nanoseconds, a dot, where from) is no paste
+        [[ "$entry" =~ ^[1-9][0-9]{9,}\. ]] || continue
         snippets::_age "${entry%%.*}" age
         src="${entry#*.}"
         snippets::_line "$dir/history/$entry" line
