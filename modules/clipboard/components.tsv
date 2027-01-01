@@ -5,7 +5,7 @@ mode    now       -       what the clipboard, the primary selection and tmux's n
 toggle  here      -       history: copied in this directory's project                              -
 toggle  multiline  -      history: only copies of several lines                                    -
 toggle  links     -       history: only copies with a web address                                  -
-sort    recent    -       newest first                                                             default,desc
+sort    recent    -       newest first                                                             default,column=AGE
 sort    used      -       copied most often first                                                  desc
 sort    lines     -       longest first                                                            desc
 sort    source    -       by the program copied from                                               -

@@ -2,7 +2,7 @@
 # Rows are "info<TAB>display<TAB>path": the .trashinfo file, which names one trashed item exactly.
 mode    all      -       what the trash of every volume holds                                       default
 toggle  here     -       only what was deleted under this directory                                 -
-sort    recent   -       deleted last first                                                         default,desc
+sort    recent   -       deleted last first                                                         default,column=AGE
 sort    size     -       largest first                                                              desc
 sort    path     -       by where it was                                                            -
 action  restore  -       put it back where it was                                                   default,confirm,foreground,reload

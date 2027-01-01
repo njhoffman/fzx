@@ -78,3 +78,15 @@ PROBE
   run grep '^BLANK' "$W/found"
   [ "$output" = "BLANK stdin:main " ] || { printf '%s\n' "$output"; false; }
 }
+
+@test "the sorted column's name in the header row is that sort's for a click, in every mode that names it" {
+  (($(grep -c '[↑↓]' "$W/found") > 50))
+  run grep '^CLICK' "$W/found"
+  [ -z "$output" ] || { printf '%s\n' "$output"; false; }
+}
+
+@test "newest first is AGE↑ in every list: the smallest age comes first" {
+  (($(grep -c 'AGE↑' "$W/found") > 5))
+  run grep 'AGE↓' "$W/found"
+  [ -z "$output" ] || { printf '%s\n' "$output"; false; }
+}

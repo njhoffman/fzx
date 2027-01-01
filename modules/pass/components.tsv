@@ -4,7 +4,7 @@
 mode    entries   -       the password-store's entries by name                                            default
 mode    fields    -       an entry's fields, decrypted once, values hidden (ctrl-o on an entry; --entry NAME)  hidden,nopersist
 sort    name      -       entries: by name                                                                default
-sort    recent    -       entries: the most recently changed first                                        -
+sort    recent    -       entries: the most recently changed first                                        column=AGE
 action  clip      -       copy the password (fields: the field's value; an otpauth line: the code), cleared after FZX_PASS_CLIP_TIME  default,silent,notify
 action  otp       alt-c   copy the entry's one-time code (pass otp), cleared the same way                 silent,notify
 action  type      alt-t   type the password (fields: the field) into the window the focus goes back to, once this closes (X11: refused if the focus stays here)  become

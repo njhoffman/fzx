@@ -2,8 +2,8 @@
 # Rows are "id<TAB>display<TAB>short text": the id is ID@TIME, notifyd's id and when it came (updates share the id).
 mode    history  -       closed notifications, newest first (what notifyd keeps)                    default
 mode    open     -       the open ones: on screen, waiting, held back, snoozed or hidden            -
-sort    recent   -       newest first                                                               default,desc
-sort    app      -       by the program that sent it                                                -
+sort    recent   -       newest first                                                               default,column=AGE
+sort    app      -       by the program that sent it                                                column=PROGRAM
 action  show     -       history: show it again; open: do what clicking it does (its default action)  default,silent,notify,reload
 action  copy     ctrl-y  copy the title and text                                                    silent,notify
 action  open     alt-O   open the web addresses in it                                               silent,notify
