@@ -215,7 +215,7 @@ declare -gA FZX_PALETTE_BASE=(
   # states: fine or on, failed or dangerous, needs a look, under way
   [ok]=@green [bad]=@red [warn]=@orange [busy]=@yellow
   # an item's name, the label before a value, a number
-  [name]="1;@indigo" [label]=@steel [number]=@gold
+  [name]="@indigo" [label]=@steel [number]=@gold
 )
 # where the hues and grays come from: empty (the ones above), terminal (the terminal's own 16 colors) or a base16 scheme
 # (fzx -m colors:presets lists them: nord, gruvbox-dark-hard). FZX_PALETTE wins over it

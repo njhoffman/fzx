@@ -7,7 +7,7 @@
 # what these lists' rows share: AWS_AWK (awk -v) and AWS_AWK_LIB (cell(), clip()); hl: the sorted column
 aws::_awk_setup() {
   local hl="${FZX_COLORS[sorted]:-4}"
-  AWS_AWK=(-v dim="$(aws::color dim '38;5;244')" -v rst=$'\e[0m' -v name="$(aws::color aws_name '1;38;5;111')"
+  AWS_AWK=(-v dim="$(aws::color dim '38;5;244')" -v rst=$'\e[0m' -v name="$(aws::color aws_name '38;5;111')"
     -v run="$(aws::color aws_running '38;5;114')" -v pend="$(aws::color aws_pending '38;5;252')"
     -v stop="$(aws::color aws_stopped '38;5;203')" -v sort="${FZX_SORT:-}" -v hl=$'\e['"${hl}m")
   # shellcheck disable=SC2016  # awk's fields

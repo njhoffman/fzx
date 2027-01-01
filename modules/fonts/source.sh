@@ -10,7 +10,7 @@ fonts::list() {
 }
 
 fonts::source() {
-  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local n=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local mono=0 m=$'\e['"${FZX_COLORS[fonts_mono]:-38;5;114}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" mono "* ]] && mono=1
   [[ -n "${NO_COLOR:+x}" ]] && n="" m="" d="" r=""

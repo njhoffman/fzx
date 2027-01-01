@@ -40,7 +40,7 @@ github::notifications() {
 # an unread mark, the subject's type icon, the repository, the title, why you got it and its age
 github::notification_rows() {
   local r=$'\e[0m' u=$'\e['"${FZX_COLORS[github_unread]:-38;5;75}m" t=$'\e['"${FZX_COLORS[github_type]:-38;5;110}m"
-  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;111}m"
+  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" i_issue i_pr i_release i_discussion i_commit i_check
   [[ -n "${NO_COLOR:+x}" ]] && r="" u="" t="" o="" n="" d=""
   fzx::require icons

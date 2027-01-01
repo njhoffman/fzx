@@ -273,7 +273,7 @@ shell::head_comments() {
 shell::preview_completion() {
   local file main="" k c src fn path up rev at from lines updated top counts="" others="" o of width=0 extra day known
   local also=() pids=()
-  local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" t=$'\e['"${FZX_COLORS[shell_name]:-1;38;5;111}m" l=$'\e['"${FZX_COLORS[shell_context]:-38;5;110}m"
+  local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" t=$'\e['"${FZX_COLORS[shell_name]:-38;5;111}m" l=$'\e['"${FZX_COLORS[shell_context]:-38;5;110}m"
   local v=$'\e['"${FZX_COLORS[shell_kind]:-38;5;180}m" fc=$'\e['"${FZX_COLORS[shell_provider_own]:-38;5;150}m" sc=$'\e['"${FZX_COLORS[shell_provider]:-38;5;180}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" t="" l="" v="" fc="" sc=""
   shell::completions_file file

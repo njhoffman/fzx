@@ -6,6 +6,12 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.251.1] - 2027-01-01
+
+### Changed
+
+- The name color is no longer bold (`FZX_PALETTE[name]="1;@indigo"` brings that back).
+
 ## [0.251.0] - 2027-01-01
 
 ### Changed
@@ -4664,7 +4670,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.251.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.251.1...HEAD
+[0.251.1]: https://github.com/njhoffman/fzx/compare/v0.251.0...v0.251.1
 [0.251.0]: https://github.com/njhoffman/fzx/compare/v0.250.1...v0.251.0
 [0.250.1]: https://github.com/njhoffman/fzx/compare/v0.250.0...v0.250.1
 [0.250.0]: https://github.com/njhoffman/fzx/compare/v0.249.0...v0.250.0

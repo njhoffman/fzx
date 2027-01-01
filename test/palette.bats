@@ -19,7 +19,7 @@ conf() {
 @test "defaults: every name resolves, roles to the hue they name; nothing keeps an @" {
   conf ""
   [ "${FZX_COLORS[ok]}" = "38;5;114" ]
-  [ "${FZX_COLORS[docker_name]}" = "1;38;5;111" ]
+  [ "${FZX_COLORS[docker_name]}" = "38;5;111" ]
   [ "${FZX_COLORS[mode_active]}" = "38;5;45;1" ]
   [ "${FZX_COLORS[help_key]}" = "1;38;5;255;48;5;236" ]
   [[ "${FZX_COLORS[header_sorted]}" == *";38;5;45" ]]
@@ -44,7 +44,7 @@ conf() {
   conf 'FZX_PALETTE[green]=#010203' 'FZX_PALETTE[indigo]=9' 'FZX_PALETTE[bad]=@pink' 'FZX_PALETTE[accent]="1;@mine"' \
     'FZX_PALETTE[mine]="4;38;5;7"' 'FZX_PALETTE[okay]=8' 'FZX_COLORS[a]=@okay' 'FZX_COLORS[b]="3;@ok"' 'FZX_COLORS[c]="38;5;1"'
   [ "${FZX_COLORS[docker_running]}" = "38;2;1;2;3" ]
-  [ "${FZX_COLORS[docker_name]}" = "1;38;5;9" ]
+  [ "${FZX_COLORS[docker_name]}" = "38;5;9" ]
   [ "${FZX_COLORS[docker_stopped]}" = "38;5;176" ]
   [ "${FZX_COLORS[sort]}" = "1;4;38;5;7" ]
   [ "${FZX_COLORS[a]}" = "38;5;8" ]
@@ -82,7 +82,7 @@ conf() {
   [[ "$output" =~ mine\ +38\;5\;12 ]]
   # no time limit: the table is built from every module's config, seconds on a busy machine
   FZX_ROWS_TIMEOUT=0 run bash -c "'$FZX' rows colors:fzx | sed 's/\x1b\[[0-9;]*m//g'"
-  [[ "$output" =~ docker_name\ +docker\ +@name\ +1\;38\;5\;111 ]]
+  [[ "$output" =~ docker_name\ +docker\ +@name\ +38\;5\;111 ]]
 }
 
 @test "f1 and f2 take the config's colors; a config that fails leaves them their own" {

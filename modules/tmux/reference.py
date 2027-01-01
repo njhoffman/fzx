@@ -18,13 +18,13 @@ from pathlib import Path
 
 RESET = "\033[0m"
 PALETTE = {
-    "name": "1;38;5;111",
+    "name": "38;5;111",
     "value": "38;5;152",
     "scope": "38;5;250",
     "key": "1;38;5;255",
     "changed": "1;38;5;159",
     "dim": "38;5;245",
-    "title": "1;38;5;111",
+    "title": "38;5;111",
     "flag": "38;5;176",
 }
 TOGGLES = set(os.environ.get("FZX_TOGGLES", "").split())

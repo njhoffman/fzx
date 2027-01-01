@@ -127,7 +127,7 @@ applications::entries() {
 
 # applications::actions <file>: the rows of an entry's [Desktop Action] groups, in the order Actions= has them
 applications::actions() {
-  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local n=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && n="" d="" r=""
   LC_ALL=C.UTF-8 awk -v OFS='\t' -v file="$1" -v nc="$n" -v d="$d" -v r="$r" "$FZX_AWK_CELLS$APPLICATIONS_AWK"'
@@ -164,7 +164,7 @@ applications::source() {
     applications::actions "$file"
     return
   fi
-  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local n=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local show=0 c=$'\e['"${FZX_COLORS[applications_category]:-38;5;110}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" hidden "* ]] && show=1
   [[ -n "${NO_COLOR:+x}" ]] && n="" c="" d="" r=""

@@ -71,7 +71,7 @@ claude::_source() {
     PROJECT 21 0 KIND 8 0 VERSION 8 0 BRANCH $((bw + 15)) 0 AGE 4 1 SESS 4 1 "" 0 0 STATUS 0 0
   awk -F'\t' -v OFS='\t' "${FZX_ICON_VARS[@]}" -v mode="${FZX_MODE:-all}" -v sort="${FZX_SORT:-recent}" \
     -v now="$(date +%s)" -v active_days="${FZX_CLAUDE_ACTIVE_DAYS:-7}" \
-    -v c_name=$'\e['"${FZX_COLORS[claude_name]:-1;38;5;111}m" -v c_dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
+    -v c_name=$'\e['"${FZX_COLORS[claude_name]:-38;5;111}m" -v c_dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
     -v c_git=$'\e['"${FZX_COLORS[claude_mode_git]:-38;5;110}m" \
     -v c_dotbare=$'\e['"${FZX_COLORS[claude_mode_dotbare]:-38;5;140}m" \
     -v c_plain=$'\e['"${FZX_COLORS[claude_mode_plain]:-38;5;180}m" \

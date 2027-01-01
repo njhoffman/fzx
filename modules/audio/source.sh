@@ -37,7 +37,7 @@ AUDIO_JQ='def vol: [.volume[]?.value_percent | rtrimstr("%") | tonumber] | if le
 audio::devices() {
   local kind="$1" def monitors=false current=""
   local a=$'\e['"${FZX_COLORS[audio_default]:-1;38;5;114}m" m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m"
-  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local n=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && a="" n="" m="" d="" r=""
   [[ " ${FZX_TOGGLES:-} " == *" monitors "* ]] && monitors=true
@@ -60,7 +60,7 @@ audio::devices() {
 
 # audio::streams: per playing stream, the application, what it plays, the output and the volume
 audio::streams() {
-  local m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m" n=$'\e['"${FZX_COLORS[audio_app]:-1;38;5;111}m"
+  local m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m" n=$'\e['"${FZX_COLORS[audio_app]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && m="" n="" d="" r=""
   command jq -r -n --arg m "$m" --arg n "$n" --arg d "$d" --arg r "$r" \
@@ -77,7 +77,7 @@ audio::streams() {
 # audio::players: per MPRIS player, its state, the artist and title
 audio::players() {
   local p shown status artist title icon a=$'\e['"${FZX_COLORS[audio_default]:-1;38;5;114}m"
-  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local n=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' i_play i_pause i_stop
   [[ -n "${NO_COLOR:+x}" ]] && a="" n="" d="" r=""
   command -v playerctl > /dev/null || { printf 'audio: players need playerctl\n' >&2; return 2; }

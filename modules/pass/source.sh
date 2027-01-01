@@ -69,7 +69,7 @@ pass::field_key() {
 }
 
 pass::source() {
-  local cmd r=$'\e[0m' d=$'\e['"${FZX_COLORS[pass_folder]:-38;5;244}m" n=$'\e['"${FZX_COLORS[pass_name]:-1;38;5;111}m"
+  local cmd r=$'\e[0m' d=$'\e['"${FZX_COLORS[pass_folder]:-38;5;244}m" n=$'\e['"${FZX_COLORS[pass_name]:-38;5;111}m"
   local k=$'\e['"${FZX_COLORS[pass_key]:-38;5;110}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" n="" k=""
   pass::args "$@" || return

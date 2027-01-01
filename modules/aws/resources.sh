@@ -123,7 +123,7 @@ aws::_config_region() {
 # the one in use marked. Fields: profile (- for the environment), display, name, kind
 aws::_source_profiles() {
   local err out vault name kind region mark rows=() dim rst=$'\e[0m' cname run
-  dim="$(aws::color dim '38;5;244')" cname="$(aws::color aws_name '1;38;5;111')" run="$(aws::color aws_running '38;5;114')"
+  dim="$(aws::color dim '38;5;244')" cname="$(aws::color aws_name '38;5;111')" run="$(aws::color aws_running '38;5;114')"
   fzx::require header
   fzx::header_print 1 NAME "" 1 0 NAME 28 0 KIND 8 0 REGION 0 0
   fzx::mktemp err || return 2

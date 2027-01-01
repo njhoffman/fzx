@@ -13,7 +13,7 @@ nvim::_list() {
 # nvim::_python <mode>: what rows.py makes of them
 nvim::_python() {
   nvim::_list | FZX_NVIM_TIMEOUT="${FZX_NVIM_TIMEOUT:-2}" FZX_SORT="${FZX_SORT:-}" FZX_TOGGLES="${FZX_TOGGLES:-}" \
-    C_NAME="${FZX_COLORS[nvim_name]:-1;38;5;111}" C_DIM="${FZX_COLORS[dim]:-38;5;244}" \
+    C_NAME="${FZX_COLORS[nvim_name]:-38;5;111}" C_DIM="${FZX_COLORS[dim]:-38;5;244}" \
     C_UNSAVED="${FZX_COLORS[nvim_unsaved]:-38;5;215}" C_STUCK="${FZX_COLORS[nvim_stuck]:-38;5;203}" \
     python3 -I "$(dirname "${BASH_SOURCE[0]}")/rows.py" "$1"
 }

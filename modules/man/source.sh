@@ -152,7 +152,7 @@ man::zsh_cached() {
 # by name: fzf scores "ls" in "ls" and "lsw" alike, and its length tiebreak counts the description too, so
 # the list's order (--tiebreak=begin,index) puts the exact name first
 man::format() {
-  local kind="$1" n=$'\e['"${FZX_COLORS[man_name]:-1;38;5;111}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
+  local kind="$1" n=$'\e['"${FZX_COLORS[man_name]:-38;5;111}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && n="" s="" r=""
   awk -F'\t' '{ print length($1) "\t" $0 }' | LC_ALL=C sort -t$'\t' -k1,1n -k2,2 -k3,3 | cut -f2- |
     awk -F'\t' -v kind="$kind" -v n="$n" -v s="$s" -v r="$r" '{
@@ -163,7 +163,7 @@ man::format() {
 # man::content: the pages of FZX_MAN_SECTIONS whose source matches $FZF_QUERY (an extended regular expression, any
 # case), as man -K finds them, with their descriptions; each listed as it is found
 man::content() {
-  local q="${FZF_QUERY:-}" n=$'\e['"${FZX_COLORS[man_name]:-1;38;5;111}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
+  local q="${FZF_QUERY:-}" n=$'\e['"${FZX_COLORS[man_name]:-38;5;111}m" s=$'\e['"${FZX_COLORS[man_section]:-38;5;244}m" r=$'\e[0m'
   if ((${#q} < ${FZX_MAN_CONTENT_MIN:-3})); then
     fzx::note_row 1 "type ${FZX_MAN_CONTENT_MIN:-3} characters or more: the pages whose text matches are listed"
     return 0

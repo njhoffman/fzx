@@ -144,7 +144,7 @@ bluetooth::_icons() {
 # bluetooth::list: the header row and the mode's devices, from the object tree on stdin
 bluetooth::list() {
   local mode="${FZX_MODE:-paired}"
-  local b=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" on=$'\e['"${FZX_COLORS[bluetooth_connected]:-38;5;114}m" off=$'\e['"${FZX_COLORS[bluetooth_off]:-38;5;203}m"
+  local b=$'\e['"${FZX_COLORS[name]:-38;5;111}m" on=$'\e['"${FZX_COLORS[bluetooth_connected]:-38;5;114}m" off=$'\e['"${FZX_COLORS[bluetooth_off]:-38;5;203}m"
   local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && b="" on="" off="" dim="" r=""
   bluetooth::_icons

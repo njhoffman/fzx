@@ -59,7 +59,7 @@ sessions::_tree() {
 sessions::_rows() {
   local own="" sid depth dir root rstate=dead mode module query cwd label args now current started
   local k=$'\e['"${FZX_COLORS[sessions_kept]:-38;5;114}m" l=$'\e['"${FZX_COLORS[sessions_live]:-38;5;75}m"
-  local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1;4m' nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" r=$'\e[0m' c
+  local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1;4m' nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m" r=$'\e[0m' c
   [[ -n "${NO_COLOR:+x}" ]] && k="" l="" d="" b="" nm="" r=""
   fzx::require session
   # this list's own tree is left out: resuming it would be the screen already on

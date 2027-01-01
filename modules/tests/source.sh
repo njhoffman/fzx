@@ -158,7 +158,7 @@ tests::source() {
   local r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
   local cr=$'\e['"${FZX_COLORS[tests_running]:-38;5;221}m" cp=$'\e['"${FZX_COLORS[tests_passed]:-38;5;114}m"
   local cf=$'\e['"${FZX_COLORS[tests_failed]:-38;5;203}m" ca=$'\e['"${FZX_COLORS[tests_aborted]:-38;5;244}m"
-  local cj=$'\e['"${FZX_COLORS[tests_project]:-1;38;5;111}m"
+  local cj=$'\e['"${FZX_COLORS[tests_project]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" cr="" cp="" cf="" ca="" cj=""
   # the timeline's times, one line per row of the list
   local whens=""

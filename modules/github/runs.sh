@@ -81,7 +81,7 @@ github::run_rows() {
   local repo="$2" r=$'\e[0m'
   local c_ok=$'\e['"${FZX_COLORS[github_open]:-38;5;114}m" c_fail=$'\e['"${FZX_COLORS[github_closed]:-38;5;203}m"
   local c_run=$'\e['"${FZX_COLORS[github_running]:-38;5;180}m" c_dim=$'\e['"${FZX_COLORS[github_draft]:-38;5;244}m"
-  local n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;111}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
+  local n=$'\e['"${FZX_COLORS[github_name]:-38;5;111}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" c_ok="" c_fail="" c_run="" c_dim="" n="" d=""
   local i_ok i_failed i_running i_stopped i_paused
   fzx::require icons

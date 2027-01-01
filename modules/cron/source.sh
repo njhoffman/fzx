@@ -347,7 +347,7 @@ cron::_rows() {
 cron::scripts() {
   local recs="$1" dir f period nx job state now="${FZX_CRON_NOW:-$EPOCHSECONDS}" when name
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" s=$'\e['"${FZX_COLORS[cron_schedule]:-38;5;110}m" r=$'\e[0m'
-  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && d="" s="" r="" nm=""
   for dir in ${FZX_CRON_SCRIPT_DIRS:-/etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly}; do
     [[ -d "$dir" ]] || continue

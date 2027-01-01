@@ -32,7 +32,7 @@ i3::workspaces() {
 # i3::source
 i3::source() {
   local id ws out cls wsc outc title flags num n mark c
-  local cur=$'\e['"${FZX_COLORS[i3_focused]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[i3_dim]:-38;5;244}m" urg=$'\e['"${FZX_COLORS[i3_urgent]:-38;5;203}m" r=$'\e[0m' nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local cur=$'\e['"${FZX_COLORS[i3_focused]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[i3_dim]:-38;5;244}m" urg=$'\e['"${FZX_COLORS[i3_urgent]:-38;5;203}m" r=$'\e[0m' nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && cur="" dim="" urg="" r="" nm=""
   # no i3 to ask is a failure that says so, not an empty list
   command i3-msg -t get_version > /dev/null 2>&1 || { printf 'i3: i3-msg reaches no running i3\n' >&2; return 1; }

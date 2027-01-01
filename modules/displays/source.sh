@@ -135,7 +135,7 @@ displays::header_row() {
 # displays::source [module args...]
 displays::source() {
   displays::args "$@"
-  local on=$'\e['"${FZX_COLORS[displays_on]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[displays_dim]:-38;5;244}m" r=$'\e[0m' nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local on=$'\e['"${FZX_COLORS[displays_on]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[displays_dim]:-38;5;244}m" r=$'\e[0m' nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && on="" dim="" r="" nm=""
   displays::header_row
   case "${FZX_MODE:-outputs}" in

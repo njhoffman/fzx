@@ -106,7 +106,7 @@ shell::path_commands() {
 # the colors, as awk -v options (empty under NO_COLOR)
 shell::colors() {
   local -A c=(
-    [name]="${FZX_COLORS[shell_name]:-1;38;5;111}" [kind]="${FZX_COLORS[shell_kind]:-38;5;180}"
+    [name]="${FZX_COLORS[shell_name]:-38;5;111}" [kind]="${FZX_COLORS[shell_kind]:-38;5;180}"
     [picon]="${FZX_COLORS[shell_param_icon]:-38;5;66}"
     [value]="${FZX_COLORS[shell_value]:-38;5;250}" [dim]="${FZX_COLORS[dim]:-38;5;244}"
     [export]="${FZX_COLORS[shell_export]:-38;5;75}" [masked]="${FZX_COLORS[shell_masked]:-38;5;203}"

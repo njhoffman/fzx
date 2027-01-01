@@ -180,7 +180,7 @@ kdeconnect::_source_devices() {
   done <<< "$out"
   printf '%s' "$rows" |
     LC_ALL=C.UTF-8 awk -F'\t' "${FZX_ICON_VARS[@]}" -v sort="$sort" -v hl=$'\e['"${hl}m" -v rst=$'\e[0m' -v low="${FZX_KDECONNECT_BATTERY_LOW:-20}" \
-      -v name="$(kdeconnect::color kdeconnect_name '1;38;5;111')" -v on="$(kdeconnect::color kdeconnect_connected '38;5;114')" \
+      -v name="$(kdeconnect::color kdeconnect_name '38;5;111')" -v on="$(kdeconnect::color kdeconnect_connected '38;5;114')" \
       -v away="$(kdeconnect::color kdeconnect_away '38;5;250')" -v lowc="$(kdeconnect::color kdeconnect_low '38;5;203')" \
       -v dim="$(kdeconnect::color dim '38;5;244')" "$FZX_AWK_CELLS"'
       function cell(color, text, w, sorted,  p) { p = cell_pad(text, w); if (!sorted) return color p rst; sub(/ +$/, "", p); return color hl p rst sprintf("%" (w - cells(p)) "s", "") }
@@ -203,7 +203,7 @@ kdeconnect::_source_notifications() {
 
 kdeconnect::_notification_rows() {
   local id name nid any=0 app title
-  app="$(kdeconnect::color kdeconnect_name '1;38;5;111')" title="$(kdeconnect::color dim '38;5;244')"
+  app="$(kdeconnect::color kdeconnect_name '38;5;111')" title="$(kdeconnect::color dim '38;5;244')"
   while read -r id name; do
     [[ -n "$id" ]] || continue
     any=1
@@ -225,7 +225,7 @@ kdeconnect::_notification_rows() {
 
 kdeconnect::_source_commands() {
   local id name key label shown cmd any=0 color
-  color="$(kdeconnect::color kdeconnect_name '1;38;5;111')"
+  color="$(kdeconnect::color kdeconnect_name '38;5;111')"
   while read -r id name; do
     [[ -n "$id" ]] || continue
     # phones do not offer commands; asking one only prints nothing
@@ -250,7 +250,7 @@ kdeconnect::_source_sms() {
     grep -qx sms <<< "$(kdeconnect::plugins "$id")" || continue
     kdeconnect::_threads "$id" |
       command jq -r --slurpfile contacts <(kdeconnect::_contacts_json "$id") --arg dev "$id" --arg sort "$sort" --arg hl $'\e['"${hl}m" --arg r $'\e[0m' \
-        --arg name "$(kdeconnect::color kdeconnect_name '1;38;5;111')" --arg dim "$(kdeconnect::color dim '38;5;244')" \
+        --arg name "$(kdeconnect::color kdeconnect_name '38;5;111')" --arg dim "$(kdeconnect::color dim '38;5;244')" \
         --arg new "$(kdeconnect::color kdeconnect_connected '38;5;114')" "$KDECONNECT_JQ$FZX_JQ_CELLS"'
         .data[0][]?.data |
         (.[2] | people) as $who | (.[4] == 1 and .[5] == 0) as $unread | (when) as $date |
@@ -338,7 +338,7 @@ kdeconnect::thread_who() {
 # Starts the watcher that reloads the list when the thread changes (kdeconnect::chat_watch_start)
 kdeconnect::_source_chat() {
   local lines name you dim who
-  name="$(kdeconnect::color kdeconnect_name '1;38;5;111')" you="$(kdeconnect::color kdeconnect_you '38;5;114')"
+  name="$(kdeconnect::color kdeconnect_name '38;5;111')" you="$(kdeconnect::color kdeconnect_you '38;5;114')"
   dim="$(kdeconnect::color dim '38;5;244')"
   kdeconnect::chat_args "$@" || return
   kdeconnect::chat_watch_start

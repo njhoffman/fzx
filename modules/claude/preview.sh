@@ -48,7 +48,7 @@ claude::preview() {
   # split on \x1f: read folds runs of tabs (IFS whitespace), which would shift past empty fields
   row="$(awk -F'\t' -v OFS=$'\x1f' -v d="$dir" '$1 == d { $1 = $1; print; exit }' "$cache" 2> /dev/null)"
   IFS=$'\x1f' read -r _ name kind version _ _ _ _ _ p1 overdue _ sessions src <<< "$row"
-  local c_text=$'\e['"${FZX_COLORS[claude_name]:-1;38;5;111}m" c_kind
+  local c_text=$'\e['"${FZX_COLORS[claude_name]:-38;5;111}m" c_kind
   case "$kind" in
     git) c_kind=$'\e['"${FZX_COLORS[claude_mode_git]:-38;5;110}m" ;;
     dotbare) c_kind=$'\e['"${FZX_COLORS[claude_mode_dotbare]:-38;5;140}m" ;;

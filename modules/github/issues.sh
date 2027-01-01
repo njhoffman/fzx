@@ -135,7 +135,7 @@ github::issue_rows() {
   local r=$'\e[0m' nc=false
   local c_open=$'\e['"${FZX_COLORS[github_open]:-38;5;114}m" c_closed=$'\e['"${FZX_COLORS[github_closed]:-38;5;203}m"
   local c_merged=$'\e['"${FZX_COLORS[github_merged]:-38;5;141}m" c_draft=$'\e['"${FZX_COLORS[github_draft]:-38;5;244}m"
-  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;111}m"
+  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m'
   [[ -n "${NO_COLOR:+x}" ]] && r="" c_open="" c_closed="" c_merged="" c_draft="" o="" n="" d="" b="" nc=true
   local i_open i_closed i_pr i_merged i_prclosed i_draft i_ok i_failed

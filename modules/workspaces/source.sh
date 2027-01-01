@@ -107,7 +107,7 @@ workspaces::source() {
   r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
   local con=$'\e['"${FZX_COLORS[workspaces_open]:-38;5;114}m"
   # shellcheck disable=SC2031  # a key, not the variable of that name
-  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   local cnew=$'\e['"${FZX_COLORS[workspaces_new]:-38;5;81}m"
   [[ -n "${NO_COLOR:+x}" ]] && r="" d="" con="" cnew="" nm=""
   # type<US>icon<US>escape per known type, for awk

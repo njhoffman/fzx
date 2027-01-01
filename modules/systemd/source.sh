@@ -70,7 +70,7 @@ systemd::units() {
     type=()
   fi
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-units "${type[@]}" --no-legend --plain --no-pager "$@" |
-    awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" \
+    awk -v m="$manager" -v src="$files" -v sort="${FZX_SORT:-name}" -v all="$allfiles" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m" \
       "$(systemd::_awk_lib)"'
       function row(rank, unit, icon, sub_, desc) {
         printf "%s\t%s:%s\t%s\t%s %s %s %s\n", (sort == "state" ? rank : "") tolower(unit), m, unit, unit, icon,
@@ -124,7 +124,7 @@ systemd::timers() {
   local manager="$1"
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-timers --all -o json --no-pager |
     systemd::_json_rows unit next last activates |
-    awk -F '\t' -v m="$manager" -v now="$(date +%s)" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" \
+    awk -F '\t' -v m="$manager" -v now="$(date +%s)" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m" \
       "$(systemd::_awk_lib)"'
       $1 == "" { next }
       { left = $2 / 1000000 - now
@@ -142,7 +142,7 @@ systemd::sockets() {
   local manager="$1"
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-sockets --all -o json --no-pager |
     systemd::_json_rows unit listen activates |
-    awk -F '\t' -v m="$manager" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" \
+    awk -F '\t' -v m="$manager" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" -v nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m" \
       "$(systemd::_awk_lib)"'
       $1 == "" { next }
       !($1 in listen) { order[++n] = $1; act[$1] = $3 }

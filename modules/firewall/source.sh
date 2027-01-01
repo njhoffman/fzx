@@ -75,7 +75,7 @@ firewall::header() {
 
 # firewall::rules: `ufw status numbered` as rows: number, to, action (colored), from, comment
 firewall::rules() {
-  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && nm=""
   local out verbose
   local a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m" x=$'\e['"${FZX_COLORS[firewall_deny]:-38;5;203}m"
@@ -149,7 +149,7 @@ firewall::profiles() {
 
 # firewall::apps: the header row, then the profiles: name, ports, title, and the rules that name it (root)
 firewall::apps() {
-  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  local nm=$'\e['"${FZX_COLORS[name]:-38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && nm=""
   local verbose="" rules="" shown=""
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m"

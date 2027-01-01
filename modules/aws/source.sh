@@ -105,7 +105,7 @@ aws::_read() {
 
 aws::_source_ec2() {
   local out dim rst=$'\e[0m' name run pend stop hl="${FZX_COLORS[sorted]:-4}" sort="${FZX_SORT:-state}" filter=() none="no EC2 instances"
-  dim="$(aws::color dim '38;5;244')" name="$(aws::color aws_name '1;38;5;111')"
+  dim="$(aws::color dim '38;5;244')" name="$(aws::color aws_name '38;5;111')"
   run="$(aws::color aws_running '38;5;114')" pend="$(aws::color aws_pending '38;5;252')"
   stop="$(aws::color aws_stopped '38;5;203')"
   if [[ " ${FZX_TOGGLES:-} " != *" all "* ]]; then
@@ -146,7 +146,7 @@ aws::_source_ec2() {
 
 aws::_source_logs() {
   local out dim rst=$'\e[0m' name hl="${FZX_COLORS[sorted]:-4}" sort="${FZX_SORT:-name}"
-  dim="$(aws::color dim '38;5;244')" name="$(aws::color aws_name '1;38;5;111')"
+  dim="$(aws::color dim '38;5;244')" name="$(aws::color aws_name '38;5;111')"
   fzx::require header
   fzx::header_print 1 "$([[ "$sort" == size ]] && echo SIZE || echo NAME)" NAME 48 0 SIZE 9 1 RETENTION 0 0
   aws::_read "log groups" out logs describe-log-groups --output text --query \
