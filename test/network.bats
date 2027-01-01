@@ -238,10 +238,10 @@ EOF
 
 @test "wifi actions: a saved network comes up by name, a new one asks; disconnect the wifi device; rescan" {
   act wifi connect AA:BB:CC:00:00:02
-  grep -qx 'nmcli connection up id home' "$CALLS"
+  grep -qx 'nmcli connection up id home ap AA:BB:CC:00:00:02' "$CALLS"
   # a name with a colon, which nmcli escapes unless told not to
   act wifi connect AA:BB:CC:00:00:04
-  grep -qx 'nmcli connection up id cafe: up' "$CALLS"
+  grep -qx 'nmcli connection up id cafe: up ap AA:BB:CC:00:00:04' "$CALLS"
   act wifi connect AA:BB:CC:00:00:01
   grep -qx 'nmcli --ask device wifi connect AA:BB:CC:00:00:01' "$CALLS"
   act wifi disconnect AA:BB:CC:00:00:02
@@ -327,4 +327,37 @@ EOF
   ! kill -0 "$other" 2> /dev/null || false
   run src ports
   [[ "$output" != *"$MINE,$MINE"* ]]
+}
+
+@test "routes: a typed route's destination is its prefix, a hop's its route's" {
+  stub ip << 'EOS'
+case "$*" in
+  route)
+    printf 'default proto static metric 100 \n\tnexthop via 10.1.0.2 dev eth0 weight 1 \n\tnexthop via 10.2.0.2 dev eth1 weight 3 \n'
+    printf 'blackhole 10.9.0.0/16 \nlocal 10.7.0.1 dev eth0 scope host \n' ;;
+  '-6 route') printf 'unreachable fd09::/64 dev lo metric 1024 pref medium\n' ;;
+esac
+EOS
+  run src routes
+  [ "$(cut -f1,2 <<< "$output" | tail -n +2)" = "$(printf '%s\t%s\n' default default default default default default \
+    10.9.0.0/16 10.9.0.0/16 '10.7.0.1 dev eth0' 10.7.0.1 'fd09::/64 dev lo' fd09::/64)" ]
+  [[ "${lines[3]}" =~ default\ +10\.2\.0\.2\ +eth1\ +nexthop\ weight\ 3$ ]]
+  [[ "${lines[4]}" =~ 10\.9\.0\.0/16\ +blackhole$ ]]
+  [[ "${lines[6]}" =~ fd09::/64\ +lo\ +unreachable\ metric\ 1024\ pref\ medium$ ]]
+}
+
+@test "services: a name's escaped UTF-8 bytes are its characters, in a UTF-8 locale too" {
+  stub avahi-browse << 'EOS'
+printf '=;wlan0;IPv4;Caf\\195\\169\\032\\226\\128\\148\\032TV;_http._tcp;local;tv.local;192.168.1.50;80;\n'
+EOS
+  LC_ALL=C.UTF-8 run src services
+  [[ "${lines[1]}" == *$'\t'"Café — TV "* ]]
+}
+
+@test "wifi: a rescan that fails says so" {
+  stub nmcli 'echo "Error: Scanning not allowed immediately following previous scan." >&2; exit 1'
+  run act wifi rescan
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Scanning not allowed"* ]]
+  [[ "$(grep '^action  rescan ' "$NET/components.tsv")" == *",notify,reload" ]]
 }

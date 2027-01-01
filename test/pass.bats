@@ -356,3 +356,16 @@ wait_for() {
   run action rename web/mail
   [ ! -s "$CALLS" ]
 }
+
+@test "entries: a linked entry and the entries of a linked folder, listed and counted; a link to nothing is not" {
+  mkdir -p "$BATS_TEST_TMPDIR/shared"
+  echo x > "$BATS_TEST_TMPDIR/shared/wifi.gpg"
+  ln -s "$BATS_TEST_TMPDIR/shared" "$STORE/team"
+  ln -s bank.gpg "$STORE/bank2.gpg"
+  ln -s nowhere.gpg "$STORE/broken.gpg"
+  run rows
+  [ "$(cut -f1 <<< "$output" | paste -sd' ')" = "bank bank2 team/wifi web/mail" ]
+  source "$PM/manifest.sh"
+  load_libs log config
+  [ "$(pass::summary pass)" = "4 entries" ]
+}

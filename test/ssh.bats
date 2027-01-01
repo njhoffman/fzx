@@ -78,10 +78,13 @@ src() { "$SSHM/source.sh"; }
 
 @test "connect: a tmux window a host (after the origin pane's from the popup); outside tmux, here" {
   TMUX=x "$SSHM/actions.sh" connect me@desk box.lan
-  grep -qx 'tmux new-window -n desk ssh me@desk' "$CALLS"
-  grep -qx 'tmux new-window -n box ssh box.lan' "$CALLS"
+  grep -q '^tmux new-window -n desk bash -c ' "$CALLS"
+  grep -qx '  exit "$rc" ssh me@desk' "$CALLS"
+  grep -q '^tmux new-window -n box bash -c ' "$CALLS"
+  grep -qx '  exit "$rc" ssh box.lan' "$CALLS"
   TMUX=x FZX_ORIGIN_PANE=%4 "$SSHM/actions.sh" connect nas
-  grep -qx 'tmux new-window -a -t %4 -n nas ssh nas' "$CALLS"
+  grep -q '^tmux new-window -a -t %4 -n nas bash -c ' "$CALLS"
+  grep -qx '  exit "$rc" ssh nas' "$CALLS"
   : > "$CALLS"
   TMUX="" "$SSHM/actions.sh" connect desk nas
   [ "$(cat "$CALLS")" = "ssh desk" ]
@@ -290,7 +293,8 @@ STUB
 @test "another port: connect takes the target as it is; copies, copy-id and the preview get the port" {
   local t=ssh://me@git.lan:2222
   TMUX=x "$SSHM/actions.sh" connect "$t"
-  grep -qx "tmux new-window -n git ssh $t" "$CALLS"
+  grep -q '^tmux new-window -n git bash -c ' "$CALLS"
+  grep -qx "  exit \"\$rc\" ssh $t" "$CALLS"
   "$SSHM/actions.sh" copy-id "$t"
   grep -qx 'ssh-copy-id -p 2222 me@git.lan' "$CALLS"
   load_libs log
@@ -325,4 +329,64 @@ STUB
   run ssh::hosts
   [ "$(printf '%s\n' "$output" | cut -f1 | sort | tr '\n' ' ')" = "me@ssh://ported:2222 root@rooted slow ssh://files:2022 ssh://glued:2200 tunnel " ] ||
     [ "$(printf '%s\n' "$output" | cut -f1 | sort | tr '\n' ' ')" = "root@rooted slow ssh://files:2022 ssh://glued:2200 ssh://me@ported:2222 tunnel " ]
+}
+
+@test "hosts: IPv6 addresses in known_hosts are left out as IPv4 ones are" {
+  printf '%s ssh-ed25519 AAAA\n' 2001:db8::1 'fe80::1%eth0' '[2001:db8::2]:2222' '[fe80::a%eth0]:22' 10.0.0.7 six.lan,2001:db8::3 > "$FZX_SSH_KNOWN_HOSTS"
+  load_libs log
+  source "$SSHM/source.sh" || :
+  run ssh::from_known_hosts
+  [ "$output" = $'six.lan\tknown\t\t' ]
+}
+
+@test "send and fetch: a local name with a colon is not taken for a host" {
+  load_libs log
+  source "$SSHM/actions.sh" || :
+  cd "$BATS_TEST_TMPDIR"
+  touch a:b.txt
+  # the answers, in order
+  fzx::ask() { printf -v "$3" '%s' "${ANSWERS[0]}"; ANSWERS=("${ANSWERS[@]:1}"); }
+  fzx::require() { :; }
+  ANSWERS=(a:b.txt srv)
+  ssh::send desk
+  grep -qxF 'rsync -a --info=progress2 -- ./a:b.txt desk:srv' "$CALLS"
+  ANSWERS=("$PWD/a:b.txt" srv)
+  ssh::send desk
+  grep -qxF "rsync -a --info=progress2 -- $PWD/a:b.txt desk:srv" "$CALLS"
+  ANSWERS=(log c:d)
+  ssh::fetch desk
+  grep -qxF 'rsync -a --info=progress2 -- desk:log ./c:d' "$CALLS"
+  ssh::_fetch_into c:d desk /y
+  grep -qxF 'rsync -a -s --info=progress2 -- desk:/y ./c:d/' "$CALLS"
+}
+
+@test "connect: a window whose ssh fails stays until a key, its error readable; any other exit closes it" {
+  local real i
+  rm "$BATS_TEST_TMPDIR/bin/tmux"
+  real="$(command -v tmux)" || skip "tmux not installed"
+  printf '#!/usr/bin/env bash\nexec "%s" -S "%s/t.sock" "$@"\n' "$real" "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/bin/tmux"
+  # refused: 255; up: runs until told to end
+  mkfifo "$BATS_TEST_TMPDIR/end"
+  cat > "$BATS_TEST_TMPDIR/bin/ssh" << 'STUB'
+#!/usr/bin/env bash
+[[ "$1" == refused ]] && { echo "connect to host refused port 22: Connection refused" >&2; exit 255; }
+exec cat "$BATS_TEST_TMPDIR/end"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/"{tmux,ssh}
+  tmux -f /dev/null new-session -d -s keep -x 80 -y 20 'sleep 60'
+  local ok=1
+  {
+    TMUX="$BATS_TEST_TMPDIR/t.sock,1,0" "$SSHM/actions.sh" connect refused up
+    for ((i = 0; i < 100; i++)); do [[ "$(tmux capture-pane -p -t keep:refused)" == *"press a key"* ]] && break; sleep 0.1; done
+    [[ "$(tmux capture-pane -p -t keep:refused)" == *"Connection refused"*"press a key"* ]] || ok="no message"
+    # tmux names what ssh runs as, not the bash around it
+    for ((i = 0; i < 50; i++)); do [[ "$(tmux display-message -p -t keep:up '#{pane_current_command}')" == cat ]] && break; sleep 0.1; done
+    [[ "$(tmux display-message -p -t keep:up '#{pane_current_command}')" == cat ]] || ok="bash named"
+    tmux send-keys -t keep:refused x
+    timeout 5 bash -c ': > "$BATS_TEST_TMPDIR/end"'
+    for ((i = 0; i < 100; i++)); do [[ "$(tmux list-windows -t keep -F '#W' | wc -l)" == 1 ]] && break; sleep 0.1; done
+    [[ "$(tmux list-windows -t keep -F '#W' | wc -l)" == 1 ]] || ok="windows left"
+  } || :
+  tmux kill-server || :
+  [ "$ok" = 1 ] || { echo "$ok"; false; }
 }

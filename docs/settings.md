@@ -518,6 +518,9 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_TRANSCRIPT_WATCH_GAP` = `2`: the fewest seconds between the watcher's reloads (also never less than twice the last load's time)
 - `FZX_TRANSCRIPT_TAIL_BYTES` = `4000000`: the sessions preview reads this many bytes from a transcript's end (the whole file when they hold too little)
 - `FZX_TRANSCRIPT_SESSIONS` = `60`: sessions listed in the sessions mode
+- `FZX_WORD_NTHS[log]` = `none`: a shell completion inserts session ids (fzx rows); an entry's id is its place in the transcript, no word to type
+- `FZX_WORD_NTHS[prompts]` = `none` (as above)
+- `FZX_WORD_NTHS[all]` = `none` (as above)
 - `FZX_TRANSCRIPT_WATCH_INOTIFY` = `1`: 0: the watcher polls even where inotifywait is installed
 
 ## workspaces

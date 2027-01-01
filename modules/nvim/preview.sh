@@ -6,15 +6,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/../files/preview.sh"
 # shellcheck source=./actions.sh
 source "$(dirname "${BASH_SOURCE[0]}")/actions.sh"
 
-# nvim::_preview_text <path> <line>: the buffer's text (nvim::_find's) from nvim, drawn as a file of its name
+# nvim::_preview_text <path> <line> <unsaved>: the buffer's text (nvim::_find's) from nvim, drawn as a file of its name,
+# and said to have unsaved changes when unsaved is 1 (a terminal, or a new file nothing was typed in, has none)
 nvim::_preview_text() {
-  local tmp name="${1##*/}" from=1 line="${2:-1}" rc=0
+  local tmp name="${1##*/}" from=1 line="${2:-1}" rc=0 label=""
   # what there is to see of a long one
   ((line > 2000)) && from=$((line - 1000))
   fzx::mktemp tmp -d || return
   name="${name:-buffer}"
+  [[ "${3:-0}" != 1 ]] || label=$'  \e['"${FZX_COLORS[nvim_unsaved]:-38;5;215}munsaved changes"$'\e[0m'
   if nvim::_expr "join(getbufline($buf, $from, $((from + 4000))), \"\\n\")" > "$tmp/$name"; then
-    printf '\e[38;5;244m%s\e[0m  \e[%smunsaved changes\e[0m\n' "${1/#"$HOME"/\~}" "${FZX_COLORS[nvim_unsaved]:-38;5;215}"
+    printf '\e[38;5;244m%s\e[0m%s\n' "$([[ -n "$1" ]] && printf '%s' "${1/#"$HOME"/\~}" || printf '[No Name]')" "$label"
     declare -F fzx::preview_body > /dev/null || fzx::require preview
     FZF_PREVIEW_LINES="$((${FZF_PREVIEW_LINES:-40} - 1))" fzx::preview_body "$tmp/$name" "$((line - from + 1))" || rc=$?
   else
@@ -38,7 +40,7 @@ nvim::preview() {
       return
     fi
     nvim::_find "$id" 2>&1 || return
-    nvim::_preview_text "$path" "$line" 2>&1
+    nvim::_preview_text "$path" "$line" "$changed" 2>&1
   else
     nvim::_find "$id" 2>&1 || return
     printf '%sdirectory%s  %s\n%swhere%s      %s\n%sprocess%s    %s\n%ssocket%s     %s\n' "$D" "$R" "${path:--}" "$D" "$R" "${where:-no tmux pane}" \

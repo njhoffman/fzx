@@ -119,7 +119,7 @@ systemd::_json_rows() {
     }'
 }
 
-# systemd::timers <manager>: next run (in N), last run (N ago), the unit it activates
+# systemd::timers <manager>: next run (in N, "due" once that time has passed), last run (N ago), the unit it activates
 systemd::timers() {
   local manager="$1"
   SYSTEMD_COLORS=0 command systemctl "--$manager" list-timers --all -o json --no-pager |
@@ -127,7 +127,8 @@ systemd::timers() {
     awk -F '\t' -v m="$manager" -v now="$(date +%s)" -v sort="${FZX_SORT:-name}" -v hl=$'\e['"${FZX_COLORS[sorted]:-4}m" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" \
       "$(systemd::_awk_lib)"'
       $1 == "" { next }
-      { next_ = ($2 + 0 > 0) ? "in " rel($2 / 1000000 - now) : "-"
+      { left = $2 / 1000000 - now
+        next_ = ($2 + 0 > 0) ? (left < 0 ? "due" : "in " rel(left)) : "-"
         last = ($3 + 0 > 0) ? rel(now - $3 / 1000000) " ago" : "never"
         icon = ($2 + 0 > 0) ? "\033[32m●\033[0m" : "\033['"${FZX_COLORS[faint]:-38;5;240}"'m○\033[0m"
         key = sort == "state" ? (($2 + 0 > 0) ? sprintf("0%020d", $2) : "1") : ""

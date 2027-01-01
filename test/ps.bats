@@ -345,3 +345,26 @@ stub() {
   run "$PS_DIR/actions.sh" trace 1
   [ "$status" -eq 0 ]
 }
+
+@test "source and preview: a user name over 8 characters is whole" {
+  # ps as it answers: a name cut to 8 unless a width is asked for
+  stub ps '[[ "$*" == *user:32* ]] && u=systemd-resolve || u=systemd+
+    case "$*" in
+      *pid=,*) echo "$$ 1 $u 01:00 0.0 0.1 2048 4096 1 Ss Thu Dec 31 10:00:00 2026" ;;
+      *) printf "%5s %5s %-32s %s\n" PID PPID USER "%CPU %MEM RSS ELAPSED STAT TT COMMAND" 101 1 "$u" "0.0 0.1 2048 01:00 Ss ? resolved" ;;
+    esac'
+  run "$PS_DIR/source.sh"
+  [[ "${lines[1]}" == *" systemd-resolve "* ]]
+  [[ "${lines[0]}" == *"USER            %CPU"* ]]
+  FZX_ICONS=none run "$PS_DIR/preview.sh" "$$"
+  [[ "${lines[0]}" == *"user systemd-resolve"* ]]
+}
+
+@test "source: --ppid 2 lists the kernel threads without the toggle; the others stay without them" {
+  stub ps 'printf "%s\n" "PID PPID USER %CPU %MEM RSS ELAPSED STAT TT COMMAND" \
+    "  3    2 root  0.0  0.0   0   01:00 I    ?  [kworker/0:1]"'
+  run "$PS_DIR/source.sh" --ppid 2
+  [[ "$output" == *"[kworker/0:1]"* ]]
+  FZX_MODE=all run "$PS_DIR/source.sh"
+  [[ "$output" != *kworker* ]]
+}

@@ -368,3 +368,18 @@ NVIM
   [ "$status" -eq 0 ]
   [[ "$output" != *"Expecting"* ]]
 }
+
+@test "tmux-env: run replays a binding on ; (and M-;), which tmux would take for the end of its command" {
+  export TMUX=fake TEST_TMUX_CLIENT=/dev/pts/77 TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
+  tmux bind-key -n 'M-\;' display-message 'alt'
+  local key meta
+  for key in ';' 'M-;'; do
+    meta="$(src keys | awk -F'\t' '{ print $3 }' | jq -c --arg k "$key" 'select(.key == $k and (.command // "") != "" and (.table == "prefix" or .table == "root"))' 2> /dev/null | head -1)"
+    [ -n "$meta" ]
+    rm -f "$TEST_TMUX_KEYS_LOG"
+    run act keys run --pane "$PANE" -- "$meta"
+    [ "$status" -eq 0 ]
+    if [[ "$key" == ';' ]]; then wait_log 2; else wait_log 1; fi
+    [ "$(tail -1 "$TEST_TMUX_KEYS_LOG")" = "send-keys -K -c /dev/pts/77 -- ${key%;}\\;" ]
+  done
+}

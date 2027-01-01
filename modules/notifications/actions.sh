@@ -22,7 +22,7 @@ notifications::_show() {
 
 # notifications::action <name> [ids...]
 notifications::action() {
-  local action="${1:-}" mode="${FZX_MODE:-history}" id rc=0 out ids=() urls=() apps=()
+  local action="${1:-}" mode="${FZX_MODE:-history}" id rc=0 out ids=() urls=() apps=() texts=()
   shift
   # rows without an id (a note) are none
   for id; do
@@ -43,7 +43,13 @@ notifications::action() {
       ;;
     copy)
       fzx::require builtin
-      for id in "${ids[@]}"; do notifications::text "$id"; done | fzx::clip
+      # the ones still there; with none, the clipboard keeps what it has
+      for id in "${ids[@]}"; do
+        out="$(notifications::text "$id")"
+        if [[ -n "$out" ]]; then texts+=("$out"); else printf 'notifications: nothing to copy: it is gone or has no text\n' >&2; rc=1; fi
+      done
+      ((${#texts[@]} == 0)) || printf '%s\n' "${texts[@]}" | fzx::clip || rc=$?
+      return "$rc"
       ;;
     open)
       # shellcheck disable=SC2016

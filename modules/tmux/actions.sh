@@ -156,6 +156,9 @@ tmux::action() {
       [[ "$mode" != buffers ]] || return 0
       tmux::ask "rename $id to:" value names || return 0
       [[ -n "$value" ]] || return 0
+      # tmux expands a name as a format, #(command) included, and takes a ; at the end as the end of its command
+      fzx::tmux_literal "$value" value
+      [[ "$value" != *';' ]] || value="${value%;}\\;"
       case "$mode" in
         sessions) command tmux rename-session -t "$id" -- "$value" ;;
         windows) command tmux rename-window -t "$id" -- "$value" ;;

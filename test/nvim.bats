@@ -274,3 +274,13 @@ real_expr() { nvim --server "$T/real" --remote-expr "$1" < /dev/null; }
   [[ "$output" == *"$HOME/b.txt"* ]]
   [ "$(stat -c %Y "$T/st/nvim/shada/main.shada")" = "$(date -d '2020-01-01' +%s)" ]
 }
+
+@test "preview: a buffer without a file and without changes is not said to have unsaved ones" {
+  FZX_MODE=buffers run "$NV/preview.sh" 4001:4 term://zsh 1 0
+  output="$(plain <<< "$output")"
+  [[ "$output" == *'term://zsh'*'unsaved one'* && "$output" != *'unsaved changes'* ]]
+  FZX_MODE=buffers run "$NV/preview.sh" 4001:3 '' 1 0
+  [[ "$output" == *'[No Name]'* && "$output" != *'unsaved changes'* ]]
+  FZX_MODE=buffers run "$NV/preview.sh" 4001:3 '' 1 1
+  [[ "$output" == *'[No Name]'*'unsaved changes'* ]]
+}

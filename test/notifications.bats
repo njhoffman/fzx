@@ -108,3 +108,16 @@ act() { "$NT/actions.sh" "$@"; }
   act show ""
   [ ! -s "$CALLS" ]
 }
+
+@test "copy: one that is gone leaves the clipboard as it is; with others, they are copied and it is said" {
+  echo before > "$T/clipboard"
+  run act copy 99@1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"nothing to copy"* ]]
+  [ "$(cat "$T/clipboard")" = before ]
+  run act copy "$NEW" 99@1
+  [ "$status" -eq 1 ]
+  [ "$(cat "$T/clipboard")" = $'Second song\nby me' ]
+  act copy "$NEW" "$OLD"
+  [ "$(cat "$T/clipboard")" = $'Second song\nby me\nFirst song' ]
+}

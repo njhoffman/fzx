@@ -327,3 +327,12 @@ stub_systemctl() {
   run "$MODS/systemd/actions.sh" reset-failed user:a.timer
   [ "$output" = "systemctl --user reset-failed -- a.timer" ]
 }
+
+@test "systemd: a timer whose time has passed is due" {
+  stub_cmd systemctl 'case "$*" in
+    *--user*list-timers*) printf "[{\"next\":%s000000,\"last\":null,\"unit\":\"late.timer\",\"activates\":\"late.service\"}]\n" "$(($(date +%s) - 600))" ;;
+    *) echo "[]" ;;
+  esac'
+  FZX_MODE=timers run "$MODS/systemd/source.sh"
+  [[ "$(printf '%s\n' "$output" | plain)" =~ late\.timer\ +due\ +never\ +late\.service ]]
+}

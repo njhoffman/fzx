@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # pass source: rows "id<TAB>display<TAB>entry". entries: every NAME.gpg under the store (FZX_PASS_DIR; .git and
-# .extensions left out), the folder dimmed and how long ago it changed; $FZX_SORT name (default) or recent.
+# .extensions left out; linked entries and folders followed, as pass does), the folder dimmed and how long ago it
+# changed; $FZX_SORT name (default) or recent.
 # fields (--entry NAME): the entry decrypted once (pass show) into its fields' names only, id NAME\x1fLINE: line
 # 1 is the password, an otpauth:// line the otp, a "key: value" line its key, any other line "line N". No
 # value is printed, kept or logged; the actions decrypt again for the one they need (pass::value).
@@ -46,7 +47,7 @@ pass::entries() {
   local dir
   dir="$(pass::dir)"
   [[ -d "$dir" ]] || { printf 'pass: no password-store at %s (FZX_PASS_DIR, PASSWORD_STORE_DIR)\n' "$dir" >&2; return 2; }
-  command find -H "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -printf '%T@\t%P\n' 2> /dev/null |
+  command find -L "$dir" \( -name .git -o -name .extensions \) -prune -o -name '*.gpg' -type f -printf '%T@\t%P\n' 2> /dev/null |
     sed 's/\.gpg$//'
 }
 

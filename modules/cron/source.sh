@@ -11,13 +11,15 @@
 # PERIOD days after their last run (the mtime of FZX_CRON_ANACRON_SPOOL/ID).
 
 # cron::_parse <kind> <file label> [user]: the entries of a crontab on stdin, one record per line:
-# id, kind, user, schedule, command, expr1, expr2, state ("", disabled, reboot, invalid,
+# id, kind, user, schedule, command, expr1, expr2, state ("", disabled, reboot, invalid, random (no expressions:
+# cronie's LOW~HIGH is a value it picked when it read the crontab, which nothing tells),
 # anacron:PERIOD:DELAY:JOB or anacron-off:PERIOD:DELAY:JOB). kind user is your crontab, spool another
 # user's (user names them), system crontabs have a user field, anacrontab "PERIOD DELAY JOB COMMAND".
 # Commented-out lines that parse as entries are disabled ones; in system files their user must exist (the
 # example line "* * * * * user-name command" does not count). CRON_TZ= lines move the schedules that
 # follow into that zone where cron honors it (cron::honors_tz)
 cron::_parse() {
+  # (tzok: cronie, so its random ranges too: Debian's cron rejects those)
   local users="" tzok=0
   [[ "$1" == system ]] && users=" $(getent passwd 2> /dev/null | cut -d: -f1 | tr '\n' ' ') "
   cron::honors_tz && tzok=1
@@ -38,7 +40,8 @@ cron::_parse() {
       if (which == "dow" && s in dow) return dow[s]
       return -1
     }
-    # expand(field, lo, hi, which): "*" or the sorted comma list of the values; "" when invalid
+    # expand(field, lo, hi, which): "*" or the sorted comma list of the values; "" when invalid. One with a random
+    # range (either end may be left out, no step) sets rnd
     function expand(f, lo, hi, which,   parts, n, i, p, step, a, b, v, seen, out, k) {
       if (f == "*") return "*"
       n = split(f, parts, ",")
@@ -46,7 +49,12 @@ cron::_parse() {
       for (i = 1; i <= n; i++) {
         p = parts[i]; step = 1
         if (p ~ /\//) { step = substr(p, index(p, "/") + 1); p = substr(p, 1, index(p, "/") - 1); if (step !~ /^[0-9]+$/ || step == 0) return "" }
-        if (p == "*") { a = lo; b = hi }
+        if (p ~ /~/) {
+          if (!tzok || index(parts[i], "/")) return ""
+          v = index(p, "~"); a = (v == 1 ? lo : num(substr(p, 1, v - 1), which)); b = (v == length(p) ? hi : num(substr(p, v + 1), which))
+          rnd = 1
+        }
+        else if (p == "*") { a = lo; b = hi }
         else if (p ~ /-/) { a = num(substr(p, 1, index(p, "-") - 1), which); b = num(substr(p, index(p, "-") + 1), which) }
         else { a = num(p, which); b = (step > 1 ? hi : a) }
         if (a < 0 || b < 0 || a > b || a < lo || b > hi) return ""
@@ -62,17 +70,18 @@ cron::_parse() {
     }
     # entry(sched, user, cmd, state): one record, the schedule turned into expressions
     function entry(sched, user, cmd, state,   f, n, mi, ho, dm, mo, dw, e1, e2) {
-      e1 = e2 = ""
+      e1 = e2 = ""; rnd = 0
       if (sched == "@reboot") state = (state == "" ? "reboot" : state)
       else {
         n = split(sched in at ? at[sched] : sched, f, " ")
         mi = expand(f[1], 0, 59, ""); ho = expand(f[2], 0, 23, ""); dm = expand(f[3], 1, 31, "")
         mo = expand(f[4], 1, 12, "mon"); dw = expand(f[5], 0, 7, "dow")
         if (n != 5 || mi == "" || ho == "" || dm == "" || mo == "" || dw == "") return 0
-        if (f[3] !~ /^\*/ && f[5] !~ /^\*/) { e1 = cal(mi, ho, dm, mo, "*"); e2 = cal(mi, ho, "*", mo, dw) }
+        if (rnd) state = (state == "" ? "random" : state)
+        else if (f[3] !~ /^\*/ && f[5] !~ /^\*/) { e1 = cal(mi, ho, dm, mo, "*"); e2 = cal(mi, ho, "*", mo, dw) }
         else e1 = cal(mi, ho, dm, mo, dw)
         # systemd takes a zone after the time
-        if (tzok && tz != "") { e1 = e1 " " tz; if (e2 != "") e2 = e2 " " tz }
+        if (tzok && tz != "" && e1 != "") { e1 = e1 " " tz; if (e2 != "") e2 = e2 " " tz }
       }
       gsub(/\t/, " ", cmd)
       print kind ":" file ":" NR, kind, user, sched, cmd, e1, e2, state
@@ -322,10 +331,10 @@ cron::_rows() {
       off = ($8 == "disabled" || $8 ~ /^anacron-off:/)
       if (off) nx = "disabled"
       else if ($8 == "reboot") nx = "at boot"
-      else if ($8 == "invalid") nx = "invalid"
+      else if ($8 == "invalid" || $8 == "random") nx = $8
       else if ($9 == "") nx = "never"
       else nx = rel($9)
-      nc = (nx == "invalid" ? x : (nx == "disabled" || nx == "at boot" || nx == "never") ? d : "")
+      nc = (nx == "invalid" ? x : (nx == "disabled" || nx == "at boot" || nx == "never" || nx == "random") ? d : "")
       nxs = (sort == "next" ? nc hl pad(nx, 12) r : nc pad(nx, 12) r)
       srt = (sort == "next" ? ($9 == "" ? 9999999999 : $9) : sprintf("%s %06d", f, line))
       disp = nxs "  " s pad(sched, 18) r "  " u pad($3, 8) r "  " (off ? d $5 r : $5) "  " d src r
@@ -336,16 +345,21 @@ cron::_rows() {
 # cron::scripts <records with next>: the run-parts directories' scripts, each with the next run of the job
 # that runs its directory (an anacron job before a crontab line: /etc/crontab defers to anacron)
 cron::scripts() {
-  local recs="$1" dir f period nx job now="${FZX_CRON_NOW:-$EPOCHSECONDS}" when name
+  local recs="$1" dir f period nx job state now="${FZX_CRON_NOW:-$EPOCHSECONDS}" when name
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" s=$'\e['"${FZX_COLORS[cron_schedule]:-38;5;110}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" s="" r=""
   for dir in ${FZX_CRON_SCRIPT_DIRS:-/etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly}; do
     [[ -d "$dir" ]] || continue
     period="${dir##*/}" period="${period#cron.}"
-    IFS=$'\t' read -r nx job < <(awk -F '\t' -v dir="$dir" '
-      index($5, dir) && $8 != "disabled" && $8 !~ /^anacron-off:/ { k = ($2 == "anacron" ? 0 : 1); if (!(k in best) || $9 < nx[k]) { best[k] = $1; nx[k] = $9 } }
-      END { if (0 in best) print nx[0] "\t" best[0]; else if (1 in best) print nx[1] "\t" best[1] }' "$recs")
+    # (\x1f: nx may be empty, and a tab is IFS whitespace; a job without a time comes after one with)
+    IFS=$'\x1f' read -r nx job state < <(awk -F '\t' -v OFS='\037' -v dir="$dir" '
+      index($5, dir) && $8 != "disabled" && $8 !~ /^anacron-off:/ {
+        k = ($2 == "anacron" ? 0 : 1)
+        if (!(k in best) || ($9 != "" && (nx[k] == "" || $9 + 0 < nx[k] + 0))) { best[k] = $1; nx[k] = $9; st[k] = $8 }
+      }
+      END { k = (0 in best) ? 0 : 1; if (k in best) print nx[k], best[k], st[k] }' "$recs")
     if [[ -z "$job" ]]; then when="no job runs it"
+    elif [[ "$state" == random ]]; then when=random
     elif [[ -z "$nx" ]]; then when=never
     else cron::_in $((nx - now)) when; fi
     for f in "$dir"/*; do

@@ -92,9 +92,11 @@ sessions::source() {
     fi
     printf '%s%-22s%s' "$([[ "$current" == "$sid" ]] && printf '%s' "$b")" "$module${mode:+:$mode}" "$r"
     printf '  %s%4s%s' "$d" "$label" "$r"
-    printf '  %-24s' "${cwd/#$HOME/\~}"
-    ((${#args[@]})) && printf '  %s' "${args[*]}"
-    [[ -n "$query" ]] && printf '  %sq:%s %s' "$d" "$r" "$query"
+    # a line break or a tab in them would split the row
+    cwd="${cwd/#$HOME/\~}"
+    printf '  %-24s' "${cwd//[[:cntrl:]]/ }"
+    ((${#args[@]})) && args=("${args[*]}") && printf '  %s' "${args[0]//[[:cntrl:]]/ }"
+    [[ -n "$query" ]] && printf '  %sq:%s %s' "$d" "$r" "${query//[[:cntrl:]]/ }"
     printf '\n'
   done < <(sessions::_tree)
 }

@@ -50,13 +50,14 @@ ssh::from_config() {
   awk "$SSH_AWK_WORDS"'{ n = words($0, w); if (w[1] == "host") for (i = 2; i <= n; i++) if (w[i] != "" && w[i] !~ /[*?!]/) print w[i] "\tconfig\t\t" }' "${files[@]}"
 }
 
-# ssh::from_known_hosts: "host<TAB>known<TAB><TAB>" an unhashed known_hosts name ([host]:port as ssh://host:port)
+# ssh::from_known_hosts: "host<TAB>known<TAB><TAB>" an unhashed known_hosts name ([host]:port as ssh://host:port);
+# addresses, IPv4 and IPv6 (a colon left once the port is off), are none
 ssh::from_known_hosts() {
   local f="${FZX_SSH_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}"
   [[ -f "$f" ]] || return 0
   awk '$1 !~ /^(\||#|@)/ && NF >= 3 {
       n = split($1, names, ",")
-      for (i = 1; i <= n; i++) { h = names[i]; port = ""; if (match(h, /\]:[0-9]+$/)) port = substr(h, RSTART + 1); sub(/^\[/, "", h); sub(/\]:[0-9]+$/, "", h); if (port == ":22" || h ~ /:/) port = ""; if (h !~ /^[0-9.:]+$/) print (port == "" ? h : "ssh://" h port) "\tknown\t\t" }
+      for (i = 1; i <= n; i++) { h = names[i]; port = ""; if (match(h, /\]:[0-9]+$/)) port = substr(h, RSTART + 1); sub(/^\[/, "", h); sub(/\]:[0-9]+$/, "", h); if (port == ":22") port = ""; if (h !~ /^[0-9.]+$/ && h !~ /:/) print (port == "" ? h : "ssh://" h port) "\tknown\t\t" }
     }' "$f"
 }
 

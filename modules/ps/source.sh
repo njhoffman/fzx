@@ -127,10 +127,13 @@ ps::source() {
       ;;
   esac
   [[ -n "$ppid" ]] && scope=(--ppid "$ppid")
+  # kthreadd's children are all kernel threads: asked for by name, they are shown
+  [[ "$ppid" == 2 ]] && kernel=1
 
   # ps exits 1 both on errors and when nothing matches; only a match-less run still prints the header
+  # (user:32: ps cuts a name to 8 otherwise, "systemd+"; the longest name useradd makes)
   local out rc
-  out="$(command ps -ww "${scope[@]}" -o pid,ppid,user,%cpu,%mem,rss,etime,stat,tty,args "${sort[@]}")"
+  out="$(command ps -ww "${scope[@]}" -o pid,ppid,user:32,%cpu,%mem,rss,etime,stat,tty,args "${sort[@]}")"
   rc=$?
   if ((rc != 0)) && [[ "$out" != *PID* ]]; then
     return "$rc"

@@ -57,7 +57,8 @@ network::action() {
       id="${1:-}"
       ssid="$(command nmcli -e no -g SSID device wifi list bssid "$id" --rescan no 2> /dev/null | head -1)"
       if [[ -n "$ssid" ]] && grep -qxF -- "$ssid" <<< "$(command nmcli -e no -g NAME connection show)"; then
-        command nmcli connection up id "$ssid" || rc=$?
+        # the access point picked, not the one NetworkManager likes best
+        command nmcli connection up id "$ssid" ap "$id" || rc=$?
       else
         command nmcli --ask device wifi connect "$id" || rc=$?
       fi
@@ -65,7 +66,7 @@ network::action() {
     disconnect:wifi)
       command nmcli device disconnect "$(network::_wifi_device)" || rc=$?
       ;;
-    rescan:wifi) command nmcli device wifi rescan 2> /dev/null; sleep 2 ;;
+    rescan:wifi) if command nmcli device wifi rescan; then sleep 2; else rc=$?; fi ;;
     rescan:services) rm -f -- "$FZX_CACHE_DIR/network/services" ;;
     open:services)
       local type addr port scheme

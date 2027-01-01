@@ -331,3 +331,17 @@ HELPER
   [[ "$output" == *$'\n'name$'\xff\t'* ]]
 }
 
+
+@test "tmux: rename takes what is typed as it is: no format, no command, a ; at its end kept" {
+  source "$TMUX_MOD/actions.sh" || :
+  tmux::ask() { printf -v "$2" '%s' "$ANSWER"; }
+  ANSWER="#S #(touch $BATS_TEST_TMPDIR/ran) #{pane_id} ##x;"
+  FZX_MODE=windows tmux::action rename -- '@0'
+  [ "$(tmux display-message -p -t '@0' '#{window_name}')" = "$ANSWER" ]
+  FZX_MODE=panes tmux::action rename -- "$PANE"
+  [ "$(tmux display-message -p -t "$PANE" '#{pane_title}')" = "$ANSWER" ]
+  ANSWER='#{pane_id} a;'
+  FZX_MODE=sessions tmux::action rename -- '$0'
+  [[ "$(tmux display-message -p -t '$0' '#{session_name}')" == '#{pane_id} a;' ]]
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}

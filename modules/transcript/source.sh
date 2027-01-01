@@ -3,7 +3,8 @@
 # (`claude-log --file PATH --kinds K,...`): rows "id<TAB>kind<TAB>display", id the entry's place in the
 # transcript (stable while it grows, so --id-nth=1 keeps the focus across reloads).
 # Args name the session: --session ID (a unique prefix will do), --pane PANE (the Claude in that tmux pane),
-# --file PATH; none: the newest session of the current directory's project. The first load resolves it to its
+# --file PATH; none: the newest session of the current directory's project (the newest anywhere when it has none,
+# which the header says: transcript::elsewhere). The first load resolves it to its
 # transcript and keeps that in state/transcript_path, so a newer session starting there later does not take the
 # list over.
 # Modes: log (prompts, replies, recaps, compactions), prompts (prompts only), all (every kind), sessions (recent
@@ -45,6 +46,24 @@ transcript::path() {
     [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]] && fzx::state_set transcript_path "$_tp_p"
   fi
   printf -v "$_tp_var" '%s' "$_tp_p"
+}
+
+# transcript::elsewhere <var>: without a session named, claude-log takes the newest of the current directory's project
+# (or of the nearest parent with one), else the newest anywhere: that one's directory, to say whose it is. Fails when
+# the project has sessions of its own, or there is none at all
+transcript::elsewhere() {
+  local _te_dir="$PWD" _te_path="" _te_cwd
+  while :; do
+    compgen -G "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/${_te_dir//[^A-Za-z0-9]/-}/*.jsonl" > /dev/null && return 1
+    [[ -n "$_te_dir" && "$_te_dir" != / ]] || break
+    _te_dir="${_te_dir%/*}" _te_dir="${_te_dir:-/}"
+  done
+  transcript::path _te_path || return 1
+  # its directory as its records have it, else Claude Code's name for the project
+  _te_cwd="$(command grep -m1 -o '"cwd":"[^"]*"' -- "$_te_path" 2> /dev/null | command head -n1)"
+  _te_cwd="${_te_cwd#'"cwd":"'}" _te_cwd="${_te_cwd%'"'}"
+  [[ -n "$_te_cwd" ]] || { _te_cwd="${_te_path%/*}" _te_cwd="${_te_cwd##*/}"; }
+  printf -v "$1" '%s' "${_te_cwd/#"$HOME"/\~}"
 }
 
 # transcript::kinds <var>: the kinds the mode and toggles list
