@@ -369,6 +369,30 @@ NVIM
   [[ "$output" != *"Expecting"* ]]
 }
 
+@test "tmux-env: a tmux without list-keys -F (3.4): a quoted or escaped key is read as its name" {
+  # as tmux 3.4 writes them
+  cat > "$BATS_TEST_TMPDIR/keys" << 'KEYS'
+bind-key    -T prefix \;       last-pane
+bind-key -r -T prefix \\       display-message alt
+bind-key    -T root   "M-;"    display-message "a b"
+bind-key    -T root   'M-"'    display-message alt
+bind-key    -T root   M-\\     display-message alt
+bind-key    -T root   M-~      display-message alt
+bind-key    -T root   C-Left   display-message alt
+KEYS
+  run python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import reference as r
+for k in r.key_lines(open(sys.argv[2]).read()): print(k["table"], k["key"], k["repeat"], k["command"])' \
+    "$FZX_REPO/modules/tmux" "$BATS_TEST_TMPDIR/keys"
+  [ "$status" -eq 0 ]
+  [ "$output" = 'prefix ; False last-pane
+prefix \ True display-message alt
+root M-; False display-message "a b"
+root M-" False display-message alt
+root M-\ False display-message alt
+root M-~ False display-message alt
+root C-Left False display-message alt' ]
+}
+
 @test "tmux-env: run replays a binding on ; (and M-;), which tmux would take for the end of its command" {
   export TMUX=fake TEST_TMUX_CLIENT=/dev/pts/77 TEST_TMUX_KEYS_LOG="$BATS_TEST_TMPDIR/keys.log" FZX_TMUX_RUN_DELAY=0
   tmux bind-key -n 'M-\;' display-message 'alt'

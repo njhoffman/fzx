@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.252.1] - 2027-01-01
+
+### Fixed
+
+- tmux-env, keybindings:tmux: with a tmux that has no `list-keys -F` (3.4), keys tmux writes quoted or escaped (`M-;`, `M-{`, `\`) show
+  by their name and run; they kept their quotes, or had no name.
+
 ## [0.252.0] - 2027-01-01
 
 ### Added
@@ -4687,7 +4694,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.252.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.252.1...HEAD
+[0.252.1]: https://github.com/njhoffman/fzx/compare/v0.252.0...v0.252.1
 [0.252.0]: https://github.com/njhoffman/fzx/compare/v0.251.1...v0.252.0
 [0.251.1]: https://github.com/njhoffman/fzx/compare/v0.251.0...v0.251.1
 [0.251.0]: https://github.com/njhoffman/fzx/compare/v0.250.1...v0.251.0

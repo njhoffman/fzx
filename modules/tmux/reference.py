@@ -210,32 +210,46 @@ def key_rows(raw):
     return result
 
 
-def read_keys():
-    raw = tmux("list-keys", "-F", KEY_FORMAT, optional=True)
-    if raw:
-        return key_rows(raw)
-    # Older tmux versions (3.4) do not support list-keys -F: parse the bind-key lines, and take the notes
-    # from list-keys -N per table ("KEY  note"; newer versions put the prefix key first in the prefix table)
+def key_name(word):
+    """A key as list-keys writes it for a config file (\\; \\\\ "M-;" 'M-"'), as its name."""
+    try:
+        return shlex.split(word)[0]
+    except (ValueError, IndexError):
+        return word
+
+
+def key_lines(raw):
+    """The bind-key lines of a list-keys without -F."""
     result = []
-    for line in tmux("list-keys").splitlines():
+    for line in raw.splitlines():
         match = re.match(r"bind-key\s+(-r\s+)?-T\s+(\S+)\s+(\S+)\s+(.*)", line)
         if match:
             repeat, table, key, command = match.groups()
             result.append(
                 {
                     "table": table,
-                    "key": key.lstrip("\\"),
+                    "key": key_name(key),
                     "repeat": bool(repeat),
                     "note": "",
                     "command": command,
                 }
             )
+    return result
+
+
+def read_keys():
+    raw = tmux("list-keys", "-F", KEY_FORMAT, optional=True)
+    if raw:
+        return key_rows(raw)
+    # Older tmux versions (3.4) do not support list-keys -F: parse the bind-key lines, and take the notes
+    # from list-keys -N per table ("KEY  note"; newer versions put the prefix key first in the prefix table)
+    result = key_lines(tmux("list-keys"))
     notes = {}
     for table in sorted({row["table"] for row in result}):
         for line in tmux("list-keys", "-N", "-T", table, optional=True).splitlines():
             parts = line.split(None, 1)
             if len(parts) == 2:
-                notes[(table, parts[0].lstrip("\\"))] = parts[1].strip()
+                notes[(table, parts[0])] = parts[1].strip()
     for row in result:
         row["note"] = notes.get((row["table"], row["key"]), "")
     return result
@@ -243,7 +257,7 @@ def read_keys():
 
 def defaults():
     binary = shutil.which("tmux") or "tmux"
-    stamp = "v2:" + binary + ":" + tmux("-V").strip()
+    stamp = "v3:" + binary + ":" + tmux("-V").strip()
 
     def build():
         # A unique socket and empty config; never a shared '_defaults' server.
@@ -278,23 +292,7 @@ def defaults():
                     "kill-server",
                     optional=True,
                 )
-                result = []
-                for line in raw.splitlines():
-                    match = re.match(
-                        r"bind-key\s+(-r\s+)?-T\s+(\S+)\s+(\S+)\s+(.*)", line
-                    )
-                    if match:
-                        repeat, table, key, command = match.groups()
-                        result.append(
-                            {
-                                "table": table,
-                                "key": key.lstrip("\\"),
-                                "repeat": bool(repeat),
-                                "note": "",
-                                "command": command,
-                            }
-                        )
-                return result
+                return key_lines(raw)
             finally:
                 tmux("-S", socket, "kill-server", optional=True)
 
