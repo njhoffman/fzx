@@ -437,3 +437,11 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   ! grep -rlE 'bee|sea|qq|secret|hidden' "$SNAPS" || false
   [ "$(< "$SNAPS/other/sel")" = kept ]
 }
+
+@test "history source: an entry with an empty time is listed without an age, and so are the others" {
+  entry e1 counter one 1000
+  entry e2 ps user ""
+  run --separate-stderr "$FZM/source.sh"
+  [ "${#lines[@]}" -eq 2 ]
+  [ -z "$stderr" ]
+}

@@ -2,8 +2,9 @@
 # fzx source. history: one row per entry (lib/snapshot.sh), newest first: "entry<TAB>display", the display being the
 # module's icon, module:mode, age, directory, the selection's size, the query and the item under the cursor.
 
-# fzx::_fm_ago <ms> <now ms> <var>: "12s", "5m", "3h", "2d"
+# fzx::_fm_ago <ms> <now ms> <var>: "12s", "5m", "3h", "2d"; "-" for a time that is none (an empty file)
 fzx::_fm_ago() {
+  [[ "$1" =~ ^[0-9]+$ ]] || { printf -v "$3" '%s' -; return 0; }
   local _s=$((($2 - $1) / 1000)) _o
   ((_s < 0)) && _s=0
   if ((_s < 60)); then _o="${_s}s"
