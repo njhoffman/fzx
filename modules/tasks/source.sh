@@ -37,6 +37,30 @@ tasks::makefile() {
   return 1
 }
 
+# tasks::makefiles <dir>: that makefile and the ones it includes, each once. A name with a variable in it is make's to
+# expand, and left out; so are the compiler's dependency files (*.d, .depend), which name no tasks
+tasks::makefiles() {
+  local dir="$1" f word inc
+  local -A seen=()
+  local -a queue=()
+  f="$(tasks::makefile "$dir")" || return 1
+  queue=("$f")
+  while ((${#queue[@]})); do
+    f="${queue[0]}" queue=("${queue[@]:1}")
+    [[ -z "${seen[$f]:-}" && -f "$f" ]] || continue
+    seen[$f]=1
+    printf '%s\n' "$f"
+    while IFS= read -r word; do
+      [[ "$word" == *'$'* || "$word" == *.d || "$word" == *.depend ]] && continue
+      # relative to where make runs, whichever file includes it
+      while IFS= read -r inc; do
+        [[ "$inc" == /* ]] || inc="$dir/$inc"
+        queue+=("$inc")
+      done < <(cd -- "$dir" && compgen -G "$word" 2> /dev/null)
+    done < <(awk '/^ *(-include|sinclude|include)[ \t]/ { sub(/#.*/, ""); for (i = 2; i <= NF; i++) print $i }' "$f")
+  done
+}
+
 # tasks::justfile <dir>
 tasks::justfile() {
   local f
@@ -67,23 +91,46 @@ tasks::gotask() {
   fi
 }
 
-# tasks::scan <dir>: "dir<TAB>kind<TAB>name<TAB>description" per task the repository defines, in file order
+# tasks::_unparsed <file> <command...>: on stderr, that the file does not parse and the first line the command (the
+# one that failed on it, run again for this) says about it; nothing when it says nothing
+tasks::_unparsed() {
+  local file="$1" err
+  shift
+  err="$("$@" 2>&1 > /dev/null < /dev/null)"
+  [[ -z "$err" ]] || printf 'tasks: %s does not parse: %s\n' "${file##*/}" "${err%%$'\n'*}" >&2
+}
+
+# tasks::scan <dir>: "dir<TAB>kind<TAB>name<TAB>description" per task the repository defines, in file order; on
+# stderr a line per file that does not parse
 tasks::scan() {
-  local dir="${1%/}" f gotask docs
+  local dir="${1%/}" f gotask docs json
+  local -a files
+  # jq: a row of text, its backslashes as they are (@tsv doubles them)
+  local row='def row: map(tostring | gsub("[\t\r\n]"; " ")) | join("\t"); '
   {
-    # make: explicit targets (not pattern rules, special .TARGETS or variable assignments); a "## text"
-    # after the target, else a "## text" comment line right above it, is its description
-    if f="$(tasks::makefile "$dir")"; then
+    # make: explicit targets (not pattern rules, special .TARGETS, variable assignments or the text of a define); a
+    # "## text" after the target, else a "## text" comment line right above it, is its description
+    mapfile -t files < <(tasks::makefiles "$dir")
+    if ((${#files[@]})); then
       awk '
+        FNR == 1 { doc = ""; def = 0 }
+        /^ *((override|export|unexport|private) +)*define[ \t]/ { def++; doc = ""; next }
+        def { if (/^ *endef([ \t#]|$)/) def--; next }
         /^##/ { doc = $0; sub(/^##+ */, "", doc); next }
-        /^[A-Za-z0-9_][^:=#%$ \t]*( [^:=#%$ \t]+)*[ \t]*::?([^=]|$)/ {
+        # a colon that belongs to the name is written \:
+        { gsub(/\\:/, "\001") }
+        /^[A-Za-z0-9_][^:=#%$ \t]*( [^:=#%$ \t]+)*[ \t]*::?([^:=]|$)/ {
           line = $0; d = ""
           if (match(line, /##+ */)) d = substr(line, RSTART + RLENGTH)
           if (d == "") d = doc
-          split(line, parts, ":"); n = split(parts[1], names, " ")
+          split(line, parts, ":")
+          # a b &: makes both at once
+          sub(/&[ \t]*$/, "", parts[1]); gsub(/\001/, "\\:", d)
+          n = split(parts[1], names, " ")
+          for (i = 1; i <= n; i++) gsub(/\001/, ":", names[i])
           for (i = 1; i <= n; i++) if (!(names[i] in seen)) { seen[names[i]] = 1; print "make\t" names[i] "\t" d }
         }
-        !/^##/ { doc = "" }' "$f"
+        !/^##/ { doc = "" }' "${files[@]}"
     fi
     # just: public recipes with their doc comments. just keeps only a comment's last line, so the whole block
     # of comment lines above a recipe (attribute lines may sit between) is read from the justfile, joined;
@@ -94,28 +141,36 @@ tasks::scan() {
         /^\[/ { next }
         /^@?[A-Za-z_][A-Za-z0-9_-]*([ \t]|:)/ && doc != "" { name = $1; sub(/^@/, "", name); sub(/:.*/, "", name); print name "\t" doc }
         { doc = "" }' "$f" | command jq -Rn '[inputs | split("\t") | {(.[0]): .[1]}] | add // {}')" || docs='{}'
-      command just --justfile "$f" --working-directory "$dir" --dump --dump-format json 2> /dev/null |
-        command jq -r --argjson docs "${docs:-"{}"}" '.recipes | to_entries | sort_by(.value.name) | .[].value | select(.private | not) |
+      json="$(command just --justfile "$f" --working-directory "$dir" --dump --dump-format json 2> /dev/null)" ||
+        tasks::_unparsed "$f" just --justfile "$f" --working-directory "$dir" --dump --dump-format json
+      [[ -z "$json" ]] || command jq -r --argjson docs "${docs:-"{}"}" "$row"'.recipes | to_entries | sort_by(.value.name) | .[].value | select(.private | not) |
           (if (.attributes | map(objects | has("doc")) | any) then .doc else ($docs[.name] // .doc) end) as $doc |
-          ["just", .name, ($doc // "")] | @tsv'
+          ["just", .name, ($doc // "")] | row' <<< "$json"
     fi
     # package.json scripts: the command is the description
     if [[ -f "$dir/package.json" ]]; then
-      command jq -r '(.scripts // {}) | to_entries[] | ["npm", .key, (.value | tostring)] | @tsv' "$dir/package.json" 2> /dev/null
+      command jq -r "$row"'(.scripts // {}) | to_entries[] | ["npm", .key, .value] | row' "$dir/package.json" 2> /dev/null ||
+        tasks::_unparsed package.json jq empty "$dir/package.json"
     fi
     if f="$(tasks::taskfile "$dir")" && gotask="$(tasks::gotask)"; then
-      command "$gotask" --dir "$dir" --list-all --json 2> /dev/null | command jq -r '.tasks[] | ["task", .name, (.desc // "")] | @tsv'
+      json="$(command "$gotask" --dir "$dir" --list-all --json 2> /dev/null)" ||
+        tasks::_unparsed "$f" "$gotask" --dir "$dir" --list-all --json
+      [[ -z "$json" ]] || command jq -r "$row"'.tasks[] | ["task", .name, (.desc // "")] | row' <<< "$json"
     fi
     # cargo aliases and pdm, poe and hatch scripts, read with python's TOML parser
     if [[ -f "$dir/.cargo/config.toml" || -f "$dir/.cargo/config" || -f "$dir/pyproject.toml" ]] && command -v python3 > /dev/null; then
-      python3 - "$dir" << 'PY' 2> /dev/null
-import sys, tomllib, os
+      python3 - "$dir" << 'PY'
+import sys
+# a python without tomllib, or a table of another shape: no tasks from here, and no traceback
+sys.excepthook = lambda *e: None
+import tomllib, os
 d = sys.argv[1]
 def load(p):
     try:
         with open(p, "rb") as f:
             return tomllib.load(f)
-    except Exception:
+    except Exception as e:
+        print("tasks: %s does not parse: %s" % (os.path.basename(p), " ".join(str(e).split())), file=sys.stderr)
         return {}
 def text(v):
     if isinstance(v, str):
@@ -181,21 +236,21 @@ tasks::scan_all() {
   fzx::unlock "$lock"
 }
 
-# tasks::rows <mode>: the rows of a task mode, "dir<TAB>kind<TAB>name<TAB>description<TAB>mark", mark
-# "here" or "picked" (or empty)
+# tasks::rows <mode> [file]: the rows of a task mode, "dir<TAB>kind<TAB>name<TAB>description<TAB>mark", mark
+# "here" or "picked" (or empty); into the file, what does not parse in the repository here
 tasks::rows() {
-  local mode="$1" here="" index state dir
+  local mode="$1" errors="${2:-/dev/null}" here="" index state dir
   state="$(tasks::state_dir)"
   here="$(tasks::here)" || here=""
   index="$(tasks::index)"
   {
     # the repository here, read now (the index may be an hour old); the index's rows of it are skipped
-    [[ -n "$here" ]] && tasks::scan "$here" | sed 's/^/H\t/'
+    [[ -n "$here" ]] && tasks::scan "$here" 2> "$errors" | sed 's/^/H\t/'
     awk -F'\t' -v here="$here" '$1 != here { print "I\t" $0 }' "$index"
     # picks of repositories the index does not have (outside ghq and FZX_TASKS_ROOTS): read now
     if [[ "$mode" != repos && -s "$state/selected" ]]; then
       while IFS= read -r dir; do
-        [[ "$dir" != "$here" && -d "$dir" ]] && tasks::scan "$dir" | sed 's/^/P\t/'
+        [[ "$dir" != "$here" && -d "$dir" ]] && tasks::scan "$dir" 2> /dev/null | sed 's/^/P\t/'
       done < <(awk -F'\t' 'NR == FNR { has[$1] = 1; next } $1 != "" && !($1 in has) && !seen[$1]++ { print $1 }' "$index" "$state/selected")
     fi
   } | awk -F'\t' -v mode="$mode" -v here="$here" -v picked="$state/selected" -v chosen="$state/projects" '
@@ -300,12 +355,20 @@ tasks::_none_scanned() {
 }
 
 tasks::source() {
-  local mode="${FZX_MODE:-selected}" out
+  local mode="${FZX_MODE:-selected}" out errors line
   case "$mode" in
     selected | repos | all)
-      out="$(tasks::rows "$mode" | tasks::display)"
+      fzx::mktemp errors || return 1
+      out="$(tasks::rows "$mode" "$errors" | tasks::display)"
+      [[ -z "$out" ]] || printf '%s\n' "$out"
+      # a broken file of this repository is why tasks are missing, and not "no tasks here"
+      if [[ "$mode" != repos && -s "$errors" ]]; then
+        while IFS= read -r line; do fzx::note_row 2 "${line#tasks: }"; done < "$errors"
+        out=broken
+      fi
+      rm -f -- "$errors"
       if [[ -n "$out" ]]; then
-        printf '%s\n' "$out"
+        :
       elif [[ "$mode" == repos ]]; then
         local pk
         fzx::require keys
@@ -339,7 +402,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   [[ -n "${_FZX_CORE_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/../../lib/core.sh"
   if [[ "${1:-}" == --scan ]]; then
     # --scan DIR [OUTDIR]: into a file of its own in OUTDIR
-    if [[ -n "${3:-}" ]]; then tasks::scan "$2" > "$(mktemp "$3/scan.XXXXXX")"; else tasks::scan "$2"; fi
+    if [[ -n "${3:-}" ]]; then tasks::scan "$2" > "$(mktemp "$3/scan.XXXXXX")" 2> /dev/null; else tasks::scan "$2"; fi
   else
     tasks::source "$@"
   fi
