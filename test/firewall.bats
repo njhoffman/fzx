@@ -351,3 +351,10 @@ ufw route insert 2 deny out on eth1" ]
   [[ "$(cat "$FZX_TTY")" == *"warning: no rule lets in port 22"* ]]
   ! grep -q 'force enable' "$BATS_TEST_TMPDIR/calls" || false
 }
+
+@test "apps: a wide profile name takes two columns a character" {
+  printf '[印刷]\ntitle=Printing\ndescription=x.\nports=99\n' > "$BATS_TEST_TMPDIR/apps/wide"
+  run src apps
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'\t印刷'"$(printf '%20s' '')  "* ]]
+}

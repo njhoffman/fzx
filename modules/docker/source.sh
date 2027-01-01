@@ -100,8 +100,8 @@ docker::source() {
       fzx::header_print 1 NAME NAME 32 0 DRIVER 10 0 SCOPE 6 0 ID 0 0
       docker::_read out "no networks" network ls --format '{{.ID}}\t{{.Name}}\t{{.Driver}}\t{{.Scope}}' || return 0
       printf '%s\n' "$out" | LC_ALL=C sort -f -t $'\t' -k2,2 |
-        awk -F'\t' -v dim="$dim" -v rst="$rst" -v name="$name" '
-          { printf "%s\t%s%-32s%s %-10s %s%-6s %s%s\t%s\n", $1, name, $2, rst, $3, dim, $4, $1, rst, $2 }'
+        LC_ALL=C.UTF-8 awk -F'\t' -v dim="$dim" -v rst="$rst" -v name="$name" "$FZX_AWK_CELLS"'
+          { printf "%s\t%s%s%s %-10s %s%-6s %s%s\t%s\n", $1, name, cell_pad($2, 32), rst, $3, dim, $4, $1, rst, $2 }'
       ;;
     compose)
       docker compose version > /dev/null 2>&1 || { printf 'docker: docker compose is not installed\n' >&2; return 2; }

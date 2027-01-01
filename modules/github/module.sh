@@ -91,7 +91,7 @@ github::opts() {
     --accept-nth=1
     --tiebreak=index
     --multi
-    --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}' '{5}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{3}' '{4}' '{5}')"
     "--preview-window=right,55%,nohidden"
   )
   FZX_ACTION_ARGS="$a {+s1}"

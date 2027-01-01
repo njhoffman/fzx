@@ -317,7 +317,7 @@ prev_rev() { FZX_MODE="$1" "$GIT_DIR_MOD/preview.sh" --rev "$2" -- "${@:3}" | se
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=repo  main  ↑1 ↓0 origin/main "* ]]
-  [ "$(fzf_flag --preview)" = "$FZX _cb preview $REPO -- {1} {3}" ]
+  [ "$(fzf_flag --preview)" = "$FZX _cb preview $REPO -- {s1} {3}" ]
   [[ "$(fzf_bind alt-s)" == "alt-s:execute($FZX _cb action stage $REPO -- {+s1})+transform("*")+change-prompt("*")+reload($FZX _cb source)" ]]
   [ "$(fzf_bind alt-c)" = "alt-c:execute($FZX _cb action switch $REPO -- {+s1})+transform($FZX _cb nav restart)" ]
   load_libs log session

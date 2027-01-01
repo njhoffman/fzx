@@ -17,7 +17,7 @@ man::opts() {
     --accept-nth=1
     # a match at the line's start (the name), then the list's order (shorter names first) wins
     "--tiebreak=begin,index"
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,60%,nohidden"
   )
   if [[ "${FZX_MODE:-}" == content ]]; then

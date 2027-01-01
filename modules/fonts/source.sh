@@ -14,14 +14,13 @@ fonts::source() {
   [[ " ${FZX_TOGGLES:-} " == *" mono "* ]] && mono=1
   [[ -n "${NO_COLOR:+x}" ]] && m="" d="" r=""
   command -v fc-list > /dev/null || { printf 'fonts: needs fc-list (fontconfig)\n' >&2; return 1; }
-  fonts::list | sort -t$'\t' -k1,1f -k1,1 -k2,2 | awk -F'\t' -v OFS='\t' -v mono="$mono" -v m="$m" -v d="$d" -v r="$r" '
-    function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
+  fonts::list | sort -t$'\t' -k1,1f -k1,1 -k2,2 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v mono="$mono" -v m="$m" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     function flush(   kind, s) {
       if (fam == "") return
       if (mono && !ismono) { fam = ""; return }
       kind = ismono ? m "mono" r : "    "
       s = n == 1 ? "1 style" : n " styles"
-      print fam, (reg != "" ? reg : first), pad(fam, 40) "  " kind "  " d pad(s, 10) "  " fmts r
+      print fam, (reg != "" ? reg : first), cell_pad(fam, 40) "  " kind "  " d cell_pad(s, 10) "  " fmts r
       fam = ""
     }
     $1 == "" { next }

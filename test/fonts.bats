@@ -106,7 +106,7 @@ STUB
   [ "$status" -eq 0 ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --accept-nth=1 "* ]]
-  [[ "$(fzf_flag --preview)" == *"preview {1} {2}"* ]]
+  [[ "$(fzf_flag --preview)" == *"preview {s1} {2}"* ]]
   # notify: its failure shows in the footer
   [[ "$(fzf_bind alt-O)" == "alt-O:transform($FZX _cb notify folder {+2})"* ]]
   [[ "$(fzf_bind alt-m)" == *toggle* ]]
@@ -129,4 +129,11 @@ STUB
   printf 'Coll\t%s\t\tTrueType\t/f/Coll.ttc\n' Regular Bold Light >> "$BATS_TEST_TMPDIR/fonts"
   "$FONTS/actions.sh" copy-files Coll "Zed Dual" Coll
   [ "$(< "$BATS_TEST_TMPDIR/clipboard")" = $'/f/Coll.ttc\n/f/ZedDual.ttf' ]
+}
+
+@test "families: a wide name takes two columns a character, so the next column stays in line" {
+  printf '思源黑体\tRegular\t\tTrueType\t/f/a.ttf\n' >> "$BATS_TEST_TMPDIR/fonts"
+  run "$FONTS/source.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'\t思源黑体'"$(printf '%32s' '')        1 style"* ]]
 }

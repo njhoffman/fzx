@@ -15,7 +15,7 @@ repos::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,45%,nohidden"
   )
   # shellcheck disable=SC2034  # read by lib/actions.sh (the actions menu's enter row)

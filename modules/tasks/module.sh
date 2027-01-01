@@ -20,7 +20,7 @@ tasks::opts() {
     --with-nth=3
     --accept-nth=2
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=down,45%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['copy']='{+2}'

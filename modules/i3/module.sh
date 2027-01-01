@@ -18,7 +18,7 @@ i3::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
   )
   fzx::in_session || return 0
   # enter: the mode's own action (standalone, enter prints)

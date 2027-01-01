@@ -74,9 +74,8 @@ PROBE
 
 @test "nothing to list: every mode says so in a note under its header row, or fails; none is blank" {
   (($(grep -c '^SEEN' "$W/found") > 250))
-  # piped lines are shown as they came: none are none
   run grep '^BLANK' "$W/found"
-  [ "$output" = "BLANK stdin:main " ] || { printf '%s\n' "$output"; false; }
+  [ -z "$output" ] || { printf '%s\n' "$output"; false; }
 }
 
 @test "the sorted column's name in the header row is that sort's for a click, in every mode that names it" {

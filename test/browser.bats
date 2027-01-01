@@ -325,3 +325,10 @@ EOF
   row="$(grep fox.example <<< "$output")"
   [ "$(cut -f2,5,6 <<< "$row")" = $'https://fox.example/\ttoolbar/Ne w s\t2026-01-01' ]
 }
+
+@test "bookmarks: a backslash in a Chrome title stays one" {
+  jq '.roots.bookmark_bar.children[0].name = "C:\\dir\tx"' "$CH/Default/Bookmarks" > "$BATS_TEST_TMPDIR/b"
+  mv -f "$BATS_TEST_TMPDIR/b" "$CH/Default/Bookmarks"
+  run src bookmarks
+  [ "$(cut -f4 <<< "${lines[0]}")" = 'C:\dir x' ]
+}

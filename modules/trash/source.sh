@@ -30,7 +30,7 @@ trash::source() {
   fzx::header_print 1 "$col" AGE 4 1 SIZE 6 1 "" 1 0 PATH 0 0
   # shellcheck disable=SC2016
   fzx::store_keep trash trash::json | command jq -r --arg here "$here" --arg sort "${FZX_SORT:-recent}" --arg home "$HOME" '
-      def flat: gsub("[\\x00-\\x1f\\x7f-\\x9f]+"; " ");
+      def flat: gsub("[\u0000-\u001f\u007f-\u009f]+"; " ");
       ([.volumes[] | {key: .name, value: .kind}] | from_entries) as $kind
       | [.items[] | select($here == "" or (.path | startswith($here + "/")))
           | select(.info | test("[\\t\\n]") | not)]

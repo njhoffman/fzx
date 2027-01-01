@@ -15,7 +15,7 @@ nvim::opts() {
     --with-nth=2
     --accept-nth=3
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{3}' '{4}' '{5}')"
+    --preview "$(fzx::cb preview '{s1}' '{3}' '{4}' '{5}')"
     "--preview-window=down,55%,nohidden"
   )
   # ctrl-y: the path (instances: the directory), not the pid:buffer id

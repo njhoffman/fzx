@@ -104,11 +104,13 @@ browser::_bookmarks() {
     # Chrome's Bookmarks is JSON: folders nest, dates are microseconds from 1601
     command jq -r --arg s "$src" --arg l "$label" '
       def clean: gsub("[\t\n\r]"; " ");
+      # (not @tsv: it doubles backslashes)
+      def row: map(tostring | clean) | join("\t");
       def walk_bm($p):
         if .type == "folder" then (.name | clean) as $n | (.children // [])[] | walk_bm(if $p == "" then $n else $p + "/" + $n end)
         elif .type == "url" then
           (((.date_added // "0") | tonumber) / 1000000 - 11644473600 | floor) as $t
-          | [$s, (.name // "" | clean), .url, $p, (if $t > 0 then ($t | strflocaltime("%Y-%m-%d")) else "" end), ([$t, 0] | max), $l] | @tsv
+          | [$s, (.name // "" | clean), .url, $p, (if $t > 0 then ($t | strflocaltime("%Y-%m-%d")) else "" end), ([$t, 0] | max), $l] | row
         else empty end;
       .roots | to_entries[] | .value | objects | walk_bm("")' "$dir/Bookmarks" 2> /dev/null
     return 0

@@ -14,7 +14,7 @@ systemd::opts() {
     --delimiter=$'\t'
     --with-nth=3
     --accept-nth=2
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=down,50%,nowrap,nohidden"
   )
   # copy the unit names, not the manager:unit ids

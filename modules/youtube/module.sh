@@ -19,7 +19,7 @@ youtube::opts() {
       --accept-nth=2
       --tiebreak=index
       "--header=enter downloads; a video and an audio format selected together are merged"
-      --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}' '{5}' '{6}')"
+      --preview "$(fzx::cb preview '{s1}' '{2}' '{3}' '{4}' '{5}' '{6}')"
       "--preview-window=right,45%,nohidden"
     )
     # shellcheck disable=SC2034  # read by lib/actions.sh
@@ -35,7 +35,7 @@ youtube::opts() {
     --disabled
     --tiebreak=index
     "--header=type a search, enter runs it"
-    --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}' '{5}' '{6}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{3}' '{4}' '{5}' '{6}')"
     "--preview-window=right,45%,nohidden"
   )
   if fzx::in_session; then

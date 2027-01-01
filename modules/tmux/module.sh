@@ -19,7 +19,7 @@ tmux::opts() {
   args+="--"
   FZX_OPTS+=(
     --delimiter=$'\t' --with-nth=2 --accept-nth=1 --tiebreak=index --multi
-    --preview "$(fzx::cb preview "$args" '{1}' '{2}' '{3}' '{5}')"
+    --preview "$(fzx::cb preview "$args" '{s1}' '{2}' '{3}' '{5}')"
     '--preview-window=right,60%,nohidden'
   )
   FZX_ACTION_ARGS="$args {+s1}"

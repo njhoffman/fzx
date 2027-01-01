@@ -97,8 +97,7 @@ firewall::rules() {
   firewall::header "$verbose"
   out="$(firewall::ufw status numbered 2> /dev/null)" || return 0
   firewall::_keep numbered "$out"
-  awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" '
-    function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
+  LC_ALL=C.UTF-8 awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     /^\[ *[0-9]+\]/ {
       n = $0; sub(/^\[ */, "", n); sub(/\].*/, "", n)
       rest = $0; sub(/^\[ *[0-9]+\] /, "", rest)
@@ -108,7 +107,7 @@ firewall::rules() {
       to = substr(rest, 1, RSTART - 1); act = substr(rest, RSTART, RLENGTH); from = substr(rest, RSTART + RLENGTH)
       gsub(/^ +| +$/, "", act); sub(/ +$/, "", from)
       c = (act ~ /^ALLOW/ ? a : act ~ /^LIMIT/ ? l : x)
-      printf "%s\t%s\t%s%3s%s  %s  %s%s%s  %s%s\n", n, to " " act " " from, d, n, r, pad(to, 28), c, pad(act, 10), r, pad(from, 26),
+      printf "%s\t%s\t%s%3s%s  %s  %s%s%s  %s%s\n", n, to " " act " " from, d, n, r, cell_pad(to, 28), c, cell_pad(act, 10), r, cell_pad(from, 26),
         (cm == "" ? "" : "  " d "# " cm r)
     }' <<< "$out"
 }
@@ -175,8 +174,7 @@ firewall::apps() {
     verbose=""
   fi
   firewall::header "$verbose" "$shown"
-  firewall::profiles | awk -F '\t' -v rules="$rules" -v d="$d" -v a="$a" -v x="$x" -v r="$r" '
-    function pad(t, w) { return length(t) > w ? substr(t, 1, w - 1) "…" : sprintf("%-" w "s", t) }
+  firewall::profiles | LC_ALL=C.UTF-8 awk -F '\t' -v rules="$rules" -v d="$d" -v a="$a" -v x="$x" -v r="$r" "$FZX_AWK_CELLS"'
     BEGIN {
       n = split(rules, L, "\n")
       for (i = 1; i <= n; i++) {
@@ -193,8 +191,8 @@ firewall::apps() {
     }
     {
       # the rule column only when ufw could be read
-      s = rules == "" ? "" : (($1 in st) ? ((st[$1] ~ / off$/ ? d : st[$1] ~ /^(ALLOW|LIMIT)/ ? a : x) pad(st[$1], 10) r) : pad("", 10)) "  "
-      printf "%s\t%s\t%s  %s%s%s%s  %s\n", $1, $1, pad($1, 24), s, d, pad($3, 26), r, $2
+      s = rules == "" ? "" : (($1 in st) ? ((st[$1] ~ / off$/ ? d : st[$1] ~ /^(ALLOW|LIMIT)/ ? a : x) cell_pad(st[$1], 10) r) : cell_pad("", 10)) "  "
+      printf "%s\t%s\t%s  %s%s%s%s  %s\n", $1, $1, cell_pad($1, 24), s, d, cell_pad($3, 26), r, $2
     }'
 }
 

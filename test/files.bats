@@ -421,8 +421,8 @@ srcs() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log session; sour
 
 @test "flags: a refusal says why: what the flag would break, its toggle, the nearest allowed one, the value" {
   source "$FILES/source.sh" || :
-  local w=() e
-  ref() { files::flags_parse "$1" "$2" w e || :; }
+  local e
+  ref() { e="$(untraced; w=() m=""; files::flags_parse "$1" "$2" w m || :; printf '%s' "$m")"; }
   ref rg "--json"
   [ "$e" = "rg: --json: it changes the rows rg prints, which fzx reads as path, line and text" ]
   ref rg "-C 3"
@@ -802,7 +802,7 @@ names() {
 @test "second preview: the path's commits, hidden until its key; a directory's; outside a repository and untracked it says so" {
   stub_fzf
   "$FZX" -m files "$B"
-  [ "$(fzf_flag --preview2)" = "$FZX _cb preview2 {1}" ]
+  [ "$(fzf_flag --preview2)" = "$FZX _cb preview2 {s1}" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *' --preview2-window=35%,hidden '* ]]
   [[ "$(fzf_bind 'alt-;')" == *toggle-preview2* ]]

@@ -16,7 +16,7 @@ fonts::opts() {
     --with-nth=3
     --accept-nth=1
     "--tiebreak=begin,index"
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
     "--preview-window=right,55%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['folder']='{+2}'

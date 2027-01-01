@@ -186,5 +186,5 @@ packages runtimes --force" ]
     run "$FZX" -m "audit:$m" --dry-run
     [ "$status" -eq 0 ]
   done
-  [[ "$output" == *"--accept-nth=2"* && "$output" == *"_cb preview"*"{1}"*"{3}"* ]]
+  [[ "$output" == *"--accept-nth=2"* && "$output" == *"_cb preview"*"{s1}"*"{3}"* ]]
 }

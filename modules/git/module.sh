@@ -51,11 +51,11 @@ git::opts() {
     --accept-nth=1
     --tiebreak=index
     "--header=$(git::header)"
-    --preview "$(fzx::cb preview "$a" '{1}' '{3}')"
+    --preview "$(fzx::cb preview "$a" '{s1}' '{3}')"
     "--preview-window=right,60%,nohidden"
   )
   # the file's history under its diff (fzx's preview2 key; the modes that list no files say so)
-  fzx::in_session && FZX_OPTS+=(--preview2 "$(fzx::cb preview2 "$a" '{1}' '{3}')" "--preview2-label= history ")
+  fzx::in_session && FZX_OPTS+=(--preview2 "$(fzx::cb preview2 "$a" '{s1}' '{3}')" "--preview2-label= history ")
   # the actions (components.tsv) get the module args too
   FZX_ACTION_ARGS="$a {+s1}"
   # these act on stashes too: the commits as well (git::_stash_commits); in status the field is a renamed file's
@@ -70,7 +70,7 @@ git::opts() {
       --accept-nth='{1}:{2}'
       --disabled
       --bind "change:reload:sleep 0.1; $(fzx::cb search)"
-      --preview "$(fzx::cb preview "$a" '{1}' '{2}')"
+      --preview "$(fzx::cb preview "$a" '{s1}' '{2}')"
     )
   fi
   if fzx::in_session; then

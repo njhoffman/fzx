@@ -17,7 +17,7 @@ fzx::opts() {
     --with-nth=2..
     --accept-nth=1
     --no-sort
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
   )
   if [[ "$FZX_MODE" == times || "$FZX_MODE" == stats ]]; then
     FZX_OPTS+=(--header-lines=1 "--preview-window=right,55%,nohidden")

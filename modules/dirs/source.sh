@@ -64,6 +64,9 @@ dirs::fd() {
   if command -v fd > /dev/null; then command fd "$@"; else command fdfind "$@"; fi
 }
 
+# what the list of every directory says when it has none
+DIRS_NONE="no directories under ~ (FZX_DIRS_ALL_EXCLUDES leaves some out)"
+
 # dirs::all_file <var>: where the list of every directory is kept between opens, by what decides it
 dirs::all_file() {
   local _s="$HOME|${FZX_DIRS_ALL_DEPTH:-}|${FZX_DIRS_ALL_EXCLUDES[*]}|${FZX_PRETTY:-}|${FZX_COLORS[dim]:-}"
@@ -114,7 +117,12 @@ dirs::all_kept() {
   dirs::_walk_kept "$file"
   for ((i = 0; i < 6000; i++)); do
     [[ -s "$file" ]] && { command cat -- "$file"; return 0; }
-    compgen -G "$file.walk.*" > /dev/null || ((i < 20)) || return 1
+    if ((i >= 20)) && ! compgen -G "$file.walk.*" > /dev/null; then
+      # (one that ended since the look at the list)
+      [[ -s "$file" ]] && { command cat -- "$file"; return 0; }
+      fzx::note_row 1 "$DIRS_NONE"
+      return 0
+    fi
     sleep 0.1
   done
   return 1
@@ -232,7 +240,13 @@ dirs::source() {
   dirs::args "$@"
   case "${FZX_MODE:-all}" in
     # already "path<TAB>display", and too long for dirs::format's existence check
-    all) if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then dirs::all_listed; else dirs::all_kept; fi ;;
+    all)
+      if [[ -n "${FZX_SESSION_DIR:-}" && -d "$FZX_SESSION_DIR/state" ]]; then
+        dirs::all_listed | fzx::or_note 1 "$DIRS_NONE"
+        return "${PIPESTATUS[0]}"
+      fi
+      dirs::all_kept
+      ;;
     bookmarks | named)
       "dirs::$FZX_MODE" | sort -t $'\t' -k"$([[ "${FZX_SORT:-name}" == path ]] && echo 2 || echo 1)" |
         dirs::words_filter | dirs::format "$(dirs::_empty "$FZX_MODE")"

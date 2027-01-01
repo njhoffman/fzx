@@ -25,7 +25,7 @@ capture::opts() {
   capture::header header
   FZX_OPTS+=(
     --delimiter=$'\t' --with-nth=2 --accept-nth=1 --tiebreak=index --multi
-    --preview "$(fzx::cb preview "$cb_args" '{1}' '{3}' '{4}')"
+    --preview "$(fzx::cb preview "$cb_args" '{s1}' '{3}' '{4}')"
     '--preview-window=right,50%,nohidden'
     "--header=$header"
   )

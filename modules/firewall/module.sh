@@ -20,7 +20,7 @@ firewall::opts() {
     --accept-nth=2
     --header-lines=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,40%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['copy']='{+2}'

@@ -51,12 +51,12 @@ fonts::preview() {
   out="$(command fc-list --format '%{style[0]}\t%{spacing}\t%{fontformat}\t%{file}\n' "$(fonts::_pattern "$fam")" 2> /dev/null |
     sort -t$'\t' -k1,1)"
   [[ -n "$out" ]] || { printf 'no fonts in this family (any more)\n'; return 0; }
-  awk -F'\t' -v d="$d" -v r="$r" '
+  LC_ALL=C.UTF-8 awk -F'\t' -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     {
       sp = $2 == "100" ? "mono" : $2 == "90" ? "dual" : $2 == "110" ? "charcell" : "proportional"
       if (!(sp in seen)) { seen[sp] = 1; sps = sps (sps == "" ? "" : ", ") sp }
       if (!($3 in seenf)) { seenf[$3] = 1; fmts = fmts (fmts == "" ? "" : ", ") $3 }
-      styles[++n] = sprintf("  %-24s %s%s%s", $1, d, $4, r)
+      styles[++n] = sprintf("  %s%" (cells($1) < 24 ? 24 - cells($1) : 0) "s %s%s%s", $1, "", d, $4, r)
     }
     END {
       printf "%sspacing%s  %s\n%sformat%s   %s\n\n%s%d style%s%s\n", d, r, sps, d, r, fmts, d, n, (n == 1 ? "" : "s"), r

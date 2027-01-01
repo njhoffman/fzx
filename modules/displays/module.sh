@@ -19,7 +19,7 @@ displays::opts() {
     --with-nth=3
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}' "${FZX_ARGS[@]}")"
+    --preview "$(fzx::cb preview '{s1}' '{2}' "${FZX_ARGS[@]}")"
   )
   # displayd's state: the source's first row (displays::header_row), so each reload (after an action) redraws it
   displays::has_displayd && FZX_OPTS+=(--header-lines=1)

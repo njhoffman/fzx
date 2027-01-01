@@ -141,3 +141,10 @@ act() { "$TR/actions.sh" "$@"; }
   [ "$status" -eq 3 ]
   [ -z "$(ls -A "$FZX_SESSION_DIR/data")" ]
 }
+
+@test "rows: a control character in a name is a blank" {
+  jq '.items[0].path += "\u001b[31m\u0001x"' "$T/list.json" > "$T/l"
+  mv -f "$T/l" "$T/list.json"
+  run "$TR/source.sh"
+  [[ "$output" != *$'\e'* && "$output" != *$'\x01'* && "$output" == *"note.txt [31m x"* ]]
+}

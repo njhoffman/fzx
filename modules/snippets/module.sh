@@ -22,7 +22,7 @@ snippets::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
   )
   # new takes no rows: fzf runs no command naming one ({+1}) on an empty list
   FZX_ACTION_ARGS_FOR['new']='{q}'

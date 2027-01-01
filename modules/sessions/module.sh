@@ -17,7 +17,7 @@ sessions::opts() {
     --with-nth=3
     --accept-nth=1
     --no-sort
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,45%,nohidden"
   )
   if fzx::in_session; then

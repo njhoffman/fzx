@@ -22,7 +22,7 @@ fzftab::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{3}' '{4}' '{5}' '{6}')"
+    --preview "$(fzx::cb preview '{s1}' '{3}' '{4}' '{5}' '{6}')"
     "--preview-window=right,50%,nohidden"
   )
   fzx::in_session || return 0

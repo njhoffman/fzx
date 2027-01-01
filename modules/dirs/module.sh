@@ -20,7 +20,7 @@ dirs::opts() {
     --scheme=path
     # after --scheme, which brings its own tiebreak: equal matches keep the list's order
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,50%,nohidden"
   )
   dirs::args "${FZX_ARGS[@]}"

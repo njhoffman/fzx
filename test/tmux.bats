@@ -101,6 +101,9 @@ HELPER
   done
   act sessions theme-float -- "$SECOND"
   [ "$(cat "$HELPER_LOG")" = $'apply-theme.sh\n'"$SECOND"$'\nfloat' ]
+  : > "$HELPER_LOG"
+  act sessions theme-main -- "$SECOND"
+  [ "$(cat "$HELPER_LOG")" = $'apply-theme.sh\n'"$SECOND"$'\nmain' ]
   act sessions nvim-layout --
   [[ "$(cat "$HELPER_LOG")" == *'nvim-layout.sh'* ]]
 }
@@ -295,7 +298,7 @@ HELPER
   run fzf_bind ctrl-o
   [[ "$output" == *'_cb transform capture'* ]]
   run fzf_flag --preview
-  [[ "$output" == *"--pane $PANE -- {1} {2} {3} {5}" ]]
+  [[ "$output" == *"--pane $PANE -- {s1} {2} {3} {5}" ]]
 }
 
 @test "tmux: ctrl-y copies a session's name and a window's or pane's target, not its \$N" {

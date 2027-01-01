@@ -25,7 +25,7 @@ transcript::opts() {
     --accept-nth=1
     --tiebreak=index
     --multi
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
   )
   # read again as the session goes on: no spinner blinking beside the prompt
   [[ -n "${FZX_SPINNER:-}" ]] || FZX_OPTS+=(--no-spinner)

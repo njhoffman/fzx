@@ -19,7 +19,7 @@ recent::opts() {
     --scheme=path
     # after --scheme, which brings its own tiebreak: equal matches keep the frecency order
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,55%,nohidden"
   )
   ((${#FZX_ARGS[@]})) && FZX_OPTS+=(--select-1 --exit-0)

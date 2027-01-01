@@ -189,7 +189,7 @@ yt_calls() { cat "$BATS_TEST_TMPDIR/yt.calls" 2> /dev/null || echo 0; }
   [[ " ${FZF_ARGS[*]} " == *" --disabled "* ]]
   [ "$(fzf_bind enter)" = "enter:transform:$FZX _cb transform enter {1} {2}" ]
   ! fzf_bind change || false
-  [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2} {3} {4} {5} {6}" ]
+  [ "$(fzf_flag --preview)" = "$FZX _cb preview {s1} {2} {3} {4} {5} {6}" ]
   [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+s1})" ]
   [ "$(fzf_bind alt-L)" = "alt-L:execute($FZX _cb action library {+s1})" ]
   [[ " ${FZF_ARGS[*]} " == *" --multi "* ]]
@@ -376,4 +376,11 @@ FORMATS_JSON='{"title":"First video","formats":[
   [ "$(fzf_bind enter)" = "enter:execute($FZX _cb action download {1} {+2})" ]
   [ "$(fzf_bind alt-d)" = "alt-d:execute($FZX _cb action download {1} {+2})" ]
   [ "$(fzf_bind alt-m)" = "alt-m:execute($FZX _cb action mp3 {+s1})" ]
+}
+
+@test "browser: each video opens in the browser" {
+  printf '#!/usr/bin/env bash\necho "$1" >> "%s/opened"\n' "$BATS_TEST_TMPDIR" > "$STUBS/xdg-open"
+  chmod +x "$STUBS/xdg-open"
+  "$YT_DIR/actions.sh" browser search 'https://www.youtube.com/watch?v=aaa' 'https://www.youtube.com/watch?v=bbb'
+  [ "$(< "$BATS_TEST_TMPDIR/opened")" = $'https://www.youtube.com/watch?v=aaa\nhttps://www.youtube.com/watch?v=bbb' ]
 }

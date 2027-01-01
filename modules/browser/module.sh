@@ -17,7 +17,7 @@ browser::opts() {
     --with-nth=3
     --accept-nth=2
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}' '{4}' '{5}' '{6}' '{8}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{4}' '{5}' '{6}' '{8}')"
     "--preview-window=right,35%,nohidden"
   )
   # opening needs each row's profile with its URL: "src<TAB>url" per row

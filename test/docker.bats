@@ -333,3 +333,9 @@ STUB
   FZX_MODE=containers run "$DOCKER/actions.sh" logs c1
   [ "$status" -eq 0 ]
 }
+
+@test "networks: a wide name takes two columns a character" {
+  printf '#!/usr/bin/env bash\nprintf "n1\\t网络\\tbridge\\tlocal\\n"\n' > "$BATS_TEST_TMPDIR/bin/docker"
+  run src networks
+  [[ "$output" == *"网络$(printf '%28s' '') bridge"* ]]
+}

@@ -51,7 +51,7 @@ files::opts() {
       --disabled
       --multi
       --bind "change:reload:sleep 0.1; $(fzx::cb search)"
-      --preview "$(fzx::cb preview '{1}' '{2}' '{q}')"
+      --preview "$(fzx::cb preview '{s1}' '{2}' '{q}')"
       "--header=$label$(fzx::tilde "$FILES_BASE")  replace: $FILES_TERM  (type the replacement; \$1 is a group, \$\$ a dollar; enter applies to the selected or every match)"
     )
     FZX_ACTION_ARGS_FOR['apply']='{q} {+s1} -- {+s2}'
@@ -71,7 +71,7 @@ files::opts() {
       --accept-nth='{1}:{2}'
       --disabled
       --bind "change:reload:sleep 0.1; $(fzx::cb search)"
-      --preview "$(fzx::cb preview '{1}' '{2}')"
+      --preview "$(fzx::cb preview '{s1}' '{2}')"
     )
     FZX_ACTION_ARGS='{1} {2}'
     # go opens the focused match at its line
@@ -84,11 +84,11 @@ files::opts() {
       --keep-right
       --accept-nth=1
       --scheme=path
-      --preview "$(fzx::cb preview '{1}')"
+      --preview "$(fzx::cb preview '{s1}')"
     )
     # piped lines (files::stdin_rows: path, line, the line as it came): a grep hit previews and opens at its line
     if fzx::in_session && fzx::require stdin && fzx::stdin_on; then
-      FZX_OPTS+=(--preview "$(fzx::cb preview '{1}' '{2}')")
+      FZX_OPTS+=(--preview "$(fzx::cb preview '{s1}' '{2}')")
       FZX_ACTION_ARGS_FOR['edit']='{+s1} -- {+s2}'
     fi
     if [[ "$FZX_MODE" == locate ]]; then
@@ -113,7 +113,7 @@ files::opts() {
       "files, dirs, grep: the $tool flags to add (a screen: type them, enter applies)"
   fi
   # the path's commits under its contents (fzx's preview2 key)
-  fzx::in_session && FZX_OPTS+=(--preview2 "$(fzx::cb preview2 '{1}')" "--preview2-label= git log ")
+  fzx::in_session && FZX_OPTS+=(--preview2 "$(fzx::cb preview2 '{s1}')" "--preview2-label= git log ")
   if fzx::in_session; then
     local parent="${FILES_BASE%/*}"
     fzx::bind "${FZX_KEYS[files.move]}" "transform:$(fzx::cb transform put move '{+s1}')" \
@@ -145,7 +145,7 @@ files::opts_dest() {
     --no-multi
     --keep-right
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,55%,nohidden"
     "--header=$FILES_OP $what to the directory under the cursor"
   )

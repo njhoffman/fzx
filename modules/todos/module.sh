@@ -47,7 +47,7 @@ todos::opts() {
     --accept-nth=3
     --multi
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=down,40%,nohidden"
   )
   # the rest of the args seed the search ("p1" filters by priority, "bug" by category)

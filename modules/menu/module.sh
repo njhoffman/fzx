@@ -20,7 +20,7 @@ menu::opts() {
     "--tiebreak=begin,chunk"
     --accept-nth=1
     --no-multi
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,40%"
   )
   # ctrl-y: the entry's target, ps:all (the row's id means nothing outside the menu)

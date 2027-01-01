@@ -15,7 +15,7 @@ keybindings::opts() {
     --with-nth=2
     --accept-nth=1
     --multi
-    --preview "$(fzx::cb preview '{1}' '{2}' '{3}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{3}')"
     "--preview-window=right,50%,nohidden"
   )
 }

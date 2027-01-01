@@ -214,7 +214,7 @@ src() { FZX_MODE="$1" "$GLYPHS/source.sh" "${@:2}"; }
   run "$FZX" -m glyphs:unicode --block "Basic Latin"
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --header=Basic Latin "* ]]
-  [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2} {3} {4}" ]
+  [ "$(fzf_flag --preview)" = "$FZX _cb preview {s1} {2} {3} {4}" ]
   [[ "$(fzf_bind alt-c)" == *'_cb notify code {+2}'* ]]
   [[ "$(fzf_bind alt-e)" == *'_cb notify escape {+2}'* ]]
 }

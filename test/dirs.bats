@@ -263,3 +263,17 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   HOME="$T/beta" FZX_MODE=bookmarks run bash -c "'$DIRS/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "${lines[1]}" == *'  ~' ]]
 }
+
+@test "all: a home without directories says so, in a session and on its own" {
+  command -v fd > /dev/null || command -v fdfind > /dev/null || skip "fd not installed"
+  export HOME="$BATS_TEST_TMPDIR/bare" FZX_PRETTY=0
+  mkdir -p "$HOME"
+  FZX_MODE=all run "$DIRS/source.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'\t'*"no directories under ~"* ]]
+  load_libs log session
+  fzx::session_create dirs "$DIRS"
+  fzx::state_set mode all
+  run "$FZX" _cb source
+  [[ "$output" == $'\t'*"no directories under ~"* ]]
+}

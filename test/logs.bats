@@ -167,8 +167,8 @@ CFG
   stub_fzf
   run "$FZX" -m logs
   [ "$status" -eq 0 ]
-  [[ "$(fzf_bind 'ctrl-\')" == *'goto actions follow,view {1} {2} --fzx-- copy {+2} --fzx--'* ]]
-  [ "$(fzf_flag --preview)" = "$FZX _cb preview {1} {2}" ]
+  [[ "$(fzf_bind 'ctrl-\')" == *'goto actions follow {1} {2} --fzx-- copy {+2} --fzx--'*' view {s1} {2} --fzx--'* ]]
+  [ "$(fzf_flag --preview)" = "$FZX _cb preview {s1} {2}" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --with-nth=3 "* && " ${FZF_ARGS[*]} " == *" --tiebreak=index "* ]]
   [[ " ${FZF_ARGS[*]} " == *"follow,nowrap"* ]]

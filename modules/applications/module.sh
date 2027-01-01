@@ -17,7 +17,7 @@ applications::opts() {
     --with-nth=3
     --accept-nth=2
     "--tiebreak=begin,index"
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
     "--preview-window=right,45%,nohidden"
   )
   FZX_ACTION_ARGS_FOR['copy']='{+2}'

@@ -17,7 +17,7 @@ claude::opts() {
     --accept-nth=1
     --multi
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,50%,nohidden"
   )
   if fzx::in_session; then

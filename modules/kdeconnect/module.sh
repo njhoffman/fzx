@@ -25,7 +25,7 @@ kdeconnect::opts() {
     --with-nth=2
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{3}' '{4}')"
+    --preview "$(fzx::cb preview '{s1}' '{3}' '{4}')"
     "--preview-window=down,45%,nohidden"
   )
   # ctrl-y: what the row is called, not the id the commands take

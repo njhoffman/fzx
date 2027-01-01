@@ -7,7 +7,7 @@ stdin::source() {
   if fzx::in_session && fzx::stdin_on; then
     fzx::stdin_source
   else
-    fzx::stdin_rows_plain
+    fzx::stdin_rows_plain | fzx::or_note 1 "nothing piped in: COMMAND | fzx"
   fi
 }
 

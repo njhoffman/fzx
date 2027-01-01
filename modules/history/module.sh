@@ -19,7 +19,7 @@ history::opts() {
     --nth=3
     --tabstop=1
     --scheme=history
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=down,40%,nohidden"
   )
   # a command over several lines is an item over several lines (lib: --read0, items counted by NUL)

@@ -20,7 +20,7 @@ pass::opts() {
     --accept-nth=3
     --tiebreak=index
     --multi
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
   )
   [[ -n "$PASS_ENTRY" ]] && FZX_OPTS+=("--header=$PASS_ENTRY")
   FZX_ACTION_ARGS_FOR['copy']='{+3}'

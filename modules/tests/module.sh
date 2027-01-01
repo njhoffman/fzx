@@ -20,7 +20,7 @@ tests::opts() {
     --with-nth=2
     --accept-nth=3
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}')"
+    --preview "$(fzx::cb preview '{s1}')"
     "--preview-window=right,50%,nohidden"
   )
   # shellcheck disable=SC2034  # read by lib/actions.sh

@@ -256,7 +256,7 @@ STUB
   [ "$(< "$BATS_TEST_TMPDIR/editor.args")" = $'--\n/a/b' ]
   fed $'lib/core.sh:3:x\n'
   read_fzf_args
-  [[ " ${FZF_ARGS[*]} " == *"_cb preview {1} {2}"* ]]
+  [[ " ${FZF_ARGS[*]} " == *"_cb preview {s1} {2}"* ]]
 }
 
 @test "stdin: the module on its own reads stdin; its preview is the line" {
@@ -322,4 +322,10 @@ STUB
   [ "$(cat "$BATS_TEST_TMPDIR/out")" = one ]
   wait
   [ "$(cat "$BATS_TEST_TMPDIR/out")" = $'one\ntwo' ]
+}
+
+@test "stdin with nothing piped in says what to do" {
+  run bash -c "'$FZX_REPO/modules/stdin/source.sh' < /dev/null"
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'\t'*"nothing piped in"* ]]
 }

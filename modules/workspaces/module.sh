@@ -17,7 +17,7 @@ workspaces::opts() {
     --accept-nth=1
     --multi
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{3}' '{4}')"
     "--preview-window=right,50%,nohidden"
   )
   # shellcheck disable=SC2034  # read by lib/actions.sh (the actions menu's enter row)

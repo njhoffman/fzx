@@ -18,8 +18,9 @@ NOTIFICATIONS_JQ='
   def key: "\(.id)@\(.received)";
   def plain: gsub("<br */?>"; "\n") | gsub("</?[a-zA-Z][^<>]*>"; "") | gsub("&lt;"; "<") | gsub("&gt;"; ">") | gsub("&quot;"; "\"")
     | gsub("&(apos|#39);"; "\u0027") | gsub("&amp;"; "&");
-  def flat: gsub("^\\s+|\\s+$"; "") | gsub("\\s*\\n\\s*"; " ↵ ") | gsub("[\\x00-\\x1f\\x7f-\\x9f]+"; " ");
-  def link: "https?://[^\\s<>\"\\x27`)\\]}]+";
+  def flat: gsub("^\\s+|\\s+$"; "") | gsub("\\s*\\n\\s*"; " ↵ ") | gsub("[\u0000-\u001f\u007f-\u009f]+"; " ");
+  # a closing bracket ends an address, unless it opened in it (as clipboard has it)
+  def link: "https?://(?:\\([^\\s<>\"\\x27`()]*\\)|\\[[^\\s<>\"\\x27`\\[\\]]*\\]|\\{[^\\s<>\"\\x27`{}]*\\}|[^\\s<>\"\\x27`)\\]}])+";
 '
 
 # notifications::one <ID@TIME>: that notification's JSON, from the mode's list

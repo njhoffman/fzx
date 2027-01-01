@@ -18,7 +18,7 @@ glyphs::opts() {
     --accept-nth=1
     --tiebreak=index
     --multi
-    --preview "$(fzx::cb preview '{1}' '{2}' '{3}' '{4}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}' '{3}' '{4}')"
     "--preview-window=right,45%,nohidden"
   )
   [[ -n "$GLYPHS_BLOCK" ]] && FZX_OPTS+=("--header=$GLYPHS_BLOCK")

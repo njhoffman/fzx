@@ -121,3 +121,14 @@ act() { "$NT/actions.sh" "$@"; }
   act copy "$NEW" "$OLD"
   [ "$(cat "$T/clipboard")" = $'Second song\nby me\nFirst song' ]
 }
+
+@test "control characters are blanks in the rows; a bracket opened in an address stays in it" {
+  jq --arg b $'a\x01b https://en.test/Foo_(bar)' '.[0].body = $b | .[0].app = "a\u0085b"' "$T/history.json" > "$T/h"
+  mv -f "$T/h" "$T/history.json"
+  run "$NT/source.sh"
+  [[ "$output" == *"a b https://en.test/Foo_(bar)"* ]]
+  [[ "$output" != *$'\x01'* && "$output" != *$'\xc2\x85'* ]]
+  source "$NT/source.sh" || :
+  run jq -nr "$NOTIFICATIONS_JQ"'"https://en.test/Foo_(bar) (https://x.test/y)" | [match(link; "g").string] | join(" ")'
+  [ "$output" = "https://en.test/Foo_(bar) https://x.test/y" ]
+}

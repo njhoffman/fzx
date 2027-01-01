@@ -18,7 +18,7 @@ logs::opts() {
     --with-nth=3
     --accept-nth=2
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
     "--preview-window=down,60%,follow,nowrap,nohidden${pin}"
   )
   # actions get the kind and the target; copy the targets (what enter prints)

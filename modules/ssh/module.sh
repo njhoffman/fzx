@@ -25,7 +25,7 @@ ssh::opts() {
       --accept-nth='{1}:{2}'
       --multi
       --scheme=path
-      --preview "$(fzx::cb preview '{1}' '{2}')"
+      --preview "$(fzx::cb preview '{s1}' '{2}')"
       "--header=$SSH_HOST:${SSH_DIR:-~}"
     )
     fzx::bind enter accept "print HOST:PATH of the selected files"
@@ -38,7 +38,7 @@ ssh::opts() {
     --with-nth=3
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
   )
 }
 

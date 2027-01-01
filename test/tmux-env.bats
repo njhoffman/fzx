@@ -329,7 +329,7 @@ NVIM
   run -0 "$FZX" -m tmux:keys --table prefix
   [ "$(< "$BATS_TEST_TMPDIR/at")" = "keys " ]
   read_fzf_args
-  [[ "$(fzf_flag --preview)" == *" --table prefix -- {1} {3}" ]]
+  [[ "$(fzf_flag --preview)" == *" --table prefix -- {s1} {3}" ]]
   [[ "$(fzf_bind alt-enter)" == 'alt-enter:become('*"_cb action run --table prefix -- {3})" ]]
   run -0 "$FZX" tmux:styles
   [ "$(< "$BATS_TEST_TMPDIR/at")" = "options kind=styles" ]
@@ -382,4 +382,12 @@ NVIM
     if [[ "$key" == ';' ]]; then wait_log 2; else wait_log 1; fi
     [ "$(tail -1 "$TEST_TMUX_KEYS_LOG")" = "send-keys -K -c /dev/pts/77 -- ${key%;}\\;" ]
   done
+}
+
+@test "tmux-env: the short toggle leaves the commands' arguments out" {
+  local long short
+  long="$(src commands | grep '^split-window')"
+  short="$(FZX_TOGGLES=short src commands | grep '^split-window')"
+  [[ "$long" == *'[-'* ]]
+  [[ "$(cut -f2 <<< "$short")" == *split-window* && "$(cut -f2 <<< "$short")" != *'[-'* ]]
 }

@@ -20,7 +20,7 @@ audio::opts() {
     --with-nth=3
     --accept-nth=1
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
     "--preview-window=right,40%,nohidden"
   )
   FZX_ACTION_ARGS="$a {+s1}"

@@ -28,7 +28,7 @@ music::opts() {
     --accept-nth=3
     --tiebreak=index
     --multi
-    --preview "$(fzx::cb preview "$a" '{1}' '{2}' '{3}')"
+    --preview "$(fzx::cb preview "$a" '{s1}' '{2}' '{3}')"
     "--preview-window=right,45%,nohidden"
   )
   FZX_ACTION_ARGS="$a {+s1}"

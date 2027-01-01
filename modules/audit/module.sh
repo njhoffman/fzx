@@ -17,7 +17,7 @@ audit::opts() {
     --with-nth=3
     --accept-nth=2
     --tiebreak=index
-    --preview "$(fzx::cb preview '{1}' '{3}')"
+    --preview "$(fzx::cb preview '{s1}' '{3}')"
     "--preview-window=down,45%,nohidden"
   )
   # copy the refs, not the mode:ref ids
