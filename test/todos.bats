@@ -1147,3 +1147,35 @@ EOF2
   run bash -c "source '$FZX_REPO/lib/core.sh'; source '$FZX_REPO/modules/todos/source.sh'; awk \"\$TODOS_AWK_FENCE\"'{ fences() } fence == \"\" && /^## /' '$P/TODO.md'"
   [ "$output" = $'## One\n## Two' ]
 }
+
+@test "CRLF: no CR in sections, titles, categories or ids; a tick, a move to Completed and an added item keep the line ends" {
+  printf '%s\r\n' '# T' '' 'Categories: module' '' '## One' '' '- [ ] Plain title' '      goes on' '' '## Two' '' \
+    '- [ ] **Bold.** [module]' '- [ ] Other' > "$P/TODO.md"
+  cd "$P"
+  run "$TODOS/source.sh"
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "$output" != *$'\r'* && "$output" == *'TODO.md:12 ☐  (P2) [module] Bold'* ]]
+  [ "$(cut -f1 <<< "${lines[0]}")" = "$P/TODO.md"$'\x1f7\x1fPlain title' ]
+  run "$TODOS/preview.sh" "$P/TODO.md"$'\x1f7\x1fPlain title'
+  [[ "$output" == *"goes on"* && "$output" != *$'\r'* ]]
+  "$TODOS/actions.sh" done "$P/TODO.md"$'\x1f7\x1fPlain title'
+  [ "$(< "$P/TODO.md")" = "$(printf '%s\r\n' '# T' '' 'Categories: module' '' '## Two' '' '- [ ] **Bold.** [module]' '- [ ] Other' '' \
+    '## Completed' '' '### One (completed 2026-10-26)' '' '- [x] Plain title (done 2026-10-26 09:15)' '      goes on')" ]
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'New\n1\nmodule\n' > "$FZX_TTY"
+  FZF_CURRENT_ITEM="$P/TODO.md"$'\x1f7\x1fBold\trest' "$TODOS/actions.sh" add --
+  [ "$(sed -n 9p "$P/TODO.md")" = $'- [ ] **New** (p1) [module] (added 2026-10-26)\r' ]
+}
+
+@test "here: a TODO.md without a ## heading lists its items, and takes another" {
+  printf '# Notes\n\n- [ ] **Alone.** (p1) [bug] x\n\ntext\n' > "$P/sub/TODO.md"
+  run lines_of "$P/sub"
+  [ "$output" = 'TODO.md:3 ☐  (P1) [bug] Alone' ]
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'Two\n3\nbug\n' > "$FZX_TTY"
+  cd "$P/sub"
+  run "$TODOS/actions.sh" add --
+  [ "$status" -eq 0 ]
+  run lines_of "$P/sub"
+  [ "${#lines[@]}" -eq 2 ]
+}

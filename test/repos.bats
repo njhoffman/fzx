@@ -283,3 +283,22 @@ repos_fn() {
     [ ! -d "/proc/$(basename "${f%%.*}")" ]
   done
 }
+
+@test "remotes: every form git takes as a web address, without a user, a token or ssh's port; a path is none" {
+  load_libs remote
+  local t u
+  for t in 'git@github.com:o/r.git https://github.com/o/r' 'github.com:o/r https://github.com/o/r' \
+    'ssh://git@host.test:2222/o/r.git https://host.test/o/r' 'ssh://git@ssh.github.com:443/o/r.git https://github.com/o/r' \
+    'https://me:tok@en@github.com/o/r.git/ https://github.com/o/r' 'https://tok@git.test:8443/o/r https://git.test:8443/o/r' \
+    'http://git.test/o/r.git http://git.test/o/r' 'git://git.test/o/r.git https://git.test/o/r' \
+    'git@[::1]:o/r.git https://[::1]/o/r' 'git@GitHub.com:/o/r.git https://github.com/o/r'; do
+    u=""
+    fzx::remote_web "${t% *}" u
+    [ "$u" = "${t#* }" ]
+  done
+  for t in /srv/git/r.git ../r.git file:///srv/r.git ./a:b; do ! fzx::remote_web "$t" u || false; done
+  g -C "$G/github.com/other/beta" remote add origin ssh://git@git.test:2222/other/beta.git
+  g -C "$G/gitlab.com/team/gamma" remote add origin https://oauth2:secret@gitlab.com/team/gamma.git
+  [ "$(repos_fn repos::url "$G/github.com/other/beta")" = https://git.test/other/beta ]
+  [ "$(repos_fn repos::url "$G/gitlab.com/team/gamma")" = https://gitlab.com/team/gamma ]
+}

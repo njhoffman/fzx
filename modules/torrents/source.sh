@@ -81,7 +81,7 @@ torrents::source() {
       return 2
       ;;
   esac
-  data="$(torrents::get '["hashString","name","status","error","percentDone","metadataPercentComplete","recheckProgress",
+  data="$(torrents::get '["hashString","name","status","error","errorString","percentDone","metadataPercentComplete","recheckProgress",
     "leftUntilDone","sizeWhenDone","rateDownload","rateUpload","eta","uploadRatio","queuePosition","addedDate","downloadDir"]')" || return
   # the columns, for a view with a header row (FZX_SORT_HEADER, lib/header.sh)
   fzx::require header
@@ -96,7 +96,8 @@ torrents::source() {
         (if .rateUpload > 0 then "↑ \(.rateUpload | size)/s" else "" end),
         (if .status == 4 then .eta | span else "" end),
         (if .uploadRatio >= 0 then "\(.uploadRatio * 100 | floor / 100)" else "" end),
-        (.name | plain), ("\(.downloadDir)/\(.name)" | plain)] | join("\t")' <<< "$data" |
+        (.name | plain), ("\(.downloadDir)/\(.name)" | plain),
+        (if .error == 1 or .error == 2 then .errorString // "" | plain | if . == "" then "tracker error" else . end else "" end)] | join("\t")' <<< "$data" |
     LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v nocolor="${NO_COLOR:+x}" -v dim="${FZX_COLORS[dim]:-38;5;244}" \
       -v down="${FZX_COLORS[torrents_down]:-38;5;111}" -v up="${FZX_COLORS[torrents_up]:-38;5;114}" \
       -v off="${FZX_COLORS[torrents_stopped]:-38;5;244}" -v bad="${FZX_COLORS[torrents_error]:-38;5;203}" '
@@ -106,12 +107,13 @@ torrents::source() {
         hue["downloading"] = down; hue["seeding"] = hue["done"] = up; hue["error"] = bad
       }
       function c(code, t) { return nocolor != "" || t == "" ? t : "\033[" code "m" t "\033[0m" }
+      # a tracker error (11) stops nothing, so the state stays and the message follows the name
       # the arrows are three bytes and one column, whatever this awk counts
       function pad(t, w,  n, bare) { bare = t; gsub(/↓|↑/, "x", bare); n = w - length(bare); return n > 0 ? sprintf("%" n "s", "") : "" }
       {
         h = ($2 in hue) ? hue[$2] : off
         print $1, c(h, icon[$2]) " " pad($3, 6) c(h, $3) "  " pad($4, 9) c(dim, $4) "  " c(down, $5) pad($5, 13) c(up, $6) pad($6, 13) \
-          c(dim, $7) pad($7, 5) pad($8, 6) c(dim, $8) "  " $9, $9, $10
+          c(dim, $7) pad($7, 5) pad($8, 6) c(dim, $8) "  " $9 ($11 == "" ? "" : "  " c(bad, "! " $11)), $9, $10
       }' | fzx::glyphs_plain 2
 }
 

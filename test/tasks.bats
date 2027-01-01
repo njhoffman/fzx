@@ -382,3 +382,64 @@ EOF2
   act all pick ""
   [ "$(wc -l < "$state")" -eq "$n" ]
 }
+
+@test "scan: make's ::=, grouped targets, escaped colons and define blocks; the files it includes" {
+  mkdir -p "$A/mk"
+  cat > "$A/Makefile" << 'EOF'
+NOW ::= a
+THEN :::= b
+include mk/*.mk more.mk # the rest
+-include $(DEPS) none.mk main.d
+define HELP
+usage: make this
+endef
+one two &: dep
+	true
+ns\:run: dep ## in a namespace
+	true
+EOF
+  printf '## from a file\ninc:\n\ttrue\ninclude Makefile\n' > "$A/mk/a.mk"
+  printf 'more:\n\ttrue\n' > "$A/more.mk"
+  printf 'main.o: main.c\n' > "$A/main.d"
+  rm "$A/package.json"
+  run --separate-stderr "$TASKS/source.sh" --scan "$A"
+  [ "$(cut -f3 <<< "$output" | tr '\n' ' ')" = "one two ns:run inc more " ]
+  [[ "$output" == *$'\tns:run\tin a namespace'* && "$output" == *$'\tinc\tfrom a file'* ]]
+  load_libs log
+  source "$TASKS/actions.sh"
+  [ "$(tasks::locate "$A" make ns:run)" = "$A/Makefile"$'\t10' ]
+  [ "$(tasks::locate "$A" make two)" = "$A/Makefile"$'\t8' ]
+  [ "$(tasks::locate "$A" make inc)" = "$A/mk/a.mk"$'\t2' ]
+  run tasks::locate "$A" make usage
+  [ "$status" -ne 0 ]
+}
+
+@test "scan: a backslash in a script stays single" {
+  command -v jq > /dev/null || skip "jq not installed"
+  printf '{"scripts": {"dev": "grep \\"\\\\.js\\" a\\tb"}}\n' > "$A/package.json"
+  run "$TASKS/source.sh" --scan "$A"
+  [ "${lines[-1]}" = "$A"$'\tnpm\tdev\tgrep "\\.js" a b' ]
+}
+
+@test "selected: a file that does not parse is named, not taken for a repository without tasks" {
+  command -v jq > /dev/null || skip "jq not installed"
+  rm "$A/Makefile" "$A/package.json"
+  printf '{"scripts": {"dev": "x",}}\n' > "$A/package.json"
+  printf '[tool.poe.tasks\n' > "$A/pyproject.toml"
+  cd "$A"
+  run src selected
+  [[ "${lines[0]}" == $'\t\tpackage.json does not parse: jq: '* && "${lines[1]}" == $'\t\tpyproject.toml does not parse: '* ]]
+  [ "${#lines[@]}" -eq 2 ]
+  if command -v just > /dev/null; then
+    printf 'a:\n  echo\n b\n' > justfile
+    run src selected
+    [[ "${lines[0]}" == $'\t\tjustfile does not parse: error: '* ]]
+  fi
+  # the tasks of the other files still list, the note after them
+  printf 'up:\n\ttrue\n' > Makefile
+  run src selected
+  [[ "${lines[0]}" == "$A|make|up"$'\t'* && "${lines[-1]}" == $'\t\tpyproject.toml does not parse: '* ]]
+  # another repository's list does not change for it
+  run src repos
+  [[ "$output" == $'\t\tno projects chosen'* ]]
+}

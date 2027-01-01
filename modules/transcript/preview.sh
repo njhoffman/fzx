@@ -13,7 +13,7 @@ transcript::preview() {
   if [[ -n "${NO_COLOR:+x}" ]]; then colors=(--no-color) b="" d="" r=""; else transcript::colors c; fi
   if [[ "$kind" == session ]]; then
     path="$("$cmd" --session "$id" --path 2> /dev/null)" || { printf 'no transcript for %s\n' "$id"; return 0; }
-    printf '%s%s%s\n%s%s%s\n\n' "$b" "$id" "$r" "$d" "${path/#"$HOME"/\~}" "$r"
+    printf '%s%s%s\n%s%s%s\n\n' "$b" "$id" "$r" "$d" "$(fzx::tilde "$path")" "$r"
     transcript::_latest "$cmd" "$path" "$c" "${colors[@]}" | fzx::glyphs_plain
     return 0
   fi

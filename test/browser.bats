@@ -317,3 +317,11 @@ EOF
   run src history
   [[ "$output" == *fox.example* ]]
 }
+
+@test "bookmarks: a tab or a line break in a Firefox folder's title shifts no column" {
+  sqlite3 "$FF/abcd.default/places.sqlite" "UPDATE moz_bookmarks SET title = 'Ne' || char(9) || 'w' || char(10) || 's' WHERE id = 4"
+  run src bookmarks
+  local row
+  row="$(grep fox.example <<< "$output")"
+  [ "$(cut -f2,5,6 <<< "$row")" = $'https://fox.example/\ttoolbar/Ne w s\t2026-01-01' ]
+}

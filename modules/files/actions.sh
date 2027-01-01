@@ -228,7 +228,7 @@ files::put() {
   done
   ((${#go[@]})) || { fzx::pause; return 1; }
   files::_what what "${go[@]}"
-  fzx::confirm "$FILES_OP $what" "to ${dest/#$HOME/\~}?" || return 0
+  fzx::confirm "$FILES_OP $what" "to $(fzx::tilde "$dest")?" || return 0
   [[ "$FILES_OP" == copy ]] && tool=(cp -a)
   command "${tool[@]}" -t "$dest" -- "${go[@]}" || rc=1
   if [[ "$FILES_OP" == move ]]; then
@@ -367,7 +367,7 @@ files::rename() {
   done
   if ((${#paths[@]} == 1)); then
     p="${paths[0]}"
-    fzx::tty_read -r -e -i "${p##*/}" -p $'\e[1mrename '"${p/#$HOME/\~}"$' to\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
+    fzx::tty_read -r -e -i "${p##*/}" -p $'\e[1mrename '"$(fzx::tilde "$p")"$' to\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
     [[ -n "${name// /}" && "$name" != "${p##*/}" ]] || return 0
     to=("$name")
   else
@@ -381,7 +381,7 @@ files::rename() {
     for i in "${!to[@]}"; do
       [[ -n "${to[i]// /}" ]] || { printf 'files: an empty line: nothing renamed\n'; fzx::pause; return 2; }
       [[ "${to[i]}" == "${paths[i]}" ]] && continue
-      printf '%s\n  -> %s\n' "${paths[i]/#$HOME/\~}" "${to[i]/#$HOME/\~}"
+      printf '%s\n  -> %s\n' "$(fzx::tilde "${paths[i]}")" "$(fzx::tilde "${to[i]}")"
       n=$((n + 1))
     done
     ((n)) || return 0
@@ -398,7 +398,7 @@ files::new() {
   if [[ -n "${FZX_SESSION_DIR:-}" ]]; then fzx::session_args; else FZX_ARGS=(); fi
   files::args "${FZX_ARGS[@]}" || return
   files::base "$FILES_DIR" || return
-  fzx::tty_read -r -e -p $'\e[1mnew in '"${FILES_BASE/#$HOME/\~}"$' (a directory ends in /)\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
+  fzx::tty_read -r -e -p $'\e[1mnew in '"$(fzx::tilde "$FILES_BASE")"$' (a directory ends in /)\e[0m ' name < "${FZX_TTY:-/dev/tty}" || return 0
   [[ -n "${name// /}" ]] || return 0
   # shellcheck disable=SC2088  # as typed
   case "$name" in
@@ -516,7 +516,7 @@ files::_transform_flags_apply() {
   [[ -n "$FILES_TOOL" ]] || return 2
   fzx::require opts
   if ! files::flags_parse "$FILES_TOOL" "$text" words err; then
-    files::_header "${FILES_BASE/#$HOME/\~}  refused, $err" header
+    files::_header "$(fzx::tilde "$FILES_BASE")  refused, $err" header
     printf 'bell+%s' "$header"
     return 0
   fi
@@ -579,7 +579,7 @@ files::transform() {
   # the base directory for the header: the session's arguments, which transforms are not given
   fzx::session_args
   files::base "${FZX_ARGS[0]:-}" || return
-  text="${FILES_BASE/#$HOME/\~}"
+  fzx::tilde "$FILES_BASE" text
   # alt-a's rg flags stay in the header, in front of the path (files::flags_label)
   local flags="" label
   command -v rg > /dev/null && files::flags_get rg flags

@@ -38,7 +38,7 @@ logs::size() {
 
 logs::source_files() {
   local name path mtime size glob icon key sort="${FZX_SORT:-recent}" hl="${FZX_COLORS[sorted]:-4}" h shown
-  local dot="${FZX_LOGS_AGE_DOT-●}" dclr age
+  local dot="${FZX_LOGS_AGE_DOT-●}" dclr age where
   local -A seen=() files=()
   fzx::require icons
   fzx::icon file icon
@@ -57,7 +57,7 @@ logs::source_files() {
       [[ -f "$path" ]] || continue
       name="${path##*/}"
       name="${name%.log}"
-      [[ -n "${files[$name]:-}" ]] && name="${path%/*}/$name" name="${name/#$HOME/\~}"
+      [[ -n "${files[$name]:-}" ]] && fzx::tilde "${path%/*}/$name" name
       files[$name]="$path"
     done
   done
@@ -77,9 +77,10 @@ logs::source_files() {
     printf -v h '%*s%s' "$((5 - ${#h}))" "" $'\e['"${FZX_COLORS[logs_path]:-38;5;152}""$([[ "$sort" == size ]] && printf ';%s' "$hl")m$h"$'\e[0m'
     age=$((EPOCHSECONDS - mtime))
     logs::age_color "$age" dclr
+    fzx::tilde "$path" where
     printf '%s\tfile\t%s\t%s  %s%s%s %s \e[%sm%s\e[0m\n' "$key" "$path" \
       "$(logs::age "$age" "$([[ "$sort" == recent ]] && printf %s "$hl")")" \
-      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e['"${FZX_COLORS[label]:-38;5;110}m"$icon$'\e[0m' }" "$shown" "$h" "${FZX_COLORS[dim]:-38;5;244}" "${path/#$HOME/\~}"
+      "${dot:+$'\e['"${dclr}m$dot"$'\e[0m' }" "${icon:+$'\e['"${FZX_COLORS[label]:-38;5;110}m"$icon$'\e[0m' }" "$shown" "$h" "${FZX_COLORS[dim]:-38;5;244}" "$where"
   done | sort -s -t $'\t' -k1,1 | cut -f2-
 }
 

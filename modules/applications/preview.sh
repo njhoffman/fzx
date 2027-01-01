@@ -75,39 +75,31 @@ applications::icon_file() {
 }
 
 # applications::_field <file> <key>: a key's value in the [Desktop Entry] group
-applications::_field() {
-  awk -v k="$2" '
-    /^\[/ { g = $0; next }
-    g == "[Desktop Entry]" && index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$1" 2> /dev/null
-}
+applications::_field() { applications::_group_field "$1" "Desktop Entry" "$2"; }
 
 # applications::_action_field <file> <action> <key>: a key's value in that [Desktop Action] group
-applications::_action_field() {
-  awk -v g="[Desktop Action $2]" -v k="$3" '
-    /^\[/ { in_g = ($0 == g); next }
-    in_g && index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$1" 2> /dev/null
+applications::_action_field() { applications::_group_field "$1" "Desktop Action $2" "$3"; }
+
+# applications::_group_field <file> <group> <key>
+applications::_group_field() {
+  awk -v g="$2" -v k="$3" "$APPLICATIONS_AWK"'
+    desktop($0) && G == g && K == k { v = V; found = 1 }
+    END { if (found) print v }' "$1" 2> /dev/null
 }
 
-# applications::_entry <file> <assoc var> <actions var>: the [Desktop Entry] group's keys into the array (the
-# first of each), and the [Desktop Action] groups' names, one per line. One read: no process per key
+# applications::_entry <file> <assoc var> <actions var>: the [Desktop Entry] group's keys into the array, and the
+# [Desktop Action] groups' names, one per line. One read: no process per key
 applications::_entry() {
   local -n _ae="$2" _aa="$3"
-  local _l _g="" _k
+  local _g _k _v
   _aa=""
-  while IFS= read -r _l || [[ -n "$_l" ]]; do
-    _l="${_l%$'\r'}"
-    if [[ "$_l" == "["* ]]; then
-      _g="$_l"
-      continue
+  while IFS=$'\037' read -r _g _k _v; do
+    if [[ "$_g" == "Desktop Entry" ]]; then
+      _ae["$_k"]="$_v"
+    elif [[ "$_g" == "Desktop Action "* && "$_k" == Name ]]; then
+      _aa+="  $_v"$'\n'
     fi
-    [[ "$_l" == *=* ]] || continue
-    _k="${_l%%=*}"
-    if [[ "$_g" == "[Desktop Entry]" ]]; then
-      [[ -v "_ae[$_k]" ]] || _ae["$_k"]="${_l#*=}"
-    elif [[ "$_g" == "[Desktop Action "* && "$_k" == Name ]]; then
-      _aa+="  ${_l#*=}"$'\n'
-    fi
-  done < "$1"
+  done < <(awk "$APPLICATIONS_AWK"'desktop($0) { print G "\037" K "\037" V }' "$1")
   _aa="${_aa%$'\n'}"
 }
 

@@ -13,9 +13,9 @@
 github::remote_repo() {
   local _u
   _u="$(command git remote get-url origin 2> /dev/null)" || return 1
-  _u="${_u#ssh://}" _u="${_u#git@}" _u="${_u/github.com:/github.com/}"
-  [[ "$_u" == *github.com/* ]] || return 1
-  github::parse_url "${_u#*github.com/}" && [[ "$GH_KIND" == repo ]] || return 1
+  fzx::require remote
+  fzx::remote_web "$_u" _u && [[ "$_u" =~ ^https?://(www\.)?github\.com(:[0-9]+)?/(.+)$ ]] || return 1
+  github::parse_url "${BASH_REMATCH[3]}" && [[ "$GH_KIND" == repo ]] || return 1
   printf -v "$1" '%s' "$GH_REPO"
 }
 

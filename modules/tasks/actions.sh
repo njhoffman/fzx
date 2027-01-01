@@ -33,8 +33,12 @@ tasks::command() {
 # tasks::locate <dir> <kind> <name>: "file<TAB>line" of the task's definition
 tasks::locate() {
   local dir="$1" kind="$2" name="$3" file="" pattern=""
+  local -a files=()
   case "$kind" in
-    make) file="$(tasks::makefile "$dir")" pattern="^([^:=#]* )?NAME( [^:=#]*)?[ \t]*::?([^=]|$)" ;;
+    make)
+      mapfile -t files < <(tasks::makefiles "$dir")
+      file="${files[0]:-}" pattern="^([^:=#]* )?NAME( [^:=#]*)?[ \t]*&?::?([^:=]|$)"
+      ;;
     just) file="$(tasks::justfile "$dir")" pattern="^@?NAME([ \t:]|$)" ;;
     npm) file="$dir/package.json" pattern="^[ \t]*\"NAME\"[ \t]*:" ;;
     task) file="$(tasks::taskfile "$dir")" pattern="^[ \t]+['\"]?NAME['\"]?:" ;;
@@ -42,15 +46,19 @@ tasks::locate() {
     pdm | poe | hatch) file="$dir/pyproject.toml" pattern="^[ \t]*['\"]?NAME['\"]?[ \t]*=|^\[tool\.[a-z.]*\.NAME\]" ;;
   esac
   [[ -f "$file" ]] || return 1
+  ((${#files[@]})) || files=("$file")
   # the name is matched literally: its regex characters are escaped (through ENVIRON: awk -v would
   # process the pattern's backslashes)
-  TASKS_PAT="$pattern" TASKS_NAME="$name" awk -v file="$file" -v kind="$kind" '
-    BEGIN { pat = ENVIRON["TASKS_PAT"]; name = ENVIRON["TASKS_NAME"]; gsub(/[][\\.^$*+?(){}|]/, "\\\\&", name); gsub(/NAME/, name, pat) }
+  TASKS_PAT="$pattern" TASKS_NAME="$name" awk -v kind="$kind" '
+    BEGIN { pat = ENVIRON["TASKS_PAT"]; name = ENVIRON["TASKS_NAME"]; if (kind == "make") gsub(/:/, "\001", name); gsub(/[][\\.^$*+?(){}|]/, "\\\\&", name); gsub(/NAME/, name, pat) }
     # package.json: a script of that name, not a dependency of the same name
     kind == "npm" && /"scripts"[ \t]*:/ { inside = 1 }
     kind == "npm" && !inside { next }
-    $0 ~ pat { print file "\t" NR; found = 1; exit }
-    END { exit !found }' "$file"
+    kind == "make" { gsub(/\\:/, "\001") }
+    kind == "make" && /^ *((override|export|unexport|private) +)*define[ \t]/ { def++ }
+    def { if (/^ *endef([ \t#]|$)/) def--; next }
+    $0 ~ pat { print FILENAME "\t" FNR; found = 1; exit }
+    END { exit !found }' "${files[@]}"
 }
 
 # tasks::_toggle <file> <line>: add the line to the file, or take it out when it is there
@@ -75,7 +83,7 @@ tasks::_run() {
   tasks::command "$dir" "$kind" "$name" cmd
   [[ -n "$cmd" ]] || { printf 'tasks: unknown kind: %s\n' "$kind" >&2; return 2; }
   [[ -n "${2:-}" ]] && cmd+=" $2"
-  printf '\e[%sm%s$ %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "${dir/#$HOME/\~}" "$cmd"
+  printf '\e[%sm%s$ %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$(fzx::tilde "$dir")" "$cmd"
   (cd -- "$dir" && eval "$cmd")
   rc=$?
   [[ -t 1 ]] && printf '\n\e[%sm(exit %s)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$rc"

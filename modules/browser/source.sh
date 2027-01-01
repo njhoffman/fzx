@@ -122,7 +122,7 @@ browser::_bookmarks() {
       UNION ALL
       SELECT b.id, CASE WHEN f.path = '' THEN coalesce(b.title, '') ELSE f.path || '/' || coalesce(b.title, '') END
       FROM moz_bookmarks b JOIN f ON b.parent = f.id WHERE b.type = 2)
-    SELECT CASE WHEN coalesce(b.title, '') = '' THEN $(browser::_clean p.title) ELSE $title END, p.url, f.path,
+    SELECT CASE WHEN coalesce(b.title, '') = '' THEN $(browser::_clean p.title) ELSE $title END, p.url, $(browser::_clean f.path),
       strftime('%Y-%m-%d', b.dateAdded / 1000000, 'unixepoch', 'localtime'), b.dateAdded / 1000000
     FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk JOIN f ON f.id = b.parent
     WHERE b.type = 1 AND p.url NOT LIKE 'place:%' AND f.path NOT LIKE 'tags%'

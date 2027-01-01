@@ -8,20 +8,24 @@
 #   named<TAB>NAME<TAB>DIRECTORY (hash -d; the dirs module's)
 # Values are quoted as zsh reads them back ((q+): one line, $'...' for tabs and newlines); arrays as
 # ( a 'b c' ), associations as ( [k]=v ... ). Parameters whose names match FZX_SHELL_SECRETS (an extended
-# regular expression, matched against the upper-cased name) are written without their value.
+# regular expression, matched against the upper-cased name), or whose value has a URL with a password in it
+# (scheme://user:password@host), are written without their value.
 # fzx-shell-dump-functions prints the definitions of the loaded functions that are not completion
 # functions (no leading _), as `functions` does. fzx-shell-dump-file writes both, owner-only, to
 # $FZX_STATE_DIR/shell/{dump.tsv,functions.zsh}.
 # fzx-zstyles-dump prints the zstyles, in the order zsh tries them (by style, the most specific pattern first):
 #   zstyle<TAB>STYLE<TAB>PATTERN<TAB>1 when evaluated (zstyle -e), else 0<TAB>1 when masked, else 0<TAB>VALUES
 # STYLE, PATTERN and VALUES quoted as zsh reads them back; masked as parameters are, by the style's name with
-# its - as _, but for fzf-tab's *-key styles (keys to press). fzx-zstyles-dump-file writes them, owner-only, to
+# its - as _, and by a URL's password, but for fzf-tab's *-key styles (keys to press). fzx-zstyles-dump-file writes them, owner-only, to
 # $FZX_STATE_DIR/shell/zstyles.tsv: a file of its own, since plugins loaded after the first prompt set most of them and it is written far more often.
 
 fzx-shell-dump() {
   emulate -L zsh
   zmodload zsh/parameter 2> /dev/null
-  local n t v k f secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$}"
+  local n t v k f secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
+  # (a local hides the shell's own of that name, so not plain "url"; =~ sets the others, a password among them)
+  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@' MATCH MBEGIN MEND
+  local -a match mbegin mend
   local -a vals
   for n in ${(ko)aliases}; do print -r -- "alias"$'\t'"regular"$'\t'"$n"$'\t'"${(q+)aliases[$n]}"; done
   for n in ${(ko)galiases}; do print -r -- "alias"$'\t'"global"$'\t'"$n"$'\t'"${(q+)galiases[$n]}"; done
@@ -61,7 +65,9 @@ fzx-shell-dump() {
       array*) v="( ${(j: :)${(@q+)${(P@)n}}} )" ;;
       *) v="${(q+)${(P)n}}" ;;
     esac
-    print -r -- "param"$'\t'"$n"$'\t'"$t"$'\t'"$v"$'\t'"0"
+    k=0
+    [[ "$v" =~ "$secret_url" ]] && k=1 v=""
+    print -r -- "param"$'\t'"$n"$'\t'"$t"$'\t'"$v"$'\t'"$k"
   done
   for n in ${(ko)builtins}; do print -r -- "builtin"$'\t'"$n"; done
   for n in ${(ko)reswords}; do print -r -- "reserved"$'\t'"$n"; done
@@ -104,7 +110,9 @@ fzx-shell-dump-file() {
 
 fzx-zstyles-dump() {
   emulate -L zsh
-  local line secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$}"
+  local line secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
+  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@' MATCH MBEGIN MEND
+  local -a match mbegin mend
   local -a w
   local -i ev masked
   zstyle -L | while IFS= read -r line; do
@@ -115,7 +123,9 @@ fzx-zstyles-dump() {
     [[ "$w[1]" == (-|--) ]] && shift w
     (($#w >= 2)) || continue
     # (fzf-tab's help-key and the like name a key to press)
-    if [[ "${${(U)${(Q)w[2]}}//-/_}" =~ "$secrets" && "${(Q)w[1]} ${(Q)w[2]}" != ':fzf-tab:'*' '*-key ]]; then masked=1 w=("$w[1]" "$w[2]"); fi
+    if [[ "${${(U)${(Q)w[2]}}//-/_}" =~ "$secrets" && "${(Q)w[1]} ${(Q)w[2]}" != ':fzf-tab:'*' '*-key ]]; then masked=1; fi
+    [[ "${(j: :)w[3,-1]}" =~ "$secret_url" ]] && masked=1
+    ((masked)) && w=("$w[1]" "$w[2]")
     print -r -- "zstyle"$'\t'"$w[2]"$'\t'"$w[1]"$'\t'"$ev"$'\t'"$masked"$'\t'"${(j: :)w[3,-1]}"
   done
 }

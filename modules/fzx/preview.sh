@@ -25,7 +25,7 @@ fzx::preview() {
     mapfile -d '' -t a < "$dir/args"
     row args "${a[*]}"
   fi
-  v=""; fzx::_kv_get "$dir/cwd" v || :; row directory "${v/#$HOME/\~}"
+  v=""; fzx::_kv_get "$dir/cwd" v || :; row directory "$(fzx::tilde "$v")"
   [[ -n "$v" && ! -d "$v" ]] && printf '%s           (gone)%s\n' "$d" "$r"
   fzx::_kv_get "$dir/at" at || :
   fzx::now_ms now

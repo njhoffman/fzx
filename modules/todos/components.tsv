@@ -15,7 +15,9 @@ if [[ -z "${FZX_COMPONENTS_ALL:-}" ]]; then
   eval "set -- ${FZX_ARGS_Q:-}"
   todos::args "$@"
   todos::children "${TODOS_DIR:-}" | while IFS=$'\t' read -r name file; do
-    printf 'mode    %s  -  %s  -\n' "$name" "${file/#$HOME/\~}"
+    # (not fzx::tilde: the table is read without fzx's libraries)
+    [[ "$file" == "$HOME"/* ]] && file="~${file#"$HOME"}"
+    printf 'mode    %s  -  %s  -\n' "$name" "$file"
   done
 fi
 command cat << 'ROWS'

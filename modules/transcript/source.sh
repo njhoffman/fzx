@@ -63,7 +63,7 @@ transcript::elsewhere() {
   _te_cwd="$(command grep -m1 -o '"cwd":"[^"]*"' -- "$_te_path" 2> /dev/null | command head -n1)"
   _te_cwd="${_te_cwd#'"cwd":"'}" _te_cwd="${_te_cwd%'"'}"
   [[ -n "$_te_cwd" ]] || { _te_cwd="${_te_path%/*}" _te_cwd="${_te_cwd##*/}"; }
-  printf -v "$1" '%s' "${_te_cwd/#"$HOME"/\~}"
+  fzx::tilde "$_te_cwd" "$1"
 }
 
 # transcript::kinds <var>: the kinds the mode and toggles list

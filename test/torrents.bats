@@ -227,3 +227,12 @@ J
   FZX_TORRENTS_URL=http://other:9091/transmission/rpc CURL_SID=NEW src > /dev/null
   [ "$(requests)" -eq 8 ]
 }
+
+@test "all: what a tracker refuses is said beside the name; the state stays" {
+  jq '(.arguments.torrents[] | select(.hashString == "aa")) += {error: 2, errorString: "Unregistered\ttorrent"}
+    | (.arguments.torrents[] | select(.hashString == "bb")) += {error: 1}' "$T/torrent-get.json" > "$T/t" && mv "$T/t" "$T/torrent-get.json"
+  run src
+  [[ "${lines[0]}" == bb$'\t''✓ '*'alpha  ! tracker error'$'\t'alpha$'\t'/dl/alpha ]]
+  [[ "${lines[1]}" == aa$'\t''↓ '*'Beta disk \ one  ! Unregistered torrent'$'\t''Beta disk \ one'$'\t'* ]]
+  [[ "${lines[2]}" == *gamma$'\t'gamma$'\t'* ]]
+}

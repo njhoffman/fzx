@@ -491,3 +491,11 @@ shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" 
     [[ "$output" == *"▶ same-$n https"* ]]
   done
 }
+
+@test "extraction: a url keeps the closing bracket that opened in it, and loses the sentence's" {
+  local out
+  out="$(printf '0\tvis\t%s\n' 'see https://a.test/Foo_(bar)' '(https://a.test/Foo_(baz)).' '(https://a.test/plain), ok' \
+    '[x](https://a.test/md)' 'https://a.test/q[1]' '{https://a.test/b}!' |
+    bash -c "source '$CAP/source.sh'; capture::extract urls" | cut -f1)"
+  [ "$out" = "$(printf 'https://a.test/%s\n' 'Foo_(bar)' 'Foo_(baz)' plain md 'q[1]' b)" ]
+}

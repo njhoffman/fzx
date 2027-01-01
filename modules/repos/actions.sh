@@ -54,18 +54,12 @@ repos::scanning() {
   fzx::lock_wait "${cache%/*}/scan.lock" 600
 }
 
-# repos::url <dir>: the origin remote as a web address
+# repos::url <dir>: the origin remote as a web address (a remote that is none, as a path, as it is)
 repos::url() {
   local url
   url="$(git -C "$1" remote get-url origin 2> /dev/null)" || return 1
-  url="${url%.git}"
-  case "$url" in
-    git@*:*)
-      url="${url#git@}"
-      url="https://${url/://}"
-      ;;
-    ssh://git@*) url="https://${url#ssh://git@}" ;;
-  esac
+  fzx::require remote
+  fzx::remote_web "$url" url || :
   printf '%s\n' "$url"
 }
 
@@ -132,7 +126,7 @@ repos::action() {
       ;;
     pull)
       for dir in "$@"; do
-        printf '\e[1m%s\e[0m\n' "${dir/#$HOME/\~}"
+        printf '\e[1m%s\e[0m\n' "$(fzx::tilde "$dir")"
         git -C "$dir" pull --ff-only || failed=1
       done
       repos::rescan "$@"

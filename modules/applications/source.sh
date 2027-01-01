@@ -6,6 +6,20 @@
 # desktop set: those two are not applied).
 # Mode actions (hidden; --file FILE): the entry's [Desktop Action] groups, the id "FILE#action:KEY".
 
+# The one reader of a desktop file's lines, for every awk here. desktop(line): 1 for a "key = value" line, with G its
+# group ("Desktop Entry"), K and V; a CR, and blanks around the = and after a group, are not part of them. Of a key
+# given twice the last counts, as GLib has it. Set G = "" before a file's first line
+# shellcheck disable=SC2016  # awk's, not the shell's
+APPLICATIONS_AWK='
+  function desktop(line) {
+    sub(/\r$/, "", line)
+    if (line ~ /^\[/) { G = line; sub(/^\[/, "", G); sub(/\][ \t]*$/, "", G); return 0 }
+    if (!match(line, /^[A-Za-z0-9-]+[ \t]*=/)) return 0
+    K = substr(line, 1, RLENGTH); sub(/[ \t]*=$/, "", K); V = substr(line, RLENGTH + 1); sub(/^[ \t]+/, "", V)
+    return 1
+  }
+'
+
 # applications::dirs: the applications directories, highest precedence first
 applications::dirs() {
   local d dirs=()
@@ -32,7 +46,7 @@ applications::_files() {
 # applications::entries: "file id name generic comment categories icon exec terminal hidden" per entry,
 # the [Desktop Entry] group only, the first file of each ID
 applications::entries() {
-  applications::_files | awk -F'\t' -v OFS='\t' -v desktops="${XDG_CURRENT_DESKTOP:-}" -v path="$PATH" '
+  applications::_files | awk -F'\t' -v OFS='\t' -v desktops="${XDG_CURRENT_DESKTOP:-}" -v path="$PATH" "$APPLICATIONS_AWK"'
     function clean(s) { gsub(/\t/, " ", s); return s }
     # the file can be read: awk has no stat, and an executable a user can run is readable all but always
     function readable(f,  x, ok) { ok = (getline x < f) >= 0; close(f); return ok }
@@ -53,13 +67,10 @@ applications::entries() {
       file = $1; id = $2
       if (id in seen) next
       seen[id] = 1
-      grp = ""; type = ""; name = ""; gen = ""; com = ""; cat = ""; icon = ""; ex = ""; term = ""; hid = 0; try = ""; only = ""; not = ""
+      G = ""; type = ""; name = ""; gen = ""; com = ""; cat = ""; icon = ""; ex = ""; term = ""; hid = 0; try = ""; only = ""; not = ""
       while ((getline line < file) > 0) {
-        sub(/\r$/, "", line)
-        if (line ~ /^\[/) { grp = line; continue }
-        if (grp != "[Desktop Entry]") continue
-        if (match(line, /^[A-Za-z0-9-]+[ ]*=/) == 0) continue
-        k = substr(line, 1, RLENGTH); sub(/[ ]*=$/, "", k); v = substr(line, RLENGTH + 1); sub(/^[ ]+/, "", v)
+        if (!desktop(line) || G != "Desktop Entry") continue
+        k = K; v = V
         if (k == "Type") type = v
         else if (k == "Name") name = v
         else if (k == "GenericName") gen = v
@@ -85,15 +96,15 @@ applications::entries() {
 applications::actions() {
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && d="" r=""
-  LC_ALL=C.UTF-8 awk -F= -v OFS='\t' -v file="$1" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+  LC_ALL=C.UTF-8 awk -v OFS='\t' -v file="$1" -v d="$d" -v r="$r" "$FZX_AWK_CELLS$APPLICATIONS_AWK"'
     function pad(t, w) { return cell_pad(t, w) }
-    function value() { s = $0; sub(/^[^=]*= */, "", s); gsub(/\t/, " ", s); return s }
-    /^\[Desktop Entry\]/ { g = "" ; ent = 1; next }
-    /^\[Desktop Action / { g = $0; sub(/^\[Desktop Action /, "", g); sub(/\][[:space:]]*$/, "", g); ent = 0; next }
-    /^\[/ { g = ""; ent = 0; next }
-    ent && /^Actions *=/ { order = value() }
-    g != "" && /^Name *=/ { nm[g] = value() }
-    g != "" && /^Exec *=/ { ex[g] = value() }
+    !desktop($0) { next }
+    { gsub(/\t/, " ", V) }
+    G == "Desktop Entry" && K == "Actions" { order = V }
+    G !~ /^Desktop Action / { next }
+    { act = substr(G, 16) }
+    K == "Name" { nm[act] = V }
+    K == "Exec" { ex[act] = V }
     END {
       n = split(order, o, ";")
       for (i = 1; i <= n; i++) {

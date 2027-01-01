@@ -170,6 +170,19 @@ capture::extract() {
   CAPTURE_ERE="${FZX_CAPTURE_PATTERNS[$1]:-}" CAPTURE_PROMPT="${FZX_CAPTURE_PROMPT:-}" awk -F'\t' -v kind="$1" '
     BEGIN { ere = ENVIRON["CAPTURE_ERE"]; prompt = ENVIRON["CAPTURE_PROMPT"] }
     function emit(s) { if (!seen[s]++) print s "\t" where "\t" y }
+    # url_end(s): a URL without the punctuation after it; a closing bracket stays when its opening one is in the URL
+    function url_end(s,   c, o, a, b) {
+      while (s != "") {
+        c = substr(s, length(s))
+        if (c ~ /[.,;!?]/) { s = substr(s, 1, length(s) - 1); continue }
+        o = c == ")" ? "(" : c == "]" ? "[" : c == "}" ? "{" : ""
+        if (o == "") break
+        a = split(s, parts, "[" o "]"); b = split(s, parts, c == "]" ? "\\]" : "[" c "]")
+        if (b <= a) break
+        s = substr(s, 1, length(s) - 1)
+      }
+      return s
+    }
     # ipv6(s): s is an IPv6 address: one "::" at most, 1-4 hex digits a group, a dotted IPv4 last counts
     # as two; 8 groups without "::", fewer with it; a digit somewhere, which keeps "::" alone and code
     # such as "a::b" out
@@ -198,7 +211,7 @@ capture::extract() {
       if (kind == "urls") {
         while (match(t, /(https?|ftp|file):\/\/[^[:space:]<>"\047]+/)) {
           s = substr(t, RSTART, RLENGTH); t = substr(t, RSTART + RLENGTH)
-          sub(/[.,;!?)\]}]+$/, "", s); emit(s)
+          emit(url_end(s))
         }
         next
       }

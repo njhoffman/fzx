@@ -12,9 +12,9 @@
 # items too, with those moved to a TODO.done.md beside a file (todos::archives). Sort: urgency (open first, overdue, priority, due date, file order), updated (open, then
 # finished since boot, then done; each most recently changed first: todos::updated) or file (file order, a TODO.done.md last).
 
-# todos::fits <file>: a TODO.md in this format (a "## " heading and at least one checkbox item)
+# todos::fits <file>: a TODO.md in this format (at least one checkbox item; a short one can do without "## " headings)
 todos::fits() {
-  [[ -r "$1" ]] && awk '/^## / { h = 1 } /^- \[[ xX~]\] / { i = 1 } END { exit !(h && i) }' "$1"
+  [[ -r "$1" ]] && awk '/^- \[[ xX~]\] / { i = 1; exit } END { exit !i }' "$1"
 }
 
 # todos::here [dir]: the nearest TODO.md in this format from <dir> (default: the current directory) up
@@ -175,6 +175,8 @@ todos::parse() {
   [[ -n "$today" ]] || printf -v today '%(%F)T' -1
   awk -v today="$today" -v withfile="$withfile" -v all="$all" '
     BEGIN { ncat = split("bug feature refactor docs test chore perf", cats, " ") }
+    # a file with CRLF line ends: the CR is no part of a title, a section or a category
+    { sub(/\r$/, "") }
     # each file starts afresh: no open item, fence, sections or categories carried from the one before
     FNR == 1 {
       flush(); cur = FILENAME; nsec = 0; head = ""; top = ""; fence = ""
@@ -185,6 +187,7 @@ todos::parse() {
     function beside(f,  l, a, k, m) {
       sub(/done\.md$/, "md", f)
       while ((getline l < f) > 0) {
+        sub(/\r$/, "", l)
         if (l ~ /^## /) break
         if (l ~ /^Categories:/) { m = split(l, a, " "); for (k = 2; k <= m; k++) iscat[a[k]] = 1; break }
       }

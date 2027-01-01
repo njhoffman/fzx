@@ -663,3 +663,18 @@ STUB
 /##{pid}|/####{pid}
 EOF
 }
+
+@test "tilde: home and what is in it, not a directory that only starts like it; printed, or into a variable" {
+  load_libs
+  HOME=/home/me
+  local p
+  [ "$(fzx::tilde /home/me)" = "~" ] && [ "$(fzx::tilde /home/me/x)" = "~/x" ] || false
+  [ "$(fzx::tilde /home/me2/x)" = /home/me2/x ] && [ "$(fzx::tilde /x/home/me/y)" = /x/home/me/y ] || false
+  fzx::tilde "/home/me/a b" p
+  [ "$p" = "~/a b" ]
+  HOME="" fzx::tilde /etc p
+  [ "$p" = /etc ]
+  # every place that shows a path goes through it (lib/ has older ones): none puts ~ without the boundary
+  run grep -rnE '/#"?\$HOME"?/|\^\$HOME[#|]|index\([a-z]+, home\) == 1\) [a-z]+ = "~" ' "$FZX_REPO/modules" "$FZX_REPO/shell" --include='*.sh' --include='*.bash' --include='*.zsh' --include='*.tsv'
+  [ -z "$output" ]
+}

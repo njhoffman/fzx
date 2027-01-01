@@ -202,3 +202,13 @@ plain_out() { FZX_MODE=zsh "$KB/source.sh" | cut -f2 | sed 's/  */ /g'; }
   [[ "$output" == *"fzf --man lists no keys here"* ]]
   ! compgen -G "$FZX_CACHE_DIR/keybindings/fzf-keys-*" || false
 }
+
+@test "previews: a macro with a backslash is bound to its keys" {
+  fixture_dump
+  printf 'bind\temacs\t"^Xn" "a \\\\n b^M"\n' >> "$DUMP"
+  local id widget
+  IFS=$'\t' read -r id _ widget < <(FZX_MODE=zsh "$KB/source.sh" | grep -F '"^Xn"')
+  [[ "$widget" == *'\'* ]]
+  run prev "$id" x "$widget"
+  [[ "$output" == *$'bound to\n  emacs    ctrl-x n'* ]]
+}

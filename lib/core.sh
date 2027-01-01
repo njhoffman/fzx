@@ -93,6 +93,18 @@ fzx::mktemp() {
   printf -v "$__mk_var" '%s' "$__mk_path"
 }
 
+# fzx::tilde <path> [var]: a path as it is shown, ~ for the home directory: itself and what is in it, not a directory
+# whose name only starts like it (/home/me2). Printed, or into the variable (no fork)
+fzx::tilde() {
+  local _ti_p="$1"
+  if [[ -n "$HOME" && "$_ti_p" == "$HOME" ]]; then
+    _ti_p="~"
+  elif [[ -n "$HOME" && "$_ti_p" == "$HOME"/* ]]; then
+    _ti_p="~${_ti_p:${#HOME}}"
+  fi
+  if (($# > 1)); then printf -v "$2" '%s' "$_ti_p"; else printf '%s\n' "$_ti_p"; fi
+}
+
 # fzx::version <var>: fzx's version, from the VERSION file ("unknown" without one)
 fzx::version() {
   local _v="unknown"

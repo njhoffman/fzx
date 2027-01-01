@@ -9,7 +9,7 @@ repos::preview() {
   # headings with their icons (lib/icons.sh)
   local l_dir l_remote l_todo
   fzx::require icons
-  fzx::icon_label folder "${dir/#$HOME/\~}" 1 l_dir
+  fzx::icon_label folder "$(fzx::tilde "$dir")" 1 l_dir
   printf '%s\n' "$l_dir"
   if remote="$(git -C "$dir" remote get-url origin 2> /dev/null)"; then
     fzx::icon_label remote "$remote" 2 l_remote

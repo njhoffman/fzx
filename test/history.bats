@@ -449,3 +449,11 @@ l6');
   FZX_MODE=global FZX_SORT=frequent FZX_HISTORY_MULTILINE=1 history::source > /dev/null
   [ "$(cat "$BATS_TEST_TMPDIR/gp")" = "glyphs_plain -z" ]
 }
+
+@test "preview: ~ stands for the home directory, not for one whose name starts like it" {
+  HOME="$W/a" run bash -c "'$HIST/preview.sh' 2 | sed 's/\x1b\[[0-9;:]*m//g'"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"directory  $W/a_b/sub"* && "$output" != *"~"* ]]
+  HOME="$W/a_b" run bash -c "'$HIST/preview.sh' 2 | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *"directory  ~/sub"* && "$output" == *'directories'*' ~'* ]]
+}

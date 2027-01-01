@@ -109,7 +109,7 @@ shell::preview_problem() {
   [[ "$line" == @(typed|noted) || "$word" == - ]] || printf '%sword%s      %s\n' "$l" "$r" "$word"
   [[ "$detail" == - ]] || printf '%sdetail%s    %s\n' "$l" "$r" "$detail"
   printf '%ssince%s     %s\n%ssource%s    %s\n' "$l" "$r" "$since" "$l" "$r" "$source"
-  [[ "$file" == - ]] || printf '%sfile%s      %s%s\n' "$l" "$r" "${file/#"$HOME"/\~}" "$( ((at)) && printf ':%s' "$at")"
+  [[ "$file" == - ]] || printf '%sfile%s      %s%s\n' "$l" "$r" "$(fzx::tilde "$file")" "$( ((at)) && printf ':%s' "$at")"
   more="$(shell::known_problems "$command" "$rule" "$line")"
   [[ -n "$more" ]] && printf '\n%salso%s\n%s\n' "$b" "$r" "$more"
   if ((at)) && [[ -r "$file" ]]; then

@@ -19,7 +19,7 @@ tasks::summary() {
   case "$1" in
     tasks)
       source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
-      here="$(tasks::here)" && n="$(tasks::scan "$here" | wc -l)" || n=0
+      here="$(tasks::here)" && n="$(tasks::scan "$here" 2> /dev/null | wc -l)" || n=0
       printf '%s here, %s picked\n' "$n" "$picked"
       ;;
     tasks:repos) printf '%s chosen\n' "$(fzx::plural "$chosen" project)" ;;

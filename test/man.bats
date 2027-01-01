@@ -477,3 +477,13 @@ STUB
   [ "${#lines[@]}" -eq 1 ]
   [[ "${lines[0]}" == $'ls(1)\tls '* ]]
 }
+
+@test "content: an expression that is none is named, not taken for no match" {
+  printf '#!/usr/bin/env bash\nprintf "man %%s\\n" "$*" >> "$CALLS"\n' > "$BATS_TEST_TMPDIR/bin/man"
+  FZX_MODE=content FZF_QUERY='foo(' run "$MAN/source.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == $'\tnot a regular expression: foo(' ]]
+  ! grep -q -- -K "$CALLS" 2> /dev/null || false
+  FZX_MODE=content FZF_QUERY='foo[(]' run "$MAN/source.sh"
+  [[ "$output" == *"no page's text matches foo[(]"* ]]
+}

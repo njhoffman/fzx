@@ -13,8 +13,10 @@ fonts::action() {
       fzx::require builtin
       for a; do
         [[ -n "$a" ]] || continue
-        mapfile -t -O "${#out[@]}" out < <(command fc-list --format '%{file}\n' "$(fonts::_pattern "$a")" 2> /dev/null | sort)
+        mapfile -t -O "${#out[@]}" out < <(command fc-list --format '%{file}\n' "$(fonts::_pattern "$a")" 2> /dev/null)
       done
+      # a collection (.ttc) or a variable font is one file with many faces
+      mapfile -t out < <(printf '%s\n' "${out[@]}" | awk 'NF' | LC_ALL=C sort -u)
       ((${#out[@]})) || return 0
       printf '%s\n' "${out[@]}" | fzx::clip
       ;;

@@ -188,7 +188,7 @@ colors::preview() {
   if [[ "${FZX_MODE:-256}" == 256 && "$id" == + && -z "$sgr" ]]; then
     printf 'Add a color of your own\n\nType it, then a name:\n\n'
     printf '  %-22s %s\n' '#5f22ff violet' "$D"'hex, the # optional'"$R" '95,34,255 violet' "$D"'or (95,34,255)'"$R" '95 34 255' "$D"'without a name: CustomColorN'"$R"
-    printf '\nA name you have already is replaced.\n\n%skept in%s %s\n' "$D" "$R" "$(colors::custom_file | sed "s#^$HOME#~#")"
+    printf '\nA name you have already is replaced.\n\n%skept in%s %s\n' "$D" "$R" "$(fzx::tilde "$(colors::custom_file)")"
     return 0
   fi
   # a token whose value is not known has no sample
@@ -252,7 +252,7 @@ colors::preview() {
       colors::term_label "${id#term:}" name
       printf '%sname%s    %s\n%shex%s     %s\n' "$D" "$R" "$name" "$D" "$R" "$hex"
       if [[ -n "${4:-}" ]]; then
-        printf '%sset in%s  %s, line %s\n' "$D" "$R" "${4/#"$HOME"/\~}" "${5:-}"
+        printf '%sset in%s  %s, line %s\n' "$D" "$R" "$(fzx::tilde "$4")" "${5:-}"
         [[ -n "${6:-}" && "$6" != "$hex" ]] &&
           printf '%sthere%s   \e[48;2;%d;%d;%dm    \e[0m %s (the terminal now has another value)\n' "$D" "$R" \
             "$((16#${6:1:2}))" "$((16#${6:3:2}))" "$((16#${6:5:2}))" "$6"

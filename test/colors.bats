@@ -386,3 +386,14 @@ ids() { FZX_MODE="$1" FZX_SORT="$2" "$COLORS/source.sh" | cut -f1 | head -n "$3"
     [[ "$output" == *"name    Mango"* && "$output" == *"(255,136,0)"* && "$output" == *"nearest"* ]]
   done
 }
+
+@test "custom: a name that is another row's id (+, a dash, a number) is refused" {
+  load_libs log config
+  source "$FZX_REPO/modules/colors/source.sh" || :
+  local h n t
+  for t in '#ff0000 +' '#ff0000 214' '1,2,3 -' '1 2 3 4'; do
+    ! colors::custom_parse "$t" h n || false
+  done
+  colors::custom_parse '#ff0000 214b' h n
+  [ "$n" = 214b ]
+}

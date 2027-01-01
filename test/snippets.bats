@@ -185,3 +185,14 @@ STUB
   FZX_MODE=history run "$SNP/preview.sh" "$(FZX_MODE=history "$SNP/source.sh" | head -1 | cut -f1)"
   [[ "$output" == *$'caf\u00e9 \u2713 [31mred'* ]]
 }
+
+@test "history: a file that is no paste of fzx's is left out, and the ones after it still list" {
+  mkdir -p "$H"
+  printf 'older' > "$H/1700000000000000000.capture"
+  printf 'newer' > "$H/1800000000000000000.tmux"
+  printf 'x' > "$H/18.x"
+  printf 'x' > "$H/17notes"
+  FZX_MODE=history run "$SNP/source.sh"
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "${lines[0]}" == *newer && "${lines[1]}" == *older ]]
+}

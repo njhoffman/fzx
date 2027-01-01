@@ -97,10 +97,11 @@ todos::preview() {
     todos::ago $((now - updated)) ago
     printf '   \e[%smupdated %s%s' "${FZX_COLORS[todos_updated]:-38;5;180}" "$ago" "$R"
   fi
-  printf '\n%s%s%s   %s%s:%s%s\n' "$B" "$title" "$R" "$DIM" "${file/#$HOME/\~}" "$start" "$R"
+  printf '\n%s%s%s   %s%s:%s%s\n' "$B" "$title" "$R" "$DIM" "$(fzx::tilde "$file")" "$start" "$R"
   printf -v rule '%*s' "$width" ''
   printf '%s%s%s\n' "$DIM" "${rule// /─}" "$R"
   md="$(sed -n "${start},${end}p" "$file" | awk '
+    { sub(/\r$/, "") }
     NR == 1 {
       sub(/^- \[[ xX~]\] /, ""); sub(/^\*\*([^*]|\*[^*])+\*\* */, "")
       gsub(/\(p[123]\) */, ""); gsub(/\(due [0-9-]+\) */, ""); gsub(/\(added [0-9-]+\) */, ""); gsub(/\(done [0-9-]+[ 0-9:]*\) */, ""); gsub(/\[[a-z][a-z0-9-]*\] */, ""); sub(/^: */, "")

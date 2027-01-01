@@ -19,6 +19,14 @@ clipboard::texts() {
   done
 }
 
+# clipboard::_read <var> <ids...>: clipboard::texts into the variable, its last line breaks kept; fails when one of the
+# ids is gone, before anything is done with the rest
+clipboard::_read() {
+  local _r_text
+  _r_text="$(clipboard::texts "${@:2}" && printf x)" || return 1
+  printf -v "$1" '%s' "${_r_text%x}"
+}
+
 # clipboard::_detached <clipd args...>: clipd in a session of its own: the tool it leaves serving the clipboard would end
 # with the popup (fzx::_clip_owner, lib/builtin.sh)
 clipboard::_detached() {
@@ -31,8 +39,10 @@ clipboard::set() { clipboard::_detached yank --source history; }
 
 # clipboard::copy <ids...>
 clipboard::copy() {
+  local text
   # one entry goes back as itself (clipd counts it); more, or a selection's text, are a new copy
-  if (($# == 1)) && [[ "$1" =~ ^[0-9]+$ ]]; then clipboard::_detached history --copy "$1"; else clipboard::texts "$@" | clipboard::set; fi
+  if (($# == 1)) && [[ "$1" =~ ^[0-9]+$ ]]; then clipboard::_detached history --copy "$1"; return; fi
+  clipboard::_read text "$@" && printf '%s' "$text" | clipboard::set
 }
 
 # clipboard::action <name> [ids...]
@@ -47,26 +57,30 @@ clipboard::action() {
   case "$action" in
     pick | copy) clipboard::copy "$@" ;;
     paste)
+      clipboard::_read text "$@" || return
       if [[ -n "${FZX_ORIGIN_PANE:-}" && -n "${TMUX:-}" ]]; then
         # a bracketed paste the server makes once the popup is gone
-        clipboard::texts "$@" | command tmux load-buffer -b fzx-clipboard - &&
+        printf '%s' "$text" | command tmux load-buffer -b fzx-clipboard - &&
           command tmux run-shell -b -d 0.3 "tmux paste-buffer -p -d -b fzx-clipboard -t $FZX_ORIGIN_PANE"
       else
-        clipboard::texts "$@"
+        printf '%s' "$text"
       fi
       ;;
     oneline)
-      text="$(clipboard::texts "$@" | tr -s '[:space:]' ' ')"
+      clipboard::_read text "$@" || return
+      text="$(tr -s '[:space:]' ' ' <<< "$text")"
       text="${text# }" text="${text% }"
       printf '%s' "$text" | clipboard::set
       ;;
     edit)
       fzx::require builtin
-      fzx::edit_text text < <(clipboard::texts "$@") || return 0
+      clipboard::_read text "$@" || return
+      fzx::edit_text text < <(printf '%s' "$text") || return 0
       printf '%s' "$text" | clipboard::set
       ;;
     open)
-      mapfile -t urls < <(clipboard::texts "$@" | command jq -Rrs "$CLIPBOARD_JQ"'[match(link; "g").string | sub("[.,;:!?]+$"; "")]
+      clipboard::_read text "$@" || return
+      mapfile -t urls < <(printf '%s' "$text" | command jq -Rrs "$CLIPBOARD_JQ"'[match(link; "g").string | sub("[.,;:!?]+$"; "")]
         | (reduce .[] as $u ([]; if index($u) then . else . + [$u] end))[]' --arg home "$HOME")
       ((${#urls[@]})) || { printf 'clipboard: no web address in it\n' >&2; return 1; }
       fzx::require builtin
@@ -74,11 +88,13 @@ clipboard::action() {
       ;;
     save)
       fzx::require ask snippets builtin
+      local value
+      clipboard::_read value "$@" || return
       fzx::ask "$FZX_STATE_DIR/snippets/.names" "keep it as the snippet named:" name || return 0
       fzx::snippet_id "$name" id
       fzx::snippets_dir text
       [[ ! -e "$text/saved/$id" ]] || fzx::confirm "replace the snippet:" "$name" || return 0
-      clipboard::texts "$@" | fzx::snippet_save "$name"
+      fzx::snippet_save "$name" "$value"
       ;;
     remove)
       for id; do

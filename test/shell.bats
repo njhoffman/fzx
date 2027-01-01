@@ -797,3 +797,58 @@ EOF2
   [ -z "$(ls -A "$BATS_TEST_TMPDIR/d")" ]
   [ "$(find "$FZX_STATE_DIR/shell" -name '*.[0-9]*' | wc -l)" -eq 0 ]
 }
+
+@test "secrets: API_KEYS, a PAT, a PASSPHRASE and passwords in URLs are in no dump and no preview; PATH and plain URLs are" {
+  zsh -f -c "
+    source '$SH/dump.zsh'
+    export MY_API_KEYS=leak1 GH_PAT=leak2 GPG_PASSPHRASE=leak3 DB_URL='postgres://me:leak4@db/x'
+    typeset -a mirrors=(https://a.test 'https://u:leak5@b.test/'); typeset -A urls=(db 'redis://:leak6@c.test')
+    export SITE='http://h.test:80/a@b' PATTERN=p
+    fzx-shell-dump-file
+    zstyle ':x:*' mirror 'https://u:leak7@b.test/'; zstyle ':x:*' site http://h.test:80/
+    fzx-zstyles-dump-file
+    print -r -- \"\${(t)MATCH} \$MATCH\" > '$BATS_TEST_TMPDIR/match'
+  " 2> /dev/null
+  # nothing of it is left behind in the shell
+  [ "$(cat "$BATS_TEST_TMPDIR/match")" = " " ]
+  local d="$FZX_STATE_DIR/shell" n
+  ! grep -h leak "$d/dump.tsv" "$d/zstyles.tsv" || false
+  for n in MY_API_KEYS GH_PAT GPG_PASSPHRASE DB_URL mirrors urls; do grep -qP "^param\t$n\t[^\t]*\t\t1\$" "$d/dump.tsv"; done
+  for n in SITE PATTERN PATH; do grep -qP "^param\t$n\t[^\t]*\t[^\t]+\t0\$" "$d/dump.tsv"; done
+  grep -qP '^zstyle\tmirror\t[^\t]*\t0\t1\t$' "$d/zstyles.tsv"
+  grep -qP '^zstyle\tsite\t[^\t]*\t0\t0\t.*h.test' "$d/zstyles.tsv"
+  # the environment's values, in the list and the preview; reveal shows them
+  export MY_API_KEYS=leak1 GH_PAT=leak2 GPG_PASSPHRASE=leak3 DB_URL='postgres://me:leak4@db/x'
+  run src params
+  [[ "$output" != *leak* && "$output" == *$'DB_URL\tparam\t'*"(masked)"* ]]
+  for n in MY_API_KEYS GH_PAT GPG_PASSPHRASE DB_URL; do
+    FZX_MODE=params run "$SH/preview.sh" "$n" param
+    [[ "$output" == *"masked: "* && "$output" != *leak* ]]
+  done
+  FZX_TOGGLES=reveal run src params
+  [[ "$output" == *leak2* && "$output" == *leak4* ]]
+}
+
+@test "secrets: the pattern is the same in the config, the source and the zsh side" {
+  [ "$(grep -ho 'FZX_SHELL_SECRETS:-[^}]*}' "$SH/config.sh" "$SH/source.sh" "$SH/dump.zsh" | sort | uniq -c | awk '{ print $1 }')" = 4 ]
+}
+
+@test "previews: a function with a } alone on a line of a heredoc is whole, and ends where the next begins" {
+  cat > "$BATS_TEST_TMPDIR/f.zsh" << 'EOF'
+aaa() {
+  cat << E
+{
+}
+after
+E
+  print last
+}
+bbb() { print next } 2> /dev/null
+ccc() { print third }
+EOF
+  zsh -f -c "source '$SH/dump.zsh'; source '$BATS_TEST_TMPDIR/f.zsh'; fzx-shell-dump-file" 2> /dev/null
+  FZX_MODE=functions run "$SH/preview.sh" aaa function
+  [[ "$output" == *$'\n}\nafter\nE\n'*"print last"*$'\n}' && "$output" != *bbb* ]]
+  FZX_MODE=functions run "$SH/preview.sh" bbb function
+  [[ "$output" == *"print next"* && "$output" != *ccc* && "$output" != *last* ]]
+}

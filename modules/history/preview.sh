@@ -91,7 +91,7 @@ history::preview() {
   printf '%s  %s\n' "$l_when" "$when"
   printf '%s  %s\n' "$l_status" "$status"
   printf '%s  %s\n' "$l_secs" "$secs"
-  printf '%s  %s\n' "$l_dir" "${dir/#$HOME/\~}"
+  printf '%s  %s\n' "$l_dir" "$(fzx::tilde "$dir")"
   printf '%s  %s   %ssession %s%s\n' "$l_host" "$host" "$D" "$session" "$R"
   printf '%s  %s' "$l_runs" "$runs"
   ((failed)) && printf '   %s%s failed%s' "$RED" "$failed" "$R"
@@ -112,7 +112,7 @@ history::preview() {
     printf '\n%s\n' "$l_recent"
     [[ -n "$recent" ]] && awk -F'\x1f' -v home="$HOME" -v dim="$D" -v rst="$R" -v red="$RED" -v grn="$GRN" -v yel="$YEL" -v intr="$intr" '
         BEGIN { n = split(intr, t, ","); for (i = 1; i <= n; i++) cut[t[i]] = 1 }
-        { d = $5; if (index(d, home) == 1) d = "~" substr(d, length(home) + 1)
+        { d = $5; if (d == home || index(d, home "/") == 1) d = "~" substr(d, length(home) + 1)
           st = $2 == "" ? "?" : $2
           printf "  %s%s%s  %s%3s%s %6s  %s%s%s  %s\n", dim, $1, rst, (st == "0" ? grn : (st in cut) ? yel : red), st, rst,
             ($3 == "" ? "" : $3 "s"), dim, $4, rst, d }' <<< "$recent"
@@ -123,7 +123,7 @@ history::preview() {
     fzx::icon_label folder directories "$lb" l_dirs
     printf '\n%s\n' "$l_dirs"
     awk -F'\x1f' -v home="$HOME" -v dim="$D" -v rst="$R" '
-      { d = $2; if (index(d, home) == 1) d = "~" substr(d, length(home) + 1); printf "  %s%5d%s  %s\n", dim, $1, rst, d }' <<< "$dirs"
+      { d = $2; if (d == home || index(d, home "/") == 1) d = "~" substr(d, length(home) + 1); printf "  %s%5d%s  %s\n", dim, $1, rst, d }' <<< "$dirs"
   fi
 }
 

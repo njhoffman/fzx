@@ -111,7 +111,8 @@ fzx::_fm_history() {
     [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && fzx::_fm_plain icon
     # the name and directory padded, and the item cut, by characters
     fzx::_fm_pad "$module${mode:+:$mode}" 22 name
-    fzx::_fm_pad "${cwd/#$HOME/\~}" 28 cwd
+    fzx::tilde "$cwd" cwd
+    fzx::_fm_pad "$cwd" 28 cwd
     [[ -n "$item" ]] && fzx::_fm_cut "$item" 60 item
     printf '%s\t%s%s%s%s %s%4s%s  %s' "$e" "${icon:+$icon }" "$b" "$name" "$r" "$d" "$ago" "$r" "$cwd"
     [[ "$n" =~ ^[1-9][0-9]*$ ]] && printf '  %s[%s selected]%s' "$d" "$n" "$r"

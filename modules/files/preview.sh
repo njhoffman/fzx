@@ -11,7 +11,7 @@ files::size() {
 # files::header <path>: "~/dir/" dim, the name bold, then the size (or entry count) dim
 files::header() {
   local path="$1" shown dir name info n dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' rst=$'\e[0m'
-  shown="${path/#$HOME/\~}"
+  fzx::tilde "$path" shown
   name="${shown##*/}"
   dir="${shown%"$name"}"
   if [[ -d "$path" ]]; then

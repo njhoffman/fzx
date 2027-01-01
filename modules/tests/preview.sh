@@ -16,7 +16,7 @@ tests::preview() {
       if .t == "result" and .n == $n then "\($b)✗ \(.name)\($r)\n\($d)\(.file // "")\($r)\n"
       elif .t == "message" and .n == $n then .text
       else empty end' -- "$dir/events.jsonl" 2> /dev/null
-    printf '\n%s%s%s\n' "$d" "${dir/#"$HOME"/\~}" "$r"
+    printf '\n%s%s%s\n' "$d" "$(fzx::tilde "$dir")" "$r"
     return 0
   fi
   cmd="$(tests::cmd)" || { printf 'test-progress is not installed\n'; return 0; }

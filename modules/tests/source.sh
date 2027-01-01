@@ -112,7 +112,7 @@ tests::_none() {
     flaky) what="no flaky tests" ;;
     *) what="no test runs" ;;
   esac
-  printf '%s%s' "$what" "${1:+ in ${1/#$HOME/\~} (the here toggle)}"
+  printf '%s%s' "$what" "${1:+ in $(fzx::tilde "$1") (the here toggle)}"
 }
 
 tests::source() {

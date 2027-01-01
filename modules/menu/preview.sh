@@ -40,7 +40,7 @@ menu::preview() {
   menu::_use "$module"
 
   fzx::menu_entry_args "$n"
-  printf '\n%sfzx -m %s%s%s\n%s%s\n' "$d" "$target" "${FZX_ENTRY_ARGS[n]:+ ${FZX_ENTRY_ARGS[n]}}" "$r" "$d" "${dir/#$HOME/\~}$r"
+  printf '\n%sfzx -m %s%s%s\n%s%s\n' "$d" "$target" "${FZX_ENTRY_ARGS[n]:+ ${FZX_ENTRY_ARGS[n]}}" "$r" "$d" "$(fzx::tilde "$dir")$r"
 }
 
 # menu::_components <module> <dir> <mode>: the module's modes (the entry's marked), toggles, sort orders and

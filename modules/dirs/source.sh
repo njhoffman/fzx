@@ -181,7 +181,7 @@ dirs::format() {
   fi
   LC_ALL=C.UTF-8 awk -F'\t' -v home="$HOME" -v dim="$dim" -v rst="$rst" -v hn="$hn" -v hp="$hp" -v w="$w" '
     { path = $2; shown = path
-      if (index(shown, home) == 1) shown = "~" substr(shown, length(home) + 1)
+      if (shown == home || index(shown, home "/") == 1) shown = "~" substr(shown, length(home) + 1)
       n = split(shown, parts, "/"); name = parts[n]; parent = substr(shown, 1, length(shown) - length(name))
       key = length($1) > w ? substr($1, 1, w - 1) "…" : $1
       printf "%s\t%s%*s%s%s  %s%s%s%s%s\n", path, dim, w - length(key), "", hn key, rst, dim, hp parent, rst, hp name, rst }' <<< "$input" |

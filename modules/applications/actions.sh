@@ -63,7 +63,7 @@ applications::launch() {
 
 # applications::action <action> <file...>
 applications::action() {
-  local action="${1:-}" f out=()
+  local action="${1:-}" f v out=()
   shift
   case "$action" in
     launch | launch-stay) applications::launch "$@" ;;
@@ -77,8 +77,10 @@ applications::action() {
       ;;
     copy-exec)
       fzx::require builtin
-      for f; do [[ -f "$f" ]] && out+=("$(applications::_field "$f" Exec)"); done
-      ((${#out[@]})) || return 0
+      for f; do
+        [[ -f "$f" ]] && v="$(applications::_field "$f" Exec)" && [[ -n "$v" ]] && out+=("$v")
+      done
+      ((${#out[@]})) || { printf 'applications: no Exec line to copy\n' >&2; return 1; }
       printf '%s\n' "${out[@]}" | fzx::clip
       ;;
     *)
