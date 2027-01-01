@@ -66,7 +66,7 @@ network::sockets() {
   # the users of the processes, one ps call for all of them
   pids="$(grep -o 'pid=[0-9]*' <<< "$out" | cut -d= -f2 | sort -u | paste -sd,)"
   users=""
-  [[ -n "$pids" ]] && users="$(command ps -o pid=,user= -p "$pids" 2> /dev/null)"
+  [[ -n "$pids" ]] && users="$(command ps -o pid=,user:32= -p "$pids" 2> /dev/null)"
   network::_vars
   awk "${NETWORK_VARS[@]}" -v mode="$mode" -v sort="$sort" -v scol="$scol" -v users="$users" -v noroot="${NETWORK_NOROOT:-}" "$(network::_awk_lib)"'
     # hostport(a, hp): split "addr:port" (IPv6 in brackets, an interface after %) at its last colon
@@ -155,21 +155,26 @@ network::interfaces() {
     }' <(command ip -br link) <(command ip -br addr)
 }
 
-# network::routes: IPv4 then IPv6 routes as columns (the rest of the line, proto/scope/metric, dim)
+# network::routes: IPv4 then IPv6 routes as columns (the rest of the line, proto/scope/metric, dim). A route's type
+# (blackhole, unreachable, local...) comes before its destination in ip's line: it goes to the options. A route of
+# several hops has an indented "nexthop via ..." line for each: a row with its route's destination, and that alone as
+# its id, since `ip route show DEST dev DEV` does not find such a route
 network::routes() {
   network::_vars
   { command ip route; command ip -6 route 2> /dev/null; } |
     awk "${NETWORK_VARS[@]}" "$(network::_awk_lib)"'
       {
-        r++; dest = $1; via = ""; dev = ""; src = ""; rest = ""
-        for (i = 2; i <= NF; i++) {
+        r++; via = ""; dev = ""; src = ""; rest = ""; i = 1; hop = $1 == "nexthop"
+        if (hop || $1 ~ /^(unicast|local|broadcast|multicast|anycast|throw|unreachable|prohibit|blackhole|nat)$/) rest = $(i++)
+        if (!hop) dest = $(i++)
+        for (; i <= NF; i++) {
           if ($i == "via") via = $(++i)
           else if ($i == "dev") dev = $(++i)
           else if ($i == "src") src = $(++i)
           else rest = rest (rest == "" ? "" : " ") $i
         }
         t[r, 1] = dest; t[r, 2] = via; t[r, 3] = dev; t[r, 4] = src; t[r, 5] = rest
-        id[r] = dest (dev == "" ? "" : " dev " dev)
+        id[r] = dest (dev == "" || hop ? "" : " dev " dev)
       }
       END {
         split("DESTINATION VIA DEV SRC OPTIONS", h, " "); for (i = 1; i <= 5; i++) t[0, i] = h[i]
@@ -248,8 +253,9 @@ network::_services_browse() {
   local _file="$1" _tmp
   printf '%s\n' "$BASHPID" > "$_file.browsing"
   _tmp="$_file.$BASHPID"
+  # (LC_ALL=C: in a UTF-8 locale %c makes a character of each byte, and "é" would be two)
   timeout "${FZX_NETWORK_SERVICES_TIMEOUT:-8}" avahi-browse -artpk 2> /dev/null |
-    awk -F';' '
+    LC_ALL=C awk -F';' '
       # avahi escapes a name byte as \DDD (decimal) and a dot or backslash with a backslash
       function unescape(s,  out, i, ch) {
         out = ""
