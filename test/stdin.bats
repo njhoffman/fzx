@@ -288,3 +288,38 @@ STUB
   [ "${lines[2]%%$'\t'*}" = "$FZX_REPO/gone/dir/f" ]
   [ ! -e "$BATS_TEST_TMPDIR/forks" ]
 }
+
+@test "items that end with NUL: detected and listed as lines, a line break in one a ?; lines stay as they are" {
+  load_libs log stdin
+  mkdir -p "$BATS_TEST_TMPDIR/d"
+  cd "$BATS_TEST_TMPDIR/d"
+  touch 'a b' $'two\nlines' c d e
+  find "$PWD" -type f -print0 | sort -z > ../spool
+  fzx::stdin_nul ../spool
+  [ "$(fzx::stdin_lines ../spool)" = "$PWD/a b"$'\n'"$PWD/c"$'\n'"$PWD/d"$'\n'"$PWD/e"$'\n'"$PWD/two?lines" ]
+  fzx::stdin_detect ../spool t
+  [ "${t%%:*}" = files ]
+  printf 'x\ny\n' > ../lines
+  ! fzx::stdin_nul ../lines || false
+  [ "$(fzx::stdin_lines ../lines)" = $'x\ny' ]
+  run bash -c 'find "$PWD" -type f -print0 | "$FZX" 2>&1'
+  [[ "$output" != *"null byte"* ]]
+  grep -q "$PWD/a b" "$BATS_TEST_TMPDIR/rows"
+  [ "$(wc -l < "$BATS_TEST_TMPDIR/rows")" -eq 5 ]
+}
+
+@test "items that end with NUL show as they come" {
+  load_libs log session stdin
+  fzx::session_create stdin "$FZX_REPO/modules/stdin"
+  local f="$BATS_TEST_TMPDIR/spool"
+  { printf 'one\0'; sleep 3; printf 'two\0'; } > "$f" &
+  fzx::meta_set stdin_pid "$!"
+  fzx::meta_set stdin "$f"
+  sleep 0.3
+  fzx::stdin_cat > "$BATS_TEST_TMPDIR/out" &
+  local i
+  for ((i = 0; i < 20; i++)); do [[ -s "$BATS_TEST_TMPDIR/out" ]] && break; sleep 0.1; done
+  [ "$(cat "$BATS_TEST_TMPDIR/out")" = one ]
+  wait
+  [ "$(cat "$BATS_TEST_TMPDIR/out")" = $'one\ntwo' ]
+}

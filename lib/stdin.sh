@@ -30,11 +30,27 @@ fzx::stdin_spool() {
   exec 0< /dev/null
   for ((_ss_i = 0; _ss_i < _ss_ms / 20; _ss_i++)); do
     kill -0 "$_FZX_STDIN_PID" 2> /dev/null || break
-    _ss_n="$(head -n "$_ss_want" -- "$_ss_file" | wc -l)"
+    _ss_n="$(fzx::stdin_lines "$_ss_file" | head -n "$_ss_want" | wc -l)"
     ((_ss_n >= _ss_want)) && break
     sleep 0.02
   done
   printf -v "$1" '%s' "$_ss_file"
+}
+
+# fzx::stdin_nul <spool>: its items end with NUL (find -print0, git ls-files -z): there is one in its first 64 KB
+fzx::stdin_nul() { [[ -n "$(head -c 65536 -- "$1" 2> /dev/null | LC_ALL=C tr -dc '\0' | LC_ALL=C tr '\0' x | head -c 1)" ]]; }
+
+# fzx::stdin_plain: items that end with NUL as lines, each as it comes; a line break inside one is a "?", as ls shows it
+# (rows are lines everywhere: such an item is listed, but names no file)
+fzx::stdin_plain() {
+  local _sp=()
+  command -v stdbuf > /dev/null && _sp=(stdbuf -o0)
+  LC_ALL=C "${_sp[@]}" tr '\n\0' '?\n'
+}
+
+# fzx::stdin_lines <spool>: what it holds so far, as lines
+fzx::stdin_lines() {
+  if fzx::stdin_nul "$1"; then fzx::stdin_plain < "$1"; else command cat -- "$1"; fi
 }
 
 # fzx::stdin_drop: the spool's writer stopped and the spool removed, unless a session has taken it (its stdin)
@@ -49,7 +65,7 @@ fzx::stdin_drop() {
 # does. A detect hook reads the lines on its stdin and prints the mode to run in (nothing: the default mode).
 fzx::stdin_detect() {
   local _sd_file="$1" _sd_var="$2" _sd_head _sd_m _sd_dir _sd_mode _sd_seen=" " _sd_order=()
-  _sd_head="$(head -n "${FZX_STDIN_DETECT_LINES:-20}" -- "$_sd_file")"
+  _sd_head="$(fzx::stdin_lines "$_sd_file" | head -n "${FZX_STDIN_DETECT_LINES:-20}")"
   if [[ -z "$_sd_head" ]]; then
     printf -v "$_sd_var" stdin
     return 0
@@ -90,13 +106,14 @@ fzx::stdin_on() {
 # fzx::stdin_cat: the spool, all of it; while its writer is still reading the pipe, followed as it grows until
 # the writer is done
 fzx::stdin_cat() {
-  local file="" pid=""
+  local file="" pid="" as=(command cat)
   fzx::meta_get stdin file || return 1
   fzx::meta_get stdin_pid pid 2> /dev/null || :
+  fzx::stdin_nul "$file" && as=(fzx::stdin_plain)
   if [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null; then
-    tail -n +1 --pid="$pid" -f -- "$file"
+    tail -n +1 --pid="$pid" -f -- "$file" | "${as[@]}"
   else
-    command cat -- "$file"
+    "${as[@]}" < "$file"
   fi
 }
 
@@ -132,7 +149,7 @@ fzx::stdin_opts() {
   fzx::meta_get stdin _file
   _rows=fzx::stdin_rows_plain
   declare -F "$FZX_MODULE::stdin_rows" > /dev/null && _rows="$FZX_MODULE::stdin_rows"
-  _first="$(head -n 1 -- "$_file" | "$_rows")"
+  _first="$(fzx::stdin_lines "$_file" | head -n 1 | "$_rows")"
   [[ -n "$_first" && "${_first%%$'\t'*}" == "" && "$FZX_MODULE" != stdin ]] && FZX_OPTS+=(--header-lines=1)
   # a picker prints the line as it came: the fields from LINE's to the last but one (LINE's tabs make more of
   # them); where LINE starts, a line without a tab tells

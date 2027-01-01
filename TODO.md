@@ -128,8 +128,9 @@ Reviewed: 2026-12-31
       opening the actions menu and leaving it, the menu, or moving to a popup drops the selection; the cursor and the
       query stay. Reuse the snapshot's restore (by FZX_ID_NTH) for restarts inside a tree.
       Not across modes, whose ids are other things; not with FZX_SNAPSHOTS=0.
-- [~] **Piped lines separated by NUL** (p3) [feature] (added 2026-12-31): `find -print0 | fzx` warns about null bytes
+- [x] **Piped lines separated by NUL** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:33): `find -print0 | fzx` warns about null bytes
       and lands in the stdin module. Detect them, or a --read0 switch (FZX_READ0 exists for modules).
+      Detected, no switch.
 
 ## 5. Module improvements
 
