@@ -179,3 +179,13 @@ act() { "$CB/actions.sh" "$@"; }
   run grep -rl "local x = 1" "$FZX_STATE_DIR"
   [ -z "$output" ]
 }
+
+@test "open: a web address keeps the closing bracket that opened in it" {
+  printf '#!/bin/sh\necho "open $1" >> "$CALLS"\n' > "$T/bin/xdg-open"
+  chmod +x "$T/bin/xdg-open"
+  jq '.[1].content = "https://a.test/Foo_(bar), (https://a.test/Foo_(baz)). [x](https://a.test/md) http://[::1]:80/x {https://a.test/b}"' \
+    "$T/history.json" > "$T/h" && mv "$T/h" "$T/history.json"
+  act open 7
+  [ "$(grep '^open' "$CALLS")" = "$(printf 'open %s\n' 'https://a.test/Foo_(bar)' 'https://a.test/Foo_(baz)' https://a.test/md \
+    'http://[::1]:80/x' https://a.test/b)" ]
+}

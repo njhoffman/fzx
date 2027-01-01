@@ -24,7 +24,8 @@ CLIPBOARD_JQ='
     elif ($c.file // "") != "" then ($c.file | tilde) + (if ($c.lines // "") != "" then ":" + ($c.lines | tostring) else "" end) | tail(32)
     elif ($c.cwd // "") != "" then ($c.cwd | tilde) + (if ($c.branch // "") != "" then " (" + $c.branch + ")" else "" end) | tail(32)
     else "" end;
-  def link: "https?://[^\\s<>\"\\x27`)\\]}]+";
+  # a closing bracket ends an address, unless it opened in it (/Foo_(bar))
+  def link: "https?://(?:\\([^\\s<>\"\\x27`()]*\\)|\\[[^\\s<>\"\\x27`\\[\\]]*\\]|\\{[^\\s<>\"\\x27`{}]*\\}|[^\\s<>\"\\x27`)\\]}])+";
 '
 
 # clipboard::jq <jq args...>: jq with the definitions above
