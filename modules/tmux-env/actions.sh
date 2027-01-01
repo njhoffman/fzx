@@ -44,6 +44,8 @@ print(d["table"], d["key"], " ".join(d["command"].split()), sep="\t")' "$1") || 
   client="$(command tmux list-clients -t "$session" -F '#{client_activity} #{client_name}' | sort -rn | head -1)"
   client="${client#* }"
   [[ -n "$client" ]] || { printf 'tmux: no client is attached to %s\n' "$session" >&2; return 2; }
+  # a ; at the end of an argument ends tmux's command: the key ; (M-; too) goes escaped
+  [[ "$key" != *';' ]] || key="${key%;}\\;"
   command -v setsid > /dev/null || detach=(nohup)
   # shellcheck disable=SC2016  # expanded by the detached bash
   "${detach[@]}" bash -c '
