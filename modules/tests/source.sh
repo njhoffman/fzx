@@ -63,8 +63,9 @@ tests::_kept() {
 # tests::failures <run dir>: "n<TAB>name<TAB>telling line" per failing test of the run: the first message line
 # that is not bats' "(in test file ...)" location
 tests::failures() {
-  command jq -rs '
-    (map(select(.t == "message")) | group_by(.n) | map({key: (.[0].n | tostring), value: [.[].text]}) | from_entries) as $m
+  # (a line cut short, of a run that was stopped, is passed by)
+  command jq -nrR '
+    [inputs | fromjson?] | (map(select(.t == "message")) | group_by(.n) | map({key: (.[0].n | tostring), value: [.[].text]}) | from_entries) as $m
     | .[] | select(.t == "result" and .status == "fail")
     | ([($m[.n | tostring] // [])[] | select(test("^\\s*\\(in test file") | not) | select(test("\\S"))] | first // "") as $tell
     | [(.n | tostring), .name, ($tell | sub("^\\s+"; ""))] | @tsv' -- "$1/events.jsonl" 2> /dev/null

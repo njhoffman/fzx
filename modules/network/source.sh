@@ -100,13 +100,18 @@ network::sockets() {
       proc = ""; pid = "-"; more = 0
       for (i = lc + 2; i <= NF; i++) proc = proc (proc == "" ? "" : " ") $i
       if (match(proc, /"[^"]*"/)) { pname = substr(proc, RSTART + 1, RLENGTH - 2) } else pname = ""
-      if (match(proc, /pid=[0-9]+/)) pid = substr(proc, RSTART + 4, RLENGTH - 4)
-      more = gsub(/pid=/, "", proc) - 1
+      # every process that shares it, each once: a kill is for all of them
+      np = 0; delete seenpid; pids = ""
+      while (match(proc, /pid=[0-9]+/)) {
+        x = substr(proc, RSTART + 4, RLENGTH - 4); proc = substr(proc, RSTART + RLENGTH)
+        if (!(x in seenpid)) { seenpid[x] = 1; np++; if (np == 1) pid = x; pids = pids (np > 1 ? "," : "") x }
+      }
+      more = np - 1
       hostport($lc, l); hostport($(lc + 1), p)
       r++
       t[r, 1] = $1; t[r, 2] = mode == "ports" ? l[1] : $lc; t[r, 3] = mode == "ports" ? l[2] : $(lc + 1)
-      t[r, 4] = pname (more > 0 ? " +" more : ""); t[r, 5] = pid; t[r, 6] = pid == "-" ? "" : owner[pid]
-      id[r] = pid "/" $1 "/" l[2]; cp[r] = mode == "ports" ? $lc : $(lc + 1)
+      t[r, 4] = pname (more > 0 ? " +" more : ""); t[r, 5] = np < 2 ? pid : np < 5 ? pids : pid ",... " np; t[r, 6] = pid == "-" ? "" : owner[pid]
+      id[r] = (np ? pids : pid) "/" $1 "/" l[2]; cp[r] = mode == "ports" ? $lc : $(lc + 1)
       key[r] = sort == "process" ? (pname == "" ? "~" : tolower(pname)) sprintf(" %06d", l[2]) : mode == "ports" ? sprintf("%06d %s", l[2], $1) : ipkey($(lc + 1))
     }
     END {

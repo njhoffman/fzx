@@ -6,21 +6,46 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# github::uri <text>: each "/"-separated part percent-encoded
-github::uri() {
-  command jq -rn --arg p "$1" '$p | split("/") | map(@uri) | join("/")'
+# github::_perms <file> <git mode>: what a checkout gives it: executable or not, by the umask (a temporary file is 0600)
+github::_perms() {
+  local _m=666 _p
+  [[ "$2" == 100755 ]] && _m=777
+  printf -v _p '%o' "$((8#$_m & ~8#$(umask)))"
+  chmod -- "$_p" "$1"
 }
 
-# github::download <owner/name> <ref> <path> <target>: one file's contents (the contents API, raw)
+# github::download <owner/name> <ref> <path> <target> [git mode]: one file's contents (the contents API, raw)
 github::download() {
   local tmp
   mkdir -p -- "${4%/*}" || return
   fzx::mktemp tmp || return 1
   if github::api "repos/$1/contents/$(github::uri "$3")?ref=$(github::uri "$2")" > "$tmp"; then
-    mv -f -- "$tmp" "$4"
+    github::_perms "$tmp" "${5:-}" && mv -f -- "$tmp" "$4"
   else
     rm -f -- "$tmp"
     return 1
+  fi
+}
+
+# github::_file_mode <owner/name> <ref> <path> <var>: the file's git mode, from the commit's tree ("" when it cannot be
+# read: the contents API does not say)
+github::_file_mode() {
+  local _fm_sha _fm_tree _fm=""
+  github::resolve "$1" "$2" _fm_sha 2> /dev/null && github::tree_file "$1" "$_fm_sha" _fm_tree 2> /dev/null &&
+    _fm="$(command jq -r --arg p "$3" '.tree[] | select(.path == $p) | .mode' -- "$_fm_tree" 2> /dev/null)"
+  printf -v "$4" '%s' "$_fm"
+}
+
+# github::_link <blob file> <target> <root>: a symbolic link of a fetched directory, when it stays inside it; else a file
+# holding what it pointed to, as before
+github::_link() {
+  local to
+  to="$(< "$1")"
+  if [[ -n "$to" && "$to" != /* && "$(realpath -m -s -- "${2%/*}/$to")" == "$3"/* && "$(realpath -m -- "${2%/*}/$to")" == "$3"/* ]]; then
+    ln -s -- "$to" "$2"
+  else
+    printf 'github: a link out of the directory, kept as a file: %s -> %s\n' "$2" "$to" >&2
+    command cp -- "$1" "$2" && github::_perms "$2" ""
   fi
 }
 
@@ -130,7 +155,9 @@ github::fetch() {
       if [[ -e "$target" ]]; then
         printf 'exists, kept: %s\n' "$target"
         continue
-      elif github::download "$GH_REPO" "$GH_REF" "$GH_PATH" "$target"; then
+      fi
+      github::_file_mode "$GH_REPO" "$GH_REF" "$GH_PATH" mode
+      if github::download "$GH_REPO" "$GH_REF" "$GH_PATH" "$target" "$mode"; then
         printf '%s\n' "$target"
       else
         printf 'github: cannot fetch %s\n' "$url" >&2
@@ -148,21 +175,23 @@ github::fetch() {
       [[ -n "$name" ]] || name="${GH_REPO#*/}"
       n=0
       total="$(command jq --arg p "${GH_PATH:+$GH_PATH/}" '[.tree[] | select(.type == "blob" and (.path | startswith($p)))] | length' -- "$tree")"
-      while IFS=$'\t' read -r path blob; do
+      # the links last: nothing is written through one
+      while IFS=$'\t' read -r path blob mode; do
         n=$((n + 1))
         target="$dest/$name/${path#"${GH_PATH:+$GH_PATH/}"}"
         if [[ -e "$target" ]]; then
           printf '%d/%d exists, kept: %s\n' "$n" "$total" "$target"
           continue
         fi
-        if mkdir -p -- "${target%/*}" && github::blob "$GH_REPO" "$blob" blob && command cp -- "$blob" "$target"; then
+        if mkdir -p -- "${target%/*}" && github::blob "$GH_REPO" "$blob" blob &&
+          if [[ "$mode" == 120000 ]]; then github::_link "$blob" "$target" "$dest/$name"; else command cp -- "$blob" "$target" && github::_perms "$target" "$mode"; fi; then
           printf '%d/%d %s\n' "$n" "$total" "$target"
         else
           printf 'github: cannot fetch %s\n' "$path" >&2
           rc=1
         fi
-      done < <(command jq -r --arg p "${GH_PATH:+$GH_PATH/}" '.tree[] | select(.type == "blob" and (.path | startswith($p))) |
-        [.path, .sha] | join("\t")' -- "$tree")
+      done < <(command jq -r --arg p "${GH_PATH:+$GH_PATH/}" '[.tree[] | select(.type == "blob" and (.path | startswith($p)))] |
+        sort_by(.mode == "120000")[] | [.path, .sha, .mode // ""] | join("\t")' -- "$tree")
       target="$dest/$name"
     fi
     mkdir -p -- "$FZX_STATE_DIR/github" &&
@@ -340,7 +369,7 @@ github::action() {
   case "$action" in
     web)
       [[ "${FZX_MODE:-repos}" == code ]] && type=code
-      [[ -n "${FZF_QUERY:-}" ]] || return 0
+      [[ -n "${FZF_QUERY:-}" ]] || { printf 'github: type a search first\n' >&2; return 1; }
       github::open "https://github.com/search?type=$type&q=$(command jq -rn --arg q "$FZF_QUERY" '$q | @uri')"
       return
       ;;

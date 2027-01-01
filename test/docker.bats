@@ -94,6 +94,9 @@ act() { FZX_MODE="$1" "$DOCKER/actions.sh" "${@:2}"; }
   (cd "$d" && FZX_TTY=/dev/fd/3 act images run img 3< <(printf '%s\n' "$opts" ""))
   grep -qxF -- "run -it --rm -v $d:/work -w /work -e X=\$(touch $BATS_TEST_TMPDIR/evaluated) --entrypoint sh img -c for s in zsh bash ash sh; do command -v \$s > /dev/null && exec \$s; done" "$CALLS"
   [ ! -e "$BATS_TEST_TMPDIR/evaluated" ]
+  # a command: the image's sh runs it, whatever its entrypoint is
+  (cd "$d" && FZX_TTY=/dev/fd/3 act images run img 3< <(printf '%s\n' "--rm" "env | sort"))
+  grep -qxF -- "run --rm --entrypoint sh img -c env | sort" "$CALLS"
   # an unmatched quote: refused, docker not run
   : > "$CALLS"
   (cd "$d" && FZX_TTY=/dev/fd/3 FZX_PAUSE=0 act images run img 3< <(printf '%s\n' "-it -v 'open" "")) || :

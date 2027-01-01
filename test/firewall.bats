@@ -328,3 +328,26 @@ ufw route insert 2 deny out on eth1" ]
   [ "$status" -eq 1 ]
   [[ "$output" == *"need root"* && "$output" != *"no longer"* ]]
 }
+
+@test "delete and enable over ssh: what can cut the session off asks again; other rules do not" {
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty" SSH_CONNECTION="10.0.0.1 5 10.0.0.2 22" FZX_MODE=rules
+  printf 'n' > "$FZX_TTY"
+  run "$FW/actions.sh" delete 1 -- "22/tcp LIMIT IN Anywhere"
+  ! grep -q delete "$BATS_TEST_TMPDIR/calls" || false
+  printf 'n' > "$FZX_TTY"
+  FZX_MODE=rules run "$FW/actions.sh" delete 10
+  [[ "$(cat "$FZX_TTY")" != *warning* ]]
+  # a rule lets port 22 in: nothing to ask
+  : > "$BATS_TEST_TMPDIR/inactive"
+  printf 'n' > "$FZX_TTY"
+  run "$FW/actions.sh" enable
+  [[ "$(cat "$FZX_TTY")" != *warning* ]]
+  grep -q 'ufw --force enable' "$BATS_TEST_TMPDIR/calls"
+  # none does
+  : > "$BATS_TEST_TMPDIR/empty"
+  : > "$BATS_TEST_TMPDIR/calls"
+  printf 'n' > "$FZX_TTY"
+  run "$FW/actions.sh" enable
+  [[ "$(cat "$FZX_TTY")" == *"warning: no rule lets in port 22"* ]]
+  ! grep -q 'force enable' "$BATS_TEST_TMPDIR/calls" || false
+}

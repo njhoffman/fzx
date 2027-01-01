@@ -1192,3 +1192,27 @@ clone_here() {
   [[ "$(fzf_bind alt-l)" == *"_cb action log --repo o/r -- {+s1}"* ]]
   [[ "$(fzf_bind alt-enter)" == *"_cb action rerun --repo o/r -- {+s1}"* ]]
 }
+
+@test "fetch: names with # ? % and blanks, from the tree's URL to the file; modes and links as the tree has them" {
+  cd "$BATS_TEST_TMPDIR"
+  umask 022
+  cat > tree.json << 'JSON'
+{"truncated":false,"tree":[{"path":"lib","type":"tree","sha":"t1","mode":"040000"},
+ {"path":"lib/c# 1?%20.sh","type":"blob","sha":"b1","size":5,"mode":"100755"},
+ {"path":"lib/plain","type":"blob","sha":"b2","size":5,"mode":"100644"},
+ {"path":"lib/in","type":"blob","sha":"b4","size":5,"mode":"120000"},
+ {"path":"lib/out","type":"blob","sha":"b5","size":5,"mode":"120000"}]}
+JSON
+  sed -i "s|repos/\*/git/blobs/\*)|repos/*/git/blobs/b4) printf plain ;;\n      repos/*/git/blobs/b5) printf ../../../escape ;;\n      &|" "$STUBS/gh"
+  run bash -c "FZX_MODE=tree '$GH_DIR/source.sh' --repo o/r -- | cut -f1 | grep 'c%23'"
+  [[ "$output" == *"/lib/c%23%201%3F%2520.sh" ]]
+  run "$GH_DIR/actions.sh" fetch --dest out "$output"
+  [ "$status" -eq 0 ]
+  [ -x "out/c# 1?%20.sh" ]
+  grep -q 'contents of lib/c%23%201%3F%2520.sh' "out/c# 1?%20.sh"
+  run "$GH_DIR/actions.sh" fetch --dest out "https://github.com/o/r/tree/$SHA/lib"
+  [ "$(stat -c %a out/lib/plain)" = 644 ]
+  [ "$(stat -c %a "out/lib/c# 1?%20.sh")" = 755 ]
+  [ "$(readlink out/lib/in)" = plain ]
+  [ ! -L out/lib/out ] && [ -f out/lib/out ] || false
+}

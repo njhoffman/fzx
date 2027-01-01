@@ -359,7 +359,7 @@ github::tree_rows() {
   [[ "$(command jq -r .truncated -- "$file")" == true ]] && printf 'github: the tree of %s is truncated\n' "$GITHUB_REPO" >&2
   local rows
   rows="$(command jq -r --arg repo "$GITHUB_REPO" --arg sha "$sha" '.tree[] | select(.type != "commit") |
-    [("https://github.com/" + $repo + "/" + (if .type == "tree" then "tree" else "blob" end) + "/" + $sha + "/" + .path),
+    [("https://github.com/" + $repo + "/" + (if .type == "tree" then "tree" else "blob" end) + "/" + $sha + "/" + (.path | split("/") | map(@uri) | join("/"))),
      .type, $repo, (if .type == "blob" then "\(.sha):\(.size)" else "-" end), .path] | join("\t")' -- "$file")"
   [[ -n "$rows" ]] || return 0
   fzx::require pretty
@@ -380,7 +380,8 @@ github::tree_rows() {
 
 # shellcheck disable=SC2034  # GH_*: read by the callers (actions.sh)
 # github::parse_url <url>: GH_REPO (owner/name), GH_KIND (repo, blob or tree) and GH_REST (ref/path) from
-# https://github.com/O/R[/blob|tree/REF/PATH], raw.githubusercontent.com/O/R/REF/PATH or O/R
+# https://github.com/O/R[/blob|tree/REF/PATH], raw.githubusercontent.com/O/R/REF/PATH or O/R; GH_REST as it is named in
+# the repository, its %XX decoded
 github::parse_url() {
   # owners (users and organizations) hold letters, digits and dashes only, so "example.com/x" is no repository
   local u="$1" re='^([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)(/(blob|tree)/(.+))?$'
@@ -390,15 +391,33 @@ github::parse_url() {
   if [[ "$u" == raw.githubusercontent.com/* ]]; then
     u="${u#raw.githubusercontent.com/}"
     [[ "$u" =~ ^([A-Za-z0-9-]+/[A-Za-z0-9_.-]+)/(.+)$ ]] || return 1
-    GH_REPO="${BASH_REMATCH[1]}" GH_KIND=blob GH_REST="${BASH_REMATCH[2]}"
+    GH_REPO="${BASH_REMATCH[1]}" GH_KIND=blob
+    github::unescape "${BASH_REMATCH[2]}" GH_REST
     return 0
   fi
   u="${u#github.com/}"
   u="${u%/}"
   [[ "$u" =~ $re ]] || return 1
   GH_REPO="${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
-  [[ -n "${BASH_REMATCH[3]}" ]] && GH_KIND="${BASH_REMATCH[4]}" GH_REST="${BASH_REMATCH[5]}"
+  [[ -n "${BASH_REMATCH[3]}" ]] && GH_KIND="${BASH_REMATCH[4]}" && github::unescape "${BASH_REMATCH[5]}" GH_REST
   return 0
+}
+
+# github::unescape <text> <var>: its %XX decoded (a % that is no escape stays)
+github::unescape() {
+  local _s="$1" _plain="" _c
+  while [[ "$_s" =~ ^([^%]*)%([0-9A-Fa-f]{2})(.*)$ ]]; do
+    _plain+="${BASH_REMATCH[1]}"
+    printf -v _c '%b' "\\x${BASH_REMATCH[2]}"
+    _s="${BASH_REMATCH[3]}" _plain+="$_c"
+  done
+  printf -v "$2" '%s' "$_plain$_s"
+}
+
+# github::uri <text>: each "/"-separated part percent-encoded
+github::uri() {
+  [[ "$1" == *[!A-Za-z0-9._/~-]* ]] || { printf '%s\n' "$1"; return 0; }
+  command jq -rn --arg p "$1" '$p | split("/") | map(@uri) | join("/")'
 }
 
 # shellcheck disable=SC2034  # GH_REF, GH_PATH: read by the callers
@@ -411,7 +430,7 @@ github::split_ref() {
   if [[ ! "${parts[0]}" =~ ^[0-9a-f]{40}$ ]] && ((${#parts[@]} > 1)); then
     for ((i = 0; i < ${#parts[@]} - 1 && i < 4; i++)); do
       ref+="${ref:+/}${parts[i]}"
-      if command gh api "repos/$repo/commits/$ref" --silent 2> /dev/null; then
+      if command gh api "repos/$repo/commits/$(github::uri "$ref")" --silent 2> /dev/null; then
         GH_REF="$ref"
         GH_PATH="${rest#"$ref"}" GH_PATH="${GH_PATH#/}"
         return 0

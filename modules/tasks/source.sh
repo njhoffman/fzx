@@ -184,7 +184,7 @@ tasks::scan_all() {
 # tasks::rows <mode>: the rows of a task mode, "dir<TAB>kind<TAB>name<TAB>description<TAB>mark", mark
 # "here" or "picked" (or empty)
 tasks::rows() {
-  local mode="$1" here="" index state
+  local mode="$1" here="" index state dir
   state="$(tasks::state_dir)"
   here="$(tasks::here)" || here=""
   index="$(tasks::index)"
@@ -192,6 +192,12 @@ tasks::rows() {
     # the repository here, read now (the index may be an hour old); the index's rows of it are skipped
     [[ -n "$here" ]] && tasks::scan "$here" | sed 's/^/H\t/'
     awk -F'\t' -v here="$here" '$1 != here { print "I\t" $0 }' "$index"
+    # picks of repositories the index does not have (outside ghq and FZX_TASKS_ROOTS): read now
+    if [[ "$mode" != repos && -s "$state/selected" ]]; then
+      while IFS= read -r dir; do
+        [[ "$dir" != "$here" && -d "$dir" ]] && tasks::scan "$dir" | sed 's/^/P\t/'
+      done < <(awk -F'\t' 'NR == FNR { has[$1] = 1; next } $1 != "" && !($1 in has) && !seen[$1]++ { print $1 }' "$index" "$state/selected")
+    fi
   } | awk -F'\t' -v mode="$mode" -v here="$here" -v picked="$state/selected" -v chosen="$state/projects" '
       BEGIN {
         OFS = "\t"
@@ -200,7 +206,9 @@ tasks::rows() {
       }
       {
         key = $2 "\t" $3 "\t" $4
-        mark = $2 == here ? "here" : (key in pick) ? "picked" : ""
+        mark = (key in pick) ? "picked" : $2 == here ? "here" : ""
+        # (a pick\047s repository the scan does not know: its other tasks are not the list\047s)
+        if ($1 == "P" && !(key in pick)) next
         if (mode == "selected" && $1 != "H" && !(key in pick)) next
         if (mode == "repos" && !($2 in proj)) next
         print $2, $3, $4, $5, mark

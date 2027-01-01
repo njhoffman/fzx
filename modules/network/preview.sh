@@ -36,6 +36,9 @@ network::preview() {
   case "${FZX_MODE:-ports}" in
     ports | connections)
       local pid="${id%%/*}" proto port rest
+      # (a shared port: its first process, the others named)
+      [[ "$pid" == *,* ]] && printf 'shared by processes %s\n\n' "${pid//,/, }"
+      pid="${pid%%,*}"
       rest="${id#*/}" proto="${rest%%/*}" port="${rest#*/}"
       if [[ ! "$pid" =~ ^[0-9]+$ ]]; then
         printf '%s/%s: the process is not yours; turn on root (sudo -n) to see it\n' "$port" "$proto"

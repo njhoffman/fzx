@@ -2,7 +2,7 @@
 # network actions on the selected ids of the current mode; an action that does not apply to the mode says
 # so and does nothing.
 
-# network::_kill <PID/PROTO/PORT>: SIGTERM to the process: as you when it is yours, else through sudo; a
+# network::_kill <PID/PROTO/PORT>: SIGTERM to the process (one of an id's PID,PID,...): as you when it is yours, else through sudo; a
 # port whose process is not visible goes to `sudo fuser -k`. One that has ended since the list was read is said to be gone
 network::_kill() {
   local pid="${1%%/*}" rest="${1#*/}" err
@@ -28,7 +28,7 @@ network::_wifi_device() {
 
 # network::action <action> <id...>
 network::action() {
-  local action="${1:-}" mode="${FZX_MODE:-ports}" id ssid rc=0
+  local action="${1:-}" mode="${FZX_MODE:-ports}" id ssid pid pids rc=0
   local -A sent=()
   shift
   case "$action:$mode" in
@@ -40,9 +40,17 @@ network::action() {
           rc=1
           continue
         fi
-        # a process has a row per port and connection: one signal
-        [[ "$id" =~ ^[0-9]+/ ]] && { [[ -z "${sent[${id%%/*}]:-}" ]] || continue; sent[${id%%/*}]=1; }
-        network::_kill "$id" || rc=$?
+        # a process has a row per port and connection: one signal; a shared port has several processes
+        if [[ "$id" =~ ^[0-9,]+/ ]]; then
+          IFS=, read -ra pids <<< "${id%%/*}"
+          for pid in "${pids[@]}"; do
+            [[ -z "${sent[$pid]:-}" ]] || continue
+            sent[$pid]=1
+            network::_kill "$pid/${id#*/}" || rc=$?
+          done
+        else
+          network::_kill "$id" || rc=$?
+        fi
       done
       ;;
     connect:wifi)

@@ -44,12 +44,46 @@ firewall::_covers() {
   return 1
 }
 
+# firewall::_ssh_port <var>: the port this ssh session came in on (SSH_CONNECTION's fourth field); fails outside one
+firewall::_ssh_port() {
+  local _sp=""
+  [[ -n "${SSH_CONNECTION:-}" ]] && read -r _ _ _ _sp <<< "$SSH_CONNECTION"
+  printf -v "$1" '%s' "$_sp"
+  [[ "$_sp" =~ ^[0-9]+$ ]]
+}
+
+# firewall::_lets_in <rule as listed or added> <port>: it allows (or limits) what comes in on the port: by its number, or
+# a profile's
+firewall::_lets_in() {
+  local rule="${1%% comment *}" w f name ports
+  rule="${rule%%#*}"
+  [[ "${rule,,}" == *allow* || "${rule,,}" == *limit* ]] && [[ " ${rule,,} " != *" out "* ]] || return 1
+  for w in $rule; do
+    [[ "$w" =~ ^[0-9][0-9:,]*(/(tcp|udp))?$ && "$w" != */udp ]] && firewall::_covers "$w" "$2" && return 0
+  done
+  for f in "${FZX_FIREWALL_APPS_DIR:-/etc/ufw/applications.d}"/*; do
+    [[ -f "$f" && -r "$f" ]] || continue
+    while IFS= read -r name; do
+      [[ "$rule" == *"$name"* ]] && ports="$(firewall::_profile_ports "$name")" && firewall::_covers "$ports" "$2" && return 0
+    done < <(command sed -n 's/^\[\(.*\)\]$/\1/p' "$f")
+  done
+  return 1
+}
+
+# firewall::_ssh_confirm <port> <what it does> <question>: say that the ssh session can be cut off, and ask again
+firewall::_ssh_confirm() {
+  local red=$'\e[1;31m' r=$'\e[0m'
+  [[ -n "${NO_COLOR:+x}" ]] && red="" r=""
+  fzx::require builtin
+  printf '\n%swarning:%s %s port %s, which this ssh session uses: it can cut the session off\n' "$red" "$r" "$2" "$1" >> "${FZX_TTY:-/dev/tty}"
+  fzx::confirm "$3"
+}
+
 # firewall::_deny_confirm <profiles...>: ask before denying them, warning when one covers the port this ssh
 # session came in on (SSH_CONNECTION's fourth field)
 firewall::_deny_confirm() {
   local id ports port="" warn=()
-  [[ -n "${SSH_CONNECTION:-}" ]] && read -r _ _ _ port <<< "$SSH_CONNECTION"
-  if [[ "$port" =~ ^[0-9]+$ ]]; then
+  if firewall::_ssh_port port; then
     for id; do
       ports="$(firewall::_profile_ports "$id")" || continue
       firewall::_covers "$ports" "$port" && warn+=("$id")
@@ -152,7 +186,7 @@ firewall::_unchanged() {
 
 # firewall::action <action> <id...> [-- <rule as listed...>]
 firewall::action() {
-  local action="${1:-}" mode="${FZX_MODE:-rules}" id rc=0 ids=()
+  local action="${1:-}" mode="${FZX_MODE:-rules}" id rc=0 ids=() port="" rule
   shift
   FIREWALL_IDS=() FIREWALL_TEXTS=()
   while (($#)) && [[ "$1" != -- ]]; do FIREWALL_IDS+=("$1") && shift; done
@@ -162,6 +196,15 @@ firewall::action() {
   case "$action:$mode" in
     delete:rules)
       firewall::_unchanged || { fzx::pause; return 1; }
+      if firewall::_ssh_port port; then
+        for id in "${!FIREWALL_IDS[@]}"; do
+          rule="${FIREWALL_TEXTS[id]:-}"
+          [[ "${FIREWALL_IDS[id]}" == added:* ]] && rule="${FIREWALL_IDS[id]#added:}"
+          firewall::_lets_in "$rule" "$port" || continue
+          firewall::_ssh_confirm "$port" "\"$rule\" lets in" "delete it anyway" || return 0
+          break
+        done
+      fi
       # rules added while ufw is off go by the rule itself; numbers shift down after a delete: the
       # highest first
       for id in "${ids[@]}"; do
@@ -196,7 +239,16 @@ firewall::action() {
         firewall::_ask_add "$id" || rc=$?
       fi
       ;;
-    enable:*) firewall::_as_root --force enable || rc=$? ;;
+    enable:*)
+      # --force leaves out ufw's own warning
+      if firewall::_ssh_port port; then
+        while IFS= read -r rule; do
+          firewall::_lets_in "$rule" "$port" && port="" && break
+        done < <(firewall::_as_root show added 2> /dev/null)
+        [[ -z "$port" ]] || firewall::_ssh_confirm "$port" "no rule lets in" "turn ufw on anyway" || return 0
+      fi
+      firewall::_as_root --force enable || rc=$?
+      ;;
     disable:*) firewall::_as_root disable || rc=$? ;;
     delete:* | allow:* | deny:* | insert:*)
       printf 'firewall: %s does not apply to %s\n' "$action" "$mode" >&2

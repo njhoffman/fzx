@@ -325,6 +325,15 @@ tmux new-window -a -c $BETA -n tests:beta -- test-progress -C $BETA" ]
   [ ! -e "$FZX_RUNTIME_DIR/sessions/$sid/state/bg_pgid" ]
 }
 
+@test "failures: a run whose last line is cut short still gives its failures" {
+  local before
+  before="$(FZX_MODE=failures "$TM/source.sh")"
+  [[ "$before" == *"second breaks"* ]]
+  printf '{"t": "res' >> "$B1/events.jsonl"
+  FZX_MODE=failures run "$TM/source.sh"
+  [[ "$output" == *"second breaks"* ]]
+}
+
 @test "failures: more than one argument holds (128 KB), a name with a backslash as it is" {
   local i
   for ((i = 3; i < 1100; i++)); do

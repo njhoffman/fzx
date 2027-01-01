@@ -303,3 +303,26 @@ STUB
   [ "${lines[0]}" = "me@git.lan:2222" ]
   grep -qF 'ssh-keygen -F [git.lan]:2222 ' "$CALLS"
 }
+
+@test "config: Host=, quotes, comments after the names, an Include of an Include; patterns left out" {
+  printf 'Include "conf.d/home"\nHost=eq\nHost "quoted" two # not-a-host\n\tHOST tabbed *.x !no\n#Host commented\n' > "$FZX_SSH_CONFIG"
+  printf 'Host nas\nInclude conf.d/deeper\n' > "$BATS_TEST_TMPDIR/dot-ssh/conf.d/home"
+  printf 'Host deep\nInclude conf.d/home\n' > "$BATS_TEST_TMPDIR/dot-ssh/conf.d/deeper"
+  load_libs log
+  source "$SSHM/source.sh" || :
+  run ssh::from_config
+  [ "$(printf '%s\n' "$output" | cut -f1 | sort | tr '\n' ' ')" = "deep eq nas quoted tabbed two " ]
+}
+
+@test "history: combined options: the letter that takes a value takes the rest of its word, or the next" {
+  sqlite3 "$FZX_SSH_HISTDB" "delete from history; delete from commands;
+    insert into commands values (1, 'ssh -fNL 8080:localhost:80 tunnel'), (2, 'ssh -vp 2222 me@ported'), (3, 'ssh -Ap2200 glued'),
+      (4, 'ssh -lroot rooted'), (5, 'sftp -P 2022 files'), (6, 'sftp -l 500 slow');
+    insert into history (command_id, start_time) select id, 1000 from commands;"
+  load_libs log
+  source "$SSHM/source.sh" || :
+  : > "$FZX_SSH_CONFIG"; : > "$FZX_SSH_KNOWN_HOSTS"
+  run ssh::hosts
+  [ "$(printf '%s\n' "$output" | cut -f1 | sort | tr '\n' ' ')" = "me@ssh://ported:2222 root@rooted slow ssh://files:2022 ssh://glued:2200 tunnel " ] ||
+    [ "$(printf '%s\n' "$output" | cut -f1 | sort | tr '\n' ' ')" = "root@rooted slow ssh://files:2022 ssh://glued:2200 ssh://me@ported:2222 tunnel " ]
+}

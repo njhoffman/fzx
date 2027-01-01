@@ -289,7 +289,7 @@ EOF2
   cd "$A"
   run "$FZX" -m tasks
   [[ "$(fzf_bind enter)" == *"_cb action run {+s1}"* ]]
-  [[ "$(fzf_bind ctrl-t)" == *"_cb action pick {+s1}"* ]]
+  [[ "$(fzf_bind ctrl-t)" == *"_cb notify pick {+s1}"* ]]
   [[ "$(fzf_bind alt-enter)" == *"_cb action args {+s1}"* ]]
   load_libs log config menu
   fzx::menu_entries tasks "$TASKS"
@@ -364,4 +364,21 @@ EOF2
   [ "$output" = $'\t\tno repository has tasks (^R scans again)' ]
   run src selected
   [[ "$output" == $'\t\t'"no tasks here and none picked"* ]]
+}
+
+@test "picks: one of a repository outside the scan is listed; one of this repository is marked; the note row is none" {
+  local far="$BATS_TEST_TMPDIR/far"
+  mkdir -p "$far"
+  git -C "$far" init -q
+  printf 'go:\n\techo\nother:\n\techo\n' > "$far/Makefile"
+  cd "$A"
+  act all pick "$far|make|go" "$A|make|build"
+  run src selected
+  [[ "$output" == *"$far|make|go"$'\t'*"● far:go"* ]]
+  [[ "$output" != *"$far|make|other"* ]]
+  [[ "$output" == *"$A|make|build"$'\t'*"● alpha:build"* ]]
+  local state="$FZX_STATE_DIR/tasks/selected" n
+  n="$(wc -l < "$state")"
+  act all pick ""
+  [ "$(wc -l < "$state")" -eq "$n" ]
 }

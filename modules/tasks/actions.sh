@@ -154,7 +154,7 @@ tasks::action() {
   # repository), what --to / --paste paste into the pane (lib/output.sh sends it)
   if [[ "$action" == line ]]; then
     local text=""
-    for id in "$@"; do [[ "$id" == - ]] && return 0; done
+    for id in "$@"; do [[ -z "$id" || "$id" == - ]] && return 0; done
     (($#)) || return 0
     if [[ "$mode" == projects ]]; then
       if [[ "$1" == "$HOME"/* ]]; then printf -v text 'cd ~/%q' "${1#"$HOME"/}"; else printf -v text 'cd %q' "$1"; fi
@@ -164,7 +164,7 @@ tasks::action() {
     [[ -z "$text" ]] || printf '%s\n' "$text"
     return 0
   fi
-  for id in "$@"; do [[ "$id" == - ]] && return 0; done
+  for id in "$@"; do [[ -z "$id" || "$id" == - ]] && return 0; done
   case "$action" in
     run) tasks::_run_each 0 "$@" ;;
     args) tasks::_run_each 1 "$@" ;;

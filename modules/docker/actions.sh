@@ -159,16 +159,17 @@ docker::action() {
     run:images)
       local opts cmd here
       # runc's prompts: the run options (this directory mounted at /work by default), then the command
-      # (empty: the first shell the image has). The directory is single-quoted (it may hold spaces), and the
+      # (run by the image's sh, in place of its entrypoint, which would take it for arguments; empty: the first shell the image
+      # has). The directory is single-quoted (it may hold spaces), and the
       # options are split as the shell would, quotes and backslashes honored, nothing evaluated (xargs)
       here="'${PWD//\'/\'\\\'\'}'"
       fzx::tty_read -r -e -p $'\e[1mdocker run options:\e[0m ' -i "-it --rm -v $here:/work -w /work" opts < "${FZX_TTY:-/dev/tty}" || return 0
-      fzx::tty_read -r -e -p $'\e[1mcommand (empty: a shell):\e[0m ' cmd < "${FZX_TTY:-/dev/tty}" || return 0
+      fzx::tty_read -r -e -p $'\e[1mcommand, run by sh (empty: a shell):\e[0m ' cmd < "${FZX_TTY:-/dev/tty}" || return 0
       printf '%s' "$opts" | xargs -r printf '' 2> /dev/null ||
         { printf 'docker: the options do not parse (an unmatched quote?)\n' >&2; fzx::pause; return 1; }
       mapfile -d '' -t opts < <(printf '%s' "$opts" | xargs -r printf '%s\0')
       if [[ -n "$cmd" ]]; then
-        command docker run "${opts[@]}" "$1" sh -c "$cmd" || fzx::pause
+        command docker run "${opts[@]}" --entrypoint sh "$1" -c "$cmd" || fzx::pause
       else
         # shellcheck disable=SC2016  # $s is the container shell's
         command docker run "${opts[@]}" --entrypoint sh "$1" -c 'for s in zsh bash ash sh; do command -v $s > /dev/null && exec $s; done' ||

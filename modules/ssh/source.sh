@@ -5,25 +5,49 @@
 # rsync, mosh and sftp commands zsh-histdb recorded. A target is one row; its sources, last use and count
 # are merged. Sort from $FZX_SORT: recent (last use first; never used last, by name) or name.
 
-# ssh::_config_files: ~/.ssh/config (FZX_SSH_CONFIG) and the files its Include lines name, one per line
+# for awk: words(line, w): an ssh_config line's keyword (lower case) in w[1] and its arguments after it, as ssh reads them:
+# separated by blanks (or one = after the keyword), "quoted" ones whole, a # that starts a word begins a comment; their number
+# shellcheck disable=SC2016  # awk
+SSH_AWK_WORDS='
+  function words(line, w,  n, c, cur, have, q, i) {
+    delete w
+    sub(/^[ \t]+/, "", line); sub(/\r$/, "", line)
+    if (line ~ /^#/ || !match(line, /^[^ \t="]+/)) return 0
+    w[1] = tolower(substr(line, 1, RLENGTH)); n = 1
+    line = substr(line, RLENGTH + 1); sub(/^[ \t]*=?[ \t]*/, "", line)
+    for (i = 1; i <= length(line); i++) {
+      c = substr(line, i, 1)
+      if (c == "\"") { q = !q; have = 1; continue }
+      if (!q && c ~ /[ \t]/) { if (have) w[++n] = cur; cur = ""; have = 0; continue }
+      if (!q && !have && c == "#") break
+      cur = cur c; have = 1
+    }
+    if (have) w[++n] = cur
+    return n
+  }
+'
+
+# ssh::_config_files [file] [depth]: ~/.ssh/config (FZX_SSH_CONFIG) and the files its Include lines name, theirs too (16
+# deep, as ssh), one per line
 ssh::_config_files() {
-  local conf="${FZX_SSH_CONFIG:-$HOME/.ssh/config}" inc f
-  [[ -f "$conf" ]] || return 0
+  local top="${FZX_SSH_CONFIG:-$HOME/.ssh/config}" inc f
+  local conf="${1:-$top}" depth="${2:-0}"
+  [[ -f "$conf" ]] && ((depth <= 16)) || return 0
   printf '%s\n' "$conf"
-  while read -r inc; do
-    [[ "$inc" == /* || "$inc" == "~"* ]] || inc="${conf%/*}/$inc"
+  while IFS= read -r inc; do
+    # a relative one is in ~/.ssh, whatever file names it
+    [[ "$inc" == /* || "$inc" == "~"* ]] || inc="${top%/*}/$inc"
     inc="${inc/#\~/$HOME}"
-    # shellcheck disable=SC2086  # Include takes globs
-    for f in $inc; do [[ -f "$f" ]] && printf '%s\n' "$f"; done
-  done < <(awk 'tolower($1) == "include" { for (i = 2; i <= NF; i++) print $i }' "$conf")
+    while IFS= read -r f; do [[ -f "$f" ]] && ssh::_config_files "$f" "$((depth + 1))"; done < <(compgen -G "$inc")
+  done < <(awk "$SSH_AWK_WORDS"'{ n = words($0, w); if (w[1] == "include") for (i = 2; i <= n; i++) print w[i] }' "$conf")
 }
 
 # ssh::from_config: "host<TAB>config<TAB><TAB>" a Host name (no * ? or !)
 ssh::from_config() {
   local files=()
-  mapfile -t files < <(ssh::_config_files)
+  mapfile -t files < <(ssh::_config_files | awk '!seen[$0]++')
   ((${#files[@]})) || return 0
-  awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/) print $i "\tconfig\t\t" }' "${files[@]}"
+  awk "$SSH_AWK_WORDS"'{ n = words($0, w); if (w[1] == "host") for (i = 2; i <= n; i++) if (w[i] != "" && w[i] !~ /[*?!]/) print w[i] "\tconfig\t\t" }' "${files[@]}"
 }
 
 # ssh::from_known_hosts: "host<TAB>known<TAB><TAB>" an unhashed known_hosts name ([host]:port as ssh://host:port)
@@ -58,13 +82,21 @@ ssh::from_history() {
         next
       }
       user = port = ""
+      # the letters that take a value, which ends their word or is the next one (-fNL 8080:localhost:80, -vp 2222, -p2222)
+      valued = a[1] == "sftp" ? "BbcDFiJloPRSX" : a[1] == "mosh" ? "p" : "BbcDEeFIiJLlmOoPpQRSWw"
       for (i = 2; i <= w; i++) {
-        if (a[i] ~ /^-[bcDEeFIiJLlmOopQRSWw]$/) {
-          if (a[i] == "-l") user = a[i + 1]
-          if (a[i] == (a[1] == "ssh" ? "-p" : a[1] == "sftp" ? "-P" : "")) port = a[i + 1]
-          i++; continue
+        if (a[i] ~ /^-[^-]/) {
+          word = a[i]
+          for (j = 2; j <= length(word); j++) {
+            o = substr(word, j, 1)
+            if (!index(valued, o)) continue
+            val = j < length(word) ? substr(word, j + 1) : a[++i]
+            if (a[1] == "ssh" && o == "l") user = val
+            if (a[1] == "ssh" && o == "p" || a[1] == "sftp" && o == "P") port = val
+            break
+          }
+          continue
         }
-        if (a[1] == "ssh" && a[i] ~ /^-p[0-9]+$/) port = substr(a[i], 3)
         if (a[i] ~ /^-/) continue
         t = a[i]; if (user != "" && t !~ /@/) t = user "@" t
         if (port ~ /^[0-9]+$/ && port != 22 && t !~ /:/) t = "ssh://" t ":" port

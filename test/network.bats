@@ -18,7 +18,7 @@ setup() {
 case "\$*" in
   '-H -tulpn')
     printf 'tcp LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*\n'
-    printf 'udp UNCONN 0 0 224.0.0.251:5353 0.0.0.0:* users:(("chrome",pid=$MINE,fd=1),("chrome",pid=$MINE,fd=2))\n'
+    printf 'udp UNCONN 0 0 224.0.0.251:5353 0.0.0.0:* users:(("chrome",pid=$MINE,fd=1),("chrome",pid=$MINE,fd=2),("chrome",pid=1,fd=2))\n'
     printf 'tcp LISTEN 0 511 127.0.0.1:8080 0.0.0.0:* users:(("node",pid=$MINE,fd=20))\n'
     printf 'tcp LISTEN 0 511 [::1]:631 [::]:* users:(("cupsd",pid=$MINE,fd=7))\n' ;;
   '-H -tupn state established')
@@ -104,7 +104,7 @@ act() { FZX_MODE="$1" "$NET/actions.sh" "${@:2}"; }
   [[ "${lines[0]}" == -$'\t'-$'\t'"PROTO ADDRESS"*"PORT"*"PROCESS"*"PID USER"* ]]
   [[ "${lines[1]}" == "-/tcp/22"$'\t'"0.0.0.0:22"$'\t'"tcp "*" 22 "* ]]
   [[ "${lines[2]}" == "$MINE/tcp/631"$'\t'"[::1]:631"$'\t'*"[::1]"*"631"*"cupsd"*"$MINE $USER"* ]]
-  [[ "${lines[3]}" == "$MINE/udp/5353"$'\t'* && "${lines[3]}" == *"chrome +1"* ]]
+  [[ "${lines[3]}" == "$MINE,1/udp/5353"$'\t'* && "${lines[3]}" == *"chrome +1"* ]]
   [[ "${lines[4]}" == "$MINE/tcp/8080"$'\t'"127.0.0.1:8080"$'\t'* ]]
 }
 
@@ -316,4 +316,15 @@ EOF
   # no JSON (an old ip): its own text
   FZX_MODE=interfaces run "$NET/preview.sh" eth9
   [ "$status" -eq 0 ]
+}
+
+@test "kill: a port several processes share: each of them is signalled, once; one process with two sockets is one" {
+  sleep 300 3>&- &
+  local other=$! i
+  act ports kill "$MINE,$other/tcp/8080" "$other/tcp/9"
+  for ((i = 0; i < 50; i++)); do kill -0 "$MINE" 2> /dev/null || kill -0 "$other" 2> /dev/null || break; sleep 0.1; done
+  ! kill -0 "$MINE" 2> /dev/null || false
+  ! kill -0 "$other" 2> /dev/null || false
+  run src ports
+  [[ "$output" != *"$MINE,$MINE"* ]]
 }
