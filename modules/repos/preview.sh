@@ -19,7 +19,7 @@ repos::preview() {
   # -sb: the branch line with ahead/behind, then the changes; a huge checkout gets two seconds. Captured whole, then
   # cut: piped into head, git dies of SIGPIPE on a long status and the pipeline reads as a failure
   local status rc
-  status="$(timeout 2 git -C "$dir" -c color.status=always status -sb 2> /dev/null)" && rc=0 || rc=$?
+  status="$(timeout 2 git --no-optional-locks -C "$dir" -c color.status=always status -sb 2> /dev/null)" && rc=0 || rc=$?
   if ((rc == 124)); then
     printf '%s(status took too long)%s\n' "$D" "$R"
   elif [[ -n "$status" ]]; then

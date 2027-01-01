@@ -42,7 +42,7 @@ workspaces::repo() {
   [[ -d "$root" ]] || return 0
   if branch="$(command git -C "$root" branch --show-current 2> /dev/null)"; then
     # once, with a limit: this runs on every cursor move, and a huge checkout takes seconds
-    if status="$(timeout 2 git -C "$root" status --short 2> /dev/null)"; then
+    if status="$(timeout 2 git --no-optional-locks -C "$root" status --short 2> /dev/null)"; then
       [[ -z "$status" ]] || changes="$(command wc -l <<< "$status")"
       ((changes)) && changes=", $changes changed" || changes=""
     else

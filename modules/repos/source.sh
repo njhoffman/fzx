@@ -23,7 +23,7 @@ repos::list() {
 # repos::scan <dir>: "dir<TAB>branch<TAB>changed<TAB>ahead<TAB>behind<TAB>last commit epoch<TAB>open todos"
 repos::scan() {
   local dir="$1" status last todos=""
-  status="$(timeout "${FZX_REPOS_TIMEOUT:-10}" git -C "$dir" status --porcelain=v2 --branch 2> /dev/null)"
+  status="$(timeout "${FZX_REPOS_TIMEOUT:-10}" git --no-optional-locks -C "$dir" status --porcelain=v2 --branch 2> /dev/null)"
   last="$(git -C "$dir" log -1 --format=%ct 2> /dev/null)"
   [[ -f "$dir/TODO.md" ]] && todos="$(grep -c '^- \[[ ~]\]' "$dir/TODO.md")"
   awk -v dir="$dir" -v last="$last" -v todos="$todos" '

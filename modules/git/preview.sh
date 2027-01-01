@@ -70,6 +70,11 @@ git::preview_status() {
 # a file of the --rev commit (orig: the name before a rename)
 git::preview_commit() {
   local id="$1" orig="$2" view="$3" base rel="${1#"$GIT_TOP"/}"
+  # a stash's untracked file is in its third parent only
+  if git::stash_untracked "$GIT_REV" && git::g cat-file -e "$GIT_REV^3:$rel" 2> /dev/null; then
+    git::paths show --color=always --format= "$GIT_REV^3" -- "$rel" | git::diff_filter
+    return
+  fi
   git::commit_base base
   if [[ "$view" == blame ]]; then
     if git::g cat-file -e "$GIT_REV:$rel" 2> /dev/null; then
@@ -203,6 +208,8 @@ git::file_log() {
 
 git::preview() {
   git::split "$@" || return
+  # (as in git::source: a preview is stopped whenever the cursor moves)
+  local -x GIT_OPTIONAL_LOCKS=0
   local id="${GIT_IDS[0]:-}" view
   git::view view
   case "${FZX_MODE:-status}" in
@@ -223,7 +230,7 @@ git::preview() {
       ;;
     branches) git::g log --color=always --graph --oneline --decorate --max-count=40 "$id" -- ;;
     tags) git::g show --color=always --stat "$id" -- ;;
-    stash) git::g stash show --color=always --stat --patch "$id" | git::diff_filter ;;
+    stash) git::g stash show --include-untracked --color=always --stat --patch "$id" | git::diff_filter ;;
     worktrees)
       GIT_TOP="$id" git::g -c color.status=always status --short --branch
       printf '\n'

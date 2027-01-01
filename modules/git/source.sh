@@ -158,6 +158,15 @@ git::status_icon() {
   fi
 }
 
+# git::_unlistable <names> <path> <state>: a name with a tab or a line break, which no row can hold (what follows it would be
+# taken for another file): shown quoted, in a row without an id, so that no action takes it. Uses the caller's keyed
+git::_unlistable() {
+  local q
+  [[ "$1" == *[$'\t\n']* ]] || return 1
+  printf -v q '%q' "$2"
+  printf '%s\t\e[%sm%s %s (a tab or a line break in its name: only git can act on it)\e[0m\n' "${keyed:+9$'\t'}" "${FZX_COLORS[dim]:-38;5;244}" "$3" "$q"
+}
+
 # status --porcelain -z: "XY path" entries; renames and copies are followed by the original path, which goes in the
 # row's third field: what unstages or stashes a rename names both
 git::source_status() {
@@ -175,6 +184,7 @@ git::source_status() {
       [[ "$xy" == R* || "$xy" == C* ]] && IFS= read -r -d '' orig
       x="${xy:0:1}" y="${xy:1:1}"
       git::status_icon "$xy" icon
+      git::_unlistable "$path$orig" "$path" "$xy" && continue
       # by state: conflicts, what is staged, what is not, untracked files
       if [[ -n "$keyed" ]]; then
         case "$xy" in
@@ -193,6 +203,16 @@ git::source_status() {
     done | git::by_key "$keyed" | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
 }
 
+# git::has_commits: there is something to list: --rev was given (git says what is wrong with it), or a commit; else a note
+# row, and it fails
+git::has_commits() {
+  [[ -n "$GIT_REV" ]] && return 0
+  git::g rev-parse --quiet --verify HEAD > /dev/null 2>&1 && return 0
+  ((GIT_ALL)) && [[ -n "$(git::g rev-list -n 1 --all 2> /dev/null)" ]] && return 0
+  fzx::note_row 1 "no commits yet"
+  return 1
+}
+
 # the log: hash, date, author, refs and subject. FZX_SORT recent (git's order) or author, whose rows are no graph; the
 # header row is made with the first one, whose hash and graph give the columns' places
 git::source_log() {
@@ -200,6 +220,7 @@ git::source_log() {
   ((GIT_ALL)) && args+=(--all)
   [[ -n "$GIT_REV" ]] && args+=("$GIT_REV")
   [[ "${FZX_SORT:-recent}" == author ]] && keyed=1
+  git::has_commits || return 0
   # tree: git's graph in front of each row; a line that is only graph has none of the fields (an empty id: the actions
   # and the preview pass it by)
   [[ " ${FZX_TOGGLES:-} " == *" tree "* && -z "$keyed" ]] && args+=(--graph)
@@ -229,8 +250,11 @@ git::source_log() {
 # git::emoji: rows with gitmoji's :name: notation drawn as emoji (emojify, when it is installed and
 # FZX_GIT_EMOJI is not 0); unchanged otherwise
 git::emoji() {
+  local first
   if [[ "${FZX_GIT_EMOJI:-1}" != 0 ]] && command -v emojify > /dev/null; then
-    command emojify
+    # nothing in, nothing out: emojify answers an empty input with a blank line, which would be a row
+    IFS= read -r first || [[ -n "$first" ]] || return 0
+    { printf '%s\n' "$first"; command cat; } | command emojify
   else
     command cat
   fi
@@ -243,6 +267,10 @@ git::source_branches() {
     name) order=refname ;;
     upstream) keyed=1 ;;
   esac
+  if [[ -z "$(git::g for-each-ref --count=1 refs/heads refs/remotes)" ]]; then
+    fzx::note_row 1 "no branches yet: the first commit makes one"
+    return 0
+  fi
   git::dates
   # filtered on the full ref name: newer git shortens refs/remotes/origin/HEAD to just "origin"
   git::g for-each-ref --sort="$order" refs/heads refs/remotes \
@@ -294,7 +322,7 @@ git::source_tags() {
     LC_ALL=C.UTF-8 awk -F'\t' "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
       { kind = $4 == "tag" ? "" : "\033[" dimc "mlightweight\033[0m "
         printf "%s\t%s %s%s%s\n", $1, cell("'"${FZX_COLORS[name]:-1;38;5;117}"'", $1, 24, sort == "version"),
-          date_cell("32", $2, $3, sort != "version"), kind, $5 }' | git::emoji
+          date_cell("32", $2, $3, sort != "version"), kind, $5 }' | git::emoji | fzx::or_note 1 "no tags"
   return "${PIPESTATUS[0]}"
 }
 
@@ -303,6 +331,7 @@ git::source_tags() {
 git::source_reflog() {
   local keyed=""
   [[ "${FZX_SORT:-recent}" == action ]] && keyed=1
+  git::has_commits || return 0
   git::dates
   # --date puts the time of the move in the selector (HEAD@{TIME DAY}), in place of its number, which is the line's;
   # a REF@{N} keeps the numbers, and has only its commits' times
@@ -383,12 +412,18 @@ git::source_commit() {
     return 2
   }
   git::commit_base base
-  if [[ -n "$base" ]]; then
-    git::g diff -M --name-status -z "$base" "$GIT_REV" --
-  else
-    git::g diff-tree --root -r -M --no-commit-id --name-status -z "$GIT_REV" --
-  fi | git::name_status_rows
+  {
+    if [[ -n "$base" ]]; then
+      git::g diff -M --name-status -z "$base" "$GIT_REV" --
+    else
+      git::g diff-tree --root -r -M --no-commit-id --name-status -z "$GIT_REV" --
+    fi
+    git::stash_untracked "$GIT_REV" && git::g diff-tree --root -r --no-commit-id --name-status -z "$GIT_REV^3" --
+  } | git::name_status_rows
 }
+
+# git::stash_untracked <commit>: it is a stash made with untracked files, which are its third parent: a commit of their own
+git::stash_untracked() { [[ "$(git::g log -1 --format=%P%s "$1^3" -- 2> /dev/null)" == "untracked files on "* ]]; }
 
 # git::name_status_rows: `--name-status -z` on stdin -> "ABSPATH<TAB>display<TAB>ORIG" rows: the change's letter
 # and icon, the path, a rename's or copy's original path after it (ORIG, the third field, empty otherwise)
@@ -407,6 +442,7 @@ git::name_status_rows() {
     st="${st:0:1}"
     [[ "$st" == T ]] && st=M
     git::status_icon "$st " icon
+    git::_unlistable "$path$orig" "$path" "$st" && continue
     [[ -n "$keyed" ]] && key="$st"$'\t'
     printf '%s%s/%s\t\e[32%sm%s\e[0m %s%s%s%s%s\t%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$st" "$icon" "$pclr" "$path" "$rst" \
       "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "$orig"
@@ -563,6 +599,8 @@ git::plain() {
 # git::source [--all] [--rev REV] [DIR]
 git::source() {
   git::args "$@" || return
+  # reading takes no lock: a list stopped half way would leave .git/index.lock behind
+  local -x GIT_OPTIONAL_LOCKS=0
   case "${FZX_MODE:-status}" in
     status) git::source_status ;;
     log) git::plain 2 git::source_log ;;

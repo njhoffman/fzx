@@ -66,7 +66,7 @@ git::summary() {
   fi
   case "$target" in
     git)
-      command git status --porcelain=v1 "${untracked[@]}" | awk '
+      command git --no-optional-locks status --porcelain=v1 "${untracked[@]}" | awk '
         /^\?\?/ { u++; next } { if (substr($0, 1, 1) != " ") s++; if (substr($0, 2, 1) != " ") m++ }
         END { printf "%d staged, %d modified, %d untracked\n", s, m, u }'
       ;;

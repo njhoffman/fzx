@@ -1386,3 +1386,47 @@ STUB
   VISUAL="$BATS_TEST_TMPDIR/ed" run act grep edit -- "$REAL/a.txt" "$REAL/a.txt" "$REAL/s.txt" "$sep" 2 3 1
   [ "$output" = "+2 -- $REAL/a.txt $REAL/s.txt " ]
 }
+
+@test "nothing to list: a note, never a blank row (log, reflog, branches, tags), with emojify too" {
+  mkdir "$BATS_TEST_TMPDIR/none" "$BATS_TEST_TMPDIR/stub"
+  git init -q "$BATS_TEST_TMPDIR/none"
+  printf '#!/bin/sh\ncat\necho\n' > "$BATS_TEST_TMPDIR/stub/emojify"
+  chmod +x "$BATS_TEST_TMPDIR/stub/emojify"
+  cd "$BATS_TEST_TMPDIR/none"
+  local mode
+  for mode in log reflog branches tags; do
+    PATH="$BATS_TEST_TMPDIR/stub:$PATH" run src "$mode"
+    [ "${#lines[@]}" -eq 1 ]
+    [[ "${lines[0]}" == *"no "* ]]
+  done
+}
+
+@test "status: a name with a tab is a row without an id, quoted; reading it never writes the index" {
+  echo t > "$(printf 'a\tb')"
+  run src status
+  [[ "$output" == *"only git can act on it"* ]]
+  local before
+  before="$(stat -c %Y.%i .git/index)"
+  touch a.txt
+  src status > /dev/null
+  FZX_MODE=status "$GIT_DIR_MOD/preview.sh" -- "$REAL/a.txt" > /dev/null
+  [ "$(stat -c %Y.%i .git/index)" = "$before" ]
+}
+
+@test "squash and reword work with rebase.abbreviateCommands" {
+  history3
+  git config rebase.abbreviateCommands true
+  GIT_EDITOR="printf 'c3 and c4\n' >" FZX_GIT_DESTRUCTIVE=1 act log squash -- "$(git rev-parse HEAD)"
+  [ "$(subjects -2)" = "c3 and c4 wip " ]
+  GIT_EDITOR="printf 'work\n' >" FZX_GIT_DESTRUCTIVE=1 act log reword -- "$(git rev-parse HEAD~1)"
+  [ "$(subjects -3)" = "c3 and c4 work second " ]
+}
+
+@test "stash: untracked files are in its preview, and among the commit's files" {
+  git reset -q --hard
+  git stash push -q -u
+  run bash -c "FZX_MODE=stash '$GIT_DIR_MOD/preview.sh' -- 'stash@{0}'"
+  [[ "$output" == *"u space.txt"* && "$output" == *new* ]]
+  run src commit --rev 'stash@{0}'
+  [[ "$output" == *"u space.txt"* ]]
+}

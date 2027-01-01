@@ -324,9 +324,9 @@ git::rebase_from() {
   local c="$1"
   shift
   if git::g rev-parse --quiet --verify "$c^" > /dev/null; then
-    git::g -c core.abbrev=40 rebase -i --autostash "$@" "$c^"
+    git::g -c core.abbrev=40 -c rebase.abbreviateCommands=false rebase -i --autostash "$@" "$c^"
   else
-    git::g -c core.abbrev=40 rebase -i --autostash "$@" --root
+    git::g -c core.abbrev=40 -c rebase.abbreviateCommands=false rebase -i --autostash "$@" --root
   fi
 }
 
