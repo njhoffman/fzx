@@ -180,7 +180,7 @@ fzx::fit_opts() {
 # and, when this launch had none (meta/fit_pending), the fzf on screen is told to relayout (resized once; a
 # launch that had one is not resized again as its list changes)
 fzx::fit_measured() {
-  local size="$1" file pending=0 sock
+  local size="$1" file pending=0 sock copy=""
   [[ "$size" =~ ^[0-9]+\ [0-9]+$ ]] || return 0
   fzx::_fit_cache_path file
   local tmp
@@ -192,8 +192,10 @@ fzx::fit_measured() {
   sock="$FZX_SESSION_DIR/fzf.sock"
   [[ -S "$sock" ]] || return 0
   fzx::log info "fit: measured $size, relayout"
+  fzx::require snapshot
+  [[ ! -d "$FZX_SESSION_DIR/snap" ]] || fzx::snap_copy "$FZX_SESSION_DIR" copy
   (command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost \
-    --data-binary "transform:$(printf '%q' "$FZX_BIN") _cb nav relayout" > /dev/null 2>&1 3>&- &)
+    --data-binary "${copy}transform:$(printf '%q' "$FZX_BIN") _cb nav relayout" > /dev/null 2>&1 3>&- &)
 }
 
 # fzx::fit_setup <on>: at launch, after the options: whether this launch fits (meta/fit), and what the

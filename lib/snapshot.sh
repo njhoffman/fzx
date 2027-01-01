@@ -29,6 +29,32 @@ fzx::snap_on() {
   [[ " ${FZX_SNAPSHOT_SKIP[*]:-menu actions fzx sessions} " != *" $1 "* ]]
 }
 
+# fzx::snap_copy <session dir> <var>: the fzf action that copies what fzf knows of the screen into its snap/
+fzx::snap_copy() {
+  local _sc_dir _sc
+  printf -v _sc_dir '%q' "$1/snap"
+  # the shell fzf starts runs it: placeholders come quoted
+  _sc="execute-silent(d=$_sc_dir; cp -- {+f} \$d/sel 2> /dev/null; cp -- {f} \$d/cur 2> /dev/null; printf %s {q} > \$d/q;"
+  _sc+=" printf %s \"\${FZF_SELECT_COUNT:-0}\" > \$d/n; date +%s%3N > \$d/at)+"
+  printf -v "$2" '%s' "$_sc"
+}
+
+# fzx::snap_marks: as a screen is left for another of its tree, or started again somewhere else (fzx::nav): whether rows
+# are marked, for it to mark them again when it is back (state/marks, the mode they are of). Only with a copy made by the
+# same key press: the key of an older one left other marks. Items that span lines cannot be told apart in the copy
+fzx::snap_marks() {
+  local at="" n="" read0="" mode="" now="${EPOCHREALTIME/[.,]/}"
+  rm -f -- "$FZX_SESSION_DIR/state/marks"
+  [[ "${FZF_SELECT_COUNT:-0}" =~ ^[1-9][0-9]*$ ]] || return 0
+  fzx::_kv_get "$FZX_SESSION_DIR/snap/at" at 2> /dev/null && at="${at%$'\n'}" && [[ "$at" =~ ^[0-9]+$ ]] || return 0
+  ((${now:0:-3} - at < 3000)) || return 0
+  fzx::_kv_get "$FZX_SESSION_DIR/snap/n" n 2> /dev/null && [[ "$n" == "$FZF_SELECT_COUNT" ]] || return 0
+  fzx::meta_get read0 read0 2> /dev/null || :
+  [[ "$read0" != 1 ]] || return 0
+  fzx::state_get mode mode 2> /dev/null || :
+  fzx::state_set marks "$mode"
+}
+
 # fzx::snap_binds <module>: FZX_OPTS's bindings of the keys that leave the screen, each with the copy first; an
 # enter nothing bound gets accept so. The screen's id fields go to meta/id_nth for the entry.
 fzx::snap_binds() {
@@ -38,14 +64,11 @@ fzx::snap_binds() {
   mkdir -p -- "$dir" || return 0
   fzx::id_nth id
   fzx::meta_set id_nth "$id"
-  printf -v dir '%q' "$dir"
-  # the shell fzf starts runs it: placeholders come quoted
-  pre="execute-silent(d=$dir; cp -- {+f} \$d/sel 2> /dev/null; cp -- {f} \$d/cur 2> /dev/null; printf %s {q} > \$d/q;"
-  pre+=" printf %s \"\${FZF_SELECT_COUNT:-0}\" > \$d/n; date +%s%3N > \$d/at)+"
+  fzx::snap_copy "$FZX_SESSION_DIR" pre
   keys=(enter)
   # each of these may be a comma list (FZX_KEYS[escape]="esc,ctrl-g")
   for _k in "${FZX_KEYS[escape]:-esc}" "${FZX_KEYS[print]:-}" "${FZX_KEYS[actions]:-}" "${FZX_KEYS[menu]:-}" \
-    "${FZX_KEYS[history]:-}" "${FZX_KEYS[history_older]:-}" "${FZX_KEYS[history_newer]:-}"; do
+    "${FZX_KEYS[popout]:-}" "${FZX_KEYS[popup_toggle]:-}" "${FZX_KEYS[history]:-}" "${FZX_KEYS[history_older]:-}" "${FZX_KEYS[history_newer]:-}"; do
     [[ -n "$_k" ]] || continue
     fzx::split_keys "$_k" _ks
     keys+=("${_ks[@]}")
@@ -151,7 +174,7 @@ fzx::_snap_scrub() {
 # of the tree it ran in (output_*: where enter sends, resize_hook, float_*)
 fzx::_snap_keeps() {
   case "$1" in
-    bg_pgid | current | fresh | relaunch | adopt | restore | ready | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | parent_select | \
+    bg_pgid | current | fresh | relaunch | adopt | restore | marks | ready | pos | header_row | capture_pane | *_watch | *_pending | *_done | menu_relist | parent_select | \
       output_* | resize_hook | float_* | *.*) return 1 ;;
   esac
   return 0
@@ -207,25 +230,40 @@ fzx::snap_apply() {
   fzx::state_set restore "$1"
 }
 
-# fzx::snap_restore_bind: a screen with a restore pending reads its first list for it (load: the transform has
+# fzx::snap_restore_bind: a screen with a restore pending, or with marks of this mode, reads its first list for it (load: the transform has
 # every matched line, {*f})
 fzx::snap_restore_bind() {
-  [[ -n "${FZX_SESSION_DIR:-}" && -f "$FZX_SESSION_DIR/state/restore" ]] || return 0
+  [[ -n "${FZX_SESSION_DIR:-}" ]] || return 0
+  if [[ ! -f "$FZX_SESSION_DIR/state/restore" ]]; then
+    local mode=""
+    fzx::state_get marks mode 2> /dev/null || return 0
+    # another mode's ids are other things
+    [[ "$mode" == "${FZX_MODE:-}" ]] || { rm -f -- "$FZX_SESSION_DIR/state/marks"; return 0; }
+  fi
   FZX_OPTS+=(--bind "load:+transform($(fzx::cb snapshot restore '{*f}'))")
 }
 
 # fzx::snap_restore <file of the matched lines>: the actions that select the entry's selected items and move the
 # cursor to its current one, by their id fields (meta id_nth of the entry, tab-separated rows) or whole lines;
-# once: the pending restore is dropped. Items gone are counted in a footer note.
+# once: the pending restore is dropped. Items gone are counted in a footer note. The same for a screen's own marks
+# (fzx::snap_marks), whose copy is its snap/; those gone are noted only when the query may be what hides them (an action
+# run from the actions menu takes its rows away)
 fzx::snap_restore() {
-  local list="$1" e="" n=0 acts missing=0 note
-  fzx::state_get restore e 2> /dev/null || return 0
-  rm -f -- "$FZX_SESSION_DIR/state/restore"
-  e="$FZX_SNAPSHOT_DIR/$e"
+  local list="$1" e="" n=0 acts missing=0 note nth="" why="are no longer in the list"
+  if fzx::state_get restore e 2> /dev/null; then
+    e="$FZX_SNAPSHOT_DIR/$e"
+    fzx::_kv_get "$e/id_nth" nth 2> /dev/null || nth=""
+  elif [[ -f "$FZX_SESSION_DIR/state/marks" ]]; then
+    e="$FZX_SESSION_DIR/snap" why="are not in this list"
+    fzx::meta_get id_nth nth 2> /dev/null || nth=""
+  else
+    return 0
+  fi
+  rm -f -- "$FZX_SESSION_DIR/state/restore" "$FZX_SESSION_DIR/state/marks"
   [[ -d "$e" && -f "$list" ]] || return 0
   fzx::_kv_get "$e/n" n || n=0
   [[ "$n" =~ ^[0-9]+$ ]] || n=0
-  acts="$(LC_ALL=C.UTF-8 awk -v nth="$(cat -- "$e/id_nth" 2> /dev/null)" -v want_sel="$n" \
+  acts="$(LC_ALL=C.UTF-8 awk -v nth="$nth" -v want_sel="$n" \
     -v selfile="$e/sel" -v curfile="$e/cur" '
     function plain(s) { gsub(/\033\[[0-9;:?]*[A-Za-z]/, "", s); return s }
     # the key a line is known by: its id fields joined (tab fields), else the whole line
@@ -253,9 +291,9 @@ fzx::snap_restore() {
       printf "%d\t%s", nsel - found, substr(out, 2)
     }' "$list")"
   missing="${acts%%$'\t'*}" acts="${acts#*$'\t'}"
-  if [[ "$missing" =~ ^[1-9][0-9]*$ ]]; then
+  if [[ "$missing" =~ ^[1-9][0-9]*$ ]] && [[ "$e" != "$FZX_SESSION_DIR/snap" || -n "${FZF_QUERY:-}" ]]; then
     fzx::require callback
-    fzx::note_fail "$missing of the selected items are no longer in the list" note
+    fzx::note_fail "$missing of the selected items $why" note
     acts+="${acts:++}$note"
   fi
   printf '%s' "$acts"

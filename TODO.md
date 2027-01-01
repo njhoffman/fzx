@@ -124,9 +124,10 @@ Reviewed: 2026-12-31
 - [x] **bash shell integration** (p3) [feature] (added 2026-12-30) (done 2026-12-30 10:26): shell/ has only fzx.zsh. fzf's bash completion uses the same `_fzf_complete_CMD` contract
       (`_fzf_setup_completion`), and fzx-complete-target's mapping is shell-independent: move it into
       `fzx _complete target CMD WORDS...` and add a small shell/fzx.bash with `**<TAB>` and a few `bind -x` widgets.
-- [~] **Keep the marked rows through menus and placement moves** (p2) [feature] (added 2026-12-31): Marking rows, then
+- [x] **Keep the marked rows through menus and placement moves** (p2) [feature] (added 2026-12-31) (done 2027-01-01 00:33): Marking rows, then
       opening the actions menu and leaving it, the menu, or moving to a popup drops the selection; the cursor and the
       query stay. Reuse the snapshot's restore (by FZX_ID_NTH) for restarts inside a tree.
+      Not across modes, whose ids are other things; not with FZX_SNAPSHOTS=0.
 - [~] **Piped lines separated by NUL** (p3) [feature] (added 2026-12-31): `find -print0 | fzx` warns about null bytes
       and lands in the stdin module. Detect them, or a --read0 switch (FZX_READ0 exists for modules).
 

@@ -428,6 +428,7 @@ fzx::nav() {
   fzx::state_set query "${FZF_QUERY:-}"
   fzx::state_set pos "${FZF_POS:-1}"
   fzx::require layout && fzx::layout_save
+  fzx::require snapshot && fzx::snap_marks
 
   case "$action" in
     resume)
@@ -435,7 +436,9 @@ fzx::nav() {
       fzx::_nav_become "$FZX_SESSION"
       ;;
     restart)
-      # resume with fresh data: the next load runs the source instead of serving the cache
+      # resume with fresh data: the next load runs the source instead of serving the cache. An action ran on the marked
+      # rows: they are done with
+      rm -f -- "$FZX_SESSION_DIR/state/marks"
       fzx::state_set fresh 1
       _FZX_STAT=(nav - restart)
       fzx::_nav_become "$FZX_SESSION"

@@ -445,3 +445,59 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   [ "${#lines[@]}" -eq 2 ]
   [ -z "$stderr" ]
 }
+
+@test "marks: rows marked as a screen is left for a menu or a placement are marked again in the same mode, once" {
+  load_libs log session snapshot nav
+  fzx::session_create counter "$COUNTER"
+  fzx::state_set mode two
+  fzx::meta_set id_nth 1
+  snap_screen "$FZX_SESSION" "$(date +%s%3N)" 2
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  [ "$(< "$FZX_SESSION_DIR/state/marks")" = two ]
+  run "$FZX" --resume "$FZX_SESSION"
+  [[ "$(fzf_binds load)" == *"_cb snapshot restore {*f})"* ]]
+  # (the stubbed fzf's run took them)
+  fzx::meta_set id_nth 1
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  printf 'a\talpha\nc\tSEA\nb\tBEE\n' > "$BATS_TEST_TMPDIR/list"
+  run fzx::snap_restore "$BATS_TEST_TMPDIR/list"
+  [ "$output" = "pos(2)+select+pos(3)+select+pos(2)" ]
+  run fzx::snap_restore "$BATS_TEST_TMPDIR/list"
+  [ -z "$output" ]
+  # one gone: said only where a query may hide it
+  printf 'c\tsea\n' > "$BATS_TEST_TMPDIR/list"
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  run fzx::snap_restore "$BATS_TEST_TMPDIR/list"
+  [ "$output" = "pos(1)+select+pos(1)" ]
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  FZF_QUERY=s run fzx::snap_restore "$BATS_TEST_TMPDIR/list"
+  [[ "$output" == *"1 of the selected items are not in this list"* ]]
+  # another mode
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  run "$FZX" --resume "$FZX_SESSION" -m :one
+  [[ "$(fzf_binds load)" != *"snapshot restore"* ]]
+  [ ! -e "$FZX_SESSION_DIR/state/marks" ]
+}
+
+@test "marks: none without a selection, from an older key press, of items that span lines, or after an action's restart" {
+  load_libs log session snapshot nav
+  fzx::session_create counter "$COUNTER"
+  local now m="$FZX_SESSION_DIR/state/marks"
+  now="$(date +%s%3N)"
+  snap_screen "$FZX_SESSION" "$now" 2
+  FZF_SELECT_COUNT=0 fzx::snap_marks
+  [ ! -e "$m" ]
+  FZF_SELECT_COUNT=1 fzx::snap_marks
+  [ ! -e "$m" ]
+  snap_screen "$FZX_SESSION" "$((now - 9000))" 2
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  [ ! -e "$m" ]
+  snap_screen "$FZX_SESSION" "$(date +%s%3N)" 2
+  fzx::meta_set read0 1
+  FZF_SELECT_COUNT=2 fzx::snap_marks
+  [ ! -e "$m" ]
+  fzx::meta_set read0 0
+  FZX_SESSION="$FZX_SESSION" FZF_SELECT_COUNT=2 run "$FZX" _cb nav restart
+  [[ "$output" == *become* ]]
+  [ ! -e "$m" ]
+}

@@ -489,7 +489,7 @@ fzx::_resize_hook_unset() {
 # state/current) is sent `transform(fzx _cb nav relayout)` on its --listen socket, which restarts it in a
 # popup sized for the window when its geometry changed.
 fzx::resized() {
-  local root_dir="$1" idx="$2" pane="$3" current="" sock w1 h1 w2 h2 cmd
+  local root_dir="$1" idx="$2" pane="$3" current="" copy="" sock w1 h1 w2 h2 cmd
   if [[ ! -d "$root_dir" ]]; then
     tmux set-hook -uw -t "$pane" "window-resized[$idx]" 2> /dev/null || :
     return 0
@@ -501,7 +501,9 @@ fzx::resized() {
   fzx::_kv_get "$root_dir/state/current" current || return 0
   sock="${root_dir%/*}/$current/fzf.sock"
   [[ -S "$sock" ]] || return 0
-  printf -v cmd 'transform:%q _cb nav relayout' "$FZX_BIN"
+  fzx::require snapshot
+  [[ ! -d "${sock%/*}/snap" ]] || fzx::snap_copy "${sock%/*}" copy
+  printf -v cmd '%stransform:%q _cb nav relayout' "$copy" "$FZX_BIN"
   command curl -s -m 2 --unix-socket "$sock" -X POST http://localhost --data-binary "$cmd" > /dev/null 2>&1 || :
 }
 
