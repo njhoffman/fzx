@@ -79,6 +79,9 @@ fzx::bench() {
     fzx::bench_report "${targets[@]}"
     return
   fi
+  for t in "${targets[@]}"; do
+    fzx::module_find "${t%%:*}" > /dev/null || fzx::die 2 "bench: no such module: $t"
+  done
   ((${#targets[@]})) || fzx::bench_targets targets
   ((${#targets[@]})) || fzx::die 1 "bench: nothing to time here"
   local id version load ms rc i rows_ms=() prev_ms=() count n=0 failed=0 unlisted=0 tmp
@@ -89,7 +92,10 @@ fzx::bench() {
   local raw
   fzx::mktemp tmp
   fzx::mktemp raw
-  trap 'rm -f -- "$tmp" "$raw"' RETURN
+  # cold: a cache of its own, emptied before every run (the persistent one would serve every run after the first)
+  local cold
+  fzx::mktemp cold -d || fzx::die 1 "bench: cannot make a directory under $FZX_CACHE_DIR"
+  trap 'rm -rf -- "$tmp" "$raw" "$cold"' RETURN
   # the rows' raw lines kept for the previews, which then time the preview alone, not a second listing
   local -x _FZX_BENCH_RAW="$raw"
   local rrc words=() w prc
@@ -97,7 +103,7 @@ fzx::bench() {
     rows_ms=() prev_ms=() words=() count=- rrc=0 prc=-
     : > "$raw"
     for ((i = 0; i < runs; i++)); do
-      fzx::_bench_time ms rc "$tmp" "$FZX_ROOT/bin/fzx" rows "$t"
+      rm -rf -- "${cold:?}"/* && FZX_CACHE_DIR="$cold" fzx::_bench_time ms rc "$tmp" "$FZX_ROOT/bin/fzx" rows "$t"
       if ((rc == 0)); then
         count="$(awk -F'\t' '$1 != "" { n++ } END { print n + 0 }' "$tmp")"
         # the words of the listing whose rows the previews read: the last one
@@ -109,13 +115,13 @@ fzx::bench() {
     done
     # the first row whose preview draws (an item can go between the listing and the preview: ps's own process)
     for w in "${words[@]}"; do
-      fzx::_bench_time ms prc "$tmp" "$FZX_ROOT/bin/fzx" preview-item "$t" "$w"
+      rm -rf -- "${cold:?}"/* && FZX_CACHE_DIR="$cold" fzx::_bench_time ms prc "$tmp" "$FZX_ROOT/bin/fzx" preview-item "$t" "$w"
       ((prc == 0)) && break
     done
     if [[ "$prc" == 0 ]]; then
       prev_ms=("$ms")
       for ((i = 1; i < runs; i++)); do
-        fzx::_bench_time ms prc "$tmp" "$FZX_ROOT/bin/fzx" preview-item "$t" "$w"
+        rm -rf -- "${cold:?}"/* && FZX_CACHE_DIR="$cold" fzx::_bench_time ms prc "$tmp" "$FZX_ROOT/bin/fzx" preview-item "$t" "$w"
         ((prc == 0)) || break
         prev_ms+=("$ms")
       done

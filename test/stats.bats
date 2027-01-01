@@ -305,3 +305,20 @@ prune_rows() {
   [[ "${lines[1]}" == *" 2.0s/25h00m "*" 4 1.2s/2.4s "* ]]
   [[ "${lines[1]}" =~ 2\.4s\ +3\ +5\  ]]
 }
+
+@test "FZX_STATS=0 of one module does not silence the screens opened from it" {
+  mkdir -p "$FZX_CONFIG_DIR/modules/counter"
+  echo 'FZX_STATS=0' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
+  STUB_FZF_RUN="env | grep '^FZX_STATS='; STUB_FZF_RUN= '$FZX' -m ps" run "$FZX" -m counter
+  [[ "$output" == *FZX_STATS=0* ]]
+  [ "$(cut -f4 "$STATS" | sort -u)" = ps ]
+}
+
+@test "stats --module: a name that is no module and was never recorded is refused" {
+  run "$FZX" -m counter
+  run "$FZX" stats --module nosuch
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no such module: nosuch"* ]]
+  run "$FZX" stats --module ps
+  [ "$status" -eq 0 ]
+}

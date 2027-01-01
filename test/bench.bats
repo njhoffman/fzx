@@ -13,19 +13,29 @@ setup() {
 }
 
 @test "bench: rows and previews timed per target into bench.tsv; a target that fails is counted" {
+  # (a module whose source fails, on the user's module path)
+  mkdir -p "$FZX_CONFIG_DIR/modules/failing"
+  export FZX_MODULE_PATH="$FZX_CONFIG_DIR/modules:$FZX_MODULE_PATH"
+  printf '# failing: fails.\nfailing::source() { return 4; }\n' > "$FZX_CONFIG_DIR/modules/failing/module.sh"
+  echo FZX_WORD_NTH=1 > "$FZX_CONFIG_DIR/modules/failing/config.sh"
   # colors: rows and previews that stay put (ps's busiest rows are short-lived under a loaded suite); a generous
   # limit for a loaded machine
   export FZX_BENCH_TIMEOUT=120
-  run "$FZX" bench --runs 2 colors nosuchmodule
-  [ "$status" -eq 0 ]
+  run "$FZX" bench --runs 2 colors failing
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "${lines[0]}" == "colors "*"rows "*" ms ("*" rows)  preview "*" ms" ]]
-  [[ "${lines[1]}" == "nosuchmodule "*"rows failed (rc 2)" ]]
+  [[ "${lines[1]}" == "failing "*"rows failed (rc "*")" ]]
   [[ "${lines[2]}" == "2 targets timed, 1 failed, 0 not completion lists, load "* ]]
   [ "$(awk -F'\t' '$5 == "colors" && $6 == "rows" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
   [ "$(awk -F'\t' '$5 == "colors" && $6 == "preview" && $8 == 0' "$BENCH" | wc -l)" -eq 2 ]
   [ "$(awk -F'\t' '$5 == "colors" { print $3; exit }' "$BENCH")" = "$(< "$FZX_REPO/VERSION")" ]
   run "$FZX" bench --runs 0 colors
   [ "$status" -eq 2 ]
+  # a name that is no module: nothing is timed or recorded
+  run "$FZX" bench colors nosuchmodule
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no such module: nosuchmodule"* ]]
+  ! grep -q nosuchmodule "$BENCH" || false
   run "$FZX" bench --bogus
   [ "$status" -eq 2 ]
 }
@@ -87,7 +97,7 @@ setup() {
   mkdir -p "$FZX_CONFIG_DIR/modules/counter"
   echo 'FZX_WORD_NTH=1' > "$FZX_CONFIG_DIR/modules/counter/config.sh"
   run "$FZX" bench --runs 2 counter
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
   [[ "${lines[0]}" == "counter "*"rows "*"preview "*" ms" ]]
   [ "$(< "$COUNTER_FILE")" -eq 2 ]
   # a mode a completion cannot list (no words) is no failure
@@ -97,4 +107,25 @@ setup() {
   [[ "${lines[1]}" == "1 targets timed, 0 failed, 1 not completion lists, load "* ]]
   run "$FZX" bench --report counter
   [[ "${lines[1]}" == "counter "*" n/a "* ]]
+}
+
+@test "bench: every run starts from an empty cache, and the persistent one is left alone" {
+  local m="$FZX_CONFIG_DIR/modules/caching"
+  mkdir -p "$m" "$FZX_CACHE_DIR/keep"
+  export FZX_MODULE_PATH="$FZX_CONFIG_DIR/modules:$FZX_MODULE_PATH"
+  : > "$FZX_CACHE_DIR/keep/me"
+  cat > "$m/module.sh" << EOF
+# caching: keeps a file.
+caching::source() {
+  [[ -e "\$FZX_CACHE_DIR/warm" ]] && echo warm >> "$BATS_TEST_TMPDIR/seen"
+  : > "\$FZX_CACHE_DIR/warm"
+  echo row
+}
+EOF
+  echo FZX_WORD_NTH=1 > "$m/config.sh"
+  run "$FZX" bench --runs 3 caching
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == "caching "*"(1 rows)"* ]] || { echo "$output"; false; }
+  [ ! -e "$BATS_TEST_TMPDIR/seen" ]
+  [ -e "$FZX_CACHE_DIR/keep/me" ] && [ ! -e "$FZX_CACHE_DIR/warm" ] || false
 }

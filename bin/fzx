@@ -86,7 +86,9 @@ main() {
       ;;
     _resized)
       shift
-      fzx::require log session run
+      # tmux runs it: nothing of the session's environment is here
+      fzx::require log session config run
+      fzx::config_load
       fzx::resized "$@"
       return
       ;;
@@ -130,7 +132,8 @@ main() {
       ;;
     preview)
       shift
-      fzx::require log preview
+      fzx::require log config preview
+      fzx::config_load
       fzx::plain_if_asked fzx::preview_path "$@"
       return
       ;;
@@ -155,7 +158,7 @@ main() {
         -m | --mode) shift ;;
         --mode=*) set -- "${1#--mode=}" "${@:2}" ;;
       esac
-      fzx::config_show "${1:-}"
+      fzx::config_show "${1:-}" "${@:2}"
       return
       ;;
     completion)

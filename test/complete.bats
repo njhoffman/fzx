@@ -154,12 +154,14 @@ complete_line() {
 print "== rows"; complete_line 'fzx rows files:' 'files:grep'
 print "== config"; complete_line 'fzx config -m ' 'github'
 print "== tail"; complete_line 'fzx debug tail ' "$SID"
+print "== helpdebug"; complete_line 'fzx help debug ' 'attach'
 EOF
   SID="$FZX_SESSION" FPATH_DIR="$BATS_TEST_TMPDIR/fpath" BIN_DIR="$FZX_REPO/bin" run timeout 240 zsh -f "$BATS_TEST_TMPDIR/drive.zsh"
   local rows config tail
   rows="${output#*== rows}" rows="${rows%%== config*}"
   config="${output#*== config}" config="${config%%== tail*}"
-  tail="${output#*== tail}"
+  tail="${output#*== tail}" tail="${tail%%== helpdebug*}"
+  [[ "${output#*== helpdebug}" == *attach* && "${output#*== helpdebug}" != *"github"* ]]
   [[ "$output" != *"command not found"* && "$output" != *"_arguments:"* ]]
   [[ "$rows" == *"files:grep"*"-- search file contents as you type"* ]]
   [[ "$config" == *"github"* && "$config" == *"ps"* ]]
@@ -212,4 +214,14 @@ EOF
   [[ "$output" == *$'\nps:other\t'* && "$output" == *$'\nps:tree\t'* && "$output" != *ps:mine* ]] || false
   FZX_COMPONENTS_ALL=1 run "$FZX" _complete targets
   [[ "$output" != *ps:other* ]]
+}
+
+@test "every module's description fits where it is listed: no longer than 70 characters, never cut" {
+  local f d long=()
+  for f in "$FZX_REPO"/modules/*/module.sh; do
+    d="$(sed -n '2{s/^# *[A-Za-z0-9_-]*: *//; s/[.(`].*//; s/[ ,;:]*$//; p; q}' "$f")"
+    [ -n "$d" ]
+    ((${#d} <= 70)) || long+=("$f: ${#d}")
+  done
+  [ "${#long[@]}" -eq 0 ] || { printf '%s\n' "${long[@]}"; return 1; }
 }

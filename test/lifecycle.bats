@@ -405,3 +405,15 @@ two_placements() {
   [ -e "$FZX_CACHE_DIR/x/a.lock" ]
   [ ! -e "$FZX_CACHE_DIR/x/a.rows" ]
 }
+
+@test "gc: 0 days removes every cache file; a shell's half-written dump goes once its process is gone" {
+  mkdir -p "$FZX_CACHE_DIR/m" "$FZX_STATE_DIR/shell" "$FZX_CONFIG_DIR"
+  touch -d '10 minutes ago' "$FZX_CACHE_DIR/m/x"
+  echo 'FZX_CACHE_MAX_AGE_DAYS=0' > "$FZX_CONFIG_DIR/config.sh"
+  : > "$FZX_STATE_DIR/shell/dump.tsv"
+  : > "$FZX_STATE_DIR/shell/dump.tsv.$$"
+  : > "$FZX_STATE_DIR/shell/dump.tsv.99999999"
+  run "$FZX" gc
+  [ ! -e "$FZX_CACHE_DIR/m/x" ]
+  [ -e "$FZX_STATE_DIR/shell/dump.tsv" ] && [ -e "$FZX_STATE_DIR/shell/dump.tsv.$$" ] && [ ! -e "$FZX_STATE_DIR/shell/dump.tsv.99999999" ] || false
+}

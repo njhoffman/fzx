@@ -7,16 +7,49 @@
 #   5. ~/.config/fzx/modules/<m>/config.sh the user, for one module
 # Module defaults come before the user's config so a global user setting is never undone by a module.
 
+# fzx::_config_numbers <default layers...>: the settings that are whole numbers, by their names: one with a unit (7d, 1M) would
+# stop the arithmetic it is used in, so it is said and gets its default back, read anew from these layers
+fzx::_config_numbers() {
+  local _cn _cd _cl
+  for _cn in "${!FZX_@}"; do
+    case "$_cn" in
+      *_MS | *_KB | *_DAYS | *_TTL | *_MAX | *_LIMIT | *_SAMPLE | *_JOBS | *_DEPTH | *_RUNS) ;;
+      *) continue ;;
+    esac
+    _cd="${!_cn}"
+    [[ "${_cd#-}" == *[!0-9]* ]] || continue
+    # shellcheck source=/dev/null
+    _cd="$(unset "$_cn"; for _cl; do [[ -f "$_cl" ]] && source "$_cl"; done > /dev/null 2>&1; printf '%s' "${!_cn-}")"
+    [[ "$_cd" == "${!_cn}" ]] && continue
+    printf 'fzx: %s is a whole number without a unit, not "%s": its default is used%s\n' "$_cn" "${!_cn}" "${_cd:+, $_cd}" >&2
+    printf -v "$_cn" '%s' "$_cd"
+  done
+}
+
+# fzx::_config_env: the settings a launch exports for its callbacks, which read no config (lib/run.sh), as they were when
+# the first fzx of this tree started: a module's own value would be the environment of every screen opened from it
+fzx::_config_env() {
+  local _ce _cs
+  for _ce in FZX_STATS FZX_STATS_PREVIEW_SLOW_MS FZX_STATS_PREVIEW_SAMPLE; do
+    _cs="_FZX_START_$_ce"
+    if [[ -z "${!_cs+x}" ]]; then export "$_cs=${!_ce-}"
+    elif [[ -n "${!_cs}" ]]; then printf -v "$_ce" '%s' "${!_cs}"
+    else unset "$_ce"; fi
+  done
+}
+
 # fzx::config_load [module_dir] [module]; records the loaded files in FZX_CONFIG_LOADED
 fzx::config_load() {
   local module_dir="${1:-}" module="${2:-}" layer err
   local layers=("$FZX_ROOT/config/defaults.sh")
   [[ -n "$module_dir" ]] && layers+=("$module_dir/config.sh")
+  local defaults=("${layers[@]}")
   layers+=("$FZX_CONFIG_DIR/config.sh")
   [[ "${FZX_THEME_SKIP:-0}" == 1 ]] || layers+=("$FZX_CONFIG_DIR/theme.sh")
   [[ -n "$module" ]] && layers+=("$FZX_CONFIG_DIR/modules/$module/config.sh")
 
   FZX_CONFIG_LOADED=()
+  fzx::_config_env
   for layer in "${layers[@]}"; do
     [[ -f "$layer" ]] || continue
     # shellcheck source=/dev/null
@@ -29,6 +62,7 @@ fzx::config_load() {
     FZX_CONFIG_LOADED+=("$layer")
     fzx::log debug "config loaded $layer"
   done
+  fzx::_config_numbers "${defaults[@]}"
   fzx::_palette_apply
   fzx::_sorted_sgr
 }
@@ -245,7 +279,12 @@ fzx::_sorted_sgr() {
 
 # fzx::config_show [module]: the resolved configuration, for `fzx config`
 fzx::config_show() {
-  local module="${1:-}" dir="" key var
+  # (the settings are the module's: a mode has none of its own)
+  local module="${1%%:*}" dir="" key var
+  if (($# > 1)); then
+    printf 'fzx: config: one module, not also: %s\n' "${*:2}" >&2
+    return 2
+  fi
   if [[ -n "$module" ]]; then
     dir="$(fzx::module_find "$module")" || fzx::die 2 "module not found: $module"
   fi

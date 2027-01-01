@@ -86,6 +86,12 @@ fzx::stats() {
     return 0
   fi
 
+  # one that is installed, or was when it was recorded
+  if [[ -n "$module" ]] && ! fzx::module_find "$module" > /dev/null &&
+    ! awk -F'\t' -v m="$module" '$4 == m { f = 1; exit } END { exit !f }' "$FZX_STATS_FILE"; then
+    fzx::die 2 "stats: no such module: $module"
+  fi
+
   if ((raw)); then
     printf 'ts_ms\troot\tsid\tmodule\tmode\tevent\tduration_ms\tcount\tdetail\n'
     awk -F'\t' -v cutoff="$cutoff" -v module="$module" \

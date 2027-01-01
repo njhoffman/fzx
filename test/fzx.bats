@@ -307,6 +307,12 @@ setup() {
   sid="${dir##*/}"
   printf 'my query' > "$dir/state/query"
   printf '5' > "$dir/state/pos"
+  run "$FZX" --resume "$sid" --query other
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --query=other "* ]]
+  printf 'my query' > "$dir/state/query"
+  printf '5' > "$dir/state/pos"
+  rm -f "$BATS_TEST_TMPDIR/fzf.args"
   run "$FZX" --resume "$sid"
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " == *" --query=my query "* ]]
@@ -454,4 +460,37 @@ setup() {
   run "$FZX" config -m counter
   [ "$status" -ne 0 ]
   [[ "$output" == *"config layer failed: $FZX_CONFIG_DIR/config.sh: "*"syntax error"* ]]
+}
+
+@test "config: a module:mode is its module; a second word is refused" {
+  run "$FZX" config git:log
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"modules/git/config.sh"* ]]
+  run "$FZX" config git extra
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"one module"*extra* ]]
+}
+
+@test "config: a whole number with a unit is said and gets its default back, from the config or the environment" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_LOG_MAX_KB=1M\nFZX_STATS_MAX_AGE_DAYS=30\n' > "$FZX_CONFIG_DIR/config.sh"
+  FZX_SNAPSHOT_MAX=lots run --separate-stderr bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config; fzx::config_load; echo \$FZX_LOG_MAX_KB \$FZX_STATS_MAX_AGE_DAYS \$FZX_SNAPSHOT_MAX"
+  [ "$output" = "1024 30 200" ]
+  [[ "$stderr" == *'FZX_LOG_MAX_KB is a whole number without a unit, not "1M"'* && "$stderr" == *FZX_SNAPSHOT_MAX* ]]
+  run "$FZX" gc
+  [ "$status" -eq 0 ]
+}
+
+@test "fzx preview: the settings of config.sh apply" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_PREVIEW_TEXT="printf mine:%%s"\n' > "$FZX_CONFIG_DIR/config.sh"
+  printf 'x\n' > "$BATS_TEST_TMPDIR/a.txt"
+  run "$FZX" preview "$BATS_TEST_TMPDIR/a.txt"
+  [ "$output" = "mine:$BATS_TEST_TMPDIR/a.txt" ]
+}
+
+@test "debug tail: a session nothing is known of is refused, not waited for" {
+  run timeout 20 "$FZX" debug tail nosuch
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no such session: nosuch"* ]]
 }

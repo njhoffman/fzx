@@ -48,9 +48,18 @@ fzx::gc() {
     [[ "$pid" =~ ^[0-9]+$ && ! -d "/proc/$pid" ]] && rm -rf -- "$tmp"
   done
 
+  # a shell dump cut off half way (modules/shell/dump.zsh: FILE.PID)
+  for tmp in "$FZX_STATE_DIR"/shell/{dump.tsv,functions.zsh,zstyles.tsv}.* "$FZX_STATE_DIR"/keybindings/zsh.tsv.*; do
+    pid="${tmp##*.}"
+    [[ "$pid" =~ ^[0-9]+$ && ! -d "/proc/$pid" ]] && rm -f -- "$tmp"
+  done
+
   if [[ -d "$FZX_CACHE_DIR" ]]; then
-    # not the locks (fzx::lock), which are never written: one deleted while held no longer keeps a second scan out
-    files="$(find "$FZX_CACHE_DIR" -type f ! -name "*.lock" -mtime "+$((FZX_CACHE_MAX_AGE_DAYS - 1))" -print -delete 2> /dev/null | wc -l)"
+    # in minutes: -mtime takes no "0 days or more". Not the locks (fzx::lock), which are never written: one deleted while
+    # held no longer keeps a second scan out; nor tmp/, which the loop above sees to
+    local age=$((FZX_CACHE_MAX_AGE_DAYS * 1440 - 1))
+    ((age < 0)) && age=0
+    files="$(find "$FZX_CACHE_DIR" -type f ! -name "*.lock" ! -path "$FZX_CACHE_DIR/tmp/*" -mmin "+$age" -print -delete 2> /dev/null | wc -l)"
     find "$FZX_CACHE_DIR" -mindepth 1 -type d -empty -delete 2> /dev/null
   fi
 

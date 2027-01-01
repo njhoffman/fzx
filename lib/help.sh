@@ -487,7 +487,11 @@ fzx::help_module() {
 fzx::help() {
   local name="fzx" w rc=0
   for w; do
-    [[ "$w" == -* ]] && break
+    case "$w" in
+      -h | --help | --) break ;;
+      # (after a command they are its own)
+      -*) [[ "$name" == fzx ]] || break; printf 'fzx: help: unknown switch: %s\n' "$w" >&2; return 2 ;;
+    esac
     if grep -qxF -- "$name $w" <<< "$(fzx::help_names)"; then
       name+=" $w"
       continue

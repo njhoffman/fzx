@@ -122,6 +122,23 @@ FZX_POPUP_FIT_WAIT_MS=500
 #   float[:OPTS]        a floating tmux pane (plain "float" uses FZX_POPUP_LAYOUTS)
 FZX_PLACEMENTS=(inline "split:down,40%" popup fit float)
 
+# files in previews (`fzx preview` too): the command for text and code ("" draws with bat or nvcat); commands by type or
+# name, "KEY=COMMAND;KEY=COMMAND", a KEY being a type (markdown, mp3, audio, video, image, pdf, archive, compressed, json,
+# sqlite, cert, document, binary, text) or a glob (*.log); a path is appended, or replaces {}
+FZX_PREVIEW_TEXT="${FZX_PREVIEW_TEXT:-}"
+FZX_PREVIEW_VIEWERS="${FZX_PREVIEW_VIEWERS:-}"
+# chafa's --format, bat's --style ("": its own config)
+FZX_PREVIEW_IMAGE_FORMAT="${FZX_PREVIEW_IMAGE_FORMAT:-symbols}"
+FZX_PREVIEW_BAT_STYLE="${FZX_PREVIEW_BAT_STYLE:-}"
+# the source lines nvcat draws of a file (0: bat draws them all), and whether its output is kept
+FZX_PREVIEW_NVCAT_MAX_LINES="${FZX_PREVIEW_NVCAT_MAX_LINES:-300}"
+FZX_PREVIEW_NVCAT_CACHE="${FZX_PREVIEW_NVCAT_CACHE:-1}"
+# a first line saying how the file was recognised and drawn, and how long it took
+FZX_PREVIEW_DEBUG="${FZX_PREVIEW_DEBUG:-0}"
+
+# a popup follows its window's size once that stays the same for this many milliseconds
+FZX_RESIZE_SETTLE_MS="${FZX_RESIZE_SETTLE_MS:-300}"
+
 # the preview window by terminal width: "MINCOLS:SPEC" entries, the one with the largest MINCOLS that fits
 # applies (on start and on every resize, through change-preview-window). SPEC is in --preview-window
 # syntax on top of the module's own --preview-window; empty means the module's own, "hidden" hides it. A

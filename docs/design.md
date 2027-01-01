@@ -733,6 +733,12 @@ Module defaults come before the user's config, so a key or setting the user sets
 undone by a module. Module code running in callbacks (source, preview, action, transform) gets the same
 resolved config: the callback loads the layers just before the first module function runs.
 
+`fzx preview` loads them too (without a module). The environment wins over config/defaults.sh, and a config file over
+both. Two checks follow the layers: a setting whose name says it is a whole number (`*_MS`, `*_KB`, `*_DAYS`, `*_TTL`,
+`*_MAX`...) but holds something else, `1M` or `7d`, is named on stderr and gets its default back
+(`fzx::_config_numbers`); and the exported `FZX_STATS*` switches start from what the first fzx was given, so one
+module's `FZX_STATS=0` does not reach the screens opened from it (`fzx::_config_env`).
+
 ### Palette
 
 `FZX_COLORS` values name colors of the palette (`FZX_PALETTE_BASE` in config/defaults.sh) as `@NAME`, alone or among
@@ -1206,12 +1212,13 @@ taken and the install retried).
 
 `fzx bench [--runs N] [MODULE[:MODE]...]` (`just bench`) times modules apart from real use, into
 `$FZX_STATE_DIR/bench.tsv` (`ts_ms run_id version load1 target kind ms rc count`, kind `rows` or `preview`): each
-target's rows listed cold, `fzx rows TARGET` as a new process (config, source, parsing), N times (3), then the
+target's rows listed cold, `fzx rows TARGET` as a new process (config, source, parsing) with an empty cache of its
+own (`FZX_CACHE_DIR`; the real one is neither read nor written), N times (3), then the
 preview of one of its first three rows that draws (`fzx preview-item`), N times; each run under
 `FZX_BENCH_TIMEOUT` seconds (20). With no target it times every module's menu entries that apply in the
 directory, less `FZX_BENCH_NAMED_ONLY` (modules on the network, behind a password or a privileged command, with
 side effects, and fzx's own screens), which are timed only when named. Modules that cannot list rows this way
-(`--disabled`, `--read0`) fail with their rc. `fzx bench --report` and fzx:times's preview show each target's
+(`--disabled`, `--read0`) fail with their rc; a name that is no module stops it (2). `fzx bench --report` and fzx:times's preview show each target's
 latest run (medians); `fzx gc` keeps the latest `FZX_BENCH_KEEP` (5) runs of each once the file passes 512 KiB.
 
 ## Menu

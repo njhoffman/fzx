@@ -241,7 +241,18 @@ ZSH
         c = P[i]
         if (PARENT[c] != "fzx") continue
         print "      " LEAF[c] ")"
-        if (KIDS[c]) {
+        if (c == "fzx help") {
+          # a command, then its own commands; or a module
+          print "        if ((CURRENT == 2)); then"
+          print "          _describe -t commands \047fzx command\047 commands && ret=0"
+          print "          _fzx_targets && ret=0"
+          print "        elif ((CURRENT == 3)); then"
+          print "          case \"${words[2]}\" in"
+          for (j = 1; j <= NP; j++) if (PARENT[P[j]] == "fzx" && KIDS[P[j]])
+            print "            " LEAF[P[j]] ")\n" zcommands(P[j], "sub") "\n              _describe -t commands \047" zq(LEAF[P[j]]) " command\047 sub && ret=0 ;;"
+          print "          esac"
+          print "        fi"
+        } else if (KIDS[c]) {
           print "  " zcommands(c, "sub")
           print "        if ((CURRENT == 2)); then"
           print "          _describe -t commands \047" zq(LEAF[c]) " command\047 sub && ret=0"
@@ -397,6 +408,16 @@ BASH
     ((i++))
   done
   COMPREPLY=()
+  # fzx help: a command, then its own commands; or a module
+  if [[ "$page" == "fzx help" && "$cur" != -* ]]; then
+    if ((COMP_CWORD == 2)); then
+      COMPREPLY=($(compgen -W "${kids[fzx]}" -- "$cur"))
+      _fzx_words _fzx_targets
+    elif ((COMP_CWORD == 3)) && [[ -n "${kids[fzx ${COMP_WORDS[2]}]-}" ]]; then
+      COMPREPLY=($(compgen -W "${kids[fzx ${COMP_WORDS[2]}]}" -- "$cur"))
+    fi
+    return 0
+  fi
   # a switch's value: --to=left, or --to left
   if [[ "$cur" == --*=* && -n "${swcomp[$page ${cur%%=*}]+x}" ]]; then
     comp="${swcomp[$page ${cur%%=*}]}"

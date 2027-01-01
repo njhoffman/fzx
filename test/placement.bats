@@ -446,6 +446,8 @@ EOF2
   fzx::float_geometry left,30 200 50 g && [ "$g" = "-x 32 -y 50 -X 0 -Y 0" ]
   fzx::float_geometry top,80%,40% 200 50 g && [ "$g" = "-x 162 -y 22 -X 19 -Y 0" ]
   fzx::float_geometry center,300,90%,border-native 200 50 g && [ "$g" = "-x 200 -y 47 -X 0 -Y 1" ]
+  fzx::float_geometry center,45.5% 200 50 g && [ "$g" = "-x 93 -y 24 -X 53 -Y 13" ]
+  ! fzx::float_geometry center,4.5.5% 200 50 g || false
   ! fzx::float_geometry middle,50% 200 50 g || false
 }
 
@@ -565,4 +567,15 @@ EOF2
   echo 'FZX_KEYS[zoom]=""' > "$FZX_CONFIG_DIR/config.sh"
   "$FZX" -m counter
   ! fzf_bind alt-z || false
+}
+
+@test "border: fzf's options may quote the style or give it as the next word" {
+  load_libs log run
+  FZX_OPTS=()
+  unset FZF_DEFAULT_OPTS_FILE
+  FZF_DEFAULT_OPTS='--border="rounded"' fzx::_border_full
+  FZF_DEFAULT_OPTS='--border --height=40%' fzx::_border_full
+  FZF_DEFAULT_OPTS='--border sharp' fzx::_border_full
+  ! FZF_DEFAULT_OPTS='--border none' fzx::_border_full || false
+  ! FZF_DEFAULT_OPTS="--border='top'" fzx::_border_full || false
 }

@@ -264,7 +264,10 @@ EOF
   [[ " $(comp fzx stats --module g) " == *" git "* ]]
   [[ " $(comp fzx stats --) " == *" --since= "* && " $(comp fzx stats --) " == *" --module= "* ]]
   [ "$(comp fzx completion "")" = "bash zsh " ]
-  [[ " $(comp fzx help "") " == *" debug "* ]]
+  [[ " $(comp fzx help "") " == *" debug "* && " $(comp fzx help "") " == *" git "* ]]
+  # a command's own commands after it, no modules
+  [ "$(comp fzx help debug "")" = "attach ls send state tail " ]
+  [ "$(comp fzx help gc "")" = " " ] || [ -z "$(comp fzx help gc "" | tr -d ' ')" ]
   [[ " $(comp fzx rows fi) " == *" files:grep "* ]]
   [ "$(comp fzx rows files:gr)" = "grep " ]
 }
@@ -318,4 +321,10 @@ EOF
     tr ',' '\n' | tr -d ' ' | sort)"
   have="$(cd "$FZX_REPO/modules" && ls -d -- */ | tr -d / | sort)"
   diff <(printf '%s\n' "$listed") <(printf '%s\n' "$have")
+}
+
+@test "help: a switch it does not have is refused" {
+  run "$FZX" help --bogus
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"unknown switch: --bogus"* ]]
 }

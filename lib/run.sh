@@ -150,6 +150,7 @@ fzx::run_resume() {
   fzx::meta_get cwd cwd 2> /dev/null || cwd=""
   [[ -z "$cwd" || "$cwd" == "$PWD" ]] || cd -- "$cwd" 2> /dev/null ||
     printf 'fzx: the directory of the session is gone: %s\n' "$cwd" >&2
+  [[ -n "${_FZX_START_QUERY:-}" ]] && fzx::state_set query "$_FZX_START_QUERY"
   fzx::_launch "$dry_run" "$mode"
 }
 
@@ -312,7 +313,7 @@ fzx::_in_tmux_popup() {
 # fzx::_border_full: the border fzf will draw is a full box (rounded, sharp, bold, double, block, thinblock), going
 # by the last --border / --no-border in FZF_DEFAULT_OPTS_FILE, FZF_DEFAULT_OPTS and FZX_OPTS
 fzx::_border_full() {
-  local _b="" _o _line _ws=()
+  local _b="" _o _line _ws=() _i _word
   if [[ -n "${FZF_DEFAULT_OPTS_FILE:-}" && -r "$FZF_DEFAULT_OPTS_FILE" ]]; then
     while IFS= read -r _line || [[ -n "$_line" ]]; do
       [[ "$_line" == *--*border* ]] || continue
@@ -322,10 +323,16 @@ fzx::_border_full() {
   fi
   read -ra _o <<< "${FZF_DEFAULT_OPTS:-}"
   _ws+=("${_o[@]}" "${FZX_OPTS[@]}")
-  for _o in "${_ws[@]}"; do
-    case "$_o" in
-      --border) _b=rounded ;;
-      --border=*) _b="${_o#--border=}" ;;
+  for _i in "${!_ws[@]}"; do
+    # (the quotes of --border="rounded" are the option file's)
+    _word="${_ws[_i]//[\"\']/}"
+    case "$_word" in
+      --border)
+        _b=rounded
+        _word="${_ws[_i + 1]:-}" _word="${_word//[\"\']/}"
+        [[ "$_word" =~ ^[a-z]+$ ]] && _b="$_word"
+        ;;
+      --border=*) _b="${_word#--border=}" ;;
       --no-border) _b=none ;;
     esac
   done
@@ -670,13 +677,17 @@ fzx::float_follow() {
 # right (full height) and the height at the top or bottom (full width).
 fzx::float_geometry() {
   local _spec="$1" _ww="$2" _wh="$3" _pos=center _sizes=() _t _w _h _x _y
+  # (45.5%: to the tenth, as whole numbers)
+  local _pct='^([0-9]+)(\.([0-9])[0-9]*)?%$'
   local IFS=,
   for _t in $_spec; do
     case "$_t" in
       center | top | bottom | left | right) _pos="$_t" ;;
       border-native | "") ;;
-      *[0-9] | *[0-9]%) _sizes+=("$_t") ;;
-      *) return 1 ;;
+      *)
+        [[ "$_t" =~ ^[0-9]+$ || "$_t" =~ $_pct ]] || return 1
+        _sizes+=("$_t")
+        ;;
     esac
   done
   unset IFS
@@ -687,8 +698,8 @@ fzx::float_geometry() {
     top:1 | bottom:1) _w=100% _h="${_sizes[0]}" ;;
     *) _w="${_sizes[0]}" _h="${_sizes[1]}" ;;
   esac
-  [[ "$_w" == *% ]] && _w=$((_ww * ${_w%\%} / 100))
-  [[ "$_h" == *% ]] && _h=$((_wh * ${_h%\%} / 100))
+  [[ "$_w" =~ $_pct ]] && _w=$((_ww * (10 * 10#${BASH_REMATCH[1]} + ${BASH_REMATCH[3]:-0}) / 1000))
+  [[ "$_h" =~ $_pct ]] && _h=$((_wh * (10 * 10#${BASH_REMATCH[1]} + ${BASH_REMATCH[3]:-0}) / 1000))
   # the spec sizes what is inside, as fzf's popup does; new-pane's border takes a cell on each side
   _w=$((_w + 2)) _h=$((_h + 2))
   ((_w > _ww)) && _w="$_ww"

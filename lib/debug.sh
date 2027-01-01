@@ -168,6 +168,8 @@ fzx::_debug_tail() {
   local sid="${1:-}"
   [[ -f "$FZX_LOG_FILE" ]] || : > "$FZX_LOG_FILE"
   if [[ -n "$sid" ]]; then
+    # one that is gone still has its lines
+    [[ -d "$FZX_SESSIONS_DIR/$sid" ]] || grep -q -m1 -F -- " $sid " "$FZX_LOG_FILE" || fzx::die 2 "debug: no such session: $sid"
     tail -n 50 -F -- "$FZX_LOG_FILE" | grep --line-buffered -F " $sid "
   else
     tail -n 50 -F -- "$FZX_LOG_FILE"
