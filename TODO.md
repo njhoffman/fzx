@@ -760,40 +760,46 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       keeps the name in --report; `fzx stats --module nope`, `help --bogus`, `config git extra` exit 0; `fzx debug
       tail nosuch` waits for ever; `fzx config git:log` is not found. Also bench's "cold" runs 2 and 3 read the
       persistent cache (browser:history 609, 290, 332 ms).
-- [~] **perf: slow lists and previews, what is left** (p3) [perf] (added 2026-12-31): audit:runtimes 3 s (audit's own time),
+- [x] **perf: slow lists and previews, what is left** (p3) [perf] (added 2026-12-31) (done 2027-01-01 01:02): audit:runtimes 3 s (audit's own time),
       menu:list 1 s (a process or more per module), colors:presets' preview 0.4 s. Done by 2027-01-01: tests (test-progress 2.4.1:
       runs 0.4 s, flaky 2.7 s once its runs are kept), the previews of displays (0.3 s) and colors:claude (0.2 s).
+      Left as they are: audit:runtimes is audit's own time, the menu shows its kept list at once in a session, presets takes 0.34 s.
 - [x] **trash, clipboard: each preview reads the whole store again** (p2) [perf] (added 2026-12-31) (done 2027-01-01 00:14): trash runs
       `trash-list -a --json` over every volume per cursor move (about 0.3 s, up to 5 s on a slow share;
       source.sh:16-18); clipboard reads the whole `clipd history --json` (476 KB here; preview.sh:16). Preview from
       what the source read.
       clipboard still reads clipd each time (0.1 s): no list of copies is written to disk.
-- [~] **test: a few files take most of the time** (p3) [test] (added 2026-12-31): Of a 1054 s run: theme.bats 163 s
+- [x] **test: a few files take most of the time** (p3) [test] (added 2026-12-31) (done 2027-01-01 01:02): Of a 1054 s run: theme.bats 163 s
       (palette rows 56 s), actions 109 s, menu 94 s, reserved-keys 82 s, one bench test 49 s. Split theme.bats for the
       parallel run.
-- [~] **test: actions no test mentions** (p3) [test] (added 2026-12-31): displays save, audio previous, tmux
+      Not split (bats runs a file's tests side by side already): `untraced` in test_helper.bash leaves out bats' trace of every command.
+- [x] **test: actions no test mentions** (p3) [test] (added 2026-12-31) (done 2027-01-01 01:02): displays save, audio previous, tmux
       theme-main and sandbox clear first; then applications copy-exec, repos browse, youtube browser, fonts copy and
       copy-files, the copy actions of audio, bluetooth, keybindings, sandbox and workspaces; kdeconnect's recent sort,
       tmux-env's short toggle.
-- [~] **docs and dead code** (p3) [docs] (added 2026-12-31): design.md says tmux's commands and options are not
+      Most had one by now; added displays save, audio previous, tmux theme-main, sandbox clear, repos browse, youtube browser, tmux-env short.
+- [x] **docs and dead code** (p3) [docs] (added 2026-12-31) (done 2027-01-01 01:02): design.md says tmux's commands and options are not
       listable, and its module table lacks ps kernel, git reset, todos icons, shell recheck, allow, issues and
       matches; glyphs' components.tsv:11 holds the glyph itself where \uEB99 was meant; doctor --help says bash 5, the
       code needs 5.1. Without a caller: fzx::help_topics, fzx::key_hints.
+      The two functions were gone already.
 - [x] **repos, claude: the previews show a token in a remote's URL** (p2) [bug] (added 2026-12-31) (done 2027-01-01 00:14): Both print
       `git remote get-url origin` as it is (modules/repos/preview.sh:14, modules/claude/preview.sh:67), so
       `https://TOKEN@host/...` is on the screen. Leave the user and password out (fzx::remote_web does).
-- [~] **shell: secrets in aliases, functions and token-only URLs are not masked** (p3) [bug] (added 2026-12-31): A
+- [x] **shell: secrets in aliases, functions and token-only URLs are not masked** (p3) [bug] (added 2026-12-31) (done 2027-01-01 01:02): A
       password in a URL is masked in parameters and zstyles only, and `https://TOKEN@host` in neither.
-- [~] **notifications, trash: control characters are not cleaned, URLs lose a closing bracket** (p3) [bug] (added
-      2026-12-31): `[\\x00-\\x1f\\x7f-\\x9f]` matches nothing in jq (modules/notifications/source.sh:21,
+      Only the secret itself is replaced there; a value that is a variable or a command stays.
+- [x] **notifications, trash: control characters are not cleaned, URLs lose a closing bracket** (p3) [bug] (added
+      2026-12-31) (done 2027-01-01 01:02): `[\\x00-\\x1f\\x7f-\\x9f]` matches nothing in jq (modules/notifications/source.sh:21,
       modules/trash/source.sh:31; clipboard writes `\u0000`), and notifications' `link` is the one clipboard had.
-- [~] **browser: a Chrome bookmark's backslashes are doubled** (p3) [bug] (added 2026-12-31): `@tsv` escapes them
+- [x] **browser: a Chrome bookmark's backslashes are doubled** (p3) [bug] (added 2026-12-31) (done 2027-01-01 01:02): `@tsv` escapes them
       (modules/browser/source.sh:111); tasks' `row` does not.
-- [~] **previews: a name that ends in a blank is not found** (p3) [bug] (added 2026-12-31): fzf trims `{1}`; `{s1}`
+- [x] **previews: a name that ends in a blank is not found** (p3) [bug] (added 2026-12-31) (done 2027-01-01 01:02): fzf trims `{1}`; `{s1}`
       keeps the blank, as the actions have it (lib/opts.sh:659). The previews pass `{1}` (modules/files/module.sh:87).
-- [~] **columns padded by characters in the other modules** (p3) [bug] (added 2026-12-31): fonts, firewall and docker
+- [x] **columns padded by characters in the other modules** (p3) [bug] (added 2026-12-31) (done 2027-01-01 01:02): fonts, firewall and docker
       still pad with printf or length(); fzx::cell_pad, cell_pad (awk) and FZX_JQ_CELLS are there for it.
-- [~] **stdin and dirs:all: nothing to show without a word** (p3) [bug] (added 2026-12-31): `stdin` with nothing piped
+      docker: networks only, its other names are ASCII.
+- [x] **stdin and dirs:all: nothing to show without a word** (p3) [bug] (added 2026-12-31) (done 2027-01-01 01:02): `stdin` with nothing piped
       in is blank; `dirs:all` fails without a message when the home directory has no directories.
 
 ## 8. Upstream fzf

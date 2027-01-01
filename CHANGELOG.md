@@ -6,6 +6,21 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.250.1] - 2027-01-01
+
+### Fixed
+
+- shell: secrets in aliases and function definitions are masked too, only the secret itself: what a URL has before its `@`, and the
+  value given to a name that `FZX_SHELL_SECRETS` matches (`MY_TOKEN=(masked)`). `https://TOKEN@host`, without a password, counts as
+  one everywhere. New shells write the dumps this way; older ones keep their text until then.
+- notifications, trash: control characters in a text or a name no longer reach the list; notifications: an address keeps a closing
+  bracket that was opened in it.
+- browser: a backslash in a Chrome bookmark's title is no longer doubled.
+- Previews find a file whose name ends in a blank.
+- fonts, firewall, docker networks: a wide name (Chinese, Japanese, emoji) no longer shifts the columns after it.
+- `stdin` with nothing piped in, and `dirs:all` in a home without directories, say so instead of showing nothing.
+- glyphs: the escape action's description shows an escape.
+
 ## [0.250.0] - 2027-01-01
 
 ### Added
@@ -4640,7 +4655,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.250.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.250.1...HEAD
+[0.250.1]: https://github.com/njhoffman/fzx/compare/v0.250.0...v0.250.1
 [0.250.0]: https://github.com/njhoffman/fzx/compare/v0.249.0...v0.250.0
 [0.249.0]: https://github.com/njhoffman/fzx/compare/v0.248.0...v0.249.0
 [0.248.0]: https://github.com/njhoffman/fzx/compare/v0.247.0...v0.248.0
