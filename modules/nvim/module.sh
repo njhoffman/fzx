@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# nvim: the buffers of every running Neovim, the instances themselves, and nvim's recent files. `fzx -m nvim
+# nvim: the buffers of every running Neovim, and its recent files.
+# The buffers of every running Neovim, the instances themselves, and nvim's recent files. `fzx -m nvim
 # [:instances|:oldfiles]`. Enter goes to the buffer, in the pane its nvim is in (oldfiles: opens the file).
 
 FZX_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

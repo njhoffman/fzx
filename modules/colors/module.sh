@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# colors: the 256-color palette and your own colors, the terminal's 16 colors, fzx's own FZX_COLORS and Claude Code's, with
+# colors: the 256-color palette, the terminal's, fzx's and Claude Code's colors.
+# The 256-color palette and your own colors, the terminal's 16 colors, fzx's own FZX_COLORS and Claude Code's, with
 # swatches and samples; the theme selector over every color setting, fzf's and fzx's.
 # `fzx -m colors[:16|:term|:fzx|:fzf|:claude]`. In 256 a typed color (#rrggbb or r,g,b, and a name) is added to yours. Enter prints numbers, names or keys; alt-h/alt-s/alt-e copy codes.
 # In fzf (the selector) enter opens a value picker (colors:pick) for the setting; edits wait until alt-s saves them into

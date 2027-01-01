@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# github: search GitHub's repositories and code, list your repositories and stars, browse a repository's
+# github: search GitHub, and your repositories, stars, issues and runs.
+# Search GitHub's repositories and code, list your repositories and stars, browse a repository's
 # files; open, clone, fetch, star or edit them. `fzx -m github[:code] [--query Q]`, `fzx -m github:mine
 # [--owner NAME]`, `fzx -m github:starred`, `fzx -m github:repo --repo OWNER/REPO` (ctrl-o on a repository:
 # its files, issues, pull requests and workflow runs), `fzx -m github:runs --repo OWNER/REPO`, `fzx -m

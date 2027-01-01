@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# clipboard: the history of what you copied, and what each clipboard holds now, on top of clipd (~/.shell), which
+# clipboard: the history of what you copied, and what each clipboard holds.
+# The history of what you copied, and what each clipboard holds now, on top of clipd (~/.shell), which
 # records and routes the copies. `fzx -m clipboard[:now]`. Enter copies an entry again and leaves, ctrl-y stays, alt-v
 # pastes into the pane fzx was opened from, alt-Y copies as one line, ctrl-e edits first, alt-O opens its links, alt-s
 # keeps it as a snippet, alt-x forgets it.

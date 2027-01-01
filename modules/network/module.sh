@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# network: listening ports, connections, interfaces, routes, wifi networks and mDNS services; the open
+# network: ports, connections, interfaces, routes, wifi and mDNS services.
+# Listening ports, connections, interfaces, routes, wifi networks and mDNS services; the open
 # files of a process. `fzx -m network[:connections|:interfaces|:routes|:wifi|:services]`,
 # `fzx -m network:files --pid PID`. Enter prints the addresses (interface names, SSIDs, file names).
 

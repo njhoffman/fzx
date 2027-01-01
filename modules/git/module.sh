@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# git: status, log, branches, tags, stash, reflog and work trees of a repository.
+# git: status, log, branches, tags, stash, reflog and work trees.
+# Status, log, branches, tags, stash, reflog and work trees of a repository.
 # `fzx -m git[:log|:branches|:tags|:stash|:reflog|:worktrees] [--all] [--rev REV] [--dotfiles | DIR]`; `git:commit
 # --rev REV` (ctrl-o on a commit) lists the files it changed. Enter prints paths, hashes or names.
 

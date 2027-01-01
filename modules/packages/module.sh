@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# packages: installed packages of apt, snap, flatpak, uv, cargo, pnpm, gem and go, and apt's available and
+# packages: installed, available and upgradable packages of every manager.
+# Installed packages of apt, snap, flatpak, uv, cargo, pnpm, gem and go, and apt's available and
 # upgradable ones, the snap and flatpak catalogs, every manager's outdated packages from audit, and a search
 # of crates.io, npm, rubygems.org and PyPI.
 # `fzx -m packages[:MODE]`: apt, available, upgradable, snap, snap-available, flatpak, flatpak-available,

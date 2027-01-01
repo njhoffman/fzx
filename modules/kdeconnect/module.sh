@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# kdeconnect: KDE Connect devices, their notifications and SMS conversations, and the commands they offer. `fzx -m
+# kdeconnect: KDE Connect devices, notifications, SMS and commands.
+# KDE Connect devices, their notifications and SMS conversations, and the commands they offer. `fzx -m
 # kdeconnect[:notifications|:commands|:sms]`. Enter prints the ids; in sms it opens the thread's chat (`kdeconnect:chat
 # --thread DEVICE/THREAD`): its messages, newest next to the prompt, and what you type is the reply.
 

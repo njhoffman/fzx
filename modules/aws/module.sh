@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# aws: EC2 instances, log groups, ECS, EKS and ElastiCache clusters, RDS instances and the network around them,
+# aws: EC2, log groups, ECS, EKS, ElastiCache, RDS and the network.
+# EC2 instances, log groups, ECS, EKS and ElastiCache clusters, RDS instances and the network around them,
 # as the AWS CLI resolves them or as the profile chosen here. Only EC2's start, stop and reboot change anything.
 # `fzx -m aws[:MODE]`. Enter prints the ids.
 
