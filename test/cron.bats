@@ -418,3 +418,26 @@ STUB
   "$CRON/actions.sh" disable user:-:3 -- "echo quarter"
   [ "$(sed -n 3p "$BATS_TEST_TMPDIR/crontab")" = "#*/15 * * * * echo quarter" ]
 }
+
+@test "random ranges (LOW~HIGH): cronie's entries with a time nobody can tell, invalid where cron has none" {
+  printf '%s echo r\n' '0~30 * * * *' '~ 3 * * *' '5,~10 * 20~ * *' '30~10 * * * *' '0~59/5 * * * *' '0~75 * * * *' > "$BATS_TEST_TMPDIR/crontab"
+  printf '#1~5 * * * * echo off\n' >> "$BATS_TEST_TMPDIR/crontab"
+  export FZX_CRON_HONORS_TZ=1
+  run parse user - < "$BATS_TEST_TMPDIR/crontab"
+  [ "$(cut -f6,7,8 <<< "$output" | tr '\t\n' '| ')" = "||random ||random ||random ||invalid ||invalid ||invalid ||disabled " ]
+  run src user
+  [[ "$output" == *$'\trandom        0~30 * * * *'* ]]
+  run "$CRON/preview.sh" user:-:1
+  [[ "$output" == *"at a random time in the range"* ]]
+  # a run-parts directory: the time of a job that has one, else random
+  printf '0~9 2 * * * root run-parts %s/etc/cron.daily\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/etc/crontab"
+  : > "$BATS_TEST_TMPDIR/etc/anacrontab"
+  run src scripts
+  [[ "${lines[0]}" == *$'\trandom        daily '*logrotate* ]]
+  printf '17 * * * * root run-parts %s/etc/cron.daily\n' "$BATS_TEST_TMPDIR" >> "$BATS_TEST_TMPDIR/etc/crontab"
+  run src scripts
+  [[ "${lines[0]}" == *$'\tin 17m        daily '*logrotate* ]]
+  # Debian's cron rejects them
+  FZX_CRON_HONORS_TZ=0 run parse user - < <(head -1 "$BATS_TEST_TMPDIR/crontab")
+  [ "$(cut -f8 <<< "$output")" = invalid ]
+}

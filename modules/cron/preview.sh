@@ -82,6 +82,7 @@ cron::preview() {
       printf '\n%sdisabled: commented out (%s enables it)%s\n' "$d" "$dk" "$r"
       ;;
     reboot) printf '\n%sruns when cron starts (at boot)%s\n' "$d" "$r" ;;
+    random) printf '\n%sat a random time in the range (~): cron picked it when it read the crontab, and does not say which%s\n' "$d" "$r" ;;
     invalid) printf '\n%scron rejects this schedule%s\n' "$x" "$r" ;;
     anacron:*) ;;
     *)
