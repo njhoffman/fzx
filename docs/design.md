@@ -752,7 +752,8 @@ colors or a base16 scheme (modules/colors/presets.tsv); a value is 0-255, `#rrgg
 
 `fzx::_palette_apply` replaces the names once every layer is read, so the user's palette reaches the modules' defaults, which
 are read before it; code after `fzx::config_load` sees SGR only. It runs for every preview, so it works on the whole table
-as one string (bash 5.1's `@K`) and not key by key, which cost 25 ms. `fzx::palette_sgr` resolves one value.
+as one string (bash 5.1's `@K`) and not key by key, which cost 25 ms. `fzx::palette_sgr` resolves one value. The column that names a row (a host, a unit, a package, a menu entry) is always `@name`; free text (titles, commands, log
+lines) stays plain, paths keep prettypath's colors, and a state colors its mark or its own column (test/palette.bats).
 Raw colors stay where they were chosen apart from the rest: man's page and todos' states, and the pills, which are 256-color
 numbers; test/palette.bats fails on a new one. A source that needs a plain gray or state has `FZX_COLORS[faint]`, `[text]`,
 `[white]`, `[label]`, `[name]`, `[ok]` and `[bad]`.

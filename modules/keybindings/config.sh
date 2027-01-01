@@ -20,7 +20,7 @@ FZX_KEYBINDINGS_ZSH_TTL="${FZX_KEYBINDINGS_ZSH_TTL:-86400}"
 FZX_KEYBINDINGS_ZSH_SKIP=(self-insert self-insert-unmeta undefined-key digit-argument)
 
 FZX_COLORS[keys_map]='@text'
-FZX_COLORS[keys_key]='1;@white'
+FZX_COLORS[keys_key]='@name'
 FZX_COLORS[keys_widget]='@sky'
 FZX_COLORS[keys_user]='@indigo'
 

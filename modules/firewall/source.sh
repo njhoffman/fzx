@@ -75,6 +75,8 @@ firewall::header() {
 
 # firewall::rules: `ufw status numbered` as rows: number, to, action (colored), from, comment
 firewall::rules() {
+  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  [[ -n "${NO_COLOR:+x}" ]] && nm=""
   local out verbose
   local a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m" x=$'\e['"${FZX_COLORS[firewall_deny]:-38;5;203}m"
   local l=$'\e['"${FZX_COLORS[firewall_limit]:-38;5;180}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
@@ -97,7 +99,7 @@ firewall::rules() {
   firewall::header "$verbose"
   out="$(firewall::ufw status numbered 2> /dev/null)" || return 0
   firewall::_keep numbered "$out"
-  LC_ALL=C.UTF-8 awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+  LC_ALL=C.UTF-8 awk -v a="$a" -v x="$x" -v l="$l" -v d="$d" -v r="$r" -v nm="$nm" "$FZX_AWK_CELLS"'
     /^\[ *[0-9]+\]/ {
       n = $0; sub(/^\[ */, "", n); sub(/\].*/, "", n)
       rest = $0; sub(/^\[ *[0-9]+\] /, "", rest)
@@ -107,7 +109,7 @@ firewall::rules() {
       to = substr(rest, 1, RSTART - 1); act = substr(rest, RSTART, RLENGTH); from = substr(rest, RSTART + RLENGTH)
       gsub(/^ +| +$/, "", act); sub(/ +$/, "", from)
       c = (act ~ /^ALLOW/ ? a : act ~ /^LIMIT/ ? l : x)
-      printf "%s\t%s\t%s%3s%s  %s  %s%s%s  %s%s\n", n, to " " act " " from, d, n, r, cell_pad(to, 28), c, cell_pad(act, 10), r, cell_pad(from, 26),
+      printf "%s\t%s\t%s%3s%s  %s  %s%s%s  %s%s\n", n, to " " act " " from, d, n, r, nm cell_pad(to, 28) r, c, cell_pad(act, 10), r, cell_pad(from, 26),
         (cm == "" ? "" : "  " d "# " cm r)
     }' <<< "$out"
 }
@@ -147,6 +149,8 @@ firewall::profiles() {
 
 # firewall::apps: the header row, then the profiles: name, ports, title, and the rules that name it (root)
 firewall::apps() {
+  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  [[ -n "${NO_COLOR:+x}" ]] && nm=""
   local verbose="" rules="" shown=""
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" a=$'\e['"${FZX_COLORS[firewall_allow]:-38;5;114}m"
   local x=$'\e['"${FZX_COLORS[firewall_deny]:-38;5;203}m" r=$'\e[0m'
@@ -174,7 +178,7 @@ firewall::apps() {
     verbose=""
   fi
   firewall::header "$verbose" "$shown"
-  firewall::profiles | LC_ALL=C.UTF-8 awk -F '\t' -v rules="$rules" -v d="$d" -v a="$a" -v x="$x" -v r="$r" "$FZX_AWK_CELLS"'
+  firewall::profiles | LC_ALL=C.UTF-8 awk -F '\t' -v rules="$rules" -v d="$d" -v a="$a" -v x="$x" -v r="$r" -v nm="$nm" "$FZX_AWK_CELLS"'
     BEGIN {
       n = split(rules, L, "\n")
       for (i = 1; i <= n; i++) {
@@ -192,7 +196,7 @@ firewall::apps() {
     {
       # the rule column only when ufw could be read
       s = rules == "" ? "" : (($1 in st) ? ((st[$1] ~ / off$/ ? d : st[$1] ~ /^(ALLOW|LIMIT)/ ? a : x) cell_pad(st[$1], 10) r) : cell_pad("", 10)) "  "
-      printf "%s\t%s\t%s  %s%s%s%s  %s\n", $1, $1, cell_pad($1, 24), s, d, cell_pad($3, 26), r, $2
+      printf "%s\t%s\t%s  %s%s%s%s  %s\n", $1, $1, nm cell_pad($1, 24) r, s, d, cell_pad($3, 26), r, $2
     }'
 }
 

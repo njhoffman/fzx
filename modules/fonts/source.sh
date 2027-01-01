@@ -10,17 +10,18 @@ fonts::list() {
 }
 
 fonts::source() {
+  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local mono=0 m=$'\e['"${FZX_COLORS[fonts_mono]:-38;5;114}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" mono "* ]] && mono=1
-  [[ -n "${NO_COLOR:+x}" ]] && m="" d="" r=""
+  [[ -n "${NO_COLOR:+x}" ]] && n="" m="" d="" r=""
   command -v fc-list > /dev/null || { printf 'fonts: needs fc-list (fontconfig)\n' >&2; return 1; }
-  fonts::list | sort -t$'\t' -k1,1f -k1,1 -k2,2 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v mono="$mono" -v m="$m" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+  fonts::list | sort -t$'\t' -k1,1f -k1,1 -k2,2 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v mono="$mono" -v nc="$n" -v m="$m" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     function flush(   kind, s) {
       if (fam == "") return
       if (mono && !ismono) { fam = ""; return }
       kind = ismono ? m "mono" r : "    "
       s = n == 1 ? "1 style" : n " styles"
-      print fam, (reg != "" ? reg : first), cell_pad(fam, 40) "  " kind "  " d cell_pad(s, 10) "  " fmts r
+      print fam, (reg != "" ? reg : first), nc cell_pad(fam, 40) r "  " kind "  " d cell_pad(s, 10) "  " fmts r
       fam = ""
     }
     $1 == "" { next }

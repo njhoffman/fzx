@@ -37,29 +37,30 @@ AUDIO_JQ='def vol: [.volume[]?.value_percent | rtrimstr("%") | tonumber] | if le
 audio::devices() {
   local kind="$1" def monitors=false current=""
   local a=$'\e['"${FZX_COLORS[audio_default]:-1;38;5;114}m" m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m"
+  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
-  [[ -n "${NO_COLOR:+x}" ]] && a="" m="" d="" r=""
+  [[ -n "${NO_COLOR:+x}" ]] && a="" n="" m="" d="" r=""
   [[ " ${FZX_TOGGLES:-} " == *" monitors "* ]] && monitors=true
   def="$(command pactl "get-default-${kind%s}" 2> /dev/null)"
   if [[ -n "$AUDIO_MOVE" && "$kind" == sinks ]]; then
     current="$(audio::json sink-inputs | command jq -r --argjson i "$AUDIO_MOVE" '.[] | select(.index == $i) | .sink')"
   fi
   audio::json "$kind" | command jq -r --arg def "$def" --arg cur "$current" --argjson mon "$monitors" \
-    --arg a "$a" --arg m "$m" --arg d "$d" --arg r "$r" "$AUDIO_JQ$FZX_JQ_CELLS"'
+    --arg a "$a" --arg n "$n" --arg m "$m" --arg d "$d" --arg r "$r" "$AUDIO_JQ$FZX_JQ_CELLS"'
     # a monitor: PipeWire marks the class, PulseAudio names the sink (n/a when it is none); the default stays
     def monitor: (.properties["device.class"] // "") == "monitor" or ((.monitor_of_sink // "n/a") | tostring | . != "n/a" and . != "");
     # cut in the middle: devices of one card share a long start and differ at the end ("... HDMI 3 Output")
     .[] | select($mon or .name == $def or (monitor | not)) |
     (if $cur != "" then (.index | tostring) == $cur else .name == $def end) as $on | vol as $v |
     [.name, "device",
-     ((if $on then $a + "● " else "  " end) + ((.description // .name) | cell_padm(44)) + $r + " " +
+     ((if $on then $a + "● " + $r else "  " end) + $n + ((.description // .name) | cell_padm(44)) + $r + " " +
       (if .mute then $m + bar($v) + " muted" + $r else bar($v) + " \($v)%" end) + "  " + $d + (.state | ascii_downcase) + $r)]
     | join("\t")'
 }
 
 # audio::streams: per playing stream, the application, what it plays, the output and the volume
 audio::streams() {
-  local m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m" n=$'\e['"${FZX_COLORS[audio_app]:-1;38;5;180}m"
+  local m=$'\e['"${FZX_COLORS[audio_muted]:-38;5;203}m" n=$'\e['"${FZX_COLORS[audio_app]:-1;38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && m="" n="" d="" r=""
   command jq -r -n --arg m "$m" --arg n "$n" --arg d "$d" --arg r "$r" \
@@ -76,8 +77,9 @@ audio::streams() {
 # audio::players: per MPRIS player, its state, the artist and title
 audio::players() {
   local p shown status artist title icon a=$'\e['"${FZX_COLORS[audio_default]:-1;38;5;114}m"
+  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' i_play i_pause i_stop
-  [[ -n "${NO_COLOR:+x}" ]] && a="" d="" r=""
+  [[ -n "${NO_COLOR:+x}" ]] && a="" n="" d="" r=""
   command -v playerctl > /dev/null || { printf 'audio: players need playerctl\n' >&2; return 2; }
   fzx::require icons
   fzx::icon running i_play
@@ -95,7 +97,7 @@ audio::players() {
       *) icon="$d${i_stop:-S}$r" ;;
     esac
     fzx::cell_pad "$p" 28 shown
-    printf '%s\tplayer\t%s %s %s%s%s\n' "$p" "$icon" "$shown" "$artist" "${artist:+${title:+ - }}" "$title"
+    printf '%s\tplayer\t%s %s %s%s%s\n' "$p" "$icon" "$n$shown$r" "$artist" "${artist:+${title:+ - }}" "$title"
   done < <(command playerctl -l 2> /dev/null)
 }
 

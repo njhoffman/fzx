@@ -16,8 +16,8 @@ FZX_COLORS[tasks_icon]="@teal"
 FZX_COLORS[tasks_icon_repos]="@indigo"
 FZX_COLORS[tasks_icon_all]="@purple"
 
-FZX_COLORS[tasks_project]='@indigo'
-FZX_COLORS[tasks_name]='1;@white'
+FZX_COLORS[tasks_project]='@label'
+FZX_COLORS[tasks_name]='@name'
 FZX_COLORS[tasks_mark]='@green'
 # each runner's icon (Nerd Font icons only; with FZX_ICONS=unicode or none the rows show the runner's name)
 FZX_COLORS[tasks_kind_make]='@green'

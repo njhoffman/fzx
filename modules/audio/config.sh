@@ -21,7 +21,7 @@ FZX_COLORS[audio_icon_players]="@purple"
 # the default device (and a playing player), a muted one, a stream's application
 FZX_COLORS[audio_default]="1;@ok"
 FZX_COLORS[audio_muted]="@bad"
-FZX_COLORS[audio_app]="1;@gold"
+FZX_COLORS[audio_app]="@name"
 
 # volume steps (percent) and the most alt-up goes to
 FZX_AUDIO_STEP="${FZX_AUDIO_STEP:-5}"

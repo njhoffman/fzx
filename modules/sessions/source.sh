@@ -59,8 +59,8 @@ sessions::_tree() {
 sessions::_rows() {
   local own="" sid depth dir root rstate=dead mode module query cwd label args now current started
   local k=$'\e['"${FZX_COLORS[sessions_kept]:-38;5;114}m" l=$'\e['"${FZX_COLORS[sessions_live]:-38;5;75}m"
-  local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' r=$'\e[0m' c
-  [[ -n "${NO_COLOR:+x}" ]] && k="" l="" d="" b="" r=""
+  local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1;4m' nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m" r=$'\e[0m' c
+  [[ -n "${NO_COLOR:+x}" ]] && k="" l="" d="" b="" nm="" r=""
   fzx::require session
   # this list's own tree is left out: resuming it would be the screen already on
   if [[ -n "${FZX_SESSION:-}" && -d "$FZX_SESSIONS_DIR/$FZX_SESSION/meta" ]]; then
@@ -91,7 +91,7 @@ sessions::_rows() {
     else
       printf '%*s%s└%s ' $((4 + 2 * (depth - 1))) "" "$d" "$r"
     fi
-    printf '%s%-22s%s' "$([[ "$current" == "$sid" ]] && printf '%s' "$b")" "$module${mode:+:$mode}" "$r"
+    printf '%s%-22s%s' "$nm$([[ "$current" == "$sid" ]] && printf '%s' "$b")" "$module${mode:+:$mode}" "$r"
     printf '  %s%4s%s' "$d" "$label" "$r"
     # a line break or a tab in them would split the row
     fzx::tilde "$cwd" cwd

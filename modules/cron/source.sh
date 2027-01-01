@@ -347,7 +347,8 @@ cron::_rows() {
 cron::scripts() {
   local recs="$1" dir f period nx job state now="${FZX_CRON_NOW:-$EPOCHSECONDS}" when name
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" s=$'\e['"${FZX_COLORS[cron_schedule]:-38;5;110}m" r=$'\e[0m'
-  [[ -n "${NO_COLOR:+x}" ]] && d="" s="" r=""
+  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  [[ -n "${NO_COLOR:+x}" ]] && d="" s="" r="" nm=""
   for dir in ${FZX_CRON_SCRIPT_DIRS:-/etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly}; do
     [[ -d "$dir" ]] || continue
     period="${dir##*/}" period="${period#cron.}"
@@ -370,7 +371,7 @@ cron::scripts() {
       elif [[ ! -x "$f" ]]; then
         printf 'script:%s:0\t%s\t%s%-12s  %-18s  %s  (not executable: skipped)%s\n' "$f" "$f" "$d" "$when" "$period" "$name" "$r"
       else
-        printf 'script:%s:0\t%s\t%-12s  %s%-18s%s  %s  %s%s%s\n' "$f" "$f" "$when" "$s" "$period" "$r" "$name" "$d" "$dir" "$r"
+        printf 'script:%s:0\t%s\t%-12s  %s%-18s%s  %s  %s%s%s\n' "$f" "$f" "$when" "$s" "$period" "$r" "$nm$name$r" "$d" "$dir" "$r"
       fi
     done
   done

@@ -127,9 +127,10 @@ applications::entries() {
 
 # applications::actions <file>: the rows of an entry's [Desktop Action] groups, in the order Actions= has them
 applications::actions() {
+  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
-  [[ -n "${NO_COLOR:+x}" ]] && d="" r=""
-  LC_ALL=C.UTF-8 awk -v OFS='\t' -v file="$1" -v d="$d" -v r="$r" "$FZX_AWK_CELLS$APPLICATIONS_AWK"'
+  [[ -n "${NO_COLOR:+x}" ]] && n="" d="" r=""
+  LC_ALL=C.UTF-8 awk -v OFS='\t' -v file="$1" -v nc="$n" -v d="$d" -v r="$r" "$FZX_AWK_CELLS$APPLICATIONS_AWK"'
     function pad(t, w) { return cell_pad(t, w) }
     !desktop($0) { next }
     { gsub(/\t/, " ", V) }
@@ -143,7 +144,7 @@ applications::actions() {
       for (i = 1; i <= n; i++) {
         k = o[i]
         if (k == "" || nm[k] == "") continue
-        print file "#action:" k, k, pad(nm[k], 32) "  " d ex[k] r, nm[k], ""
+        print file "#action:" k, k, nc pad(nm[k], 32) r "  " d ex[k] r, nm[k], ""
         shown++
       }
       if (!shown) print "-", "-", d "this entry has no actions" r, "", ""
@@ -163,12 +164,13 @@ applications::source() {
     applications::actions "$file"
     return
   fi
+  local n=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local show=0 c=$'\e['"${FZX_COLORS[applications_category]:-38;5;110}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ " ${FZX_TOGGLES:-} " == *" hidden "* ]] && show=1
-  [[ -n "${NO_COLOR:+x}" ]] && c="" d="" r=""
+  [[ -n "${NO_COLOR:+x}" ]] && n="" c="" d="" r=""
   # name, generic name, comment and keywords as drawn, before they are padded to their width. The keywords are there to be
   # searched (fzf searches what it shows), so those the row has already are left out
-  applications::entries | fzx::glyphs_plain 3,4,5,11 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v show="$show" -v c="$c" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
+  applications::entries | fzx::glyphs_plain 3,4,5,11 | LC_ALL=C.UTF-8 awk -F'\t' -v OFS='\t' -v show="$show" -v nc="$n" -v c="$c" -v d="$d" -v r="$r" "$FZX_AWK_CELLS"'
     # the first registered main category in Categories
     function main_cat(c,   n, p, i) {
       n = split(c, p, ";")
@@ -186,7 +188,7 @@ applications::source() {
       text = $5 != "" ? $5 : $4
       # the generic name ("Web Browser") is a word to find it by, where the comment is what shows
       kw = more(($5 != "" ? $4 ";" : "") $11, $3 " " text); if (kw != "") text = text (text == "" ? "" : "  ") "(" kw ")"
-      nm = $10 == 1 ? d pad($3, 32) r : pad($3, 32)
+      nm = $10 == 1 ? d pad($3, 32) r : nc pad($3, 32) r
       print $1, $2, nm "  " c pad(main_cat($6), 12) r "  " d text r, $3, $7
     }' | sort -t$'\t' -k4,4f
 }

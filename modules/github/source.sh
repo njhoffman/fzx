@@ -242,7 +242,7 @@ github::language_icons() {
 # private or public repositories only, sources or forks only (both of a pair, or neither: all), and with
 # missing the ones not cloned yet; the index stays the one in the file
 github::repo_rows() {
-  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;75}m"
+  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;111}m"
   local s=$'\e['"${FZX_COLORS[github_star]:-38;5;220}m" c=$'\e['"${FZX_COLORS[github_count]:-38;5;250}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' langs=()
   [[ -n "${NO_COLOR:+x}" ]] && o="" n="" s="" c="" d="" r=""
@@ -319,7 +319,7 @@ github::repo_header() {
 
 # github::code_rows <file>: a code search's rows: the repository, the path and how many matches
 github::code_rows() {
-  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;75}m"
+  local o=$'\e['"${FZX_COLORS[github_owner]:-38;5;244}m" n=$'\e['"${FZX_COLORS[github_name]:-1;38;5;111}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" b=$'\e[1m' r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && o="" n="" d="" b="" r=""
   command jq -r --arg file "$1" 'to_entries[] | .key as $i | .value |

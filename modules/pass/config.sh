@@ -10,7 +10,7 @@ FZX_ICON=$'\U000f07f5'
 FZX_COLORS[pass_icon]="@gold"
 # an entry's folder and name; a field's key
 FZX_COLORS[pass_folder]="@dim"
-FZX_COLORS[pass_name]="@gold"
+FZX_COLORS[pass_name]="@name"
 FZX_COLORS[pass_key]="@label"
 
 FZX_KEYS[pass.fields]=ctrl-o # an entry's fields (decrypts it once)

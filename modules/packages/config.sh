@@ -34,7 +34,7 @@ FZX_COLORS[packages_icon_go]="@cyan"
 FZX_COLORS[packages_icon_updates]="@teal"
 
 # rows and previews
-FZX_COLORS[packages_name]='@text'
+FZX_COLORS[packages_name]='@name'
 FZX_COLORS[packages_title]='1;@white'
 FZX_COLORS[packages_version]='@steel'
 FZX_COLORS[packages_installed]='@ok'

@@ -13,7 +13,7 @@ FZX_COLORS[tests_running]="@busy"
 FZX_COLORS[tests_passed]="@ok"
 FZX_COLORS[tests_failed]="@bad"
 FZX_COLORS[tests_aborted]="@dim"
-FZX_COLORS[tests_project]="@steel"
+FZX_COLORS[tests_project]="@name"
 
 # the test-progress command (~/.shell/scripts/test-progress)
 FZX_TESTS_CMD="${FZX_TESTS_CMD:-test-progress}"

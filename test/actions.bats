@@ -401,7 +401,7 @@ menu_open() {
 @test "actions menu: colors from FZX_COLORS[actions_*]; built-ins dimmer; NO_COLOR draws none" {
   menu_open
   FZX_SESSION="$CHILD" run "$FZX" _cb source
-  [[ "${lines[0]}" == *$'\e[1;38;5;255mmark '* && "${lines[0]}" == *$'\e[38;5;180;48;5;236m alt-m \e[0m'* ]]
+  [[ "${lines[0]}" == *$'\e[1;38;5;111mmark '* && "${lines[0]}" == *$'\e[38;5;180;48;5;236m alt-m \e[0m'* ]]
   [[ "${lines[4]}" == *$'\e[38;5;252mcopy-line '* ]]
   [[ "${lines[3]}" == *$'\e[38;5;114m⏎\e[0m'* ]]
   NO_COLOR=1 FZX_SESSION="$CHILD" run "$FZX" _cb source

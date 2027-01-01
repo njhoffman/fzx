@@ -34,7 +34,7 @@ snippets::_age() {
 
 # snippets::source
 snippets::source() {
-  local dir d entry name line age src n=$'\e['"${FZX_COLORS[snippets_name]:-38;5;117}m" dim=$'\e['"${FZX_COLORS[snippets_dim]:-38;5;244}m" r=$'\e[0m'
+  local dir d entry name line age src n=$'\e['"${FZX_COLORS[snippets_name]:-1;38;5;111}m" dim=$'\e['"${FZX_COLORS[snippets_dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && n="" dim="" r=""
   fzx::require snippets
   fzx::snippets_dir dir

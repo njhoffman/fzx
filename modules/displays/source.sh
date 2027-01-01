@@ -135,8 +135,8 @@ displays::header_row() {
 # displays::source [module args...]
 displays::source() {
   displays::args "$@"
-  local on=$'\e['"${FZX_COLORS[displays_on]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[displays_dim]:-38;5;244}m" r=$'\e[0m'
-  [[ -n "${NO_COLOR:+x}" ]] && on="" dim="" r=""
+  local on=$'\e['"${FZX_COLORS[displays_on]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[displays_dim]:-38;5;244}m" r=$'\e[0m' nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
+  [[ -n "${NO_COLOR:+x}" ]] && on="" dim="" r="" nm=""
   displays::header_row
   case "${FZX_MODE:-outputs}" in
     outputs)
@@ -160,7 +160,7 @@ displays::source() {
           esac
           fzx::cell_pad -k "$name" 8 shown
           fzx::cell_pad "${labels[$name]:-}" 22 label
-          printf '%s\t%s\t%s%s %s%s %s %s%s%s%s\n' "$name" "$state" "$c" "$mark" "$shown" "$r" "$label" \
+          printf '%s\t%s\t%s%s%s %s%s %s %s%s%s%s\n' "$name" "$state" "$c" "$mark" "$r" "$nm$shown" "$r" "$label" \
             "$c" "$what" "${primary:+  primary}" "$r"
         done | fzx::or_note 2 "no outputs: xrandr answered nothing ${DISPLAY:+on $DISPLAY}${DISPLAY:-(DISPLAY is not set)}"
       ;;
@@ -177,6 +177,7 @@ displays::source() {
       displays::profiles | while IFS=$'\t' read -r name kind marks; do
         local c="" note="" shown
         [[ "$marks" == *'+'* ]] || c="$dim"
+        c="${c:-$nm}"
         [[ "$marks" == *'*'* ]] && note="default here"
         [[ "$marks" == *'+'* && -z "$note" ]] && note="fits"
         fzx::cell_pad -k "$name" 60 shown

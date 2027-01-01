@@ -88,7 +88,7 @@ EOF
   [[ "$output" == *$'iconed#iconed:grep\t\e[38;5;170mG\e[0m '* ]]
   [[ "$output" == *$'iconed#iconed:dirs\t\e[38;5;75mM\e[0m '* ]]
   # the next module starts from the defaults: no icon, the target color
-  [[ "$output" == *$'counter#counter:two --x a\\ b\t\e[38;5;110m \e[0m '* ]]
+  [[ "$output" == *$'counter#counter:two --x a\\ b\t\e[1;38;5;111m \e[0m '* ]]
   FZX_ICONS=unicode run plain_lines
   [[ "$(entry 'iconed#iconed:grep')" == 'iconed#iconed:grep|iconed:grep '* ]]
 }

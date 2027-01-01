@@ -235,7 +235,7 @@ declare -gA FZX_COLORS=(
   [pill_on_fg]=195
   [pill_off]=237
   [pill_off_fg]=248
-  [menu_target]="@steel"
+  [menu_target]="@name"
   [menu_summary]="@dim"
   [menu_group]="1;@dim"
   # the grays and states sources and previews use without a key of their own

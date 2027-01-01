@@ -93,3 +93,15 @@ conf() {
   run "$FZX" keys k:$'fzx\talt-left\tback' l:grid
   [[ "$output" == *mleft$'\e[0m'* ]]
 }
+
+@test "modules: the column that names a row is the palette's name color, in the menu too" {
+  local k
+  for k in actions audio aws claude docker github kdeconnect man network nvim packages pass repos shell snippets tasks tmux; do
+    [[ "$k" == audio ]] && k=audio_app || k+=_name
+    run grep -hE "^FZX_COLORS\[$k\]=" -r "$FZX_REPO/modules" --include=config.sh
+    [[ "$output" =~ ^FZX_COLORS.*=[\"\']@name[\"\'] ]] || { echo "$k: $output"; false; }
+  done
+  grep -q '^FZX_COLORS\[ssh_host\]="@name"' "$FZX_REPO/modules/ssh/config.sh"
+  grep -q '^FZX_COLORS\[tests_project\]="@name"' "$FZX_REPO/modules/tests/config.sh"
+  grep -q '\[menu_target\]="@name"' "$FZX_REPO/config/defaults.sh"
+}

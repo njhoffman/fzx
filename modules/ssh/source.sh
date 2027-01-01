@@ -221,7 +221,7 @@ ssh::source() {
     ssh::args "$@" && ssh::files
     return
   fi
-  local hc=$'\e['"${FZX_COLORS[ssh_host]:-38;5;117}m"
+  local hc=$'\e['"${FZX_COLORS[ssh_host]:-1;38;5;111}m"
   [[ -n "${NO_COLOR:+x}" ]] && dim="" r="" hc=""
   # the header row, when the view has one (lib/header.sh): the columns named, the sorted one marked
   fzx::require header

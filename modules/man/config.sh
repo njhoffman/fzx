@@ -31,7 +31,7 @@ FZX_MAN_CHEAT_TTL="${FZX_MAN_CHEAT_TTL:-1d}"
 # content mode: the shortest query searched for (every page is read)
 FZX_MAN_CONTENT_MIN="${FZX_MAN_CONTENT_MIN:-3}"
 
-FZX_COLORS[man_name]='1;@sky'
+FZX_COLORS[man_name]='@name'
 FZX_COLORS[man_section]='@dim'
 
 # the page in the preview, from man's own markup (its bold and underline): the text, a bold word (a command, a

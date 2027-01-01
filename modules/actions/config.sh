@@ -11,7 +11,7 @@ FZX_MENU_GROUP=shell
 declare -gA FZX_COLORS
 # the rows: the module's action names, fzx's own (copy, copy-line, view), the enter row (what enter does
 # when it is not a default action), the key, the default (enter) mark
-FZX_COLORS[actions_name]='1;@white'
+FZX_COLORS[actions_name]='@name'
 FZX_COLORS[actions_builtin]='@text'
 FZX_COLORS[actions_enter]='1;@green'
 FZX_COLORS[actions_key]='@gold;@surface'

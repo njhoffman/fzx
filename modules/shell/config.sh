@@ -35,7 +35,7 @@ FZX_SHELL_DUMP_TTL="${FZX_SHELL_DUMP_TTL:-86400}"
 # the same default: set it there too (zshrc) when you change it
 FZX_SHELL_SECRETS="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
 
-FZX_COLORS[shell_name]='1;@sky'
+FZX_COLORS[shell_name]='@name'
 FZX_COLORS[shell_kind]='@gold'
 # the type icon before a parameter's name
 FZX_COLORS[shell_param_icon]="@steel"

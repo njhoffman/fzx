@@ -13,7 +13,7 @@ FZX_COLORS[snippets_icon]="@gold"
 FZX_COLORS[snippets_icon_history]="@gold"
 
 # snippet names; ages, sources and labels
-FZX_COLORS[snippets_name]="@sky"
+FZX_COLORS[snippets_name]="@name"
 FZX_COLORS[snippets_dim]="@dim"
 
 # the paste history (lib/snippets.sh): how many pastes it keeps; FZX_SNIPPETS_HISTORY=0 records none (set it

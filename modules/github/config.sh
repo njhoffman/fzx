@@ -50,7 +50,7 @@ FZX_GITHUB_FETCH_DIR="${FZX_GITHUB_FETCH_DIR:-}"
 FZX_GITHUB_PREVIEW_MAX="${FZX_GITHUB_PREVIEW_MAX:-1000000}"
 
 FZX_COLORS[github_owner]="@dim"
-FZX_COLORS[github_name]="1;@blue"
+FZX_COLORS[github_name]="@name"
 FZX_COLORS[github_star]="@yellow"
 FZX_COLORS[github_count]="@text"
 FZX_COLORS[github_match]="1;@mist;48;5;23"

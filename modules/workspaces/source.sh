@@ -106,8 +106,10 @@ workspaces::source() {
   fzx::icon added new
   r=$'\e[0m' d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m"
   local con=$'\e['"${FZX_COLORS[workspaces_open]:-38;5;114}m"
+  # shellcheck disable=SC2031  # a key, not the variable of that name
+  local nm=$'\e['"${FZX_COLORS[name]:-1;38;5;111}m"
   local cnew=$'\e['"${FZX_COLORS[workspaces_new]:-38;5;81}m"
-  [[ -n "${NO_COLOR:+x}" ]] && r="" d="" con="" cnew=""
+  [[ -n "${NO_COLOR:+x}" ]] && r="" d="" con="" cnew="" nm=""
   # type<US>icon<US>escape per known type, for awk
   for t in claude git generic session predefined; do
     ic="${FZX_WORKSPACES_ICONS[$t]:-}"
@@ -118,7 +120,7 @@ workspaces::source() {
   # widths in screen cells (a UTF-8 locale: names and glyphs counted as they show)
   # shellcheck disable=SC2031  # set once, when core loads
   workspaces::list "$cmd" | LC_ALL=C.UTF-8 command awk -F'\t' -v mode="${FZX_MODE:-all}" -v fam="$family-" -v home="$HOME" \
-    -v on="${on:-*}" -v off="${off:-.}" -v new="${new:-+}" -v con="$con" -v cnew="$cnew" -v d="$d" -v r="$r" -v types="$types" \
+    -v on="${on:-*}" -v off="${off:-.}" -v new="${new:-+}" -v con="$con" -v cnew="$cnew" -v nm="$nm" -v d="$d" -v r="$r" -v types="$types" \
     "$FZX_AWK_CELLS"'
     BEGIN {
       n = split(types, tl, "\n")
@@ -145,7 +147,7 @@ workspaces::source() {
         if (g != (S[i] == "open" ? 1 : L[i] ? 2 : 3)) continue
         mark = (S[i] == "open") ? con on r : (S[i] == "new") ? cnew new r : d off r
         ic = icon[Y[i]]; ty = (ic == "" ? "" : ic " ") T[i]
-        printf "%s\t%s\t%s\t%s\t%s %s%*s  %s%s%s%*s  %s%s%s\n", K[i], S[i], T[i], R[i], mark, N[i], wn - cells(N[i]), "",
+        printf "%s\t%s\t%s\t%s\t%s %s%*s  %s%s%s%*s  %s%s%s\n", K[i], S[i], T[i], R[i], mark, nm N[i] r, wn - cells(N[i]), "",
           col[Y[i]], ty, r, wt - cells(T[i]), "", d, P[i], r
       }
     }'

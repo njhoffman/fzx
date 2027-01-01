@@ -94,7 +94,7 @@ keybindings::zsh_rows_kept() {
 
 # the zsh rows: dump lines (stdin) with the zle docs and the user widgets' first comment lines
 keybindings::zsh_rows() {
-  local m=$'\e['"${FZX_COLORS[keys_map]:-38;5;250}m" k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;255}m"
+  local m=$'\e['"${FZX_COLORS[keys_map]:-38;5;250}m" k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;111}m"
   local w=$'\e['"${FZX_COLORS[keys_widget]:-38;5;117}m" u=$'\e['"${FZX_COLORS[keys_user]:-38;5;147}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && m="" k="" w="" u="" d="" r=""
@@ -191,7 +191,7 @@ keybindings::zsh_rows() {
 
 # the fzf rows: your bindings (FZF_DEFAULT_OPTS and its file), then the fzf defaults you leave alone
 keybindings::fzf_rows() {
-  local k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;255}m" y=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m"
+  local k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;111}m" y=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m"
   local d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && k="" y="" d="" r=""
   fzx::require keys
@@ -243,7 +243,7 @@ keybindings::fzx_binds() {
 # keybindings::keys_rows: every key fzf knows with what binds it: fzx (its screens only), yours, fzf's default; the free
 # toggle leaves the ones nothing binds
 keybindings::keys_rows() {
-  local k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;255}m" y=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m"
+  local k=$'\e['"${FZX_COLORS[keys_key]:-1;38;5;111}m" y=$'\e['"${FZX_COLORS[help_global]:-1;38;5;110}m"
   local x=$'\e['"${FZX_COLORS[keys_user]:-38;5;147}m" d=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" r=$'\e[0m' keys free=0
   [[ -n "${NO_COLOR:+x}" ]] && k="" y="" x="" d="" r=""
   [[ " ${FZX_TOGGLES:-} " == *" free "* ]] && free=1

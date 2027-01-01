@@ -6,6 +6,15 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.251.0] - 2027-01-01
+
+### Changed
+
+- One color for the column that names a row, the soft blue repos has (the palette's `name`): the menu, tasks, packages, network, man,
+  shell, github, tmux, keybindings, actions, snippets, pass, ssh and tests in place of their own, and systemd, displays, audio,
+  bluetooth, applications, workspaces, fonts, firewall, cron scripts, i3 and sessions, which had none. `FZX_PALETTE[name]` changes them
+  all. A state (running, connected, focused) colors its mark or its own column, not the name.
+
 ## [0.250.1] - 2027-01-01
 
 ### Fixed
@@ -4655,7 +4664,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.250.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.251.0...HEAD
+[0.251.0]: https://github.com/njhoffman/fzx/compare/v0.250.1...v0.251.0
 [0.250.1]: https://github.com/njhoffman/fzx/compare/v0.250.0...v0.250.1
 [0.250.0]: https://github.com/njhoffman/fzx/compare/v0.249.0...v0.250.0
 [0.249.0]: https://github.com/njhoffman/fzx/compare/v0.248.0...v0.249.0

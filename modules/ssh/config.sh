@@ -10,7 +10,7 @@ FZX_ICON="󰣀"
 FZX_COLORS[ssh_icon]="@steel"
 
 # host names, rows never used and labels, a key known_hosts has
-FZX_COLORS[ssh_host]="@sky"
+FZX_COLORS[ssh_host]="@name"
 FZX_COLORS[ssh_dim]="@dim"
 FZX_COLORS[ssh_known]="@ok"
 

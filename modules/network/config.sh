@@ -15,7 +15,7 @@ FZX_ICON_MODES[services]="󰑩"
 FZX_COLORS[network_icon]="@cyan"
 FZX_COLORS[network_icon_wifi]="@green"
 
-FZX_COLORS[network_name]='1;@white'
+FZX_COLORS[network_name]='@name'
 FZX_COLORS[network_up]='@ok'
 FZX_COLORS[network_down]='@bad'
 FZX_COLORS[network_port]='1;@purple'

@@ -11,10 +11,10 @@ FZX_TMUX_HELPERS="${FZX_TMUX_HELPERS:-${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scr
 declare -gA FZX_COLORS
 # the icon's color in the menu
 FZX_COLORS[tmux_icon]="@green"
-FZX_COLORS[tmux_name]='@cyan'
+FZX_COLORS[tmux_name]='@name'
 FZX_COLORS[tmux_value]='@mist'
 FZX_COLORS[tmux_scope]='@text'
-FZX_COLORS[tmux_key]='1;@white'
+FZX_COLORS[tmux_key]='@name'
 FZX_COLORS[tmux_changed]='1;@mist'
 FZX_COLORS[tmux_dim]='@dim'
 FZX_COLORS[tmux_title]='@name'
