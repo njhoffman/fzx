@@ -22,7 +22,7 @@ git::header() {
     header+="  ↑$ahead ↓$behind $upstream"
   fi
   if [[ "${FZX_MODE:-}" == commit ]]; then
-    header+="  $(git::g log -1 --format='%h %s' "$GIT_REV" -- 2> /dev/null)"
+    header+="  $(git::g log -1 --no-show-signature --format='%h %s' "$GIT_REV" -- 2> /dev/null)"
   elif [[ "${FZX_MODE:-}" == diff && -z "$GIT_REV" ]]; then
     header+="  diff: unstaged changes"
   elif [[ "${FZX_MODE:-}" == templates ]]; then

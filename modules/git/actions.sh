@@ -93,10 +93,11 @@ git::add_templates() {
 
 # a new branch at the selection, switched to; an empty name cancels
 git::new_branch() {
-  local name
+  local name ref
   git::ask "new branch at $1: " name
   [[ -n "$name" ]] || return 0
-  git::g switch -c "$name" "$1"
+  git::ref_of "$1" ref
+  git::g switch -c "$name" "$ref"
 }
 
 # the destructive verbs run only with FZX_GIT_DESTRUCTIVE=1 (their rows are not even listed without it)
@@ -111,7 +112,10 @@ git::destructive() {
 git::clean() {
   local rels=() p args=(clean -f -d)
   git::clean_allowed || return 1
-  for p; do rels+=("${p#"$GIT_TOP"/}"); done
+  for p; do
+    git::clean_path "$p" p
+    rels+=("${p#"$GIT_TOP"/}")
+  done
   [[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] && args+=(-x)
   git::confirm "remove (git clean):" "${rels[@]}" || return 0
   git::paths "${args[@]}" -- "${rels[@]}"
@@ -123,7 +127,7 @@ git::reset_to() {
   local ans="" tty="${FZX_TTY:-/dev/tty}" hard="" subject changed
   (($# == 1)) || { printf 'git: reset takes one commit, got %s\n' "$#" >&2; return 1; }
   [[ "${FZX_GIT_DESTRUCTIVE:-0}" == 1 ]] && hard=", [h]ard"
-  subject="$(git::g log -1 --format='%h %s' "$1" --)"
+  subject="$(git::g log -1 --no-show-signature --format='%h %s' "$1" --)"
   printf '\n\e[1mreset to\e[0m %s\n[s]oft (keep the changes staged), [m]ixed (keep them unstaged)%s, anything else cancels: ' \
     "$subject" "$hard" >> "$tty"
   IFS= read -rsn1 ans < "$tty" || :
@@ -294,7 +298,7 @@ git::_stashes() {
 git::drop_stashes() {
   local s rc=0 shown=()
   git::_stashes "$@" || return
-  for s in "${GIT_STASHES[@]}"; do shown+=("$(git::g log -1 --format="$s %s" "$s" --)"); done
+  for s in "${GIT_STASHES[@]}"; do shown+=("$(git::g log -1 --no-show-signature --format="$s %s" "$s" --)"); done
   git::confirm "drop the stashes:" "${shown[@]}" || return 0
   while IFS= read -r s; do
     git::g stash drop "$s" || rc=$?
@@ -473,7 +477,10 @@ git::transform() {
       [[ -n "$id" ]] || return 0
       fzx::require nav
       case "${FZX_MODE:-}" in
-        branches | tags) fzx::nav goto git:log --rev "$id" "${GIT_WHERE[@]}" ;;
+        branches | tags)
+          git::ref_of "$id" id
+          fzx::nav goto git:log --rev "$id" "${GIT_WHERE[@]}"
+          ;;
         log | reflog | stash) fzx::nav goto git:commit --rev "$id" "${GIT_WHERE[@]}" ;;
         worktrees) fzx::nav goto git:status "$id" ;;
         *) return 0 ;;
@@ -531,6 +538,7 @@ git::transform() {
       local id="${GIT_IDS[0]:-}"
       [[ -n "$id" ]] || return 0
       fzx::require nav
+      git::ref_of "$id" id
       fzx::nav goto git:log --rev "HEAD..$id" "${GIT_WHERE[@]}"
       ;;
     view)

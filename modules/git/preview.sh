@@ -141,6 +141,7 @@ git::preview_grep() {
 git::preview_clean() {
   local id="$1" files n
   [[ -n "$id" ]] || return 0
+  git::clean_path "$id" id
   if [[ -d "$id" ]]; then
     files="$(cd -- "$id" && command find . -type f -printf '%P\n' 2> /dev/null | head -n 10001)"
     n=0
@@ -201,7 +202,7 @@ git::file_log() {
   local _var="$1" _rel="$2" _commits="" _flags=(--follow)
   shift 2
   [[ -d "$GIT_TOP/$_rel" ]] && _flags=()
-  _commits="$(git::paths log "${_flags[@]}" --color=always --date=short --max-count="${FZX_GIT_HISTORY_MAX:-50}" \
+  _commits="$(git::paths log "${_flags[@]}" --color=always --no-show-signature --date=short --max-count="${FZX_GIT_HISTORY_MAX:-50}" \
     --format='%C(yellow)%h%C(reset) %C(green)%ad%C(reset) %s %C(blue)%an%C(reset)' "$@" -- "$_rel" 2> /dev/null)"
   printf -v "$_var" '%s' "$_commits"
 }
@@ -228,8 +229,14 @@ git::preview() {
       [[ -n "$id" ]] || return 0
       git::g show --color=always --stat --patch "$id" -- | git::diff_filter
       ;;
-    branches) git::g log --color=always --graph --oneline --decorate --max-count=40 "$id" -- ;;
-    tags) git::g show --color=always --stat "$id" -- ;;
+    branches)
+      git::ref_of "$id" id
+      git::g log --color=always --graph --oneline --decorate --max-count=40 "$id" --
+      ;;
+    tags)
+      git::ref_of "$id" id
+      git::g show --color=always --stat "$id" --
+      ;;
     stash) git::g stash show --include-untracked --color=always --stat --patch "$id" | git::diff_filter ;;
     worktrees)
       GIT_TOP="$id" git::g -c color.status=always status --short --branch

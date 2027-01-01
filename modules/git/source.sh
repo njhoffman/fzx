@@ -79,6 +79,37 @@ git::g() {
 # i.tsx too. Not for every call: git passes the setting on to hooks, whose globs it would break
 git::paths() { git::g --literal-pathspecs "$@"; }
 
+# git::kept <var> <git args...>: what git::g writes, kept in a temporary file named in var, for a list that says so when
+# it is empty: a git that fails is not an empty list. Fails as git does, the file gone
+git::kept() {
+  local _kf _krc=0
+  fzx::mktemp _kf || return
+  git::g "${@:2}" > "$_kf" || _krc=$?
+  ((_krc == 0)) || { rm -f -- "$_kf"; return "$_krc"; }
+  printf -v "$1" '%s' "$_kf"
+}
+
+# git::ref_of <name> <var>: the branch (in branches) or tag (in tags) of that name for git: its full ref where the name
+# is both a branch's and a tag's, which git reads as the tag or refuses; the name as it is otherwise
+git::ref_of() {
+  local _ref
+  printf -v "$2" '%s' "$1"
+  case "${FZX_MODE:-}" in
+    branches)
+      git::g show-ref --verify --quiet "refs/tags/$1" || return 0
+      for _ref in "refs/heads/$1" "refs/remotes/$1"; do
+        git::g show-ref --verify --quiet "$_ref" && { printf -v "$2" '%s' "$_ref"; return 0; }
+      done
+      ;;
+    tags)
+      for _ref in "refs/heads/$1" "refs/remotes/$1"; do
+        git::g show-ref --verify --quiet "$_ref" && { printf -v "$2" '%s' "refs/tags/$1"; return 0; }
+      done
+      ;;
+  esac
+  return 0
+}
+
 # git::split [module args...] -- [ids...]: callbacks get the module args explicitly (they are not in the
 # environment, and a standalone run has no session to read them from); ids into GIT_IDS
 git::split() {
@@ -170,37 +201,38 @@ git::_unlistable() {
 # status --porcelain -z: "XY path" entries; renames and copies are followed by the original path, which goes in the
 # row's third field: what unstages or stashes a rename names both
 git::source_status() {
-  local entry xy path orig x y icon key="" keyed="" clr="" pclr="" rst=""
+  local entry xy path orig x y icon key="" keyed="" clr="" pclr="" rst="" out
   fzx::require icons
   if [[ "${FZX_SORT:-path}" == state ]]; then keyed=1 clr=";${FZX_COLORS[sorted]:-4}"; else pclr=$'\e['"${FZX_COLORS[sorted]:-4}m" rst=$'\e[0m'; fi
-  git::status_icon ' M' icon
-  git::file_header "$((2 + (${#icon} ? 2 : 0)))"
   # the dotbare work tree is the home directory: tracked files only (dotbare's status.showUntrackedFiles no)
   local untracked=all
   ((${GIT_DOTFILES:-0})) && untracked=no
-  git::g status --porcelain=v1 -z --untracked-files="$untracked" |
-    while IFS= read -r -d '' entry; do
-      xy="${entry:0:2}" path="${entry:3}" orig=""
-      [[ "$xy" == R* || "$xy" == C* ]] && IFS= read -r -d '' orig
-      x="${xy:0:1}" y="${xy:1:1}"
-      git::status_icon "$xy" icon
-      git::_unlistable "$path$orig" "$path" "$xy" && continue
-      # by state: conflicts, what is staged, what is not, untracked files
-      if [[ -n "$keyed" ]]; then
-        case "$xy" in
-          '??') key=$'4\t' ;;
-          U? | ?U | AA | DD) key=$'1\t' ;;
-          ' '?) key=$'3\t' ;;
-          *) key=$'2\t' ;;
-        esac
-      fi
-      if [[ "$xy" == '??' ]]; then
-        printf '%s%s/%s\t\e[31%sm??\e[0m %s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$icon" "$pclr" "$path" "$rst"
-      else
-        printf '%s%s/%s\t\e[32%sm%s\e[31%sm%s\e[0m %s%s%s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$x" "$clr" "$y" "$icon" "$pclr" "$path" "$rst" \
-          "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
-      fi
-    done | git::by_key "$keyed" | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
+  git::kept out status --porcelain=v1 -z --untracked-files="$untracked" || return
+  git::status_icon ' M' icon
+  git::file_header "$((2 + (${#icon} ? 2 : 0)))"
+  while IFS= read -r -d '' entry; do
+    xy="${entry:0:2}" path="${entry:3}" orig=""
+    [[ "$xy" == R* || "$xy" == C* ]] && IFS= read -r -d '' orig
+    x="${xy:0:1}" y="${xy:1:1}"
+    git::status_icon "$xy" icon
+    git::_unlistable "$path$orig" "$path" "$xy" && continue
+    # by state: conflicts, what is staged, what is not, untracked files
+    if [[ -n "$keyed" ]]; then
+      case "$xy" in
+        '??') key=$'4\t' ;;
+        U? | ?U | AA | DD) key=$'1\t' ;;
+        ' '?) key=$'3\t' ;;
+        *) key=$'2\t' ;;
+      esac
+    fi
+    if [[ "$xy" == '??' ]]; then
+      printf '%s%s/%s\t\e[31%sm??\e[0m %s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$icon" "$pclr" "$path" "$rst"
+    else
+      printf '%s%s/%s\t\e[32%sm%s\e[31%sm%s\e[0m %s%s%s%s%s%s\n' "$key" "$GIT_TOP" "$path" "$clr" "$x" "$clr" "$y" "$icon" "$pclr" "$path" "$rst" \
+        "${orig:+ $'\e['"${FZX_COLORS[dim]:-38;5;244}m"<- $orig$'\e[0m'}" "${orig:+$'\t'$GIT_TOP/$orig}"
+    fi
+  done < "$out" | git::by_key "$keyed" | fzx::or_note 1 "nothing to commit: the work tree matches HEAD"
+  rm -f -- "$out"
 }
 
 # git::has_commits: there is something to list: --rev was given (git says what is wrong with it), or a commit; else a note
@@ -216,7 +248,8 @@ git::has_commits() {
 # the log: hash, date, author, refs and subject. FZX_SORT recent (git's order) or author, whose rows are no graph; the
 # header row is made with the first one, whose hash and graph give the columns' places
 git::source_log() {
-  local args=(--max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always) keyed=""
+  # log.showSignature writes lines of its own before each commit
+  local args=(--max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always --no-show-signature) keyed=""
   ((GIT_ALL)) && args+=(--all)
   [[ -n "$GIT_REV" ]] && args+=("$GIT_REV")
   [[ "${FZX_SORT:-recent}" == author ]] && keyed=1
@@ -294,19 +327,19 @@ git::source_branches() {
 # stashes: the third field is the commit, which the actions find again wherever the stash has moved to. FZX_SORT: recent
 # (git's order) or branch (the one each was made on)
 git::source_stash() {
-  local keyed=""
+  local keyed="" out
   [[ "${FZX_SORT:-recent}" == branch ]] && keyed=1
+  git::kept out stash list --no-show-signature --format=$'%gd\t%ct\t%cs\t%H\t%s' || return
   git::dates
   fzx::header_print 1 "$([[ -n "$keyed" ]] && echo MESSAGE || echo DATE)" STASH 9 0 \
     "${GIT_DATE_HEAD[@]}" MESSAGE 0 0
-  git::g stash list --format=$'%gd\t%ct\t%cs\t%H\t%s' |
-    LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+  LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
       { s = substr($0, length($1 $2 $3 $4) + 5); gsub(/\t/, " ", s)
         b = s; sub(/^(WIP on|On) /, "", b); sub(/: .*/, "", b)
         printf "%s%s\t%s %s%s\t%s\n", keyed ? "k" tolower(b) "\t" : "", $1, cell("'"${FZX_COLORS[white]:-38;5;255}"'", $1, 9, 0),
-          date_cell(dimc, $2, $3, !keyed), keyed ? cell("0", s, 0, 1) : s, $4 }' |
+          date_cell(dimc, $2, $3, !keyed), keyed ? cell("0", s, 0, 1) : s, $4 }' "$out" |
     git::by_key "$keyed" | git::emoji | fzx::or_note 1 "no stashes"
-  return "${PIPESTATUS[0]}"
+  rm -f -- "$out"
 }
 
 # FZX_SORT: recent (newest first, default) or version (the highest first: v1.10 over v1.9)
@@ -335,7 +368,7 @@ git::source_reflog() {
   git::dates
   # --date puts the time of the move in the selector (HEAD@{TIME DAY}), in place of its number, which is the line's;
   # a REF@{N} keeps the numbers, and has only its commits' times
-  git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always --date='format:%s %Y-%m-%d' \
+  git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always --no-show-signature --date='format:%s %Y-%m-%d' \
     --format=$'%H\t%ct\t%cs\t%h\t%gd\t%gs' "${GIT_REV:-HEAD}" -- |
     # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
     LC_ALL=C.UTF-8 awk -F '\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
@@ -491,7 +524,7 @@ git::source_diff() {
 # git::source_grep: tracked files holding $FZF_QUERY (fzf exports it to the reload it runs as you type): "absolute
 # path<TAB>line<TAB>display", at --rev when given. An uppercase letter in it makes it case-sensitive
 git::source_grep() {
-  local term="${FZF_QUERY:-}" args=(grep -z -n -I -E --full-name --color=never) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
+  local term="${FZF_QUERY:-}" args=(grep -z -n -I -E --no-column --full-name --color=never) dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m'
   if [[ -z "$term" ]]; then
     fzx::note_row 2 "type a pattern: the lines of the tracked files that match it are listed"
     return 0
@@ -524,13 +557,15 @@ git::clean_allowed() {
 # git::source_clean: what `git clean -d` would remove (toggle ignored: -x too), "absolute path<TAB>display";
 # a directory, removed whole, ends in /
 git::source_clean() {
+  local out
   local args=(-c core.quotePath=false clean -n -d) red=$'\e[31m' rst=$'\e[0m'
   git::clean_allowed || return 0
   [[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] && args+=(-x)
   [[ -n "${NO_COLOR:+x}" ]] && red="" rst=""
   # its messages in English; a name with a quote or a backslash comes quoted (one with a tab or a newline, which no
   # row can hold, stays so)
-  LC_ALL=C git::g "${args[@]}" | awk -v top="$GIT_TOP/" -v red="$red" -v rst="$rst" '
+  LC_ALL=C git::kept out "${args[@]}" || return
+  awk -v top="$GIT_TOP/" -v red="$red" -v rst="$rst" '
     function unquoted(p,   t) {
       if (p !~ /^".*"$/) return p
       t = substr(p, 2, length(p) - 2); gsub(/\\\\/, "\001", t)
@@ -538,8 +573,20 @@ git::source_clean() {
       gsub(/\\"/, "\"", t); gsub(/\001/, "\\", t)
       return t
     }
-    /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }' |
+    /^Would remove / { p = unquoted(substr($0, 14)); id = p; sub(/\/$/, "", id); printf "%s%s\t%s??%s %s\n", top, id, red, rst, p }' "$out" |
     fzx::or_note 1 "nothing to clean: no untracked files$([[ " ${FZX_TOGGLES:-} " == *" ignored "* ]] || printf ' (the ignored ones are left out)')"
+  rm -f -- "$out"
+}
+
+# git::clean_path <absolute path> <var>: the file a row of the clean mode stands for: a name with a tab or a newline is
+# in its row as git quotes it
+git::clean_path() {
+  local _rel="${1#"$GIT_TOP"/}"
+  printf -v "$2" '%s' "$1"
+  [[ "$_rel" == \"*\\*\" && ! -e "$1" && ! -L "$1" ]] || return 0
+  _rel="${_rel:1:-1}"
+  _rel="${_rel@E}"
+  printf -v "$2" '%s' "$GIT_TOP/${_rel%/}"
 }
 
 # git::template_file <name> <var>: where a template is kept (its name may hold a / or anything else GitHub allows)

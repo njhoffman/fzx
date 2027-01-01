@@ -1430,3 +1430,80 @@ STUB
   run src commit --rev 'stash@{0}'
   [[ "$output" == *"u space.txt"* ]]
 }
+
+@test "log.showSignature: no row without an id in the log, reflog and stash" {
+  git stash -q
+  # a gpg that signs anything, and says so when it checks
+  cat > "$BATS_TEST_TMPDIR/gpg" << 'EOF2'
+#!/bin/sh
+case "$*" in
+  *--verify*) echo "gpg: Good signature from T" >&2; echo "[GNUPG:] GOODSIG 1 T" ;;
+  *) cat > /dev/null; echo "[GNUPG:] SIG_CREATED " >&2; printf -- '-----BEGIN PGP SIGNATURE-----\nx\n-----END PGP SIGNATURE-----\n' ;;
+esac
+EOF2
+  chmod +x "$BATS_TEST_TMPDIR/gpg"
+  git config gpg.program "$BATS_TEST_TMPDIR/gpg"
+  echo s > s2 && git add s2 && git commit -qS -m signed
+  git config log.showSignature true
+  git log -1 2>&1 | { grep "Good signature" > /dev/null; }
+  local m
+  for m in log reflog stash; do
+    FZX_TOGGLES="" run src "$m"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Good signature"* ]]
+  done
+}
+
+@test "grep: grep.column set leaves the column out of the text" {
+  git config grep.column true
+  FZF_QUERY=two NO_COLOR=1 run src grep
+  [ "$output" = "$REAL/a.txt"$'\t2\t'"a.txt:2: two" ]
+}
+
+@test "a branch with a tag's name: its own commits in the preview, ctrl-o and alt-H, and alt-B branches from it; the tag's in tags" {
+  git stash -q
+  git tag feature main~1
+  FZX_MODE=branches run "$GIT_DIR_MOD/preview.sh" -- feature
+  [[ "$output" == *"feature work"* ]]
+  FZX_MODE=tags run "$GIT_DIR_MOD/preview.sh" -- feature
+  [[ "$output" == *first* && "$output" != *"feature work"* && "$output" != *ambiguous* ]]
+  source "$GIT_DIR_MOD/source.sh" || true
+  source "$GIT_DIR_MOD/actions.sh" || true
+  git::args
+  fzx::require nav
+  fzx::nav() { printf '%s\n' "$*"; }
+  git::ask() { printf -v "$2" '%s' "$NEW"; }
+  FZX_MODE=branches run git::transform into -- feature
+  [[ "$output" == *"--rev refs/heads/feature "* ]]
+  FZX_MODE=branches run git::transform missing -- feature
+  [[ "$output" == *"--rev HEAD..refs/heads/feature "* ]]
+  FZX_MODE=branches run git::transform into -- main
+  [[ "$output" == *"--rev main "* ]]
+  NEW=from-branch FZX_MODE=branches git::new_branch feature
+  [ "$(git log -1 --format=%s)" = "feature work" ]
+  NEW=from-tag FZX_MODE=tags git::new_branch feature
+  [ "$(git log -1 --format=%s)" = "first" ]
+}
+
+@test "status, clean, stash: a git that fails is a failure, not an empty list" {
+  printf 'not an index' > .git/index
+  local m
+  for m in status clean; do
+    run src "$m"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"index file"* && "$output" != *"nothing to"* ]]
+  done
+}
+
+@test "clean: a name with a tab, which its row shows as git quotes it, is previewed and removed" {
+  local tab=$'t\tab \e1'
+  printf 'inside\n' > "$tab"
+  run src clean
+  [[ "$output" == *"$REAL/\"t\\tab \\0331\""$'\t'* ]]
+  FZX_MODE=clean run "$GIT_DIR_MOD/preview.sh" -- "$REAL/\"t\\tab \\0331\""
+  [[ "$output" == *inside* ]]
+  export FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf y > "$FZX_TTY"
+  FZX_MODE=clean run "$GIT_DIR_MOD/actions.sh" drop -- "$REAL/\"t\\tab \\0331\""
+  [ ! -e "$tab" ] && [ -e "u space.txt" ] || false
+}

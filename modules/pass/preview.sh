@@ -50,7 +50,7 @@ pass::preview() {
     done < "$ids"
   fi
   if command git -C "$dir" rev-parse --git-dir > /dev/null 2>&1; then
-    printf '%scommit%s   %s\n' "$d" "$r" "$(command git -C "$dir" log -1 --format='%cr  %s' -- "$entry.gpg" 2> /dev/null)"
+    printf '%scommit%s   %s\n' "$d" "$r" "$(command git -C "$dir" log -1 --no-show-signature --format='%cr  %s' -- "$entry.gpg" 2> /dev/null)"
   fi
   printf '\n%senter copies the password, %s lists its fields; nothing is decrypted to draw this%s\n' "$d" "${FZX_KEYS[pass.fields]:-ctrl-o}" "$r"
 }

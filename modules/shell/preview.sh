@@ -254,7 +254,7 @@ shell::completion_updated() {
   fi
   # one with changes not committed yet has the file's date
   if [[ -z "$_t" ]] && command git -C "${_f%/*}" diff --quiet HEAD -- "$_f" 2> /dev/null; then
-    _t="$(command git -C "${_f%/*}" log -1 --format=%ct -- "$_f" 2> /dev/null)"
+    _t="$(command git -C "${_f%/*}" log -1 --no-show-signature --format=%ct -- "$_f" 2> /dev/null)"
   fi
   [[ -n "$_t" ]] || _t="$(stat -c %Y -- "$_f" 2> /dev/null)" || { printf -v "$3" unknown; return 0; }
   fzx::age_short $((EPOCHSECONDS - _t)) _age

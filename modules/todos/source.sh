@@ -691,10 +691,10 @@ todos::_blame() {
   # the commit that last changed the file, and its lines' times (the base cache): blamed from the base before
   # it when that is an ancestor, so only the commits since are read
   local git=(command git -C "$d") head="" base="$cache.base" had="" since=()
-  head="$("${git[@]}" log -1 --format=%H -- "$b" 2> /dev/null)" || head=""
+  head="$("${git[@]}" log -1 --no-show-signature --format=%H -- "$b" 2> /dev/null)" || head=""
   if [[ -z "$head" && -n "$cfg" && -d "$cfg" ]]; then
     git=(command git --git-dir="$cfg" --work-tree="$tree" -C "$d")
-    head="$("${git[@]}" log -1 --format=%H -- "$b" 2> /dev/null)" || head=""
+    head="$("${git[@]}" log -1 --no-show-signature --format=%H -- "$b" 2> /dev/null)" || head=""
   fi
   if [[ -n "$head" ]]; then
     [[ -f "$base" ]] && read -r had < "$base"

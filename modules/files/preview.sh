@@ -79,7 +79,7 @@ files::preview2() {
     printf '%snot in a git repository%s\n' "$dim" "$rst"
     return 0
   fi
-  out="$(git -C "${dir:-/}" --literal-pathspecs log "${flags[@]}" --color=always --date=short --max-count="${FZX_FILES_HISTORY_MAX:-50}" \
+  out="$(git -C "${dir:-/}" --literal-pathspecs log "${flags[@]}" --color=always --no-show-signature --date=short --max-count="${FZX_FILES_HISTORY_MAX:-50}" \
     --format='%C(yellow)%h%C(reset) %C(green)%ad%C(reset) %s %C(blue)%an%C(reset)' -- "$name" 2> /dev/null)"
   if [[ -n "$out" ]]; then printf '%s\n' "$out"; else printf '%sno commits: untracked or ignored%s\n' "$dim" "$rst"; fi
 }
