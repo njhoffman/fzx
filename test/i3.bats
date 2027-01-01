@@ -136,3 +136,13 @@ i3-msg -- [con_id=21] kill' ]
   "$I3M/actions.sh" rename web
   [ "$(wc -l < "$CALLS")" -eq "$n" ]
 }
+
+@test "windows and workspaces: names in wide characters keep the columns" {
+  sed -i -e 's/"class": "firefox"/"class": "日本語ブラウザの名前"/' -e 's/"name": "web"/"name": "網"/' "$BATS_TEST_TMPDIR/tree.json"
+  sed -i 's/"name":"web"/"name":"網"/' "$BATS_TEST_TMPDIR/workspaces.json"
+  run src windows
+  [ "$(cell_of "${lines[1]}" Docs)" = "$(cell_of "${lines[0]}" zsh:)" ]
+  [ "$(cell_of "${lines[2]}" DP-3)" = "$(cell_of "${lines[0]}" DP-3)" ]
+  run src workspaces
+  [ "$(cell_of "${lines[1]}" DP-3)" = "$(cell_of "${lines[0]}" DP-3)" ]
+}

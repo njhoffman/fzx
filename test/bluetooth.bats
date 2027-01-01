@@ -86,7 +86,7 @@ src() { FZX_MODE="$1" "$BT/source.sh"; }
   touch "$BATS_TEST_TMPDIR/nobluez"
   run src paired
   [ "$status" -eq 0 ]
-  [ "$output" = $'-\t-\tno bluetooth controller (is bluetoothd running?)' ]
+  [ "$output" = $'-\t-\tno bluetooth controller (is bluetoothd running?)\n\t\tno paired devices' ]
   rm "$BATS_TEST_TMPDIR/nobluez"
   sed -i 's/"Powered":{"type":"b","data":true},"Discovering":{"type":"b","data":false}/"Powered":{"type":"b","data":false},"Discovering":{"type":"b","data":true}/' "$BATS_TEST_TMPDIR/objects.json"
   run src paired
@@ -291,4 +291,10 @@ STUB
   run bash -c 'source "$1/source.sh"; printf %s "$2" | bluetooth::text_json | jq -r .data[0]' _ "$BT" 's "K\303\274che \"1\" \033 \342\231\253"'
   [ "$status" -eq 0 ]
   [ "$output" = $'K\u00fcche "1" \e \u266b' ]
+}
+
+@test "a name in wide characters keeps the columns" {
+  sed -i 's/"data":"buds "/"data":"無線の耳"/' "$BATS_TEST_TMPDIR/objects.json"
+  run src paired
+  [ "$(cell_of "${lines[3]}" paired)" = "$(cell_of "${lines[1]}" connected)" ]
 }

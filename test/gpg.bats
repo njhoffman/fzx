@@ -54,7 +54,7 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
   [ "${#lines[@]}" -eq 4 ]
   [ "$(printf '%s\n' "$output" | cut -f1 | paste -sd' ')" = "FPR2 FPR4 FPR1 FPR3" ]
   [[ "${lines[0]}" == $'FPR2\t● Alice <alice@example.org> '*"rsa4096   2020-09-13 2033-05-18"* ]]
-  [[ "${lines[2]}" == $'FPR1\t★ Me Myself <me@example.org> '*"ed25519   2025-09-16 never      secret" ]]
+  [[ "${lines[2]}" == $'FPR1\t★ Me Myself <me@example.org> '*"ed25519   2025-09-16 never                secret" ]]
   [[ "${lines[3]}" == $'FPR3\t✗ Old Bob'*"(expired)"* ]]
   [[ "${lines[1]}" == $'FPR4\t✗ carol '*"dsa3072"*"revoked"* ]]
 }
@@ -138,4 +138,20 @@ src() { FZX_MODE="${1:-keys}" "$GPGM/source.sh"; }
   run "$GPGM/actions.sh" export FPR2
   [ "$status" -eq 2 ]
   [ "$(cat "$BATS_TEST_TMPDIR/clipboard")" = before ]
+}
+
+@test "the columns hold for a name in wide characters, one cut at the width, and a long curve's name" {
+  sed -i -e 's/Alice <alice@example.org>/山田太郎 <yamada@example.org>/' -e 's/Old Bob <bob@example.org>/ééééééééééééééééééééééééééééééééééééééééééééééééééééé/' \
+    -e 's/ed25519/brainpoolP256r1/' "$BATS_TEST_TMPDIR/pub"
+  FZX_SORT_HEADER=1 run src
+  [ "${#lines[@]}" -eq 5 ]
+  local l key created
+  key="$(cell_of "${lines[0]}" KEY)" created="$(cell_of "${lines[0]}" CREATED)"
+  for l in "${lines[@]:1}"; do
+    case "$l" in
+      FPR1*) [ "$(cell_of "$l" brainpoolP256r1)" = "$key" ] && [ "$(cell_of "$l" 2025-)" = "$created" ] ;;
+      FPR2*) [ "$(cell_of "$l" rsa4096)" = "$key" ] && [ "$(cell_of "$l" 2020-)" = "$created" ] ;;
+      FPR3*) [[ "$l" == *"é… rsa2048 "* ]] && [ "$(cell_of "$l" rsa2048)" = "$key" ] ;;
+    esac || false
+  done
 }

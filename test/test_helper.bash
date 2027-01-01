@@ -207,3 +207,11 @@ kill_left_behind() {
     [[ "$pid" == "$$" || "$pid" == "$BASHPID" ]] || kill -KILL "$pid" 2> /dev/null || :
   done < <(grep -lzxF -- "FZX_CACHE_DIR=$FZX_CACHE_DIR" /proc/[0-9]*/environ 2> /dev/null)
 }
+
+# cell_of <row> <text>: the screen column the text starts at in a row's display (after its last tab; without colors),
+# wide characters counted two, by awk's cells() (lib/core.sh)
+cell_of() {
+  (source "$FZX_REPO/lib/core.sh"
+    printf '%s\n' "$1" | sed 's/\x1b\[[0-9;:]*m//g' |
+      _T="$2" LC_ALL=C.UTF-8 awk "$FZX_AWK_CELLS"'{ i = index($0, ENVIRON["_T"]); s = substr($0, 1, i - 1); sub(/.*\t/, "", s); print (i ? cells(s) : -1) }')
+}

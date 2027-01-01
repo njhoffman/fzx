@@ -678,3 +678,23 @@ EOF
   run grep -rnE '/#"?\$HOME"?/|\^\$HOME[#|]|index\([a-z]+, home\) == 1\) [a-z]+ = "~" ' "$FZX_REPO/modules" "$FZX_REPO/shell" --include='*.sh' --include='*.bash' --include='*.zsh' --include='*.tsv'
   [ -z "$output" ]
 }
+
+@test "cell_pad and cells in bash and jq: as awk's, whatever the locale; -k keeps a longer text whole; cell_padm cuts the middle" {
+  load_libs
+  local s w got n want jq
+  for s in abc "日本語の名前" "é" $'e\u0301x' "🎵 song 🎵" "a longer ascii text" $'\u2764\ufe0f' ""; do
+    for w in 1 3 8; do
+      want="$(S="$s" LC_ALL=C.UTF-8 awk -v w="$w" "$FZX_AWK_CELLS"'BEGIN { print cells(ENVIRON["S"]) "|" cell_pad(ENVIRON["S"], w) "|" }')"
+      fzx::cells "$s" n
+      fzx::cell_pad "$s" "$w" got
+      [ "$n|$got|" = "$want" ]
+      jq="$(jq -rn --arg s "$s" --argjson w "$w" "$FZX_JQ_CELLS"'$s | "\(cells)|\(cell_pad($w))|"')"
+      [ "$jq" = "$want" ]
+    done
+  done
+  LC_ALL=C fzx::cell_pad "日本" 6 got
+  [ "$got" = "日本  " ]
+  fzx::cell_pad -k "日本語" 3 got
+  [ "$got" = "日本語" ]
+  [ "$(jq -rn "$FZX_JQ_CELLS"'"HDMI 1 Output" | cell_padm(7)')" = "HDM…put" ]
+}

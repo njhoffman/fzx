@@ -202,3 +202,13 @@ set-sink-input-mute 900 toggle" ]
   [[ "${lines[0]}" == *"Nine Inch Nails - Find My Way ❤" ]]
   [[ "$output" != *$'\xef\xb8\x8f'* ]]
 }
+
+@test "names in wide characters keep the volumes in place: devices, streams" {
+  sed -i -e 's/Bose Revolve+ II SoundLink/日本語のスピーカー/' -e 's/"HDMI Output"/"長い名前のスピーカーの装置がここにあるので切れるはず 3 Output"/' "$BATS_TEST_TMPDIR/sinks.json"
+  sed -i -e 's/"media.name":"Spotify"/"media.name":"歌の名前"/' "$BATS_TEST_TMPDIR/inputs.json"
+  run src sinks
+  [ "$(cell_of "${lines[0]}" █)" = 47 ] && [ "$(cell_of "${lines[1]}" █)" = 47 ] || false
+  [[ "${lines[0]}" == *"…"*" 3 Output"* ]]
+  run src streams
+  [ "$(cell_of "${lines[0]}" █)" = "$(cell_of "${lines[1]}" █)" ]
+}

@@ -39,34 +39,42 @@ gpg::keys() {
 
 # gpg::source
 gpg::source() {
-  local fpr val alg created expires uid secret mark c day exp cell
+  local fpr val alg created expires uid secret mark c day exp cell i rows=() algw=9 expw=10
   local dim=$'\e['"${FZX_COLORS[gpg_dim]:-38;5;244}m" ok=$'\e['"${FZX_COLORS[gpg_trusted]:-38;5;114}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && dim="" ok="" r=""
-  fzx::require header
-  fzx::header_print 1 "$([[ "${FZX_SORT:-name}" == created ]] && echo CREATED || echo NAME)" "" 1 0 NAME 48 0 KEY 9 0 \
-    CREATED 10 0 EXPIRES 10 0 "" 0 0
   # user ids are other people's text: fzx::glyphs_plain (whole lines: the fingerprints have none)
   # shellcheck disable=SC2119
-  gpg::keys | fzx::glyphs_plain | awk -F'\037' -v mode="${FZX_MODE:-keys}" 'mode != "secret" || $7 == 1' |
-    if [[ "${FZX_SORT:-name}" == created ]]; then LC_ALL=C sort -t$'\x1f' -k4,4nr; else sort -t$'\x1f' -k6,6f; fi |
-    while IFS=$'\x1f' read -r fpr val alg created expires uid secret; do
-      case "$val" in
-        u) mark="★" c="$ok" ;;
-        f) mark="●" c="$ok" ;;
-        m) mark="◐" c="" ;;
-        e | r | i | d) mark="✗" c="$dim" ;;
-        *) mark="○" c="" ;;
-      esac
-      printf -v day '%(%F)T' "$created"
-      exp="never"
-      [[ -n "$expires" ]] && printf -v exp '%(%F)T' "$expires"
-      [[ "$val" == e ]] && exp+=" (expired)"
-      [[ "$val" == r ]] && exp="revoked"
-      cell=""
-      ((secret)) && cell="${ok}secret$r"
-      printf '%s\t%s%s%s %s%-48.48s%s %-9s %s %-10s %s\n' "$fpr" "$c" "$mark" "$r" "$c" "$uid" "$r" "$alg" "$day" "$exp" "$cell"
-    done | fzx::or_note 1 "$(if [[ "${FZX_MODE:-keys}" == secret ]]; then echo "no secret keys in the keyring (gpg --list-secret-keys)"
-      else echo "no keys in the keyring (${GNUPGHOME:-~/.gnupg})"; fi)"
+  mapfile -t rows < <(gpg::keys | fzx::glyphs_plain | awk -F'\037' -v mode="${FZX_MODE:-keys}" 'mode != "secret" || $7 == 1' |
+    if [[ "${FZX_SORT:-name}" == created ]]; then LC_ALL=C sort -t$'\x1f' -k4,4nr; else sort -t$'\x1f' -k6,6f; fi)
+  # an expired key's date and a curve like brainpoolP256r1 are wider than their columns: those are as wide as the widest
+  for i in "${rows[@]}"; do
+    IFS=$'\x1f' read -r _ val alg _ _ <<< "$i"
+    ((${#alg} > algw)) && algw="${#alg}"
+    [[ "$val" == e ]] && expw=20
+  done
+  fzx::require header
+  fzx::header_print 1 "$([[ "${FZX_SORT:-name}" == created ]] && echo CREATED || echo NAME)" "" 1 0 NAME 48 0 KEY "$algw" 0 \
+    CREATED 10 0 EXPIRES "$expw" 0 "" 0 0
+  for i in "${rows[@]}"; do
+    IFS=$'\x1f' read -r fpr val alg created expires uid secret <<< "$i"
+    case "$val" in
+      u) mark="★" c="$ok" ;;
+      f) mark="●" c="$ok" ;;
+      m) mark="◐" c="" ;;
+      e | r | i | d) mark="✗" c="$dim" ;;
+      *) mark="○" c="" ;;
+    esac
+    printf -v day '%(%F)T' "$created"
+    exp="never"
+    [[ -n "$expires" ]] && printf -v exp '%(%F)T' "$expires"
+    [[ "$val" == e ]] && exp+=" (expired)"
+    [[ "$val" == r ]] && exp="revoked"
+    cell=""
+    ((secret)) && cell="${ok}secret$r"
+    fzx::cell_pad "$uid" 48 uid
+    printf '%s\t%s%s%s %s%s%s %-*s %s %-*s %s\n' "$fpr" "$c" "$mark" "$r" "$c" "$uid" "$r" "$algw" "$alg" "$day" "$expw" "$exp" "$cell"
+  done | fzx::or_note 1 "$(if [[ "${FZX_MODE:-keys}" == secret ]]; then echo "no secret keys in the keyring (gpg --list-secret-keys)"
+    else echo "no keys in the keyring (${GNUPGHOME:-~/.gnupg})"; fi)"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

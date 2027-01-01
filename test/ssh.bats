@@ -390,3 +390,13 @@ STUB
   tmux kill-server || :
   [ "$ok" = 1 ] || { echo "$ok"; false; }
 }
+
+@test "source: a host in wide characters keeps the columns" {
+  printf 'Host 例え.jp\n' >> "$FZX_SSH_CONFIG"
+  FZX_SORT_HEADER=1 run src
+  local l
+  for l in "${lines[@]:1}"; do
+    [[ "$l" == *例え* ]] && [ "$(cell_of "$l" config)" = "$(cell_of "${lines[0]}" FROM)" ] && return 0
+  done
+  false
+}

@@ -112,7 +112,6 @@ bluetooth::text_json() {
 # the jq functions: devices (every Device1 as a flat object, with its Battery1 percentage) and the
 # controller (the first Adapter1)
 BLUETOOTH_JQ='def v($k): .[$k].data;
-  def pad($w): if length > $w then .[0:$w - 1] + "…" else . + ([range(0; $w - length)] | map(" ") | join("")) end;
   def devices: .data[0] | to_entries | map(select(.value["org.bluez.Device1"]) |
     .value as $o | $o["org.bluez.Device1"] |
     {address: v("Address"), name: ((v("Alias") // v("Name") // v("Address")) | sub("\\s+$"; "") | gsub("[\\t\\n\\r]"; " ")),
@@ -150,7 +149,7 @@ bluetooth::list() {
   [[ -n "${NO_COLOR:+x}" ]] && b="" on="" off="" dim="" r=""
   bluetooth::_icons
   command jq -r --arg mode "$mode" --arg plain "${FZX_GLYPHS_PLAIN:-1}" --arg b "$b" --arg on "$on" --arg off "$off" --arg dim "$dim" --arg r "$r" \
-    "${BLUETOOTH_ICON_ARGS[@]}" "$BLUETOOTH_JQ"'
+    "${BLUETOOTH_ICON_ARGS[@]}" "$BLUETOOTH_JQ$FZX_JQ_CELLS"'
     def icon: {"input-mouse": $bt_mouse, "input-keyboard": $bt_keyboard, "audio-headset": $bt_headset,
       "audio-headphones": $bt_headphones, "audio-card": $bt_speaker, "phone": $bt_phone, "computer": $bt_computer,
       "input-gaming": $bt_gamepad, "video-display": $bt_display}[.icon] // $bt_device;
@@ -163,14 +162,14 @@ bluetooth::list() {
       [.address, .name,
        ((if .connected then $on + "●" + $r elif .paired then $dim + "○" + $r else " " end) + " " +
         (icon | if . == "" then "" else . + " " end) +
-        (if .connected then $b + (.name | pad(28)) + $r else (.name | pad(28)) end) + "  " +
-        (if .blocked then $off + ("blocked" | pad(10)) + $r
-         elif .connected then $on + ("connected" | pad(10)) + $r
-         elif .paired then ("paired" | pad(10))
-         elif .rssi != null then $dim + ("\(.rssi) dBm" | pad(10)) + $r
-         else $dim + ("new" | pad(10)) + $r end) + "  " +
-        ((if .trusted then "trusted" else "" end) | pad(7)) + "  " +
-        ((if .battery != null then (if $battery == "" then "" else $battery + " " end) + "\(.battery)%" else "" end) | pad(6)) + "  " +
+        (if .connected then $b + (.name | cell_pad(28)) + $r else (.name | cell_pad(28)) end) + "  " +
+        (if .blocked then $off + ("blocked" | cell_pad(10)) + $r
+         elif .connected then $on + ("connected" | cell_pad(10)) + $r
+         elif .paired then ("paired" | cell_pad(10))
+         elif .rssi != null then $dim + ("\(.rssi) dBm" | cell_pad(10)) + $r
+         else $dim + ("new" | cell_pad(10)) + $r end) + "  " +
+        ((if .trusted then "trusted" else "" end) | cell_pad(7)) + "  " +
+        ((if .battery != null then (if $battery == "" then "" else $battery + " " end) + "\(.battery)%" else "" end) | cell_pad(6)) + "  " +
         $dim + .address + $r)] | join("\t"))
   '
 }

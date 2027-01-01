@@ -179,13 +179,12 @@ kdeconnect::_source_devices() {
     rows+="$id"$'\t'"$name"$'\t'"${reach:-false}"$'\t'"${paired:-false}"$'\t'"${type:--}"$'\t'"$charge"$'\t'"$charging"$'\n'
   done <<< "$out"
   printf '%s' "$rows" |
-    awk -F'\t' "${FZX_ICON_VARS[@]}" -v sort="$sort" -v hl=$'\e['"${hl}m" -v rst=$'\e[0m' -v low="${FZX_KDECONNECT_BATTERY_LOW:-20}" \
+    LC_ALL=C.UTF-8 awk -F'\t' "${FZX_ICON_VARS[@]}" -v sort="$sort" -v hl=$'\e['"${hl}m" -v rst=$'\e[0m' -v low="${FZX_KDECONNECT_BATTERY_LOW:-20}" \
       -v name="$(kdeconnect::color kdeconnect_name '1;38;5;111')" -v on="$(kdeconnect::color kdeconnect_connected '38;5;114')" \
       -v away="$(kdeconnect::color kdeconnect_away '38;5;250')" -v lowc="$(kdeconnect::color kdeconnect_low '38;5;203')" \
-      -v dim="$(kdeconnect::color dim '38;5;244')" '
-      function cell(color, text, w, sorted) { return sorted ? color hl text rst sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") : color sprintf("%-" w "s", text) rst }
-      { shown = length($2) > 28 ? substr($2, 1, 27) "…" : $2
-        if ($3 == "true" && $4 == "true") { state = "connected"; c = on; i = icon_running; rank = 0 }
+      -v dim="$(kdeconnect::color dim '38;5;244')" "$FZX_AWK_CELLS"'
+      function cell(color, text, w, sorted,  p) { p = cell_pad(text, w); if (!sorted) return color p rst; sub(/ +$/, "", p); return color hl p rst sprintf("%" (w - cells(p)) "s", "") }
+      { if ($3 == "true" && $4 == "true") { state = "connected"; c = on; i = icon_running; rank = 0 }
         else if ($4 == "true") { state = "away"; c = away; i = icon_stopped; rank = 1 }
         else if ($3 == "true") { state = "not paired"; c = away; i = icon_stopped; rank = 2 }
         else { state = "gone"; c = dim; i = icon_stopped; rank = 3 }
@@ -193,7 +192,7 @@ kdeconnect::_source_devices() {
         bat = "-"
         if ($6 != "-") bat = ($6 + 0 <= low + 0 && $7 != "true" ? lowc : "") $6 "%" rst ($7 == "true" ? " charging" : "")
         key = sort == "name" ? tolower($2) : rank
-        printf "%s\t%s\t%s%s%s %s %-8s %s %s\t%s\t%s\037%s\037%s\037%s\037%s\n", key, $1, c, i, rst, cell(name, shown, 28, sort == "name"), $5,
+        printf "%s\t%s\t%s%s%s %s %-8s %s %s\t%s\t%s\037%s\037%s\037%s\037%s\n", key, $1, c, i, rst, cell(name, $2, 28, sort == "name"), $5,
           cell(c, state, 11, sort == "state"), bat, $2, $3, $4, $5, $6, $7 }' |
     LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2-
 }
@@ -211,10 +210,9 @@ kdeconnect::_notification_rows() {
     while read -r nid; do
       [[ -n "$nid" ]] || continue
       kdeconnect::notification "$id" "$nid" |
-        command jq -r --arg id "$id/$nid" --arg app "$app" --arg dim "$title" --arg r $'\e[0m' '
+        command jq -r --arg id "$id/$nid" --arg app "$app" --arg dim "$title" --arg r $'\e[0m' "$FZX_JQ_CELLS"'
           def flat: (. // "") | tostring | gsub("\u001b\\[[0-9;:?=]*[A-Za-z]"; "") | gsub("[\u0001-\u001f\u007f]+"; " ");
-          def pad($w): if length > $w then .[0:$w-1] + "…" else . + (" " * ($w - length)) end;
-          [$id, "\($app)\(.appName | flat | pad(16))\($r) \(.title | flat | pad(28)) \($dim)\(.text | flat)\($r)", (.title | flat)] | @tsv' |
+          [$id, "\($app)\(.appName | flat | cell_pad(16))\($r) \(.title | flat | cell_pad(28)) \($dim)\(.text | flat)\($r)", (.title | flat)] | @tsv' |
         sed 's/\\\\/\\/g'
       any=2
     done < <(kdeconnect::notification_ids "$id")
@@ -226,7 +224,7 @@ kdeconnect::_notification_rows() {
 }
 
 kdeconnect::_source_commands() {
-  local id name key label cmd any=0 color
+  local id name key label shown cmd any=0 color
   color="$(kdeconnect::color kdeconnect_name '1;38;5;111')"
   while read -r id name; do
     [[ -n "$id" ]] || continue
@@ -236,7 +234,8 @@ kdeconnect::_source_commands() {
       key="${line%%: *}" line="${line#*: }" label="${line%%: *}" cmd="${line#*: }"
       [[ -n "$key" ]] || continue
       any=1
-      printf '%s/%s\t%s%-28s\e[0m %s\t%s\t%s\n' "$id" "$key" "$color" "$label" "$cmd" "$label" "$cmd"
+      fzx::cell_pad "$label" 28 shown
+      printf '%s/%s\t%s%s\e[0m %s\t%s\t%s\n' "$id" "$key" "$color" "$shown" "$cmd" "$label" "$cmd"
     done < <(kdeconnect::cli --list-commands -d "$id" 2> /dev/null | kdeconnect::clean)
   done < <(kdeconnect::connected)
   ((any)) || fzx::note_row 1 "no connected device offers commands"
@@ -252,14 +251,13 @@ kdeconnect::_source_sms() {
     kdeconnect::_threads "$id" |
       command jq -r --slurpfile contacts <(kdeconnect::_contacts_json "$id") --arg dev "$id" --arg sort "$sort" --arg hl $'\e['"${hl}m" --arg r $'\e[0m' \
         --arg name "$(kdeconnect::color kdeconnect_name '1;38;5;111')" --arg dim "$(kdeconnect::color dim '38;5;244')" \
-        --arg new "$(kdeconnect::color kdeconnect_connected '38;5;114')" "$KDECONNECT_JQ"'
-        def pad($w): if length > $w then .[0:$w-1] + "…" else . + (" " * ($w - length)) end;
+        --arg new "$(kdeconnect::color kdeconnect_connected '38;5;114')" "$KDECONNECT_JQ$FZX_JQ_CELLS"'
         .data[0][]?.data |
         (.[2] | people) as $who | (.[4] == 1 and .[5] == 0) as $unread | (when) as $date |
         ((if .[4] == 2 then "you: " else "" end) + ((.[1] | flat) as $b | if $b != "" then $b elif (.[9] | length) > 0 then "(attachment)" else "" end)) as $last |
         [(if $sort == "name" then ($who | ascii_downcase) else (9999999999999 - .[3] | tostring | ("0" * (16 - length)) + .) end),
          "\($dev)/\(.[6])",
-         "\(if $unread then "\($new)●\($r)" else " " end) \($name)\(if $sort == "name" then $hl else "" end)\($who | pad(26))\($r) \($dim)\(if $sort == "recent" then $hl else "" end)\($date)\($r) \($last)",
+         "\(if $unread then "\($new)●\($r)" else " " end) \($name)\(if $sort == "name" then $hl else "" end)\($who | cell_pad(26))\($r) \($dim)\(if $sort == "recent" then $hl else "" end)\($date)\($r) \($last)",
          $who] | @tsv' | sed 's/\\\\/\\/g'
   done < <(kdeconnect::connected) | LC_ALL=C sort -s -t $'\t' -k1,1 | cut -f2- | fzx::glyphs_plain 2 | kdeconnect::_or_note
 }

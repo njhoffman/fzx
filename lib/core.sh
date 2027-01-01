@@ -415,7 +415,59 @@ FZX_AWK_CELLS='
     return out "…" sprintf("%" (w - 1 - n) "s", "")
   }
 '
-unset _fzx_wide _fzx_zero
+# fzx::cells <text> <var>: the same for bash, no fork: the columns the text takes on screen
+fzx::cells() {
+  # a local LC_ALL is put back on return; printable ASCII is a column a character
+  local LC_ALL=C _n
+  _n="${#1}"
+  if [[ "$1" == *[!\ -~]* ]]; then
+    LC_ALL=C.UTF-8
+    _n="${1//[$_fzx_wide]/}"
+    _n=$((${#1} * 2 - ${#_n}))
+    local _z="${1//[$_fzx_zero]/}"
+    _n=$((_n - ${#1} + ${#_z}))
+  fi
+  printf -v "$2" '%s' "$_n"
+}
+# fzx::cell_pad [-k] <text> <width> <var>: the text padded to that many columns, or cut to them with an ellipsis (-k:
+# kept whole when it is longer). printf's %-Ns pads by bytes
+fzx::cell_pad() {
+  local _keep="" _cn _cw _i _ch _cut="" _sum=0
+  [[ "$1" == -k ]] && _keep=1 && shift
+  fzx::cells "$1" _cn
+  if ((_cn <= $2)) || [[ -n "$_keep" ]]; then
+    printf -v "$3" '%s%*s' "$1" "$(($2 > _cn ? $2 - _cn : 0))" ""
+    return
+  fi
+  local LC_ALL=C.UTF-8
+  for ((_i = 0; _i < ${#1}; _i++)); do
+    _ch="${1:_i:1}"
+    fzx::cells "$_ch" _cw
+    ((_sum + _cw > $2 - 1)) && break
+    _cut+="$_ch" _sum=$((_sum + _cw))
+  done
+  printf -v "$3" '%s…%*s' "$_cut" "$(($2 - 1 - _sum))" ""
+}
+# and for jq (prepend it to the program): cells, cell_pad($w), and cell_padm($w), cut in its middle, for names that
+# differ at their end. The ranges are FZX_AWK_CELLS'
+# shellcheck disable=SC2016,SC2034  # jq, not shell; read by the sources
+FZX_JQ_CELLS='
+  def _cell_w: if . < 768 then 1
+    elif . <= 879 or (. >= 8203 and . <= 8207) or (. >= 8400 and . <= 8447) or (. >= 65024 and . <= 65039) then 0
+    elif (. >= 4352 and . <= 4447) or (. >= 11904 and . <= 12350) or (. >= 12353 and . <= 42191) or (. >= 44032 and . <= 55203)
+      or (. >= 63744 and . <= 64255) or (. >= 65072 and . <= 65103) or (. >= 65280 and . <= 65376) or (. >= 65504 and . <= 65510)
+      or (. >= 127744 and . <= 128591) or (. >= 129280 and . <= 129535) or (. >= 129648 and . <= 129791)
+      or (. >= 131072 and . <= 262141) then 2 else 1 end;
+  def cells: reduce (explode[] | _cell_w) as $c (0; . + $c);
+  def _spaces($n): [range(0; $n) | " "] | join("");
+  def _cell_take($w): reduce explode[] as $c ([0, [], true];
+    if .[2] | not then . elif .[0] + ($c | _cell_w) > $w then .[2] = false else [.[0] + ($c | _cell_w), .[1] + [$c], true] end) | .[1] | implode;
+  def _rev: explode | reverse | implode;
+  def _cell_cut($w; $back): _cell_take($w - 1 - $back) as $a | (_rev | _cell_take($back) | _rev) as $b |
+    $a + "…" + $b + _spaces($w - 1 - ($a | cells) - ($b | cells));
+  def cell_pad($w): cells as $n | if $n > $w then _cell_cut($w; 0) else . + _spaces($w - $n) end;
+  def cell_padm($w): cells as $n | if $n > $w then _cell_cut($w; $w - ($w / 2 | floor) - 1) else . + _spaces($w - $n) end;
+'
 # fzx::note_row [-z] <id fields> <message>: a row saying why the list is empty, or what to type: that many empty
 # fields (the rows' ids), then the message, dim. After any header row. Its ids are empty, so `fzx rows` skips it
 # and an action or preview gets what it gets on an empty list (an add still works; a preview of an empty id draws

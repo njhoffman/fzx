@@ -31,7 +31,7 @@ i3::workspaces() {
 
 # i3::source
 i3::source() {
-  local id ws out cls title flags num n mark c
+  local id ws out cls wsc outc title flags num n mark c
   local cur=$'\e['"${FZX_COLORS[i3_focused]:-38;5;114}m" dim=$'\e['"${FZX_COLORS[i3_dim]:-38;5;244}m" urg=$'\e['"${FZX_COLORS[i3_urgent]:-38;5;203}m" r=$'\e[0m'
   [[ -n "${NO_COLOR:+x}" ]] && cur="" dim="" urg="" r=""
   # no i3 to ask is a failure that says so, not an empty list
@@ -40,7 +40,7 @@ i3::source() {
     windows | scratchpad)
       # titles are other people's text (fzx::glyphs_plain, whole lines: the ids have none)
       # shellcheck disable=SC2119
-      i3::tree_windows | while IFS=$'\x1f' read -r id ws out cls title flags; do
+      i3::tree_windows | fzx::glyphs_plain | while IFS=$'\x1f' read -r id ws out cls title flags; do
         if [[ "${FZX_MODE:-windows}" == scratchpad ]]; then [[ "$ws" == __i3_scratch ]] || continue
         else [[ "$ws" == __i3_scratch ]] && continue; fi
         mark=" " c=""
@@ -48,9 +48,11 @@ i3::source() {
         [[ "$flags" == *f* ]] && mark="●" c="$cur"
         [[ "$flags" == *u* ]] && mark="!" c="$urg"
         [[ "$ws" == __i3_scratch ]] && ws=scratch out=""
-        printf '%s\t%s%s %-8s%s %s%-6s%s %-16.16s %s\n' "$id" "$c" "$mark" "$ws" "$r" "$dim" "$out" "$r" "$cls" "$title"
-      done | fzx::glyphs_plain |
-        fzx::or_note 1 "$([[ "${FZX_MODE:-windows}" == scratchpad ]] && echo "the scratchpad is empty" || echo "no windows open")"
+        fzx::cell_pad -k "$ws" 8 wsc
+        fzx::cell_pad -k "$out" 6 outc
+        fzx::cell_pad "$cls" 16 cls
+        printf '%s\t%s%s %s%s %s%s%s %s %s\n' "$id" "$c" "$mark" "$wsc" "$r" "$dim" "$outc" "$r" "$cls" "$title"
+      done | fzx::or_note 1 "$([[ "${FZX_MODE:-windows}" == scratchpad ]] && echo "the scratchpad is empty" || echo "no windows open")"
       ;;
     workspaces)
       i3::workspaces | while IFS=$'\x1f' read -r ws out num flags n; do
@@ -59,7 +61,9 @@ i3::source() {
         [[ "$flags" == *v* ]] && mark="○"
         [[ "$flags" == *f* ]] && mark="●" c="$cur"
         [[ "$flags" == *u* ]] && mark="!" c="$urg"
-        printf '%s\t%s%s %-12s%s %s%-6s%s %s\n' "$ws" "$c" "$mark" "$ws" "$r" "$dim" "$out" "$r" "$(fzx::plural "$n" window)"
+        fzx::cell_pad -k "$ws" 12 wsc
+        fzx::cell_pad -k "$out" 6 outc
+        printf '%s\t%s%s %s%s %s%s%s %s\n' "$ws" "$c" "$mark" "$wsc" "$r" "$dim" "$outc" "$r" "$(fzx::plural "$n" window)"
       done
       ;;
     *)

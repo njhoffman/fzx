@@ -143,12 +143,12 @@ git::dates() {
   GIT_DATE_VARS=(-v "dates=$GIT_DATES" -v "datew=${FZX_DATE_WIDTHS[$GIT_DATES]}" -v "now=${EPOCHSECONDS:-$(date +%s)}"
     -v "sort=${FZX_SORT:-}" -v "hl=${FZX_COLORS[sorted]:-4}" -v "dimc=${FZX_COLORS[dim]:-38;5;244}" "${FZX_HEADER_VARS[@]}")
 }
-# for awk, after FZX_AWK_AGE, FZX_AWK_DATE and FZX_HEADER_AWK: cell(color, text, width, on), a padded column, marked when
+# for awk under a UTF-8 locale, after FZX_AWK_AGE, FZX_AWK_DATE, FZX_HEADER_AWK and FZX_AWK_CELLS: cell(color, text, width, on), a padded column, marked when
 # the list is sorted by it; date_cell(color, epoch, day, on) and date_head(name, on), the date column with the space after
 # it, nothing when dates are off
 # shellcheck disable=SC2016  # awk
 GIT_AWK_CELLS='
-  function cell(color, text, w, on) { return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (w - length(text) > 0 ? w - length(text) : 0) "s", "") }
+  function cell(color, text, w, on,  n) { n = w - cells(text); return "\033[" color (on ? ";" hl : "") "m" text "\033[0m" sprintf("%" (n > 0 ? n : 0) "s", "") }
   function date_cell(color, at, day, on) { return dates == "off" ? "" : cell(color, date_text(dates, now - at, day), datew, on) " " }
   function date_head(name, on) { return dates == "off" ? "" : hcell(name, datew, 0, on) " " }
 '
@@ -259,7 +259,7 @@ git::source_log() {
   [[ " ${FZX_TOGGLES:-} " == *" tree "* && -z "$keyed" ]] && args+=(--graph)
   git::dates
   git::g log "${args[@]}" --format=$'\x1f%H\x1f%h\x1f%at\x1f%as\x1f%<(14,trunc)%an\x1f%C(auto)%d%C(reset)\x1f%s' -- |
-    LC_ALL=C.UTF-8 awk -F '\037' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+    LC_ALL=C.UTF-8 awk -F '\037' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       function head(graph, w) {
         gsub(/\033\[[0-9;:]*m/, "", graph)
         print (keyed ? "\t" : "") "\t" sprintf("%" length(graph) "s", "") hcell("HASH", w, 0, 0) " " date_head("DATE", !keyed) \
@@ -308,7 +308,7 @@ git::source_branches() {
   # filtered on the full ref name: newer git shortens refs/remotes/origin/HEAD to just "origin"
   git::g for-each-ref --sort="$order" refs/heads refs/remotes \
     --format=$'%(refname)\t%(refname:lstrip=2)\t%(HEAD)\t%(upstream:track)\t%(committerdate:unix)\t%(committerdate:short)\t%(subject)' |
-    LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+    LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       BEGIN {
         if (sort == "") sort = "recent"
         # COMMITTED and its arrow
@@ -333,7 +333,7 @@ git::source_stash() {
   git::dates
   fzx::header_print 1 "$([[ -n "$keyed" ]] && echo MESSAGE || echo DATE)" STASH 9 0 \
     "${GIT_DATE_HEAD[@]}" MESSAGE 0 0
-  LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+  LC_ALL=C.UTF-8 awk -F'\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       { s = substr($0, length($1 $2 $3 $4) + 5); gsub(/\t/, " ", s)
         b = s; sub(/^(WIP on|On) /, "", b); sub(/: .*/, "", b)
         printf "%s%s\t%s %s%s\t%s\n", keyed ? "k" tolower(b) "\t" : "", $1, cell("'"${FZX_COLORS[white]:-38;5;255}"'", $1, 9, 0),
@@ -352,7 +352,7 @@ git::source_tags() {
   fzx::header_print 1 "$by" TAG 24 0 "${GIT_DATE_HEAD[@]}" SUBJECT 0 0
   git::g for-each-ref "${by_ref[@]}" refs/tags \
     --format=$'%(refname:lstrip=2)\t%(creatordate:unix)\t%(creatordate:short)\t%(objecttype)\t%(subject)' |
-    LC_ALL=C.UTF-8 awk -F'\t' "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+    LC_ALL=C.UTF-8 awk -F'\t' "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       { kind = $4 == "tag" ? "" : "\033[" dimc "mlightweight\033[0m "
         printf "%s\t%s %s%s%s\n", $1, cell("'"${FZX_COLORS[name]:-1;38;5;117}"'", $1, 24, sort == "version"),
           date_cell("32", $2, $3, sort != "version"), kind, $5 }' | git::emoji | fzx::or_note 1 "no tags"
@@ -371,7 +371,7 @@ git::source_reflog() {
   git::g reflog show --max-count="${FZX_GIT_LOG_LIMIT:-1000}" --color=always --no-show-signature --date='format:%s %Y-%m-%d' \
     --format=$'%H\t%ct\t%cs\t%h\t%gd\t%gs' "${GIT_REV:-HEAD}" -- |
     # the fourth field tells apart the entries of one commit: which of them it is, from the oldest
-    LC_ALL=C.UTF-8 awk -F '\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$GIT_AWK_CELLS"'
+    LC_ALL=C.UTF-8 awk -F '\t' -v keyed="$keyed" "${GIT_DATE_VARS[@]}" "$FZX_AWK_AGE$FZX_AWK_DATE$FZX_HEADER_AWK$FZX_AWK_CELLS$GIT_AWK_CELLS"'
       { id[NR] = $1; at[NR] = $2; day[NR] = $3; hash[NR] = $4; sel = $5
         text[NR] = substr($0, length($1 $2 $3 $4 $5) + 6)
         if (match(sel, /@[{][0-9]+ [0-9-]+[}]$/)) {
@@ -403,13 +403,14 @@ git::source_worktrees() {
   fzx::require header
   fzx::header_print 1 "$([[ -n "$keyed" ]] && echo BRANCH || echo PATH)" "" 1 0 PATH 50 0 BRANCH 0 0
   git::g worktree list --porcelain |
-    awk -v top="$GIT_TOP" -v home="$HOME" -v keyed="$keyed" -v hl="${FZX_COLORS[sorted]:-4}" -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" '
+    LC_ALL=C.UTF-8 awk -v top="$GIT_TOP" -v home="$HOME" -v keyed="$keyed" -v hl="${FZX_COLORS[sorted]:-4}" \
+      -v dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" "$FZX_AWK_CELLS"'
       function flush(  on) {
         if (path == "") return
         shown = path; if (index(shown, home "/") == 1) shown = "~" substr(shown, length(home) + 1)
         cur = path == top ? "\033[32m*\033[0m" : " "; on = keyed ? ";" hl : ""
         ref = bare ? dim "bare\033[0m" : branch != "" ? "\033[32" on "m" branch "\033[0m" : dim "detached\033[0m"
-        pad = sprintf("%" (50 > length(shown) ? 50 - length(shown) : 0) "s", "")
+        pad = sprintf("%" (50 > cells(shown) ? 50 - cells(shown) : 0) "s", "")
         if (!keyed) shown = "\033[" hl "m" shown "\033[0m"
         printf "%s%s\t%s %s%s %s \033['"${FZX_COLORS[text]:-38;5;252}"'m%s\033[0m%s\n", keyed ? (branch == "" ? "2" : "1" tolower(branch)) "\t" : "",
           path, cur, shown, pad, ref, substr(head, 1, 8), flags

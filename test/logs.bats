@@ -325,3 +325,17 @@ CFG
   # a line with colors of its own is left as it is
   [ "${lines[3]}" = $'\e[31mown colors\e[0m' ]
 }
+
+@test "logs: names in wide characters or past the column keep the sizes in place" {
+  mkdir -p "$BATS_TEST_TMPDIR/logs"
+  local n l
+  for n in plain 日本語 a-name-that-is-longer-than-the-column; do echo x > "$BATS_TEST_TMPDIR/logs/$n.log"; done
+  mkdir -p "$FZX_CONFIG_DIR/modules/logs"
+  printf 'FZX_LOGS_FILES=()\nFZX_LOGS_GLOBS=("%s/logs/*.log")\n' "$BATS_TEST_TMPDIR" > "$FZX_CONFIG_DIR/modules/logs/config.sh"
+  for n in recent name; do
+    FZX_SORT="$n" FZX_SORT_HEADER=1 run "$MODS/logs/source.sh"
+    [ "${#lines[@]}" -eq 4 ]
+    for l in "${lines[@]:1}"; do [ "$(cell_of "$l" " 2B ")" = "$(($(cell_of "${lines[0]}" SIZE) + 1))" ]; done
+  done
+  [[ "$output" == *"a-name-that-is-longer-than-"*"…"* ]]
+}

@@ -71,8 +71,11 @@ logs::source_files() {
       name) key="${name,,}" ;;
       *) printf -v key '%015d' "$((999999999999999 - mtime))" ;;
     esac
-    printf -v shown '%-28s' "$name"
-    [[ "$sort" == name ]] && shown=$'\e['"${hl}m$name"$'\e[0m'"${shown:${#name}}"
+    fzx::cell_pad "$name" 28 shown
+    if [[ "$sort" == name ]]; then
+      name="${shown%"${shown##*[! ]}"}"
+      shown=$'\e['"${hl}m$name"$'\e[0m'"${shown:${#name}}"
+    fi
     h="$(logs::size "$size")"
     printf -v h '%*s%s' "$((5 - ${#h}))" "" $'\e['"${FZX_COLORS[logs_path]:-38;5;152}""$([[ "$sort" == size ]] && printf ';%s' "$hl")m$h"$'\e[0m'
     age=$((EPOCHSECONDS - mtime))

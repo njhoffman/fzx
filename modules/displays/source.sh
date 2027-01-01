@@ -138,7 +138,7 @@ displays::source() {
   case "${FZX_MODE:-outputs}" in
     outputs)
       local -A labels=()
-      local all=0 name state primary mode rate pos rot pref
+      local all=0 name shown label state primary mode rate pos rot pref
       displays::labels labels
       [[ " ${FZX_TOGGLES:-} " == *" all "* ]] && all=1
       # fields split on \x1f: tabs, being whitespace to read, would merge the empty ones
@@ -155,7 +155,9 @@ displays::source() {
             off) what="off${pref:+ (preferred $pref)}" ;;
             *) c="$dim" what="disconnected" ;;
           esac
-          printf '%s\t%s\t%s%s %-8s%s %-22s %s%s%s%s\n' "$name" "$state" "$c" "$mark" "$name" "$r" "${labels[$name]:-}" \
+          fzx::cell_pad -k "$name" 8 shown
+          fzx::cell_pad "${labels[$name]:-}" 22 label
+          printf '%s\t%s\t%s%s %s%s %s %s%s%s%s\n' "$name" "$state" "$c" "$mark" "$shown" "$r" "$label" \
             "$c" "$what" "${primary:+  primary}" "$r"
         done | fzx::or_note 2 "no outputs: xrandr answered nothing ${DISPLAY:+on $DISPLAY}${DISPLAY:-(DISPLAY is not set)}"
       ;;
@@ -170,11 +172,12 @@ displays::source() {
       ;;
     profiles)
       displays::profiles | while IFS=$'\t' read -r name kind marks; do
-        local c="" note=""
+        local c="" note="" shown
         [[ "$marks" == *'+'* ]] || c="$dim"
         [[ "$marks" == *'*'* ]] && note="default here"
         [[ "$marks" == *'+'* && -z "$note" ]] && note="fits"
-        printf '%s\t%s\t%s%-60s%s %s%-7s%s %s\n' "$name" "$kind" "$c" "$name" "$r" "$dim" "$kind" "$r" "$note"
+        fzx::cell_pad -k "$name" 60 shown
+        printf '%s\t%s\t%s%s%s %s%-7s%s %s\n' "$name" "$kind" "$c" "$shown" "$r" "$dim" "$kind" "$r" "$note"
       done | fzx::or_note 2 "no saved profiles"
       ;;
     *)

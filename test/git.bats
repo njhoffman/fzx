@@ -1507,3 +1507,19 @@ EOF2
   FZX_MODE=clean run "$GIT_DIR_MOD/actions.sh" drop -- "$REAL/\"t\\tab \\0331\""
   [ ! -e "$tab" ] && [ -e "u space.txt" ] || false
 }
+
+@test "authors and branches in wide characters keep the columns" {
+  git stash -q
+  git switch -qc 枝の名前
+  echo w > w && git add w && GIT_AUTHOR_NAME=山田太郎 git commit -qm subjectwide
+  FZX_TOGGLES="" run src log
+  [ "$(cell_of "$(head -1 <<< "$output")" subjectwide)" -ge 0 ]
+  local n
+  # a %d decoration sits before the subject: the column after the author is the one that counts
+  for n in author recent; do
+    FZX_SORT="$n" FZX_TOGGLES="" run src log
+    [ "$(printf '%s\n' "$output" | sed $'s/\u00a0.*/|/' | while IFS= read -r l; do cell_of "$l" '|'; done | sort -u | wc -l)" = 1 ]
+  done
+  FZX_TOGGLES="" run src branches
+  [ "$(cell_of "$(grep 枝の名前 <<< "$output")" subjectwide)" = "$(cell_of "$(grep $'^feature\t' <<< "$output")" "feature work")" ]
+}

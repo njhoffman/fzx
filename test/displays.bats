@@ -201,3 +201,9 @@ displayd start" ]
   FZX_MODE=outputs "$DSP/source.sh" > /dev/null
   grep -qx 'xrandr --query' "$CALLS"
 }
+
+@test "outputs: displayd's names in wide characters, or past the column, keep the modes in place" {
+  sed -i -e 's/LGD 061f/画面の名前/' -e 's/XEC ES-24C1\\n/A monitor with a name that is long\\n/' "$BATS_TEST_TMPDIR/bin/displayd"
+  run src outputs
+  [ "$(cell_of "${lines[1]}" 1920x1080@)" = 34 ] && [ "$(cell_of "${lines[2]}" "off (")" = 34 ] || false
+}
