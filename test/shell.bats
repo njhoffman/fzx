@@ -549,6 +549,10 @@ STUB
   stub_problems
   src problems > /dev/null
   export FZX_MODE=problems
+  # nothing downloaded yet, the directory and its parent missing: still the file itself
+  FZX_SHELL_COMPLETION_SOURCES="$BATS_TEST_TMPDIR/none/completions/sources" "$SH/actions.sh" edit tool problem:bad-spec:arguments:
+  grep -qxF -- "$PROG" "$BATS_TEST_TMPDIR/editor.args"
+  rm "$BATS_TEST_TMPDIR/editor.args"
   "$SH/actions.sh" edit tool problem:bad-spec:arguments:
   grep -qxF -- "$PROG" "$BATS_TEST_TMPDIR/editor.args"
   export FZX_SHELL_COMPLETION_SOURCES="$BATS_TEST_TMPDIR/sources"

@@ -6,6 +6,13 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.245.1] - 2026-12-31
+
+### Fixed
+
+- shell:completions, shell:problems and shell:matches: edit opens the completion in your editor on a machine where zsh-complete
+  has downloaded nothing yet; it ran `zsh-complete overrides` there, whatever the file.
+
 ## [0.245.0] - 2026-12-31
 
 ### Added
@@ -4444,7 +4451,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.1...HEAD
+[0.245.1]: https://github.com/njhoffman/fzx/compare/v0.245.0...v0.245.1
 [0.245.0]: https://github.com/njhoffman/fzx/compare/v0.244.0...v0.245.0
 [0.244.0]: https://github.com/njhoffman/fzx/compare/v0.243.0...v0.244.0
 [0.243.0]: https://github.com/njhoffman/fzx/compare/v0.242.1...v0.243.0

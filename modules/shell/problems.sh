@@ -134,8 +134,9 @@ shell::preview_problem() {
 shell::edit_completion() {
   local data="${FZX_SHELL_COMPLETION_SOURCES:-${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions/sources}" z real editor=()
   real="$(readlink -f -- "$1")"
+  # empty when its parent is missing too (nothing was ever downloaded): then it would match every path
   data="$(readlink -f -- "$data")"
-  if [[ "$real" == "$data"/*/* || "$real" == "${data%/sources}"/overrides/*/* ]] && shell::zsh_complete z; then
+  if [[ -n "$data" && ("$real" == "$data"/*/* || "$real" == "${data%/sources}"/overrides/*/*) ]] && shell::zsh_complete z; then
     real="${real#"${data%/sources}"/}"
     "$z" overrides --edit "${real#*/}"
     fzx::pause $?
