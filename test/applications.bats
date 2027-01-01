@@ -200,3 +200,30 @@ gtk-launch kde-tool.desktop" ]
   [ "$status" -eq 1 ]
   [[ "$output" == *"no-such-program --go failed (exit 127)"* ]]
 }
+
+@test "one reader: CRs and blanks around the = are the file's, in the list, the preview, the actions and what is copied" {
+  printf '%s\r\n' "[Desktop Entry]" "Type = Application" "Name = Dos App" "Comment = From afar" "Exec = $BATS_TEST_TMPDIR/rec --all" \
+    "Icon = dos" "Actions = new;" "" "[Desktop Action new]" "Name = New One" "Exec = $BATS_TEST_TMPDIR/rec %i %c" > "$S/dos.desktop"
+  printf '#!/usr/bin/env bash\nprintf "%%s|" "$@" > "%s/ran"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/rec"
+  chmod +x "$BATS_TEST_TMPDIR/rec"
+  run "$APPS/source.sh"
+  [[ "$output" == *$'\tDos App\tdos'* ]]
+  FZX_APPLICATIONS_ICON_ROWS=0 run "$APPS/preview.sh" "$S/dos.desktop" dos.desktop
+  [ "${lines[0]}" = "Dos App" ] && [ "${lines[1]}" = "From afar" ] || false
+  [[ "$output" == *"exec        $BATS_TEST_TMPDIR/rec --all"$'\n'* && "$output" == *$'actions\n  New One\n'* ]]
+  FZX_MODE=actions run "$APPS/source.sh" --file "$S/dos.desktop"
+  [[ "$output" == "$S/dos.desktop#action:new"$'\tnew\tNew One '*$'\tNew One\t' ]]
+  "$APPS/actions.sh" copy-exec "$S/dos.desktop"
+  [ "$(< "$BATS_TEST_TMPDIR/clipboard")" = "$BATS_TEST_TMPDIR/rec --all" ]
+  "$APPS/actions.sh" launch "$S/dos.desktop#action:new"
+  local i
+  for ((i = 0; i < 30; i++)); do [[ -s "$BATS_TEST_TMPDIR/ran" ]] && break; sleep 0.1; done
+  [ "$(< "$BATS_TEST_TMPDIR/ran")" = "--icon|dos|Dos App|" ]
+}
+
+@test "copy-exec: an entry without an Exec line says so, and copies nothing" {
+  entry "$S/bus.desktop" "[Desktop Entry]" "Type=Application" "Name=Bus" "DBusActivatable=true"
+  run "$APPS/actions.sh" copy-exec "$S/bus.desktop"
+  [ "$status" -eq 1 ] && [[ "$output" == *"no Exec line"* ]] || false
+  [ ! -e "$BATS_TEST_TMPDIR/clipboard" ]
+}
