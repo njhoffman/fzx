@@ -16,7 +16,8 @@ snippets::preview() {
   else
     printf '%s%s%s\n\n' "$b" "$(< "${f%/value}/name")" "$r"
   fi
-  command cat -v -- "$f"
+  # text from anywhere: no escape in it reaches the terminal
+  LC_ALL=C tr -d '\000-\010\013-\037\177' < "$f" | LC_ALL=C sed 's/\xc2[\x80-\x9f]//g'
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

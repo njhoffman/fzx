@@ -28,7 +28,8 @@ WINDOW_CLOSED = 17
 
 
 def clean(text):
-    return " ".join(str(text).split())
+    # a title cut inside an emoji ends in half of it, which cannot be written out
+    return " ".join(str(text).encode("utf-8", "replace").decode("utf-8").split())
 
 
 def lz4_block(data):

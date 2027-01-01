@@ -177,3 +177,11 @@ STUB
   [ "$(cat "$FZX_STATE_DIR/snippets/saved/$idb/value")" = one ]
   [ ! -e "$FZX_STATE_DIR/snippets/saved/$ida" ]
 }
+
+@test "preview: text that is not ASCII as it is, escapes taken out" {
+  load_libs log snippets
+  fzx::paste_record capture $'caf\u00e9 \u2713 \e[31mred'
+  run "$SNP/preview.sh" "$(FZX_MODE=history "$SNP/source.sh" | head -1 | cut -f1)"
+  FZX_MODE=history run "$SNP/preview.sh" "$(FZX_MODE=history "$SNP/source.sh" | head -1 | cut -f1)"
+  [[ "$output" == *$'caf\u00e9 \u2713 [31mred'* ]]
+}

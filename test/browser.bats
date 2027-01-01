@@ -294,3 +294,26 @@ google-chrome|--profile-directory=Profile 2|https://w/|https://w2/|" ]
   calls_settle 1
   [ "$(cat "$BATS_TEST_TMPDIR/calls")" = "firefox|--profile|$far|https://a/|" ]
 }
+
+@test "tabs: a title cut inside an emoji is cleaned, and the tabs after it still list" {
+  run python3 -I -B -c "
+import importlib.util, sys
+s = importlib.util.spec_from_file_location('tabs', '$BR/tabs.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.clean('cut \ud83d')); print(m.clean('next'))"
+  [ "$status" -eq 0 ]
+  [[ "${lines[0]}" == "cut "* && "${lines[1]}" == next ]]
+}
+
+@test "firefox: every directory that is there is read (snap, flatpak, XDG), when none is named" {
+  cat > "$FZX_CONFIG_DIR/modules/browser/config.sh" << EOF
+FZX_BROWSER_CHROMIUM_DIRS=([chrome]="$CH")
+EOF
+  export HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$HOME/snap/firefox/common/.mozilla" "$HOME/.config/mozilla"
+  cp -r "$FF" "$HOME/snap/firefox/common/.mozilla/firefox"
+  run src history
+  [[ "$output" == *fox.example* ]]
+  mv "$HOME/snap/firefox/common/.mozilla/firefox" "$HOME/.config/mozilla/firefox"
+  run src history
+  [[ "$output" == *fox.example* ]]
+}

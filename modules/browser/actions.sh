@@ -5,25 +5,29 @@
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# browser::_firefox_cmd <profile directory name>: BROWSER_CMD, the Firefox that owns the profile:
-# FZX_BROWSER_FIREFOX_CMD when set, Developer Edition's for dev-edition-* profiles, else firefox
+# browser::_firefox_cmd <profile directory>: BROWSER_CMD (its words), the Firefox that owns the profile:
+# FZX_BROWSER_FIREFOX_CMD when set, Developer Edition's for dev-edition-* profiles, the flatpak for its own, else firefox
 browser::_firefox_cmd() {
   local c
-  BROWSER_CMD=""
+  BROWSER_CMD=()
   if [[ -n "${FZX_BROWSER_FIREFOX_CMD:-}" ]]; then
-    BROWSER_CMD="$FZX_BROWSER_FIREFOX_CMD"
+    BROWSER_CMD=("$FZX_BROWSER_FIREFOX_CMD")
     return 0
   fi
-  if [[ "$1" == *dev-edition* ]]; then
+  if [[ "$1" == */.var/app/org.mozilla.firefox/* ]]; then
+    BROWSER_CMD=(flatpak run org.mozilla.firefox)
+    return 0
+  fi
+  if [[ "${1##*/}" == *dev-edition* ]]; then
     for c in firefox-devedition firefox-developer-edition /usr/lib/firefox-devedition/firefox \
       /opt/firefox-developer-edition/firefox; do
       if [[ "$c" == /* && -x "$c" ]] || { [[ "$c" != /* ]] && command -v "$c" > /dev/null; }; then
-        BROWSER_CMD="$c"
+        BROWSER_CMD=("$c")
         return 0
       fi
     done
   fi
-  command -v firefox > /dev/null && BROWSER_CMD=firefox
+  command -v firefox > /dev/null && BROWSER_CMD=(firefox)
   return 0
 }
 
@@ -44,15 +48,16 @@ browser::open() {
     name="${src%%:*}" prof="${src#*:}"
     mapfile -t list <<< "${urls[$src]%$'\n'}"
     if [[ "$name" == firefox ]]; then
-      browser::_firefox_cmd "$prof"
-      if [[ -z "$BROWSER_CMD" ]]; then
+      # where profiles.ini has it: a profile can be anywhere
+      dir="$(FZX_TOGGLES=firefox browser::profiles | S="$src" awk -F'\t' '$1 == ENVIRON["S"] { print $3; exit }')"
+      dir="${dir:-${FZX_BROWSER_FIREFOX_DIR:-${FZX_BROWSER_FIREFOX_DIRS[0]}}/$prof}"
+      browser::_firefox_cmd "$dir"
+      if ((${#BROWSER_CMD[@]} == 0)); then
         printf 'browser: no firefox to open %s with\n' "$prof" >&2
         rc=1
         continue
       fi
-      # where profiles.ini has it: a profile can be anywhere
-      dir="$(FZX_TOGGLES=firefox browser::profiles | S="$src" awk -F'\t' '$1 == ENVIRON["S"] { print $3; exit }')"
-      fzx::spawn "$BROWSER_CMD" --profile "${dir:-${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/$prof}" "${list[@]}" || rc=1
+      fzx::spawn "${BROWSER_CMD[@]}" --profile "$dir" "${list[@]}" || rc=1
     else
       cmd="${FZX_BROWSER_CHROMIUM_CMDS[$name]:-}"
       if [[ -z "$cmd" ]] || ! command -v "$cmd" > /dev/null; then

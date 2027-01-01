@@ -143,16 +143,25 @@ capture::_inline() {
 }
 
 # capture::read <pane>: capture::lines, from the snapshot for the origin pane when there is one; the
-# visible toggle keeps the screen's lines
+# visible toggle keeps the screen's lines. Another pane's are kept as they were read (capture::pane_file), for the preview
 capture::read() {
-  local file
+  local file tmp
   capture::snapshot_file file
   if [[ "$1" == "$CAPTURE_ORIGIN" && -n "$file" && -f "$file" ]]; then
     if [[ " ${FZX_TOGGLES:-} " == *" visible "* ]]; then awk -F'\t' '$2 == "vis"' "$file"; else command cat -- "$file"; fi
   else
-    capture::lines "$1"
+    capture::pane_file "$1" file
+    if [[ -n "$file" ]] && mkdir -p -- "${file%/*}" && fzx::mktemp tmp; then
+      capture::lines "$1" | fzx::tee "$tmp"
+      mv -f -- "$tmp" "$file"
+    else
+      capture::lines "$1"
+    fi
   fi
 }
+
+# capture::pane_file <pane> <var>: where the session keeps the lines the list read of a pane (empty outside one)
+capture::pane_file() { printf -v "$2" '%s' "${FZX_SESSION_DIR:+$FZX_SESSION_DIR/capture/${1#%}}"; }
 
 # capture::extract <mode>: "y<TAB>where<TAB>text" lines -> "value<TAB>where<TAB>y" per value, the first
 # (nearest) place of each. Plain text only: nothing is run or pasted. ips: IPv4, then IPv6 (see ipv6()).

@@ -229,7 +229,7 @@ src() { FZX_MODE="$1" "$CAP/source.sh" "${@:2}"; }
   [[ "$(fzf_bind alt-.)" == *'_cb transform pane next --pane '* ]]
   # paste reports in the footer (notify): the pane it went to is hidden behind fzx
   [[ "$(fzf_bind alt-V)" == *'_cb notify paste --pane '* ]]
-  [[ "$(fzf_bind alt-O)" == *'_cb action open --pane '* ]]
+  [[ "$(fzf_bind alt-O)" == *'_cb notify open --pane '* ]]
   [[ "$(fzf_bind ctrl-e)" == *'execute('*'_cb action edit --pane '* ]]
   [[ "$(fzf_bind ctrl-y)" == *'builtin copy {+s1}'* || "$(fzf_bind ctrl-y)" == *'copy'*'{+s1}'* ]]
   run "$FZX" -m tmux:urls
@@ -472,4 +472,22 @@ shown_last() { [[ "$(tail -n 1 "$BATS_TEST_TMPDIR/shown" 2> /dev/null)" == "$1" 
   run "$CAP/preview.sh" --pane "$PANE" -- "$(cut -f1 <<< "$row")" "$y"
   [ "$status" -eq 0 ]
   [[ "$output" == *heart-* && "$output" != *$'\xef\xb8\x8f'* && "$output" != *$'\xe2\x80\x8d'* ]]
+}
+
+@test "preview: another pane's hit is marked by the lines the list read, wrapped ones counted as it counts them" {
+  local other n hit
+  other="$(tmux new-window -d -P -F '#{pane_id}' 'bash --noprofile --norc')"
+  # two wrapped lines above, and the same value on lines one apart: a count by screen rows lands on another of them
+  fill "printf 'w%.0s' {1..500}; echo; printf 'v%.0s' {1..500}; echo; for i in 1 2 3 4 5 6; do echo same-\$i https://example.com/p; done" "$other"
+  export FZX_SESSION=s FZX_SESSION_DIR="$BATS_TEST_TMPDIR/s" FZX_ORIGIN_PANE="$PANE"
+  mkdir -p "$FZX_SESSION_DIR/state"
+  printf '%s' "$other" > "$FZX_SESSION_DIR/state/capture_pane"
+  run src urls
+  [ -s "$FZX_SESSION_DIR/capture/${other#%}" ]
+  for n in 1 4; do
+    hit="$(awk -F'\t' -v w="same-$n " 'index($3, w) == 1 { print $1; exit }' "$FZX_SESSION_DIR/capture/${other#%}")"
+    [ -n "$hit" ]
+    FZX_MODE=urls run "$CAP/preview.sh" -- https://example.com/p "$hit" "$other"
+    [[ "$output" == *"▶ same-$n https"* ]]
+  done
 }

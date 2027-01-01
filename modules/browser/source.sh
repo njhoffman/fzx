@@ -26,9 +26,12 @@ browser::profiles() {
     done
   fi
   if [[ "$toggles" == *" firefox "* ]]; then
-    ini="${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}/profiles.ini"
-    [[ -f "$ini" ]] || return 0
-    awk -v root="${ini%/*}" '
+    local roots=("${FZX_BROWSER_FIREFOX_DIRS[@]}")
+    [[ -n "${FZX_BROWSER_FIREFOX_DIR:-}" ]] && roots=("$FZX_BROWSER_FIREFOX_DIR")
+    for dir in "${roots[@]}"; do
+      ini="$dir/profiles.ini"
+      [[ -f "$ini" ]] || continue
+      awk -v root="${ini%/*}" '
       function flush() {
         if (path != "") printf "firefox:%s\tfirefox %s\t%s\n", base(path), (name != "" ? name : base(path)), (rel ? root "/" path : path)
         path = ""; name = ""; rel = 1
@@ -39,7 +42,8 @@ browser::profiles() {
       prof && /^Path=/ { path = substr($0, 6) }
       prof && /^IsRelative=/ { rel = (substr($0, 12) == "1") }
       END { flush() }' "$ini" | while IFS=$'\t' read -r src label d; do
-      [[ -f "$d/places.sqlite" ]] && printf '%s\t%s\t%s\n' "$src" "$label" "$d"
+        [[ -f "$d/places.sqlite" ]] && printf '%s\t%s\t%s\n' "$src" "$label" "$d"
+      done
     done
     return 0
   fi

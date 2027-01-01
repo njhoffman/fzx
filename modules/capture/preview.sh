@@ -24,22 +24,23 @@ capture::preview() {
   from=$((y - 8)) to=$((y + 8))
   ((from < -CAPTURE_HISTORY)) && from=$((-CAPTURE_HISTORY))
   ((to > CAPTURE_HEIGHT - 1)) && to=$((CAPTURE_HEIGHT - 1))
-  # the hit's line highlighted, the value within it marked: the line nearest y that holds the value (joined
-  # wrapped lines can shift the count by a few). The origin pane from the snapshot (fzf may be on it now).
+  # the hit's line highlighted, the value within it marked: the line nearest y that holds the value. The lines are those
+  # the list read, numbered as it did (wrapped ones joined): the origin pane's snapshot (fzf may be on it now), another
+  # pane's own; outside a session they are read again
   local file
   capture::snapshot_file file
-  if [[ "$CAPTURE_PANE" == "$CAPTURE_ORIGIN" && -n "$file" && -f "$file" ]]; then
-    awk -F'\t' -v from="$from" -v to="$to" '$1 >= from && $1 <= to { t = $0; sub(/^[^\t]*\t[^\t]*\t/, "", t); print $1 "\t" t }' "$file" |
-      sort -t $'\t' -k1,1n | cut -f2-
-  else
-    command tmux capture-pane -p -J -t "$CAPTURE_PANE" -S "$from" -E "$to"
-  fi |
+  [[ "$CAPTURE_PANE" == "$CAPTURE_ORIGIN" && -f "$file" ]] || capture::pane_file "$CAPTURE_PANE" file
+  if [[ -n "$file" && -f "$file" ]]; then command cat -- "$file"; else FZX_TOGGLES="" capture::lines "$CAPTURE_PANE"; fi |
+    awk -F'\t' -v from="$from" -v to="$to" '$1 >= from && $1 <= to { t = $0; sub(/^[^\t]*\t[^\t]*\t/, "", t); print $1 "\t" t }' |
+    sort -t $'\t' -k1,1n |
     # the value through the environment: -v would read its backslashes as escapes
-    CAPTURE_VALUE="$value" awk -v at="$((y - from + 1))" -v d="$D" -v h="$H" -v r="$R" '
+    CAPTURE_VALUE="$value" awk -v at="$y" -v d="$D" -v h="$H" -v r="$R" '
       BEGIN { v = ENVIRON["CAPTURE_VALUE"] }
-      { l[NR] = $0; if (v != "" && index($0, v)) { dist = NR > at ? NR - at : at - NR; if (best == "" || dist < bd) { best = NR; bd = dist } } }
+      { i = index($0, "\t"); n = substr($0, 1, i - 1) + 0; l[NR] = substr($0, i + 1); dist = n > at ? n - at : at - n
+        if (near == "" || dist < nd) { near = NR; nd = dist }
+        if (v != "" && index(l[NR], v)) { if (best == "" || dist < bd) { best = NR; bd = dist } } }
       END {
-        if (best == "") best = at
+        if (best == "") best = near
         for (i = 1; i <= NR; i++) {
           if (i != best) { print d "  " l[i] r; continue }
           t = l[i]; j = index(t, v)

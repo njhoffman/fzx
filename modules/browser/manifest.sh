@@ -9,8 +9,9 @@ browser::manifest() {
 
 # browser::_dirs: the profile parents that exist (Chromium-family config directories, Firefox's)
 browser::_dirs() {
-  local d
-  for d in "${FZX_BROWSER_CHROMIUM_DIRS[@]}" "${FZX_BROWSER_FIREFOX_DIR:-$HOME/.mozilla/firefox}"; do
+  local d fox=("${FZX_BROWSER_FIREFOX_DIRS[@]}")
+  [[ -n "${FZX_BROWSER_FIREFOX_DIR:-}" ]] && fox=("$FZX_BROWSER_FIREFOX_DIR")
+  for d in "${FZX_BROWSER_CHROMIUM_DIRS[@]}" "${fox[@]}"; do
     [[ -d "$d" ]] && printf '%s\n' "$d"
   done
   return 0
@@ -31,6 +32,8 @@ browser::summary() {
     return 0
   fi
   while IFS= read -r d; do
+    # (Firefox twice, as a package and as a snap: one name)
+    [[ "$d" == */firefox && " ${names[*]} " == *" firefox "* ]] && continue
     case "$d" in
       */google-chrome) names+=(chrome) ;;
       */firefox) names+=(firefox) ;;
