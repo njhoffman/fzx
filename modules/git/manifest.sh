@@ -10,7 +10,7 @@ git::manifest() {
   fzx::entry git:stash "Stashes"
   fzx::entry git:reflog "Where HEAD has been"
   fzx::entry git:worktrees "Linked work trees"
-  fzx::entry git:remotes "Remotes: address, last fetch, ahead and behind"
+  fzx::entry git:remotes "Remotes: last fetch, ahead and behind"
   fzx::entry git:diff "Changed files, diffed"
   fzx::entry git:blame "Tracked files, blamed in the preview"
   fzx::entry git:grep "Search tracked files as you type"

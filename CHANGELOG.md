@@ -6,6 +6,30 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.250.0] - 2027-01-01
+
+### Added
+
+- Marked rows stay marked through the menus (the actions menu left with escape, the main menu) and a move to a popup, a split or
+  back, in the same mode.
+- `find -print0 | fzx`: piped items that end with NUL are detected and listed one a row.
+- git: a merge, rebase, cherry-pick or revert in progress is named in the header, with how far it is, and the actions menu has
+  continue, skip, abort (asks) and, for files in conflict, ours and theirs.
+- git: picking or reverting a merge offers `-m 1`.
+- git:remotes: each remote's address (without its password), branches, last fetch, and how far this branch is ahead and behind;
+  enter opens its branches (`git:branches --remote NAME`), alt-F fetches the selected ones. `git push **<TAB>` and the like complete
+  from it.
+- git works in a bare repository: log, branches, tags, reflog, worktrees and remotes.
+
+### Changed
+
+- tests: the lists take 0.4 s instead of 2.6 s with test-progress 2.4.1.
+
+### Fixed
+
+- git: a repository git refuses (one of another user) says so in git's words; the menu no longer lists modes that cannot run in a
+  bare repository.
+
 ## [0.249.0] - 2027-01-01
 
 ### Added
@@ -4616,7 +4640,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.249.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.250.0...HEAD
+[0.250.0]: https://github.com/njhoffman/fzx/compare/v0.249.0...v0.250.0
 [0.249.0]: https://github.com/njhoffman/fzx/compare/v0.248.0...v0.249.0
 [0.248.0]: https://github.com/njhoffman/fzx/compare/v0.247.0...v0.248.0
 [0.247.0]: https://github.com/njhoffman/fzx/compare/v0.246.1...v0.247.0
