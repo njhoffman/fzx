@@ -834,3 +834,20 @@ names() {
   run bash -c "cd '$B' && FZX_MODE=grep FZF_QUERY=needle '$FILES/source.sh' '$B' needle"
   [[ "$output" != *odd* ]]
 }
+
+@test "replace: a file with two names (a hard link, a symlink) is replaced in once, whichever name a line was picked by; undo puts it all back" {
+  command -v rg > /dev/null || skip "ripgrep not installed"
+  printf 'needle 1\nneedle 2\nneedle 3\n' > "$B/m"
+  ln "$B/m" "$B/m2"
+  ln -s m "$B/m3"
+  replace_session needle
+  export FZX_TOGGLES="" FZX_TTY="$BATS_TEST_TMPDIR/tty"
+  printf 'yy' > "$FZX_TTY"
+  FZF_SELECT_COUNT=4 run "$FZX" _cb action apply needles "$B/m" "$B/m2" "$B/m2" "$B/m3" -- 1 1 2 2
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"replaced 2 lines in 1 files"* ]]
+  [ "$(< "$B/m2")" = $'needles 1\nneedles 2\nneedle 3' ]
+  printf 'y' > "$FZX_TTY"
+  run "$FZX" _cb action undo
+  [ "$(< "$B/m")" = $'needle 1\nneedle 2\nneedle 3' ]
+}

@@ -81,16 +81,26 @@ files::replace_apply() {
   fi
   ((${#paths[@]})) || { printf 'files: nothing to replace\n'; fzx::pause; return 0; }
   ((${#paths[@]} == ${#lines[@]})) || { printf 'files: replace: paths and lines do not pair up\n' >&2; return 2; }
-  local -A per=()
-  local order=()
+  # names of one file (hard links, a symlink and its target) are one entry, under the first: a second pass would
+  # replace in what the first wrote
+  local -A per=() name=() first=()
+  local order=() ino total=0
   for ((i = 0; i < ${#paths[@]}; i++)); do
-    [[ -n "${per[${paths[i]}]+x}" ]] || order+=("${paths[i]}")
-    per[${paths[i]}]+="${lines[i]} "
+    p="${paths[i]}"
+    if [[ -z "${name[$p]+x}" ]]; then
+      ino="$(stat -L -c %d:%i -- "$p" 2> /dev/null)" || ino="$p"
+      [[ -n "${first[$ino]+x}" ]] || { first[$ino]="$p"; order+=("$p"); }
+      name[$p]="${first[$ino]}"
+    fi
+    p="${name[$p]}"
+    [[ " ${per[$p]:-}" == *" ${lines[i]} "* ]] && continue
+    per[$p]+="${lines[i]} "
+    total=$((total + 1))
   done
   fzx::require builtin
   local what="replace ${FILES_TERM@Q} with ${repl@Q}"
   [[ -z "$repl" ]] && what="delete ${FILES_TERM@Q} (the replacement is empty)"
-  fzx::confirm "$what" "in ${#paths[@]} lines of ${#order[@]} files?" || return 0
+  fzx::confirm "$what" "in $total lines of ${#order[@]} files?" || return 0
   local dir out k=0 old bom
   # names sort by time (glob order): the newest is the last
   dir="${FZX_STATE_DIR}/files/replace/$(date +%Y%m%d-%H%M%S.%N)"
