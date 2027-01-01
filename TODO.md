@@ -149,7 +149,7 @@ Reviewed: 2026-12-30
       next`, that many times) and delete, move and clear are hidden from the actions and f1; the header says
       which player's queue it is. Tests: a stub `musicman` with a queue fixture in test/music.bats; the docs'
       components table.
-- [~] **Retire forgit** (p3) [chore] (added 2026-12-11): forgit step 5, in ~/.shell: the fglo, fgd, fga, fgrh, fgi,
+- [x] **Retire forgit** (p3) [chore] (added 2026-12-11) (done 2026-12-31 18:09; ~/.shell 0.312.0): forgit step 5, in ~/.shell: the fglo, fgd, fga, fgrh, fgi,
       fgcf, fgcb, fgco, fgclean, fgss, fgcp, fgrb, fgfu aliases on fzx's git modes, then drop wfxr/forgit from
       zsh/plugins/widgets.zsh and zsh/plugin-configs/forgit.zsh; after steps 1-4 have been in use a while.
 - [x] **files: undo deletes the backup even for files it did not put back** (p2) [bug] (added 2026-12-29) (done 2026-12-29 22:42):
