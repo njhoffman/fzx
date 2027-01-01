@@ -736,9 +736,9 @@ chat_watch_until() {
   sed -i -e 's/"Old Tablet","new1"/"古いタブレット","new1"/' -e 's/"data":"Signal"/"data":"信号"/' "$BATS_TEST_TMPDIR/bin/busctl"
   sed -i -e 's/Lights:/照明:/' -e 's/Old Tablet/古いタブレット/' "$BATS_TEST_TMPDIR/bin/kdeconnect-cli"
   FZX_SORT=state FZX_MODE=devices run "$KC/source.sh"
-  [ "$(cell_of "$(cut -f2 <<< "${lines[1]}")" tablet)" = "$(cell_of "$(cut -f1,2 <<< "${lines[0]}")" phone)" ]
+  [ "$(cell_of "$(cut -f2 <<< "${lines[1]}")" tablet)" = "$(cell_of "$(cut -f2 <<< "${lines[0]}")" phone)" ]
   FZX_MODE=notifications run "$KC/source.sh"
-  [ "$(cell_of "$(cut -f2 <<< "${lines[0]}")" Sam)" = "$(cell_of "$(cut -f1,2 <<< "${lines[1]}")" Low)" ]
+  [ "$(cell_of "$(cut -f2 <<< "${lines[0]}")" Sam)" = "$(cell_of "$(cut -f2 <<< "${lines[1]}")" Low)" ]
   STUB_PLUGIN='"kdeconnect_remotecommands"' FZX_MODE=commands run "$KC/source.sh"
-  [ "$(cell_of "$(cut -f2 <<< "${lines[0]}")" "lights --on")" = "$(cell_of "$(cut -f1,2 <<< "${lines[1]}")" "echo a")" ]
+  [ "$(cell_of "$(cut -f2 <<< "${lines[0]}")" "lights --on")" = "$(cell_of "$(cut -f2 <<< "${lines[1]}")" "echo a")" ]
 }
