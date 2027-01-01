@@ -314,3 +314,10 @@ posts_reach() {
   read_fzf_args
   [[ "${FZF_ARGS[*]}" != *"no session in this project"* ]]
 }
+
+@test "a session without entries: a note says so" {
+  printf '#!/bin/sh\ncase " $* " in *" --path "*) echo "$TRANS" ;; esac\n' > "$BATS_TEST_TMPDIR/bin/claude-log"
+  run src --session s1
+  [ "$status" -eq 0 ]
+  [ "$output" = $'\t\tnothing in the session yet of what this mode lists' ]
+}

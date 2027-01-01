@@ -345,3 +345,10 @@ HELPER
   [[ "$(tmux display-message -p -t '$0' '#{session_name}')" == '#{pane_id} a;' ]]
   [ ! -e "$BATS_TEST_TMPDIR/ran" ]
 }
+
+@test "sessions: a prefix nothing has is a note under the header row, not a row without a name" {
+  FZX_SORT_HEADER=1 run src sessions --prefix nobody-
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "${lines[1]}" == $'\t'*"no tmux sessions named nobody-..."* ]]
+}

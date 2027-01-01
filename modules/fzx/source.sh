@@ -170,7 +170,7 @@ fzx::_fm_times() {
     icon="${icons[$m]:-}"
     [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && icon="$(printf '%s' "$icon" | sed $'s/\e\\[[0-9;]*m//g')"
     printf '%s\t%s\t%s %s%-14s%s %6s  %9s  %5s  %8s  %8s\n' "$runs" "$m" "${icon:- }" "$bo" "$m" "$r" "$runs" "$ago ago" "$c" "$a" "$b"
-  done < "$table" | sort -t$'\t' -k1,1nr -k2,2 | cut -f2-
+  done < "$table" | sort -t$'\t' -k1,1nr -k2,2 | cut -f2- | fzx::or_note 1 "no runs recorded yet"
 }
 
 # stats: a header row, then a row per module used, most runs first: icon, module, runs, accepted and aborted,
@@ -195,7 +195,7 @@ fzx::_fm_stats() {
     [[ -n "$icon" && -n "${NO_COLOR:+x}" ]] && icon="$(printf '%s' "$icon" | sed $'s/\e\\[[0-9;]*m//g')"
     printf '%s\t%s\t%s\t%s %s%-14s%s %6s  %6s  %6s  %7s  %5s  %9s\n' "$runs" "$act" "$m" "${icon:- }" "$bo" "$m" "$r" \
       "$runs" "$acc" "$abo" "$act" "$nav" "$ago ago"
-  done < "$table" | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | cut -f3-
+  done < "$table" | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | cut -f3- | fzx::or_note 1 "no runs recorded yet"
 }
 
 fzx::source() {

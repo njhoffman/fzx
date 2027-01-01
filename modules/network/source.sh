@@ -94,7 +94,7 @@ network::sockets() {
       FS = " +"
       n = split(users, u, "\n"); for (i = 1; i <= n; i++) { split(u[i], f, " +"); if (f[1] == "") { f[1] = f[2]; f[2] = f[3] } owner[f[1]] = f[2] }
     }
-    {
+    NF {
       # ports: netid state recv send local peer [process]; connections (a state filter): no state column
       lc = mode == "ports" ? 5 : 4
       proc = ""; pid = "-"; more = 0
@@ -219,6 +219,7 @@ network::wifi() {
             col(3, s >= 50 ? up : s >= 25 ? "38;5;180" : down, t[i, 3]) " " col(4, dim, t[i, 4], 1) " " col(5, dim, t[i, 5]) " " c(t[i, 6] == "" ? down : dim, t[i, 6] == "" ? "open" : t[i, 6])
         }
       }'
+  return "${PIPESTATUS[0]}"
 }
 
 # network::services_cache <var>: the cache file of the mDNS browse. Older than FZX_NETWORK_SERVICES_TTL, it is
@@ -290,6 +291,8 @@ network::services() {
   local file
   network::services_cache file
   if [[ ! -f "$file" ]]; then
+    fzx::require header
+    FZX_SORT_HEADER=1 fzx::header_print 2 NAME NAME 0 0 TYPE 0 0 HOST 0 0 ADDRESS 0 0
     local rk
     fzx::action_hint action rescan rk alt-s
     fzx::note_row 2 "no services yet: the network is still being browsed ($rk: browse again)"
@@ -314,6 +317,8 @@ network::files() {
   local pid="${1%%/*}"
   # a row whose process is not visible (or no row at all): say so in the list instead of failing the load
   if [[ ! "$pid" =~ ^[0-9]+$ ]]; then
+    fzx::require header
+    FZX_SORT_HEADER=1 fzx::header_print 2 "" FD 0 0 TYPE 0 0 NAME 0 0
     fzx::note_row 2 "no visible process${1:+ for ${1#*/}}: pick a row with a PID, or turn on root (sudo -n) first"
     return 0
   fi
@@ -353,13 +358,13 @@ network::source() {
     shift
   done
   case "$mode" in
-    ports) network::sockets ports "${FZX_SORT:-port}" ;;
-    connections) network::sockets connections "${FZX_SORT:-remote}" ;;
-    interfaces) network::interfaces ;;
-    routes) network::routes ;;
-    wifi) network::wifi "${FZX_SORT:-signal}" ;;
-    services) network::services ;;
-    files) network::files "$pid" ;;
+    ports) fzx::noted -h 1 2 "nothing is listening" network::sockets ports "${FZX_SORT:-port}" ;;
+    connections) fzx::noted -h 1 2 "no established connections" network::sockets connections "${FZX_SORT:-remote}" ;;
+    interfaces) fzx::noted -h 1 2 "no network interfaces" network::interfaces ;;
+    routes) fzx::noted -h 1 2 "no routes: no network is up" network::routes ;;
+    wifi) fzx::noted -h 1 2 "no wifi networks in range (nmcli lists none)" network::wifi "${FZX_SORT:-signal}" ;;
+    services) fzx::noted -h 1 2 "no services announced on the network (avahi-browse found none)" network::services ;;
+    files) fzx::noted -h 1 2 "no open files can be read" network::files "$pid" ;;
     *)
       printf 'network: unknown mode: %s\n' "$mode" >&2
       return 2

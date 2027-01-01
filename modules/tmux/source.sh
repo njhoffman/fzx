@@ -92,6 +92,7 @@ tmux::_source() {
       local sessions id display
       sessions="$(command tmux list-sessions -F $'#{session_id}\t#{session_activity}\t#{session_name}  #{session_windows} windows  #{?session_attached,attached,detached}')" || return
       while IFS=$'\t' read -r id display; do
+        [[ -n "$id" ]] || continue
         [[ -z "$TMUX_SESSION_PREFIX" || "${display#*$'\t'}" == "$TMUX_SESSION_PREFIX"* ]] && printf '%s\t%s\n' "$id" "$display"
       done <<< "$sessions" | tmux::sorted
       return 0
@@ -113,10 +114,22 @@ tmux::_source() {
 
 tmux::source() {
   tmux::args "$@" || return
-  local mode="${FZX_MODE:-sessions}"
+  local mode="${FZX_MODE:-sessions}" none="" head="${FZX_SORT_HEADER:-0}"
+  case "$mode" in
+    sessions) none="no tmux sessions${TMUX_SESSION_PREFIX:+ named $TMUX_SESSION_PREFIX...}" ;;
+    windows) none="no tmux windows" ;;
+    panes) none="no tmux panes" ;;
+    buffers) none="no paste buffers: tmux keeps one for each copy" head=0 ;;
+  esac
   # the note after the stream's own fields (its rows are made over again)
-  tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}" |
-    if [[ "$mode" == buffers ]]; then fzx::or_note 1 "no paste buffers: tmux keeps one for each copy"; else cat; fi
+  fzx::noted -h "$head" 1 "$none" tmux::_stream "$mode" "$@"
+}
+
+# tmux::_stream <mode> [module args...]: the mode's rows, decorated; fails as tmux does
+tmux::_stream() {
+  local mode="$1"
+  shift
+  tmux::_source "$@" | tmux::reference stream "$mode" --sorted "${FZX_SORT:-}"
   local result=("${PIPESTATUS[@]}")
   ((result[0] == 0)) || return "${result[0]}"
   return "${result[1]}"

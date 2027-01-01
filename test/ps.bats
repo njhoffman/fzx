@@ -302,14 +302,20 @@ stub() {
   [ -s "$FZX_SESSION_DIR/data/user+@cpu" ]
 }
 
-@test "source: --ppid of a process without children prints only the header" {
+@test "source: --ppid of a process without children: the header, then a note, which is no process" {
   sleep 30 &
   local pid=$!
   run "$PS_DIR/source.sh" --ppid "$pid"
   kill "$pid"
   [ "$status" -eq 0 ]
-  [ "${#lines[@]}" -eq 1 ]
+  [ "${#lines[@]}" -eq 2 ]
   [[ "${lines[0]}" =~ ^\ *PID ]]
+  [[ "${lines[1]}" == "- "*"process $pid has no children"* ]]
+  # its first word is the id: the preview draws nothing, and nothing is signalled
+  run "$PS_DIR/preview.sh" -
+  [ -z "$output" ]
+  run "$PS_DIR/actions.sh" term -
+  [ "$status" -ne 0 ]
 }
 
 @test "source: colored rows keep the plain text and its alignment; root, state, load and command parts" {

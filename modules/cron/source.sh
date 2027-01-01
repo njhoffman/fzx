@@ -390,13 +390,13 @@ cron::source() {
   trap "rm -f '$tmp' '$tmp.next'" RETURN
   if [[ "$mode" == scripts ]]; then FZX_MODE=system cron::entries > "$tmp"; else cron::entries > "$tmp"; fi
   cron::_next "$tmp" > "$tmp.next"
-  local none="no crontab entries"
+  local none="no crontab entries" head="${FZX_SORT_HEADER:-0}"
   case "$mode" in
     user) none="no crontab: crontab -e makes one" ;;
     system) none="no system crontab entries" ;;
-    scripts) none="no cron scripts" ;;
+    scripts) none="no cron scripts" head=0 ;;
   esac
-  if [[ "$mode" == scripts ]]; then cron::scripts "$tmp.next"; else cron::_rows "$tmp.next"; fi | fzx::or_note 2 "$none"
+  if [[ "$mode" == scripts ]]; then cron::scripts "$tmp.next"; else cron::_rows "$tmp.next"; fi | fzx::or_note -h "$head" 2 "$none"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

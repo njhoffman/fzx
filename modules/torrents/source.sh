@@ -114,7 +114,11 @@ torrents::source() {
         h = ($2 in hue) ? hue[$2] : off
         print $1, c(h, icon[$2]) " " pad($3, 6) c(h, $3) "  " pad($4, 9) c(dim, $4) "  " c(down, $5) pad($5, 13) c(up, $6) pad($6, 13) \
           c(dim, $7) pad($7, 5) pad($8, 6) c(dim, $8) "  " $9 ($11 == "" ? "" : "  " c(bad, "! " $11)), $9, $10
-      }' | fzx::glyphs_plain 2
+      }' | fzx::glyphs_plain 2 | fzx::or_note 1 "$(case "${FZX_MODE:-all}" in
+      active) echo "no torrent is downloading or seeding" ;;
+      done) echo "no torrent is complete" ;;
+      *) echo "no torrents in Transmission" ;;
+    esac)"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

@@ -1523,3 +1523,18 @@ EOF2
   FZX_TOGGLES="" run src branches
   [ "$(cell_of "$(grep 枝の名前 <<< "$output")" subjectwide)" = "$(cell_of "$(grep $'^feature\t' <<< "$output")" "feature work")" ]
 }
+
+@test "nothing to list: the note comes under the header row, which fzf takes off the list" {
+  mkdir "$BATS_TEST_TMPDIR/none"
+  git init -q "$BATS_TEST_TMPDIR/none"
+  cd "$BATS_TEST_TMPDIR/none"
+  local mode
+  for mode in log reflog branches tags diff; do
+    FZX_SORT_HEADER=1 run src "$mode"
+    [ "${#lines[@]}" -eq 2 ]
+    [[ "${lines[0]}" =~ [A-Z]{2} && "${lines[1]}" == *"no "* ]]
+  done
+  git commit -q --allow-empty -m nothing
+  FZX_SORT_HEADER=1 run src commit --rev HEAD
+  [[ "${lines[1]}" == *"the commit changes no files"* ]]
+}

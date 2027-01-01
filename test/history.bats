@@ -457,3 +457,10 @@ l6');
   HOME="$W/a_b" run bash -c "'$HIST/preview.sh' 2 | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "$output" == *"directory  ~/sub"* && "$output" == *'directories'*' ~'* ]]
 }
+
+@test "nothing recorded: a note under the header row" {
+  sqlite3 "$FZX_HISTDB_FILE" 'delete from history'
+  run bash -c 'FZX_SORT_HEADER=1 FZX_SORT=frequent FZX_MODE=directory "$1" | tr "\0" "\n"' _ "$FZX_REPO/modules/history/source.sh"
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "${lines[1]}" == *"no commands recorded in this directory"* ]]
+}

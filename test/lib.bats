@@ -698,3 +698,23 @@ EOF
   [ "$got" = "日本語" ]
   [ "$(jq -rn "$FZX_JQ_CELLS"'"HDMI 1 Output" | cell_padm(7)')" = "HDM…put" ]
 }
+
+@test "or_note -h, noted: the note follows the header rows when nothing else does; noted keeps the status, a failure has no note" {
+  load_libs log
+  export NO_COLOR=1
+  run fzx::or_note -h 1 1 none <<< HEAD
+  [ "$output" = $'HEAD\n\tnone' ]
+  run fzx::or_note -h 1 1 none <<< $'HEAD\nrow'
+  [ "$output" = $'HEAD\nrow' ]
+  run fzx::noted 2 none true
+  [ "$status" -eq 0 ]
+  [ "$output" = $'\t\tnone' ]
+  run fzx::noted -h 1 2 none echo HEAD
+  [ "$output" = $'HEAD\n\t\tnone' ]
+  run fzx::noted 1 none printf 'a\nb'
+  [ "$output" = $'a\nb' ]
+  failing() { echo why >&2; return 3; }
+  run fzx::noted 1 none failing
+  [ "$status" -eq 3 ]
+  [ "$output" = why ]
+}

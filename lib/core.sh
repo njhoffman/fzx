@@ -478,14 +478,30 @@ fzx::note_row() {
   fzx::_note_text "$1" "$2" _row
   printf '%s%s' "$_row" "$_end"
 }
-# fzx::or_note [-z] <id fields> <message>: stdin to stdout, or the note row when nothing came (one awk, however
-# long the list). The note says why a list is empty; print any header row before it, outside the pipe
+# fzx::or_note [-z] [-h N] <id fields> <message>: stdin to stdout, or the note row when nothing came (one awk, however
+# long the list). The note says why a list is empty; print any header row before it, outside the pipe, or say with -h
+# how many header rows come first in the list: the note follows them when nothing else does (none of them: no list)
 fzx::or_note() {
-  local _rs='\n' _row
+  local _rs='\n' _row _head=0
   [[ "$1" == -z ]] && _rs='\0' && shift
+  [[ "$1" == -h ]] && _head="$2" && shift 2
   fzx::_note_text "$1" "$2" _row
   # the row through the environment: -v would read its backslashes as escapes
-  _FZX_NOTE="$_row" LC_ALL=C awk -v RS="$_rs" -v ORS="$_rs" '{ print } END { if (!NR) print ENVIRON["_FZX_NOTE"] }'
+  _FZX_NOTE="$_row" LC_ALL=C awk -v RS="$_rs" -v ORS="$_rs" -v head="$_head" '{ print } END { if (NR == head) print ENVIRON["_FZX_NOTE"] }'
+}
+# fzx::noted [-h N] <id fields> <message> <command...>: the command's rows through fzx::or_note, with its exit status: a
+# command that fails has no note, its message on stderr says why
+fzx::noted() {
+  local _row _head=0
+  [[ "$1" == -h ]] && _head="$2" && shift 2
+  fzx::_note_text "$1" "$2" _row
+  # the status as the last row: a pipe does not carry it to the awk before it prints
+  { "${@:3}"; printf '\036%d\n' "$?"; } |
+    _FZX_NOTE="$_row" LC_ALL=C awk -v head="$_head" '
+      # (after a last row without a line break, on the same line)
+      match($0, /\036[0-9]+$/) { rc = substr($0, RSTART + 1) + 0; $0 = substr($0, 1, RSTART - 1); if ($0 == "") next }
+      { print; n++ }
+      END { if (rc == 0 && n + 0 == head) print ENVIRON["_FZX_NOTE"]; exit rc }'
 }
 # fzx::count_rows: how many of the rows on stdin are items: not a note row (fzx::or_note), whose first field is empty
 fzx::count_rows() { LC_ALL=C awk -F'\t' '$1 != "" { n++ } END { print n + 0 }'; }

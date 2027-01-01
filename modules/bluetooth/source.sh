@@ -214,7 +214,8 @@ bluetooth::source() {
   local json
   # no bluez on the bus: the header row says so
   json="$(bluetooth::objects 2> /dev/null)" || json='{"data":[{}]}'
-  bluetooth::list <<< "$json"
+  bluetooth::list <<< "$json" |
+    fzx::or_note -h 1 2 "$([[ "${FZX_MODE:-paired}" == all ]] && echo "no devices found" || echo "no paired devices")"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

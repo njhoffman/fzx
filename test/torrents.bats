@@ -236,3 +236,18 @@ J
   [[ "${lines[1]}" == aa$'\t''↓ '*'Beta disk \ one  ! Unregistered torrent'$'\t''Beta disk \ one'$'\t'* ]]
   [[ "${lines[2]}" == *gamma$'\t'gamma$'\t'* ]]
 }
+
+@test "no torrents, or none the mode lists: a note under the header row" {
+  echo '{"result":"success","arguments":{"torrents":[]}}' > "$T/torrent-get.json"
+  FZX_SORT_HEADER=1 run src active
+  [ "${#lines[@]}" -eq 2 ]
+  [ "${lines[1]}" = $'\tno torrent is downloading or seeding' ]
+  run src done
+  [ "$output" = $'\tno torrent is complete' ]
+  run src all
+  [ "$output" = $'\tno torrents in Transmission' ]
+  # one that does not answer is a failure, not an empty list
+  CURL_FAIL=1 run "$TR/source.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" != *"no torrent"* ]]
+}

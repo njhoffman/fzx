@@ -132,7 +132,7 @@ repl::source() {
   fi
   if [[ "$mode" == jq || "$mode" == yq ]]; then
     fzx::mktemp err || return 1
-    repl::rows "$mode" < "$in" 2> "$err"
+    fzx::noted 1 "no paths: the input is a single value, or empty" repl::_paths_of "$mode" "$in" "$err"
     # the paths filter's own error (the pipe's status is the last command's)
     if [[ -s "$err" ]]; then
       fzx::note_row 1 "not $([[ "$mode" == jq ]] && echo JSON || echo YAML): $(head -1 "$err")"
@@ -140,7 +140,13 @@ repl::source() {
     rm -f -- "$err"
     return 0
   fi
-  repl::rows "$mode" < "$in"
+  fzx::noted 1 "the input is empty" repl::rows "$mode" < "$in"
+}
+
+# repl::_paths_of <jq|yq> <input> <error file>: the document's rows; fails when it is not one
+repl::_paths_of() {
+  repl::rows "$1" < "$2" 2> "$3"
+  [[ ! -s "$3" ]]
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

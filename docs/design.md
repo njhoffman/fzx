@@ -311,7 +311,8 @@ What a module ships with, beyond the scripts above:
   awk under a UTF-8 locale), so wide characters and emoji keep the columns after them in place.
 - **Empty lists**: a list with nothing to show says why in a note row, never blank: `fzx::note_row [-z] N
   MESSAGE` (N empty id fields, then the message, dim; after any header row) or `... | fzx::or_note N MESSAGE` (the
-  list, or the note when nothing came). A search mode with no query says what to type. Its ids are empty, so `fzx
+  list, or the note when nothing came; `-h H` when its first H rows are the header's), or `fzx::noted N MESSAGE
+  COMMAND...` to keep the command's status; test/empty.bats lists every mode with nothing to show. A search mode with no query says what to type. Its ids are empty, so `fzx
   rows` skips it and actions get what an empty list gives them. A failure (no daemon, no access) exits non-zero
   with the reason on stderr, which the footer shows; docker keeps a note row too, since the footer note fades.
 - **Icon and menu color**: `FZX_ICON` and `FZX_COLORS[<module>_icon]`; modes with an icon of their own in

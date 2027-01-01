@@ -203,7 +203,9 @@ EOF
   grep -qx 'lsof -n -P -w -p 1234 -F ftn' "$CALLS"
   run env NO_COLOR=1 FZX_MODE=files "$NET/source.sh" --pid "-/tcp/22"
   [ "$status" -eq 0 ]
-  [ "$output" = $'\t\tno visible process for tcp/22: pick a row with a PID, or turn on root (sudo -n) first' ]
+  # under the header row every mode of the module has, which fzf takes off the list
+  [ "${#lines[@]}" -eq 2 ]
+  [ "${lines[1]}" = $'\t\tno visible process for tcp/22: pick a row with a PID, or turn on root (sudo -n) first' ]
 }
 
 @test "kill: yours as you, another's through sudo, a port without a process through sudo fuser" {

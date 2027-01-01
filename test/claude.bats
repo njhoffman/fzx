@@ -273,3 +273,12 @@ STUB
   run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "$output" == *"  ${long:0:80}"* && "$output" != *"${long:0:81}"* ]]
 }
+
+@test "no project in the mode: a note under the header row" {
+  sed -i 's/own$/sessions/; s/\t[0-9]\{10\}\t/\t0\t/; s/\(\tmain\)\t3\t1/\1\t0\t0/' "$BATS_TEST_TMPDIR/rows"
+  FZX_SORT_HEADER=1 run src own
+  [ "${#lines[@]}" -eq 2 ]
+  [ "${lines[1]}" = $'\tno project of yours has a CLAUDE.md' ]
+  run src active
+  [[ "$output" == $'\tnothing uncommitted or unpushed, and no session in the last '*' days' ]]
+}

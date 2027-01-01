@@ -34,7 +34,7 @@ fonts::source() {
       if (reg == "" && $2 ~ /^(Regular|Book|Normal|Roman|Medium)$/) reg = $5
       if ($4 != "" && !($4 in seenf)) { seenf[$4] = 1; fmts = fmts (fmts == "" ? "" : ", ") $4 }
     }
-    END { flush() }'
+    END { flush() }' | fzx::or_note 2 "$( ((mono)) && echo "no monospace fonts" || echo "no fonts (fc-list lists none)")"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

@@ -297,7 +297,10 @@ shell::completions_rows() {
 # by source, or the most problems first, the names of each in order. The function is in the preview
 shell::completions() {
   local dump="" opts=() all=0 sort="${FZX_SORT:-name}" by=("-k2,2") own="${FZX_COLORS[shell_provider_own]:-38;5;114}" sys="${FZX_COLORS[shell_provider_system]:-38;5;244}"
-  local other="${FZX_COLORS[shell_provider]:-38;5;180}" bad="${FZX_COLORS[shell_problem_error]:-38;5;203}" odd="${FZX_COLORS[shell_problem_format]:-38;5;180}" problems
+  local other="${FZX_COLORS[shell_provider]:-38;5;180}" bad="${FZX_COLORS[shell_problem_error]:-38;5;203}" odd="${FZX_COLORS[shell_problem_format]:-38;5;180}" problems file
+  # no list and none to be had is a failure, not an empty list
+  shell::completions_file file
+  [[ -s "$file" ]] || shell::completions_refresh || return 1
   [[ " ${FZX_TOGGLES:-} " == *" all "* ]] && all=1
   [[ -n "${NO_COLOR:+x}" ]] && own="" sys="" other="" bad="" odd=""
   mapfile -t opts < <(shell::colors)
@@ -399,7 +402,10 @@ shell::source() {
     aliases) shell::aliases ;;
     functions) shell::functions ;;
     params) shell::params ;;
-    completions) shell::completions ;;
+    completions)
+      fzx::noted -h "${FZX_SORT_HEADER:-0}" 2 "$([[ " ${FZX_TOGGLES:-} " == *" all "* ]] && echo "no completions" || echo "no completions of installed commands")" \
+        shell::completions
+      ;;
     zstyles) shell::zstyles ;;
     matches) shell::matches ;;
     problems) shell::problems ;;

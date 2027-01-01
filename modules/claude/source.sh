@@ -110,7 +110,11 @@ claude::_source() {
         sprintf("%" (4 - length(a)) "s", "") c_dim (sort == "name" ? "" : hl) a rst " " c_dim sprintf("%4s", sessions ? sessions : "") rst "  " flags
       key = (sort == "name") ? tolower(name) : sprintf("%012d", 999999999999 - last)
       print key "\t" line
-    }' "$cache" | sort -t $'\t' -k1,1 | cut -f2-
+    }' "$cache" | sort -t $'\t' -k1,1 | cut -f2- | fzx::or_note 1 "$(case "${FZX_MODE:-all}" in
+    own) echo "no project of yours has a CLAUDE.md" ;;
+    active) echo "nothing uncommitted or unpushed, and no session in the last ${FZX_CLAUDE_ACTIVE_DAYS:-7} days" ;;
+    *) echo "no projects: none has a CLAUDE.md, and Claude has run nowhere" ;;
+  esac)"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

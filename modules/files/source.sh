@@ -627,18 +627,19 @@ files::source() {
   files::base "$FILES_DIR" || return
   case "$mode" in
     files | dirs)
-      local type=f
-      [[ "$mode" == dirs ]] && type=d
+      local type=f none="no files here"
+      [[ "$mode" == dirs ]] && type=d none="no directories here"
+      files::on hidden || none+=" (hidden ones are left out)"
       fzx::require pretty
       if fzx::pretty_on; then
-        files::list "$type" | fzx::pretty "$FILES_BASE"
+        files::list "$type" | fzx::pretty "$FILES_BASE" | fzx::or_note 1 "$none"
         return "${PIPESTATUS[0]}"
       fi
       files::list "$type" |
         awk -v base="$FILES_BASE/" -v dim="$dim" -v rst="$rst" '
           { path = $0; sub(/\/$/, "", path); rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path
             n = split(rel, parts, "/"); dir = substr(rel, 1, length(rel) - length(parts[n]))
-            printf "%s\t%s%s%s%s\n", path, dim, dir, rst, parts[n] }'
+            printf "%s\t%s%s%s%s\n", path, dim, dir, rst, parts[n] }' | fzx::or_note 1 "$none"
       return "${PIPESTATUS[0]}"
       ;;
     args)

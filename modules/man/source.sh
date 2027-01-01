@@ -233,9 +233,10 @@ man::source() {
   case "${FZX_MODE:-commands}" in
     commands)
       man::pages | awk -F'\t' -v secs="${FZX_MAN_SECTIONS[*]}" 'BEGIN { n = split(secs, want, " ") }
-        { for (i = 1; i <= n; i++) if (index($2, want[i]) == 1) { print; next } }' | man::format man
+        { for (i = 1; i <= n; i++) if (index($2, want[i]) == 1) { print; next } }' | man::format man |
+        fzx::or_note 1 "no manual pages in the sections ${FZX_MAN_SECTIONS[*]} (apropos lists none)"
       ;;
-    all) man::pages | man::format man ;;
+    all) man::pages | man::format man | fzx::or_note 1 "no manual pages (apropos lists none)" ;;
     content) man::content ;;
     tldr)
       local pages rc=0
@@ -246,7 +247,7 @@ man::source() {
         [[ -z "$pages" ]] || man::format tldr <<< "$pages"
       fi
       ;;
-    zsh) man::zsh_cached | man::format zsh ;;
+    zsh) man::zsh_cached | man::format zsh | fzx::or_note 1 "no zsh manual pages (zsh-doc on Debian)" ;;
     *)
       printf 'man: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

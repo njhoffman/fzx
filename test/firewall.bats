@@ -74,11 +74,11 @@ src() { FZX_MODE="$1" "$FW/source.sh"; }
   [[ "${lines[5]}" == $'10\tCUPS REJECT IN Anywhere\t 10  CUPS '* ]]
 }
 
-@test "rules without a cached sudo: the header row alone, ufw.conf's state and the hint" {
+@test "rules without a cached sudo: no rows but the header, ufw.conf's state and the hint" {
   touch "$BATS_TEST_TMPDIR/nosudo"
   run src rules
   [ "$status" -eq 0 ]
-  [ "$output" = $'-\t-\tufw  active (ufw.conf)  rules need root: run sudo -v, then ctrl-r' ]
+  [ "$output" = $'-\t-\tufw  active (ufw.conf)  rules need root: run sudo -v, then ctrl-r\n\t\tno rules to show' ]
   printf 'ENABLED=no\n' > "$BATS_TEST_TMPDIR/ufw.conf"
   run src rules
   [[ "$output" == *"ufw  inactive (ufw.conf)"* ]]
@@ -239,7 +239,7 @@ ufw --force delete 3" ]
   touch "$BATS_TEST_TMPDIR/inactive" "$BATS_TEST_TMPDIR/empty"
   run src rules
   [ "$status" -eq 0 ]
-  [ "$output" = $'-\t-\tufw  inactive' ]
+  [ "$output" = $'-\t-\tufw  inactive\n\t\tno rules to show' ]
   run src apps
   [ "${lines[0]}" = $'-\t-\tufw  inactive' ]
   [[ "${lines[3]}" == $'OpenSSH\tOpenSSH\tOpenSSH '* && "${lines[3]}" != *off* ]]

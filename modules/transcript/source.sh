@@ -100,7 +100,8 @@ transcript::source() {
   transcript::watch_start "$path"
   transcript::kinds kinds
   local t0="${EPOCHREALTIME//[.,]/}"
-  CLAUDE_LOG_COLORS="${c:-}" "$cmd" --file "$path" --kinds "$kinds" "${colors[@]}" 2> /dev/null | command tac | fzx::glyphs_plain 3
+  CLAUDE_LOG_COLORS="${c:-}" "$cmd" --file "$path" --kinds "$kinds" "${colors[@]}" 2> /dev/null | command tac | fzx::glyphs_plain 3 |
+    fzx::or_note 2 "nothing in the session yet$([[ "${FZX_MODE:-log}" == all ]] || echo " of what this mode lists")"
   # how long a load takes, for the watcher's pace (transcript::_hold)
   [[ -z "${FZX_SESSION_DIR:-}" || ! -d "$FZX_SESSION_DIR/state" ]] ||
     printf '%s\n' "$((${EPOCHREALTIME//[.,]/} - t0))" > "$FZX_SESSION_DIR/state/transcript_load_us"

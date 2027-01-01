@@ -98,7 +98,7 @@ sessions::source() {
     ((${#args[@]})) && args=("${args[*]}") && printf '  %s' "${args[0]//[[:cntrl:]]/ }"
     [[ -n "$query" ]] && printf '  %sq:%s %s' "$d" "$r" "${query//[[:cntrl:]]/ }"
     printf '\n'
-  done < <(sessions::_tree)
+  done < <(sessions::_tree) | fzx::or_note 2 "no other fzx sessions: one runs in another terminal, or is kept with --keep"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

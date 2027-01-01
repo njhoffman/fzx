@@ -11,6 +11,8 @@ ps::human() {
 # ps::preview <pid>
 ps::preview() {
   local pid="${1:-}" cmdline child comm children=()
+  # the row that says why the list is empty
+  [[ "$pid" != - ]] || return 0
   if [[ ! "$pid" =~ ^[0-9]+$ ]]; then
     printf 'not a pid: %s\n' "$pid"
     return 1

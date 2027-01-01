@@ -301,7 +301,9 @@ history::format() {
 }
 
 history::source() {
-  local where mode="${FZX_MODE:-global}" sort="${FZX_SORT:-recent}"
+  local where mode="${FZX_MODE:-global}" sort="${FZX_SORT:-recent}" z=()
+  local -A none=([session]=" in this session" [directory]=" in this directory" [host]=" on this host")
+  [[ "${FZX_HISTORY_MULTILINE:-1}" == 1 ]] && z=(-z)
   [[ -r "$FZX_HISTDB_FILE" ]] || { printf 'history: no histdb database at %s\n' "$FZX_HISTDB_FILE" >&2; return 2; }
   where="$(history::where "$mode")" || { printf 'history: unknown mode: %s\n' "$mode" >&2; return 2; }
   {
@@ -315,7 +317,7 @@ history::source() {
   } | history::format "$mode" | {
     # NUL-terminated items only with multi-line rows: sed -z would hold one-line rows until the end
     if [[ "${FZX_HISTORY_MULTILINE:-1}" == 1 ]]; then fzx::glyphs_plain -z; else fzx::glyphs_plain; fi
-  }
+  } | fzx::or_note "${z[@]}" -h "${FZX_SORT_HEADER:-0}" 1 "$([[ -n "${FZX_TOGGLES:-}" ]] && echo "no commands match the toggles" || echo "no commands recorded${none[$mode]:-}")"
   return "${PIPESTATUS[0]}"
 }
 

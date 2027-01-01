@@ -337,7 +337,16 @@ music::header() {
 }
 
 music::source() {
-  music::_source "$@" | fzx::glyphs_plain 4
+  local none="no songs"
+  case "${FZX_MODE:-queue}" in
+    queue) none="the queue is empty" ;;
+    songs) none="no songs in MPD's library" ;;
+    artists) none="no artists in MPD's library" ;;
+    albums | artist) none="no albums" ;;
+    playlists) none="no stored playlists" ;;
+    smart) none="no smart playlists: musicman saves search terms as one" ;;
+  esac
+  fzx::noted 3 "$none" music::_source "$@" | fzx::glyphs_plain 4
   return "${PIPESTATUS[0]}"
 }
 

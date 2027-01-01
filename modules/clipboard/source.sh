@@ -114,11 +114,11 @@ clipboard::source() {
   command -v jq > /dev/null || { printf 'clipboard: jq is not installed\n' >&2; return 2; }
   case "${FZX_MODE:-history}" in
     history)
-      clipboard::_history | fzx::or_note 1 "$(if [[ -n "${FZX_TOGGLES:-}" ]]; then echo "no copies match the toggles"
+      clipboard::_history | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$(if [[ -n "${FZX_TOGGLES:-}" ]]; then echo "no copies match the toggles"
         else echo "nothing copied yet: clipd records what you copy from now on"; fi)"
       return "${PIPESTATUS[0]}"
       ;;
-    now) clipboard::_now ;;
+    now) fzx::noted -h "${FZX_SORT_HEADER:-0}" 1 "clipd names no clipboard" clipboard::_now ;;
     *)
       printf 'clipboard: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

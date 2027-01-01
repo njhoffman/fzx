@@ -238,12 +238,12 @@ colors::term() {
         }
       }'
   )"
+  fzx::require header
+  fzx::header_print 1 "$(colors::sort_column term "${FZX_SORT:-}")" "" 8 0 NAME 21 0 VALUE 8 0 FROM 0 0
   if [[ -z "$rows" ]]; then
     fzx::note_row 1 "no colors to show: ${kind:-the terminal} did not answer, and only alacritty's and kitty's config files are read"
     return 0
   fi
-  fzx::require header
-  fzx::header_print 1 "$(colors::sort_column term "${FZX_SORT:-}")" "" 8 0 NAME 21 0 VALUE 8 0 FROM 0 0
   printf '%s\n' "$rows"
 }
 

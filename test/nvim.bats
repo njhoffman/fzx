@@ -115,10 +115,13 @@ ids() { printf '%s\n' "${lines[@]}" | cut -f1 | paste -sd' '; }
   [[ "$output" != *header-lines* ]]
 }
 
-@test "no nvim running: an empty list" {
+@test "no nvim running: a note says so, after the header row" {
   SS_TABLE="" run src buffers
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [ "$output" = $'\tno nvim is running' ]
+  SS_TABLE="" FZX_TOGGLES=unsaved FZX_SORT_HEADER=1 run src buffers
+  [ "${#lines[@]}" -eq 2 ]
+  [ "${lines[1]}" = $'\tno buffer has unsaved changes' ]
 }
 
 @test "open: the buffer shown in its nvim, its pane and session focused; a suspended one only its pane; no pane: said so" {

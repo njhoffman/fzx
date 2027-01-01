@@ -168,3 +168,12 @@ setup() {
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" FZX_MODE=yq run "$REPL/preview.sh" '-i' "$BATS_TEST_TMPDIR/l.txt"
   [[ "$output" == *"eval|--|-i|$BATS_TEST_TMPDIR/l.txt|"* ]]
 }
+
+@test "rows: input without paths, or without lines, is a note" {
+  echo 5 > "$BATS_TEST_TMPDIR/five.json"
+  FZX_MODE=jq run "$REPL/source.sh" "$BATS_TEST_TMPDIR/five.json"
+  [ "$output" = $'\tno paths: the input is a single value, or empty' ]
+  : > "$BATS_TEST_TMPDIR/none.txt"
+  FZX_MODE=sed run "$REPL/source.sh" "$BATS_TEST_TMPDIR/none.txt"
+  [ "$output" = $'\tthe input is empty' ]
+}

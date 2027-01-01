@@ -628,6 +628,8 @@ fzftab::rows_seen() {
 # preview, a preview only, is marked)
 fzftab::rows_sources() {
   [[ -r "${FZX_FZFTAB_SOURCES_FILE:-}" ]] || {
+    fzx::require header
+    fzx::header_print 1 "" "" 1 0 COMMAND 22 0 GROUP 16 0 MODULE 6 0 "" 0 0 DESCRIPTION 0 0
     fzx::note_row 1 "no sources file at ${FZX_FZFTAB_SOURCES_FILE:-(FZX_FZFTAB_SOURCES_FILE is not set)}"
     return 0
   }
@@ -646,7 +648,7 @@ fzftab::rows_sources() {
       if (hon) printf "\t  %s %s %s  %s\n", hcell("COMMAND", w[1], 0, 0), hcell("GROUP", w[2], 0, 0), hcell("MODULE", w[3], 0, 0), hcell("DESCRIPTION", 0, 0, 0)
       for (i = 1; i <= n; i++)
         printf "src:%d\t  %-*s %-*s %s%-*s%s  %s%s%s\t\t\n", i, w[1], c[i], w[2], g[i], A, w[3], m[i], R, D, d[i], R
-    }' "$FZX_FZFTAB_SOURCES_FILE"
+    }' "$FZX_FZFTAB_SOURCES_FILE" | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$FZX_FZFTAB_SOURCES_FILE lists nothing"
 }
 
 fzftab::source() {

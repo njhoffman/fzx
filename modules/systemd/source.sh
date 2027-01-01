@@ -188,19 +188,24 @@ systemd::source() {
   return "${PIPESTATUS[0]}"
 }
 
+# systemd::_failed: the failed units of both managers, of every type; fails when either does not answer
+systemd::_failed() {
+  local rc=0
+  systemd::units system --state=failed || rc=$?
+  systemd::units user --state=failed || rc=$?
+  return "$rc"
+}
+
 # systemd::_source: the mode's rows; whole rows go through fzx::glyphs_plain, since unit names are ASCII (systemd
 # escapes the rest) and the descriptions are text from elsewhere
 systemd::_source() {
   systemd::header
   case "${FZX_MODE:-user}" in
-    user) systemd::units user --all ;;
-    system) systemd::units system --all ;;
-    failed)
-      systemd::units system --state=failed
-      systemd::units user --state=failed
-      ;;
-    timers) systemd::_both systemd::timers ;;
-    sockets) systemd::_both systemd::sockets ;;
+    user) fzx::noted 2 "no user services" systemd::units user --all ;;
+    system) fzx::noted 2 "no system services" systemd::units system --all ;;
+    failed) fzx::noted 2 "no failed units" systemd::_failed ;;
+    timers) fzx::noted 2 "no timers" systemd::_both systemd::timers ;;
+    sockets) fzx::noted 2 "no sockets" systemd::_both systemd::sockets ;;
     *)
       printf 'systemd: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

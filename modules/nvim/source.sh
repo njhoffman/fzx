@@ -26,9 +26,14 @@ nvim::source() {
       # the columns, for a view with a header row (FZX_SORT_HEADER, lib/header.sh)
       fzx::require header
       fzx::header_print 1 "$([[ "${FZX_SORT:-}" == name ]] && echo NAME)" "" 1 0 NAME 40 0 WHERE 24 0 DIRECTORY 0 0
-      nvim::_python buffers
+      fzx::noted 1 "$([[ " ${FZX_TOGGLES:-} " == *" unsaved "* ]] && echo "no buffer has unsaved changes" || echo "no nvim is running")" \
+        nvim::_python buffers
       ;;
-    instances | oldfiles) nvim::_python "$FZX_MODE" ;;
+    instances)
+      fzx::noted 1 "$([[ " ${FZX_TOGGLES:-} " == *" unsaved "* ]] && echo "no nvim has unsaved changes" || echo "no nvim is running")" \
+        nvim::_python instances
+      ;;
+    oldfiles) fzx::noted 1 "nvim has no recent files" nvim::_python oldfiles ;;
     *)
       printf 'nvim: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

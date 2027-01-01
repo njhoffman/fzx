@@ -235,14 +235,23 @@ git::source_status() {
   rm -f -- "$out"
 }
 
-# git::has_commits: there is something to list: --rev was given (git says what is wrong with it), or a commit; else a note
-# row, and it fails
+# git::has_commits: there is something to list: --rev was given (git says what is wrong with it), or a commit; else the
+# header row of these titles, a note row, and it fails
 git::has_commits() {
   [[ -n "$GIT_REV" ]] && return 0
   git::g rev-parse --quiet --verify HEAD > /dev/null 2>&1 && return 0
   ((GIT_ALL)) && [[ -n "$(git::g rev-list -n 1 --all 2> /dev/null)" ]] && return 0
+  git::empty_header "$@"
   fzx::note_row 1 "no commits yet"
   return 1
+}
+
+# git::empty_header <title...>: the header row of a list without rows to take the columns' places from
+git::empty_header() {
+  local t cols=()
+  for t; do cols+=("$t" 10 0); done
+  fzx::require header
+  fzx::header_print 1 "" "${cols[@]}"
 }
 
 # the log: hash, date, author, refs and subject. FZX_SORT recent (git's order) or author, whose rows are no graph; the
@@ -253,7 +262,7 @@ git::source_log() {
   ((GIT_ALL)) && args+=(--all)
   [[ -n "$GIT_REV" ]] && args+=("$GIT_REV")
   [[ "${FZX_SORT:-recent}" == author ]] && keyed=1
-  git::has_commits || return 0
+  git::has_commits HASH DATE AUTHOR SUBJECT || return 0
   # tree: git's graph in front of each row; a line that is only graph has none of the fields (an empty id: the actions
   # and the preview pass it by)
   [[ " ${FZX_TOGGLES:-} " == *" tree "* && -z "$keyed" ]] && args+=(--graph)
@@ -301,6 +310,7 @@ git::source_branches() {
     upstream) keyed=1 ;;
   esac
   if [[ -z "$(git::g for-each-ref --count=1 refs/heads refs/remotes)" ]]; then
+    git::empty_header BRANCH UPSTREAM COMMITTED SUBJECT
     fzx::note_row 1 "no branches yet: the first commit makes one"
     return 0
   fi
@@ -364,7 +374,7 @@ git::source_tags() {
 git::source_reflog() {
   local keyed=""
   [[ "${FZX_SORT:-recent}" == action ]] && keyed=1
-  git::has_commits || return 0
+  git::has_commits HASH ENTRY DATE ACTION || return 0
   git::dates
   # --date puts the time of the move in the selector (HEAD@{TIME DAY}), in place of its number, which is the line's;
   # a REF@{N} keeps the numbers, and has only its commits' times
@@ -453,7 +463,7 @@ git::source_commit() {
       git::g diff-tree --root -r -M --no-commit-id --name-status -z "$GIT_REV" --
     fi
     git::stash_untracked "$GIT_REV" && git::g diff-tree --root -r --no-commit-id --name-status -z "$GIT_REV^3" --
-  } | git::name_status_rows
+  } | git::name_status_rows | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "the commit changes no files"
 }
 
 # git::stash_untracked <commit>: it is a stash made with untracked files, which are its third parent: a commit of their own
@@ -506,7 +516,7 @@ git::source_blame() {
       d = $0; b = $0
       if (sub(/[^\/]*$/, "", d)) b = substr($0, length(d) + 1)
       printf "%s/%s\t" dim "%s\033[0m%s\n", top, $0, d, b
-    }'
+    }' | fzx::or_note 1 "no tracked files"
   return "${PIPESTATUS[0]}"
 }
 
@@ -518,7 +528,8 @@ git::source_diff() {
     printf 'git: not a revision: %s\n' "$GIT_REV" >&2
     return 2
   fi
-  git::g diff -M --name-status -z "${range[@]}" -- | git::name_status_rows
+  git::g diff -M --name-status -z "${range[@]}" -- | git::name_status_rows |
+    fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$( ((${#range[@]})) && echo "no differences" || echo "no unstaged changes")"
   return "${PIPESTATUS[0]}"
 }
 

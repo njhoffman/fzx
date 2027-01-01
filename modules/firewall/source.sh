@@ -200,8 +200,9 @@ firewall::apps() {
 
 firewall::source() {
   case "${FZX_MODE:-rules}" in
-    rules) firewall::rules ;;
-    apps) firewall::apps ;;
+    # why there are none (root, ufw off) is in the header row
+    rules) fzx::noted -h 1 2 "no rules to show" firewall::rules ;;
+    apps) fzx::noted -h 1 2 "no application profiles in ${FZX_FIREWALL_APPS_DIR:-/etc/ufw/applications.d}" firewall::apps ;;
     *)
       printf 'firewall: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

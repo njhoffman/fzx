@@ -64,7 +64,7 @@ i3::source() {
         fzx::cell_pad -k "$ws" 12 wsc
         fzx::cell_pad -k "$out" 6 outc
         printf '%s\t%s%s %s%s %s%s%s %s\n' "$ws" "$c" "$mark" "$wsc" "$r" "$dim" "$outc" "$r" "$(fzx::plural "$n" window)"
-      done
+      done | fzx::or_note 1 "no workspaces"
       ;;
     *)
       printf 'i3: unknown mode: %s\n' "$FZX_MODE" >&2

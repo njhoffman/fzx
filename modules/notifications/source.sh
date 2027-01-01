@@ -59,7 +59,7 @@ notifications::source() {
   local mode="${FZX_MODE:-history}"
   case "$mode" in
     history | open)
-      notifications::_rows "$mode" | fzx::or_note 1 "$([[ "$mode" == open ]] && echo "no notification is open" || echo "no notifications kept")"
+      notifications::_rows "$mode" | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$([[ "$mode" == open ]] && echo "no notification is open" || echo "no notifications kept")"
       return "${PIPESTATUS[0]}"
       ;;
     *)

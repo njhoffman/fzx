@@ -112,7 +112,7 @@ audio::source() {
     streams)
       command -v pactl > /dev/null || { printf 'audio: needs pactl\n' >&2; return 2; }
       # the stream titles and track names are other people's text: the display column through fzx::glyphs_plain
-      audio::streams | fzx::glyphs_plain 3
+      fzx::noted 2 "nothing is playing" audio::streams | fzx::glyphs_plain 3
       return "${PIPESTATUS[0]}"
       ;;
     players)

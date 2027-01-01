@@ -140,7 +140,9 @@ ps::source() {
   fi
   # whole rows: the ids are pids, and a command line is text from elsewhere (fzx::glyphs_plain)
   # shellcheck disable=SC2119  # no fields: the whole text
-  printf '%s\n' "$out" | ps::color "$kernel" "$scol" | fzx::glyphs_plain
+  # the note's first word is its pid (fields are words here): "-", none
+  printf '%s\n' "$out" | ps::color "$kernel" "$scol" | fzx::glyphs_plain |
+    fzx::or_note -h 1 0 "- $([[ -n "$ppid" ]] && echo "process $ppid has no children" || echo "no processes")"
 }
 
 # ps::stdin_rows: piped lines into "PID<TAB>line": the pid from the PID column of a header line (the header itself

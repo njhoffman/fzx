@@ -23,8 +23,8 @@ man::summary() {
   # shellcheck source=./source.sh
   source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
   case "$1" in
-    man) n="$(FZX_MODE=commands man::source | wc -l)" && printf '%s\n' "$(fzx::plural "$n" command)" ;;
-    man:all) n="$(FZX_MODE=all man::source | wc -l)" && printf '%s\n' "$(fzx::plural "$n" page)" ;;
+    man) n="$(FZX_MODE=commands man::source | fzx::count_rows)" && printf '%s\n' "$(fzx::plural "$n" command)" ;;
+    man:all) n="$(FZX_MODE=all man::source | fzx::count_rows)" && printf '%s\n' "$(fzx::plural "$n" page)" ;;
     man:zsh) n="$(man::zsh_cached | wc -l)" && printf '%s\n' "$(fzx::plural "$n" entry entries)" ;;
     man:tldr)
       # the page names alone: reading every page for its description takes seconds

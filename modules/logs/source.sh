@@ -123,8 +123,10 @@ logs::source() {
 # the rows as they are; the source drops what misaligns a row from their display (names and descriptions are other people's text)
 logs::_source() {
   case "${FZX_MODE:-files}" in
-    files) logs::source_files ;;
-    units) logs::source_units ;;
+    files)
+      fzx::noted -h "${FZX_SORT_HEADER:-0}" 2 "no log files can be read: FZX_LOGS_FILES and FZX_LOGS_GLOBS name them" logs::source_files
+      ;;
+    units) fzx::noted 2 "no service is running or failed" logs::source_units ;;
     docker) logs::source_docker ;;
     *)
       printf 'logs: unknown mode: %s\n' "$FZX_MODE" >&2
