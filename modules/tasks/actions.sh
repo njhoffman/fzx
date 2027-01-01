@@ -83,7 +83,7 @@ tasks::_run() {
   tasks::command "$dir" "$kind" "$name" cmd
   [[ -n "$cmd" ]] || { printf 'tasks: unknown kind: %s\n' "$kind" >&2; return 2; }
   [[ -n "${2:-}" ]] && cmd+=" $2"
-  printf '\e[%sm%s$ %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "${dir/#$HOME/\~}" "$cmd"
+  printf '\e[%sm%s$ %s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$(fzx::tilde "$dir")" "$cmd"
   (cd -- "$dir" && eval "$cmd")
   rc=$?
   [[ -t 1 ]] && printf '\n\e[%sm(exit %s)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$rc"

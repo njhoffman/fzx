@@ -231,7 +231,7 @@ fzx-jump() {
   if (($+commands[prettypath])); then
     print -r -- "$PWD" | prettypath --format='  %icon% %dir%%name%'
   else
-    print -r -- "  ${PWD/#$HOME/~}"
+    print -r -- "  ${${PWD/#%$HOME/~}/#$HOME\//~/}"
   fi
 }
 
@@ -263,7 +263,7 @@ if [[ "${FZX_ZSH_NO_JUMP:-0}" != 1 ]]; then
     files=(${files:#})
     ((${#files})) || return 1
     for f in "${files[@]}"; do
-      print -r -- $'  \e[38;5;8;3m'"${f/#$HOME/~}"$'\e[0m'
+      print -r -- $'  \e[38;5;8;3m'"${f/#$HOME\//~/}"$'\e[0m'
     done
     print -r -- $'  \e[38;5;8m('"${#files}"$' file(s) to edit)\e[0m'
     ${=${EDITOR:-nvim}} -- "${files[@]}"

@@ -126,7 +126,7 @@ repos::action() {
       ;;
     pull)
       for dir in "$@"; do
-        printf '\e[1m%s\e[0m\n' "${dir/#$HOME/\~}"
+        printf '\e[1m%s\e[0m\n' "$(fzx::tilde "$dir")"
         git -C "$dir" pull --ff-only || failed=1
       done
       repos::rescan "$@"

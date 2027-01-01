@@ -23,7 +23,7 @@ capture::header() {
   capture::geometry "$CAPTURE_PANE"
   ((_n > 1)) && _keys="  ·  ${FZX_KEYS[capture.next]:-alt-.} ${FZX_KEYS[capture.prev]:-alt-,} other panes"
   printf -v "$1" 'pane %s/%s  %s  %s  %s  ·  %s lines, %s on screen%s' "$_i" "$_n" "$CAPTURE_PANE" "$_cmd" \
-    "${_path/#$HOME/\~}" "$((CAPTURE_HISTORY + CAPTURE_HEIGHT))" "$CAPTURE_HEIGHT" "$_keys"
+    "$(fzx::tilde "$_path")" "$((CAPTURE_HISTORY + CAPTURE_HEIGHT))" "$CAPTURE_HEIGHT" "$_keys"
 }
 
 # capture::transform pane <next|prev> [args...] -- : read the window's next/previous pane (wrapping),

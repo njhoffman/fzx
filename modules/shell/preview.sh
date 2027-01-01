@@ -128,7 +128,7 @@ shell::preview_function() {
   [[ -n "${NO_COLOR:+x}" ]] && d="" r=""
   line="$(shell::dump_line function "$name")" || return 0
   shell::split "$line" _k _n file auto
-  [[ -n "$file" ]] && printf '%s%s%s%s\n\n' "$d" "${file/#$HOME/\~}" "$([[ "$auto" == 1 ]] && echo '  (autoload, not loaded yet)')" "$r"
+  [[ -n "$file" ]] && printf '%s%s%s%s\n\n' "$d" "$(fzx::tilde "$file")" "$([[ "$auto" == 1 ]] && echo '  (autoload, not loaded yet)')" "$r"
   shell::dump_dir dir
   # its definition as `functions` printed it (non-completion functions), else its file
   body="$(awk -v n="$name" '$0 == n " () {" { on = 1 } on { print } on && $0 == "}" { exit }' "$dir/functions.zsh" 2> /dev/null)"
@@ -279,7 +279,7 @@ shell::preview_completion() {
   while IFS=$'\t' read -r k c src fn path up rev at from; do
     [[ "$k" == active && "$c" == "$1" ]] || continue
     [[ -z "$main" || "$fn" == "_$1" ]] && main="$path"
-    printf '%ssource%s    %s%s%s\n%sfunction%s  %s%s%s\n%sfile%s      %s\n' "$l" "$r" "$sc" "$src" "$r" "$l" "$r" "$fc" "$fn" "$r" "$l" "$r" "${path/#"$HOME"/\~}"
+    printf '%ssource%s    %s%s%s\n%sfunction%s  %s%s%s\n%sfile%s      %s\n' "$l" "$r" "$sc" "$src" "$r" "$l" "$r" "$fc" "$fn" "$r" "$l" "$r" "$(fzx::tilde "$path")"
     [[ -n "$up" && "$up" != unknown && "$up" != - ]] && printf '%supstream%s  %s\n' "$l" "$r" "$up"
     [[ "$rev" != unknown && -n "$rev" ]] && printf '%srevision%s  %s%s%s\n' "$l" "$r" "$d" "$rev" "$r"
     if [[ -r "$path" ]]; then
@@ -354,7 +354,7 @@ shell::preview_match() {
   [[ -n "$group" ]] && printf '%sgroup%s     %s\n' "$d" "$r" "$group"
   [[ -n "$tag" ]] && printf '%stag%s       %s\n' "$d" "$r" "$tag"
   printf '\n%sline%s      %s\n' "$d" "$r" "${about[line]:-}"
-  printf '%sin%s        %s\n' "$d" "$r" "${about[directory]/#"$HOME"/\~}"
+  printf '%sin%s        %s\n' "$d" "$r" "$(fzx::tilde "${about[directory]}")"
   [[ -n "${about[raw]:-}" ]] && printf '%szsh%s       %s matches in %s ms\n' "$d" "$r" "${about[raw]}" "${about[raw_ms]:--}"
   [[ -n "${about[list]:-}" ]] && printf '%sfzf-tab%s   %s rows, %s ms more\n' "$d" "$r" "${about[list]}" "${about[list_ms]:--}"
   # what zsh-complete knew to be wrong with it when it was asked: rule, line, count, word, detail
@@ -378,7 +378,7 @@ shell::preview_match() {
   if [[ -s "$v" ]] && grep -qF $'\t'"${about[command]:-}"$'\t' "$v"; then
     shell::preview_completion "${about[command]}"
   elif [[ -n "${about[function]:-}" ]]; then
-    printf '%scompleted by%s\n%sfunction%s  %s\n%sfile%s      %s\n\n' "$b" "$r" "$d" "$r" "${about[function]}" "$d" "$r" "${about[file]/#"$HOME"/\~}"
+    printf '%scompleted by%s\n%sfunction%s  %s\n%sfile%s      %s\n\n' "$b" "$r" "$d" "$r" "${about[function]}" "$d" "$r" "$(fzx::tilde "${about[file]}")"
   fi
 }
 

@@ -39,10 +39,10 @@ pass::preview() {
   printf '%s%s%s\n\n' "$b" "$entry" "$r"
   [[ -f "$file" ]] || { printf '%sno such entry%s\n' "$d" "$r"; return 0; }
   t="$(stat -c %Y -- "$file" 2> /dev/null)"
-  printf '%sfile%s     %s\n' "$d" "$r" "${file/#"$HOME"/\~}"
+  printf '%sfile%s     %s\n' "$d" "$r" "$(fzx::tilde "$file")"
   [[ -n "$t" ]] && printf '%schanged%s  %s\n' "$d" "$r" "$(date -d "@$t" '+%Y-%m-%d %H:%M')"
   if ids="$(pass::recipients "$entry")"; then
-    printf '%sfor%s      %s(%s)%s\n' "$d" "$r" "$d" "${ids/#"$HOME"/\~}" "$r"
+    printf '%sfor%s      %s(%s)%s\n' "$d" "$r" "$d" "$(fzx::tilde "$ids")" "$r"
     while IFS= read -r key; do
       [[ -n "$key" && "$key" != \#* ]] || continue
       uid="$(command gpg --list-keys --with-colons -- "$key" 2> /dev/null | awk -F: '$1 == "uid" { print $10; exit }')"

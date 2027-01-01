@@ -110,7 +110,9 @@ shell::action() {
       if p="$(shell::zstyle_find "$pattern" "$name" "$value")"; then
         "${editor[@]}" "+${p##*:}" -- "${p%:*}"
       else
-        shell::_say "shell: no line sets $name for $pattern in ${FZX_SHELL_ZSTYLE_PATHS[*]/#"$HOME"/\~} (FZX_SHELL_ZSTYLE_PATHS; one set in a loop or through a variable is not found)"
+        local shown=""
+        for p in "${FZX_SHELL_ZSTYLE_PATHS[@]}"; do shown+="${shown:+ }$(fzx::tilde "$p")"; done
+        shell::_say "shell: no line sets $name for $pattern in $shown (FZX_SHELL_ZSTYLE_PATHS; one set in a loop or through a variable is not found)"
       fi
       ;;
     rescan:completions)

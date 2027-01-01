@@ -16,7 +16,7 @@ nvim::_preview_text() {
   name="${name:-buffer}"
   [[ "${3:-0}" != 1 ]] || label=$'  \e['"${FZX_COLORS[nvim_unsaved]:-38;5;215}munsaved changes"$'\e[0m'
   if nvim::_expr "join(getbufline($buf, $from, $((from + 4000))), \"\\n\")" > "$tmp/$name"; then
-    printf '\e[38;5;244m%s\e[0m%s\n' "$([[ -n "$1" ]] && printf '%s' "${1/#"$HOME"/\~}" || printf '[No Name]')" "$label"
+    printf '\e[38;5;244m%s\e[0m%s\n' "$([[ -n "$1" ]] && fzx::tilde "$1" || printf '[No Name]')" "$label"
     declare -F fzx::preview_body > /dev/null || fzx::require preview
     FZF_PREVIEW_LINES="$((${FZF_PREVIEW_LINES:-40} - 1))" fzx::preview_body "$tmp/$name" "$((line - from + 1))" || rc=$?
   else

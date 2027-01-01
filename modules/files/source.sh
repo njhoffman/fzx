@@ -609,9 +609,9 @@ files::_what() {
 files::dest_rows() {
   local dim=$'\e['"${FZX_COLORS[dim]:-38;5;244}m" rst=$'\e[0m' up="${FILES_BASE%/*}"
   [[ -n "${NO_COLOR:+x}" ]] && dim="" rst=""
-  printf '%s\t.  %s%s%s\n' "$FILES_BASE" "$dim" "${FILES_BASE/#$HOME/\~}" "$rst"
+  printf '%s\t.  %s%s%s\n' "$FILES_BASE" "$dim" "$(fzx::tilde "$FILES_BASE")" "$rst"
   up="${up:-/}"
-  [[ "$FILES_BASE" == / ]] || printf '%s\t..  %s%s%s\n' "$up" "$dim" "${up/#$HOME/\~}" "$rst"
+  [[ "$FILES_BASE" == / ]] || printf '%s\t..  %s%s%s\n' "$up" "$dim" "$(fzx::tilde "$up")" "$rst"
   FZX_SORT=path files::list d |
     awk -v base="${FILES_BASE%/}/" -v dim="$dim" -v rst="$rst" '
       { path = $0; sub(/\/$/, "", path); rel = substr(path, 1, length(base)) == base ? substr(path, length(base) + 1) : path

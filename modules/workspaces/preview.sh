@@ -71,13 +71,13 @@ workspaces::preview() {
     IFS=$'\t' read -r name type root state <<< "$line"
   fi
   printf '%s%s%s\n' "$WP_B" "$name" "$WP_R"
-  printf '%stype%s    %s\n%sroot%s    %s\n%sstate%s   %s\n' "$WP_D" "$WP_R" "$type" "$WP_D" "$WP_R" "${root/#"$HOME"/\~}" \
+  printf '%stype%s    %s\n%sroot%s    %s\n%sstate%s   %s\n' "$WP_D" "$WP_R" "$type" "$WP_D" "$WP_R" "$(fzx::tilde "$root")" \
     "$WP_D" "$WP_R" "$state"
   if [[ "$state" == open ]]; then
     printf '\n'
     workspaces::panes "$name"
   elif workspaces::layout_file "$key" "$type" file; then
-    printf '\n%slayout%s  %s\n' "$WP_D" "$WP_R" "${file/#"$HOME"/\~}"
+    printf '\n%slayout%s  %s\n' "$WP_D" "$WP_R" "$(fzx::tilde "$file")"
     # the header comment: what it builds (shellcheck directives left out)
     command awk '/^#/ { if ($0 ~ /shellcheck/) next; sub(/^# ?/, ""); print "  " $0; next } { exit }' "$file"
   fi

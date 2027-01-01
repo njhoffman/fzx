@@ -255,3 +255,11 @@ paths() { FZX_MODE="$1" "$DIRS/source.sh" "${@:2}" | cut -f1 | paste -sd' '; }
   [[ "$output" == *"an-extremely-long-bookm…  "* ]]
   [[ "$output" == *"                b  "* ]]
 }
+
+@test "bookmarks: ~ stands for the home directory, not for one whose name starts like it" {
+  bookmarks
+  HOME="$T/al" FZX_MODE=bookmarks run bash -c "'$DIRS/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "${lines[0]}" == *"$T/alpha" ]]
+  HOME="$T/beta" FZX_MODE=bookmarks run bash -c "'$DIRS/source.sh' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "${lines[1]}" == *'  ~' ]]
+}

@@ -54,7 +54,7 @@ tasks::preview() {
   [[ -n "${NO_COLOR:+x}" ]] && b="" d="" r=""
   [[ "$id" == - ]] && return 0
   if [[ "${FZX_MODE:-selected}" == projects ]]; then
-    printf '%s%s%s  %s%s%s\n\n' "$b" "${id##*/}" "$r" "$d" "${id/#$HOME/\~}" "$r"
+    printf '%s%s%s  %s%s%s\n\n' "$b" "${id##*/}" "$r" "$d" "$(fzx::tilde "$id")" "$r"
     local index
     index="$(tasks::index_file)"
     [[ -f "$index" ]] || return 0
@@ -63,7 +63,7 @@ tasks::preview() {
   fi
   IFS='|' read -r dir kind name <<< "$id"
   tasks::command "$dir" "$kind" "$name" cmd
-  printf '%s%s:%s%s  %s%s%s\n%s%s%s\n' "$b" "${dir##*/}" "$name" "$r" "$d" "$kind" "$r" "$d" "${dir/#$HOME/\~}" "$r"
+  printf '%s%s:%s%s  %s%s%s\n%s%s%s\n' "$b" "${dir##*/}" "$name" "$r" "$d" "$kind" "$r" "$d" "$(fzx::tilde "$dir")" "$r"
   # the command line as a shell would read it
   printf '$ %s\n' "$cmd" | fzx::render_text --language bash --style plain
   if [[ "$kind" == just ]] && command -v just > /dev/null; then

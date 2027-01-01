@@ -25,7 +25,7 @@ colors::claude_theme() {
   if [[ -z "$_ct_t" ]]; then
     for _ct_f in "$(colors::claude_dir)/settings.json" "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; do
       _ct_t="$(jq -r '.theme // empty | strings' "$_ct_f" 2> /dev/null)"
-      [[ -n "$_ct_t" ]] && { _ct_w="${_ct_f/#"$HOME"/\~}"; break; }
+      [[ -n "$_ct_t" ]] && { fzx::tilde "$_ct_f" _ct_w; break; }
     done
   fi
   [[ -n "$_ct_t" ]] || { _ct_t=dark _ct_w="no theme set"; }
@@ -145,7 +145,7 @@ colors::claude_info() {
     [[ "$value" == *\? ]] && printf '        %sits value in Claude Code 2.1.112: not found in the release checked since%s\n' "$D" "$R"
   else
     printf '%sfrom%s    %s, over %s'"'"'s %s\n        %s%s/themes/%s.json%s\n' "$D" "$R" "$from" "$base" "${old%\?}" "$D" \
-      "$(colors::claude_dir | sed "s#^$HOME#~#")" "$from" "$R"
+      "$(fzx::tilde "$(colors::claude_dir)")" "$from" "$R"
   fi
   printf '\n%sin every theme%s\n' "$D" "$R"
   while IFS=$'\t' read -r name value; do

@@ -13,7 +13,7 @@ todos::_mark() {
   IFS=$'\x1f' read -r file start title <<< "$1"
   [[ -f "$file" && "$start" =~ ^[0-9]+$ ]] || { printf 'todos: not an item id: %s\n' "$1" >&2; return 2; }
   if todos::archived "$file"; then
-    printf 'todos: "%s" is finished and in %s, which is not edited here\n' "$title" "${file/#"$HOME"/\~}" >&2
+    printf 'todos: "%s" is finished and in %s, which is not edited here\n' "$title" "$(fzx::tilde "$file")" >&2
     return 1
   fi
   found="$(todos::parse "$file" | awk -F'\t' -v n="$start" '$1 == n { print $4 }')"
@@ -176,7 +176,7 @@ todos::add() {
   cats+=("${more[@]}")
   exec {TODOS_FD}< "${FZX_TTY:-/dev/tty}" || return
   while :; do
-    todos::_ask "new item in ${file/#"$HOME"/\~}:" "" title && [[ -n "$title" ]] || break
+    todos::_ask "new item in $(fzx::tilde "$file"):" "" title && [[ -n "$title" ]] || break
     # the bold lead ends at the first **
     title="${title//\*\*/}"
     while todos::_ask "priority 1-3 (2):" 2 prio && [[ ! "$prio" =~ ^p?[123]$ ]]; do prio=""; done

@@ -146,7 +146,7 @@ if [[ "${FZX_BASH_NO_JUMP:-0}" != 1 ]]; then
     if command -v prettypath > /dev/null; then
       printf '%s\n' "$PWD" | prettypath --format='  %icon% %dir%%name%'
     else
-      printf '  %s\n' "${PWD/#$HOME/\~}"
+      if [[ "$PWD" == "$HOME" ]]; then printf '  ~\n'; else printf '  %s\n' "${PWD/#$HOME\//\~/}"; fi
     fi
   }
   # the function keyword: an alias of the same name would otherwise break the definition
@@ -165,7 +165,7 @@ if [[ "${FZX_BASH_NO_JUMP:-0}" != 1 ]]; then
     for f in "${!files[@]}"; do [[ -n "${files[f]}" ]] || unset 'files[f]'; done
     ((${#files[@]})) || return 1
     for f in "${files[@]}"; do
-      printf '  \e[38;5;8;3m%s\e[0m\n' "${f/#$HOME/\~}"
+      printf '  \e[38;5;8;3m%s\e[0m\n' "${f/#$HOME\//\~/}"
     done
     printf '  \e[38;5;8m(%s file(s) to edit)\e[0m\n' "${#files[@]}"
     # EDITOR may hold arguments (nvim -p)

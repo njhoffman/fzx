@@ -36,7 +36,7 @@ sessions::preview() {
   v=""; fzx::_kv_get "$dir/state/query" v || :; row query "$v"
   v=""; fzx::_kv_get "$dir/state/toggles" v || :; row toggles "$v"
   v=""; fzx::_kv_get "$dir/state/sort" v || :; row sort "$v"
-  v=""; fzx::_kv_get "$dir/meta/cwd" v || :; row directory "${v/#$HOME/\~}"
+  v=""; fzx::_kv_get "$dir/meta/cwd" v || :; row directory "$(fzx::tilde "$v")"
   fzx::_kv_get "$dir/meta/started_ms" started || :
   fzx::now_ms now
   sessions::_ago "$started" "$now" v

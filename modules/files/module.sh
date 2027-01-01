@@ -41,7 +41,7 @@ files::opts() {
   FZX_OPTS+=(
     --delimiter=$'\t'
     "--preview-window=right,55%,nohidden"
-    "--header=$label${FILES_BASE/#$HOME/\~}"
+    "--header=$label$(fzx::tilde "$FILES_BASE")"
   )
   if [[ "$FZX_MODE" == replace ]]; then
     # the query is the replacement: rows and preview follow it, enter applies it
@@ -52,7 +52,7 @@ files::opts() {
       --multi
       --bind "change:reload:sleep 0.1; $(fzx::cb search)"
       --preview "$(fzx::cb preview '{1}' '{2}' '{q}')"
-      "--header=$label${FILES_BASE/#$HOME/\~}  replace: $FILES_TERM  (type the replacement; \$1 is a group, \$\$ a dollar; enter applies to the selected or every match)"
+      "--header=$label$(fzx::tilde "$FILES_BASE")  replace: $FILES_TERM  (type the replacement; \$1 is a group, \$\$ a dollar; enter applies to the selected or every match)"
     )
     FZX_ACTION_ARGS_FOR['apply']='{q} {+s1} -- {+s2}'
     FZX_ACTION_ARGS_FOR['edit']='{1} {2}'
@@ -96,7 +96,7 @@ files::opts() {
       local db="" age=""
       files::locate_db db && files::_age "$db" age
       FZX_OPTS+=(--disabled --bind "change:reload:sleep 0.1; $(fzx::cb search)"
-        "--header=$label${FILES_BASE/#$HOME/\~}  locate${age:+ (database $age old: updatedb refreshes it)}")
+        "--header=$label$(fzx::tilde "$FILES_BASE")  locate${age:+ (database $age old: updatedb refreshes it)}")
     fi
   fi
   if [[ "$FZX_MODE" == grep ]] && fzx::in_session; then
@@ -165,7 +165,8 @@ files::opts_dest() {
 # the query is the flags (it starts with the saved ones), the preview checks them as you type, enter saves
 # them and returns, esc returns without saving
 files::opts_flags() {
-  local saved where="${FILES_BASE/#$HOME/\~}"
+  local saved where
+  fzx::tilde "$FILES_BASE" where
   [[ -n "$FILES_TOOL" ]] || {
     printf 'files: args needs --tool rg|fd\n' >&2
     return 2

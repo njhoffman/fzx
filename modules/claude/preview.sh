@@ -57,7 +57,7 @@ claude::preview() {
   esac
   local l_dir l_remote l_todo l_clock remote
   fzx::require icons
-  fzx::icon_label folder "${dir/#$HOME/\~}" 1 l_dir
+  fzx::icon_label folder "$(fzx::tilde "$dir")" 1 l_dir
   printf '%s\n' "$l_dir"
   printf '  %s%s%s%s  %s%s%s' "$c_text" "${name:-${dir##*/}}" "$R" "$([[ "$src" == own ]] || printf '%s (sessions only)%s' "$D" "$R")" \
     "$c_kind" "${kind:-?}" "$R"

@@ -31,7 +31,7 @@ claude::launch() {
     done
     return 0
   fi
-  (($# > 1)) && printf 'claude: not in tmux: starting in %s only\n' "${1/#$HOME/\~}" >&2
+  (($# > 1)) && printf 'claude: not in tmux: starting in %s only\n' "$(fzx::tilde "$1")" >&2
   (cd -- "$1" && "${cmd[@]}")
 }
 

@@ -19,7 +19,7 @@ keybindings::preview_zsh() {
   if [[ "$fn" == _zsh_highlight_widget_* && -z "$desc" ]]; then
     printf '%suser widget%s, wrapped by %s\n' "$D" "$R" "${file##*/}"
   elif [[ -n "$fn" && -z "$desc" ]]; then
-    printf '%suser widget%s  %s%s\n' "$D" "$R" "$fn" "${file:+  ${D}in${R} ${file/#"$HOME"/\~}}"
+    printf '%suser widget%s  %s%s\n' "$D" "$R" "$fn" "${file:+  ${D}in${R} $(fzx::tilde "$file")}"
   elif [[ "$widget" == \"* ]]; then
     printf '%stypes%s %s\n' "$D" "$R" "$widget"
   else

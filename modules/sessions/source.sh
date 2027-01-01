@@ -93,7 +93,7 @@ sessions::source() {
     printf '%s%-22s%s' "$([[ "$current" == "$sid" ]] && printf '%s' "$b")" "$module${mode:+:$mode}" "$r"
     printf '  %s%4s%s' "$d" "$label" "$r"
     # a line break or a tab in them would split the row
-    cwd="${cwd/#$HOME/\~}"
+    fzx::tilde "$cwd" cwd
     printf '  %-24s' "${cwd//[[:cntrl:]]/ }"
     ((${#args[@]})) && args=("${args[*]}") && printf '  %s' "${args[0]//[[:cntrl:]]/ }"
     [[ -n "$query" ]] && printf '  %sq:%s %s' "$d" "$r" "${query//[[:cntrl:]]/ }"
