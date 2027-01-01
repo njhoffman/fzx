@@ -101,6 +101,7 @@ todos::preview() {
   printf -v rule '%*s' "$width" ''
   printf '%s%s%s\n' "$DIM" "${rule// /─}" "$R"
   md="$(sed -n "${start},${end}p" "$file" | awk '
+    { sub(/\r$/, "") }
     NR == 1 {
       sub(/^- \[[ xX~]\] /, ""); sub(/^\*\*([^*]|\*[^*])+\*\* */, "")
       gsub(/\(p[123]\) */, ""); gsub(/\(due [0-9-]+\) */, ""); gsub(/\(added [0-9-]+\) */, ""); gsub(/\(done [0-9-]+[ 0-9:]*\) */, ""); gsub(/\[[a-z][a-z0-9-]*\] */, ""); sub(/^: */, "")

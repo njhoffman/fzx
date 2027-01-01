@@ -40,7 +40,8 @@ todos::_mark() {
       if (!at) return t " (" tag ")"
       return substr(t, 1, at) " (" tag ")" substr(t, at + 1)
     }
-    NR == n { sub(/^- \[[ ~xX]\] /, to); if (tag != "") $0 = place($0) } { print }' "$file" > "$tmp" ||
+    # (the tag goes before the CR of a file with CRLF line ends)
+    NR == n { cr = sub(/\r$/, "") ? "\r" : ""; sub(/^- \[[ ~xX]\] /, to); if (tag != "") $0 = place($0); $0 = $0 cr } { print }' "$file" > "$tmp" ||
     ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
     rm -f -- "$tmp"
     return 1
@@ -57,12 +58,14 @@ todos::done() {
 
 # todos::complete_sections <file> <date>: every "## " section whose items are all ticked moved to "## Completed"
 # (made at the end when missing) as "### <heading> (completed DATE)" with its body, after the blocks there
-# (TODO.md's format); the file replaced in one step. Headings inside a code block are not headings
+# (TODO.md's format); the file replaced in one step. Headings inside a code block are not headings. Lines keep their
+# CR in a file with CRLF line ends, and the new ones get one
 todos::complete_sections() {
   local file tmp
   file="$(readlink -f -- "$1")" || return
   # nothing to move: the file left alone
   awk "$TODOS_AWK_FENCE"'
+    { sub(/\r$/, "") }
     { fences() }
     !fence && /^## / { if (h != "" && h !~ /^Completed[ \t]*$/ && done && !open) found = 1; h = substr($0, 4); done = open = 0; next }
     fence || h == "" { next }
@@ -71,18 +74,18 @@ todos::complete_sections() {
   tmp="$(mktemp "${file%/*}/.todos-done.XXXXXX")" || return
   if ! awk -v date="$2" "$TODOS_AWK_FENCE"'
     function emit(s) { out[++n] = s }
-    function trim() { while (n > 0 && out[n] ~ /^[ \t]*$/) n-- }
+    function trim() { while (n > 0 && out[n] ~ /^[ \t\r]*$/) n-- }
     function blocks(   k, i, s, e) {
       for (k = 1; k <= nh; k++) {
         if (!move[k]) continue
-        trim(); emit(""); emit("### " name[k] " (completed " date ")"); emit("")
+        trim(); emit(cr); emit("### " name[k] " (completed " date ")" cr); emit(cr)
         s = hl[k] + 1; e = hend[k]
-        while (s <= e && line[s] ~ /^[ \t]*$/) s++
-        while (e >= s && line[e] ~ /^[ \t]*$/) e--
+        while (s <= e && line[s] ~ /^[ \t\r]*$/) s++
+        while (e >= s && line[e] ~ /^[ \t\r]*$/) e--
         for (i = s; i <= e; i++) emit(line[i])
       }
     }
-    { line[NR] = $0 }
+    { line[NR] = $0; if (sub(/\r$/, "") && NR == 1) cr = "\r" }
     { fences() }
     !fence && /^## / { hl[++nh] = NR; name[nh] = substr($0, 4); next }
     fence || !nh { next }
@@ -97,9 +100,9 @@ todos::complete_sections() {
         for (k = 1; k <= nh; k++) if (move[k] && i >= hl[k] && i <= hend[k]) break
         if (k <= nh) continue
         emit(line[i])
-        if (comp && i == hend[comp]) { blocks(); if (i < NR) emit("") }
+        if (comp && i == hend[comp]) { blocks(); if (i < NR) emit(cr) }
       }
-      if (!comp) { trim(); emit(""); emit("## Completed"); blocks() }
+      if (!comp) { trim(); emit(cr); emit("## Completed" cr); blocks() }
       trim()
       for (i = 1; i <= n; i++) print out[i]
     }' "$file" > "$tmp" || ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
@@ -126,26 +129,27 @@ todos::_ask() {
 }
 
 # todos::_insert <file> <line> <item>: the item (its lines) added at the end of the section the line is in (0: of
-# the first section with an item); the file replaced in one step. Fails when it has no such section
+# the first section with an item, which a file without headings is as a whole); the file replaced in one step. Fails
+# when it has no such section
 todos::_insert() {
   local file tmp
   file="$(readlink -f -- "$1")" || return
   tmp="$(mktemp "${file%/*}/.todos-add.XXXXXX")" || return
   # headings inside a code block are not headings (as in todos::parse)
   if ! TODOS_ITEM="$3" awk -v at="$2" "$TODOS_AWK_FENCE"'
-    { line[NR] = $0 }
+    { line[NR] = $0; if (sub(/\r$/, "") && NR == 1) cr = "\r" }
     { fences() }
     # the section ends at the next heading; with no line given, the first section with an item, never Completed
-    !fence && /^## / { head = NR; hd = $0; if (found && end == "") end = NR - 1 }
-    !head || end != "" { next }
+    !fence && /^## / { hd = $0; if (found && end == "") end = NR - 1 }
+    end != "" { next }
     at + 0 == 0 ? /^- \[[ xX~]\] / && hd !~ /^## Completed[ \t]*$/ : NR == at + 0 { found = 1 }
     END {
       if (!found) exit 1
       last = end == "" ? NR : end
-      while (last > 1 && line[last] ~ /^[ \t]*$/) last--
+      while (last > 1 && line[last] ~ /^[ \t\r]*$/) last--
       for (i = 1; i <= last; i++) print line[i]
-      if (line[last] ~ /^## /) print ""
-      print ENVIRON["TODOS_ITEM"]
+      if (line[last] ~ /^## /) print cr
+      print ENVIRON["TODOS_ITEM"] cr
       for (i = last + 1; i <= NR; i++) print line[i]
     }' "$file" > "$tmp" || ! chmod --reference="$file" -- "$tmp" || ! mv -f -- "$tmp" "$file"; then
     rm -f -- "$tmp"
@@ -168,7 +172,7 @@ todos::add() {
   todos::archived "$file" && file="${file%/*}/TODO.md" start=0
   # focused on a finished item under Completed (the done toggle): the first open section instead
   [[ "$(awk -v n="$start" 'NR > n { exit } /^## / { h = $0 } END { print h }' "$file")" =~ ^'## Completed'[[:space:]]*$ ]] && start=0
-  read -ra more <<< "$(sed -n 's/^Categories: *//p;/^## /q' "$file")"
+  read -ra more <<< "$(sed -n 's/\r$//;s/^Categories: *//p;/^## /q' "$file")"
   cats+=("${more[@]}")
   exec {TODOS_FD}< "${FZX_TTY:-/dev/tty}" || return
   while :; do
