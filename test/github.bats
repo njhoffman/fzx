@@ -501,7 +501,7 @@ searches() { grep -c '^search ' "$BATS_TEST_TMPDIR/gh.calls" 2> /dev/null || ech
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "$BATS_TEST_TMPDIR/fzx.args"\n' > "$STUBS/fzx-stub"
   chmod +x "$STUBS/fzx-stub"
   FZX_ZSH_BIN=fzx-stub FZX_ZSH_NO_BIND=1 zsh -f -c "source '$zint'; ghs fzf language:go"
-  [ "$(cat "$BATS_TEST_TMPDIR/fzx.args" | tr '\n' '|')" = "-m|github|--query|fzf language:go|" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/fzx.args" | tr '\n' '|')" = "-m|github|--query=fzf language:go|" ]
   FZX_ZSH_BIN=fzx-stub FZX_ZSH_NO_BIND=1 zsh -f -c "source '$zint'; ghsc"
   [ "$(cat "$BATS_TEST_TMPDIR/fzx.args" | tr '\n' '|')" = "-m|github:code|" ]
   cd "$BATS_TEST_TMPDIR"

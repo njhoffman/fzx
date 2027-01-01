@@ -13,14 +13,21 @@ fzx::_config_numbers() {
   local _cn _cd _cl
   for _cn in "${!FZX_@}"; do
     case "$_cn" in
-      *_MS | *_KB | *_DAYS | *_TTL | *_MAX | *_LIMIT | *_SAMPLE | *_JOBS | *_DEPTH | *_RUNS) ;;
+      # awk's alone, which take a fraction
+      FZX_MENU_HALF_LIFE_DAYS | FZX_MENU_STATS_DAYS | FZX_CLAUDE_ACTIVE_DAYS | FZX_SHELL_LOAD_MAX)
+        [[ "${!_cn}" =~ ^[0-9]*\.[0-9]+$ ]] && continue
+        ;;
+      *_MS | *_KB | *_DAYS | *_TTL | *_MAX | *_LIMIT | FZX_STATS_PREVIEW_SAMPLE | *_JOBS | *_DEPTH | *_RUNS) ;;
       *) continue ;;
     esac
     _cd="${!_cn}"
     [[ "${_cd#-}" == *[!0-9]* ]] || continue
     # shellcheck source=/dev/null
     _cd="$(unset "$_cn"; for _cl; do [[ -f "$_cl" ]] && source "$_cl"; done > /dev/null 2>&1; printf '%s' "${!_cn-}")"
-    [[ "$_cd" == "${!_cn}" ]] && continue
+    # (a default that is no number either: the name only looks like one)
+    [[ "$_cd" == "${!_cn}" || "$_cd" == *[!0-9]* ]] && continue
+    # a time to keep something is in seconds, or a duration (5m), made seconds here
+    [[ "$_cn" == *_TTL ]] && fzx::parse_duration "${!_cn}" "$_cn" 2> /dev/null && continue
     printf 'fzx: %s is a whole number without a unit, not "%s": its default is used%s\n' "$_cn" "${!_cn}" "${_cd:+, $_cd}" >&2
     printf -v "$_cn" '%s' "$_cd"
   done

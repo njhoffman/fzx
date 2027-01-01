@@ -14,7 +14,7 @@ FZX_COLORS[fonts_mono]="@green"
 # the sample the preview draws in the font (rendered by ImageMagick, drawn by chafa, cached per font file):
 # its text (lines split on \n), colors (#rrggbb or a name; background "none" is transparent), size in
 # points, and the rows it takes at most (0: no sample)
-FZX_FONTS_SAMPLE="${FZX_FONTS_SAMPLE:-The quick brown fox jumps\nover the lazy dog 0123456789\n{}[]()<>=+-*/ !?&@#\$%}"
+FZX_FONTS_SAMPLE="${FZX_FONTS_SAMPLE:-The quick brown fox jumps\nover the lazy dog 0123456789\n{\}[]()<>=+-*/ !?&@#\$%}"
 FZX_FONTS_SAMPLE_FG="${FZX_FONTS_SAMPLE_FG:-#d0d0d0}"
 FZX_FONTS_SAMPLE_BG="${FZX_FONTS_SAMPLE_BG:-none}"
 FZX_FONTS_SAMPLE_POINTS="${FZX_FONTS_SAMPLE_POINTS:-48}"

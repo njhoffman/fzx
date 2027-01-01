@@ -736,7 +736,7 @@ resolved config: the callback loads the layers just before the first module func
 `fzx preview` loads them too (without a module). The environment wins over config/defaults.sh, and a config file over
 both. Two checks follow the layers: a setting whose name says it is a whole number (`*_MS`, `*_KB`, `*_DAYS`, `*_TTL`,
 `*_MAX`...) but holds something else, `1M` or `7d`, is named on stderr and gets its default back
-(`fzx::_config_numbers`); and the exported `FZX_STATS*` switches start from what the first fzx was given, so one
+(`fzx::_config_numbers`; a `*_TTL` takes a duration, made seconds there); and the exported `FZX_STATS*` switches start from what the first fzx was given, so one
 module's `FZX_STATS=0` does not reach the screens opened from it (`fzx::_config_env`).
 
 ### Palette

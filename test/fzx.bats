@@ -481,6 +481,17 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
+@test "config: a duration, a fraction where one works, and a text whose name only ends like a number's are kept" {
+  val() { bash -c "source '$FZX_REPO/lib/core.sh'; fzx::require log config; fzx::config_load '$FZX_REPO/modules/$1' $1; printf '%s' \"\$$2\"" 2>&1; }
+  [ "$(FZX_FONTS_SAMPLE='50% off' val fonts FZX_FONTS_SAMPLE)" = "50% off" ]
+  [[ "$(val fonts FZX_FONTS_SAMPLE)" == *'{}[]()<>=+-*/ !?&@#$%' ]] || false
+  [ "$(FZX_GITHUB_CACHE_TTL=30m val github FZX_GITHUB_CACHE_TTL)" = 30m ]
+  [ "$(FZX_SHELL_DUMP_TTL=5m val shell FZX_SHELL_DUMP_TTL)" = 300 ]
+  [[ "$(FZX_SHELL_DUMP_TTL=soon val shell FZX_SHELL_DUMP_TTL)" == *"whole number"*86400 ]] || false
+  [ "$(FZX_SHELL_LOAD_MAX=2.5 val shell FZX_SHELL_LOAD_MAX)" = 2.5 ]
+  [[ "$(FZX_SHELL_LOAD_MAX=lots val shell FZX_SHELL_LOAD_MAX)" == *"whole number"*4 ]] || false
+}
+
 @test "fzx preview: the settings of config.sh apply" {
   mkdir -p "$FZX_CONFIG_DIR"
   printf 'FZX_PREVIEW_TEXT="printf mine:%%s"\n' > "$FZX_CONFIG_DIR/config.sh"
