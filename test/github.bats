@@ -1216,3 +1216,20 @@ JSON
   [ "$(readlink out/lib/in)" = plain ]
   [ ! -L out/lib/out ] && [ -f out/lib/out ] || false
 }
+
+@test "issues: the repository here by its remote's host: github.com in any form, no other site that ends like it" {
+  clone_here
+  load_libs log config
+  source "$GH_DIR/source.sh" || :
+  local r u
+  for u in ssh://git@ssh.github.com:443/o/r.git https://me:token@github.com/o/r https://www.github.com/o/r.git git://github.com/o/r.git; do
+    git remote set-url origin "$u"
+    r=""
+    github::remote_repo r
+    [ "$r" = o/r ]
+  done
+  for u in https://notgithub.com/o/r.git git@notgithub.com:o/r.git https://git.test/github.com/o/r.git https://git.test/mirror/github.com/o/r; do
+    git remote set-url origin "$u"
+    ! github::remote_repo r || false
+  done
+}
