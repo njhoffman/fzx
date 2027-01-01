@@ -271,7 +271,8 @@ sandbox::opt_set() {
   f="$(sandbox::dir)/opts"
   fzx::mktemp tmp || return 1
   {
-    [[ -f "$f" ]] && awk -F'\t' -v o="$1" -v line="$1"$'\t'"$2"$'\t'"${3:-}" '
+    [[ -f "$f" ]] && SANDBOX_LINE="$1"$'\t'"$2"$'\t'"${3:-}" awk -F'\t' -v o="$1" '
+      BEGIN { line = ENVIRON["SANDBOX_LINE"] } # (-v would read its backslashes)
       $1 == o { print line; done = 1; next } { print } END { if (!done) print line }' "$f" ||
       printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}"
   } > "$tmp" && mv -f -- "$tmp" "$f"

@@ -11,6 +11,9 @@
 # screen's module, mode, arguments, directory and state (toggles, sort, scope, layout, placement, ...), to
 # $FZX_STATE_DIR/snapshots/<root sid>/, and keeps the newest FZX_SNAPSHOT_MAX.
 #
+# A private screen (FZX_LOG_ARGS=0: clipboard, notifications, kdeconnect) is kept without its rows and query: nothing of
+# what it showed outlives it.
+#
 # A screen opened from an entry (fzx::snap_apply) gets that state, and its first load moves the cursor and the
 # selection back onto the same items (fzx::snap_restore), found by the module's id fields (FZX_ID_NTH), else by
 # the whole line.
@@ -110,11 +113,17 @@ fzx::_snap_write() {
   for f in module module_dir args cwd id_nth; do
     [[ -f "$best/meta/$f" ]] && cp -- "$best/meta/$f" "$tmp/$f"
   done
-  for f in sel cur q n; do
-    [[ -f "$best/snap/$f" ]] && cp -- "$best/snap/$f" "$tmp/$f"
-  done
+  if [[ -f "$best/meta/private" ]]; then
+    : > "$tmp/private"
+    fzx::_snap_scrub "$best"
+  else
+    for f in sel cur q n; do
+      [[ -f "$best/snap/$f" ]] && cp -- "$best/snap/$f" "$tmp/$f"
+    done
+  fi
   printf '%s' "$3" > "$tmp/at"
   for f in "$best"/state/*; do
+    [[ -f "$tmp/private" && "${f##*/}" == query ]] && continue
     [[ -f "$f" ]] && fzx::_snap_keeps "${f##*/}" && cp -- "$f" "$tmp/state/"
   done
   for f in placement popup_geometry; do
@@ -124,6 +133,17 @@ fzx::_snap_write() {
   mv -- "$tmp" "$out" || { rm -rf -- "$tmp"; return 0; }
   fzx::log info "snapshot of ${best##*/} saved as $2"
   fzx::snap_prune
+}
+
+# fzx::_snap_scrub <session dir>: the rows and queries an older fzx kept of this private module are removed
+fzx::_snap_scrub() {
+  local module="" m d
+  fzx::_kv_get "$1/meta/module" module || return 0
+  for d in "$FZX_SNAPSHOT_DIR"/*/; do
+    [[ -f "$d/module" && ! -f "$d/private" ]] && fzx::_kv_get "$d/module" m && [[ "$m" == "$module" ]] || continue
+    rm -f -- "$d/sel" "$d/cur" "$d/q" "$d/n" "$d/state/query"
+    : > "$d/private"
+  done
 }
 
 # fzx::_snap_keeps <state file>: a screen's state an entry keeps: what the user set (mode, toggles, sort, scope,

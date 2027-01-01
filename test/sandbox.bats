@@ -355,3 +355,9 @@ STUB
   TMUX="" run sandbox::applicable sandbox
   [ "$status" -ne 0 ]
 }
+
+@test "options: a value keeps its backslashes, set anew and in place" {
+  run sb 'mkdir -p "$(sandbox::dir)"; sandbox::opt_set delimiter 1 "\t|\n"; sandbox::opt_set delimiter 1 "\d+\n"; sandbox::opt_get delimiter v; printf "%s\n" "$v"'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'\d+\n'* && "$output" != *'\t|'* ]]
+}

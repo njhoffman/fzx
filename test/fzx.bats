@@ -444,3 +444,14 @@ setup() {
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *spinner* ]]
 }
+
+@test "config: a layer whose last line is merely false is no failure; one that does not parse stops fzx, and says why" {
+  mkdir -p "$FZX_CONFIG_DIR"
+  printf 'FZX_ICONS=none\n[[ -n "$NEVER_SET" ]] && FZX_X=1\n' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" config -m counter
+  [ "$status" -eq 0 ]
+  printf 'if then\n' > "$FZX_CONFIG_DIR/config.sh"
+  run "$FZX" config -m counter
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"config layer failed: $FZX_CONFIG_DIR/config.sh: "*"syntax error"* ]]
+}

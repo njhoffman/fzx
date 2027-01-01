@@ -9,7 +9,7 @@
 
 # fzx::config_load [module_dir] [module]; records the loaded files in FZX_CONFIG_LOADED
 fzx::config_load() {
-  local module_dir="${1:-}" module="${2:-}" layer
+  local module_dir="${1:-}" module="${2:-}" layer err
   local layers=("$FZX_ROOT/config/defaults.sh")
   [[ -n "$module_dir" ]] && layers+=("$module_dir/config.sh")
   layers+=("$FZX_CONFIG_DIR/config.sh")
@@ -20,7 +20,12 @@ fzx::config_load() {
   for layer in "${layers[@]}"; do
     [[ -f "$layer" ]] || continue
     # shellcheck source=/dev/null
-    source "$layer" || fzx::die 1 "config layer failed: $layer"
+    if ! source "$layer"; then
+      # a last line that is merely false ([[ ... ]] && X=Y) is no failure: only a file that cannot be read or parsed is
+      err=""
+      if [[ ! -r "$layer" ]]; then err="it cannot be read"; else err="$(bash -n -- "$layer" 2>&1)" || err="${err:-it does not parse}"; fi
+      [[ -z "$err" ]] || fzx::die 1 "config layer failed: $layer: $err"
+    fi
     FZX_CONFIG_LOADED+=("$layer")
     fzx::log debug "config loaded $layer"
   done

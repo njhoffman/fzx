@@ -79,6 +79,11 @@ fzx::doctor() {
   else
     fzx::_doctor_row ✓ "jq, curl, python3, prettypath"
   fi
+  if type -P bsdtar > /dev/null || type -P 7z > /dev/null; then
+    fzx::_doctor_row ✓ "bsdtar or 7z (archive previews)"
+  else
+    fzx::_doctor_row ! "bsdtar, 7z: not found; previews list tar archives, and zip with unzip, not 7z, rar or iso"
+  fi
   # this fzx is the one on PATH
   on_path="$(type -P fzx)" || on_path=""
   if [[ -z "$on_path" ]]; then

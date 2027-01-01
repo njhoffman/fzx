@@ -305,12 +305,12 @@ EOF"
   printf 'ssh-ed25519 AAAA me@host\n' > "$D/id_test.pub"
   run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_detect '$D/id_test.pub' t h; echo \$t"
   [ "$output" != cert ]
-  # no openssl: a DER certificate is binary, not text
+  # no openssl: a DER file may be a private key, and is not drawn
   printf '\x30\x82\x00\x01' > "$D/c.der"
   stub file 'echo data'
   stub hexyl
   run bash -c "PATH='$STUBS'; source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$D/c.der' | sed 's/\x1b\[[0-9;:]*m//g'"
-  [[ "$output" == *"hexyl -n 512 -- $D/c.der"* ]]
+  [[ "$output" == *"not shown: it may be a private key"* && "$output" != *hexyl* ]]
 }
 
 @test "binary: file's description, hexyl from 79 columns, xxd below" {
@@ -663,4 +663,33 @@ render() {
   fzx::_render_spool .md t < <(printf 'hi\n')
   [[ "$t" == "$FZX_CACHE_DIR/tmp/"*.md ]]
   [ "$(cat "$t")" = hi ]
+}
+
+@test "private keys in DER, encrypted or not, and compressed ones are named, never drawn; certificates are" {
+  command -v openssl > /dev/null || skip "openssl not installed"
+  local d="$BATS_TEST_TMPDIR/keys" f
+  mkdir -p "$d"
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/k.pem" 2> /dev/null
+  openssl pkey -in "$d/k.pem" -outform DER -out "$d/plain.der"
+  openssl pkcs8 -topk8 -in "$d/k.pem" -outform DER -passout pass:x -out "$d/enc.der"
+  gzip -c "$d/k.pem" > "$d/k.pem.gz"
+  openssl req -x509 -key "$d/k.pem" -subj /CN=shown.example -outform DER -out "$d/cert.der" 2> /dev/null
+  for f in plain.der enc.der k.pem.gz; do
+    run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$d/$f'"
+    [[ "$output" == *"private key (not shown)"* && "$output" != *BEGIN* ]]
+  done
+  run bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$d/cert.der'"
+  [[ "$output" == *shown.example* ]]
+}
+
+@test "archives: tar lists a tar archive where neither bsdtar nor 7z is" {
+  local d="$BATS_TEST_TMPDIR/arc" t
+  mkdir -p "$d/bin" "$d/in"
+  echo x > "$d/in/member.txt"
+  tar -C "$d/in" -czf "$d/a:b.tar.gz" member.txt
+  for t in bash cat sed awk gawk head tail tr file tar gzip grep stat cut wc dirname basename readlink; do
+    command -v "$t" > /dev/null && ln -sf "$(command -v "$t")" "$d/bin/$t"
+  done
+  run env PATH="$d/bin" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$d/a:b.tar.gz'"
+  [[ "$output" == *member.txt* ]]
 }

@@ -423,3 +423,17 @@ col_of() { LC_ALL=C.UTF-8 awk -v t="$2" '{ print index($0, t) }' <<< "$1"; }
   [ "$(< "$SNAPS/$root/at")" = 8000 ]
   [ "$(< "$SNAPS/e2/at")" = 3 ]
 }
+
+@test "a private module's entry keeps no rows and no query, and takes them out of its older entries" {
+  load_libs log session snapshot
+  entry old counter "" 500 $'secret\n' $'secret\n' 1
+  printf 'hidden' > "$SNAPS/old/state/query"
+  entry other ps "" 400 $'kept\n'
+  fzx::session_create counter "$COUNTER"
+  : > "$FZX_SESSION_DIR/meta/private"
+  snap_screen "$FZX_SESSION" 1000
+  fzx::snap_save "$FZX_SESSION"
+  [ -d "$SNAPS/$FZX_SESSION" ]
+  ! grep -rlE 'bee|sea|qq|secret|hidden' "$SNAPS" || false
+  [ "$(< "$SNAPS/other/sel")" = kept ]
+}

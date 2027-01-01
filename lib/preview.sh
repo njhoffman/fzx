@@ -263,6 +263,11 @@ fzx::_pv_archive() {
     _FZX_PV_RENDERER=7z
     command 7z l -- "$1" 2> /dev/null && return 0
   fi
+  # (a colon in the name is no host's)
+  if [[ "$name" != *.zip ]] && command -v tar > /dev/null; then
+    _FZX_PV_RENDERER=tar
+    command tar --force-local -tvf "$1" 2> /dev/null && return 0
+  fi
   if [[ "$name" == *.zip ]] && command -v unzip > /dev/null; then
     _FZX_PV_RENDERER=unzip
     command unzip -l -- "$1" 2> /dev/null && return 0
@@ -283,6 +288,14 @@ fzx::_pv_compressed() {
   esac
   if ((${#tool[@]})) && command -v "${tool[0]}" > /dev/null; then
     _FZX_PV_RENDERER="${tool[0]}"
+    # a private key inside is not shown either
+    local start
+    start="$(command "${tool[@]}" -- "$1" 2> /dev/null | LC_ALL=C head -c 65536 | LC_ALL=C tr -d '\0')"
+    if [[ "$start" == *-----BEGIN*PRIVATE\ KEY* || "$start" == PuTTY-User-Key-File* ]] ||
+      [[ "${inner,,}" == *.@(key|der|ppk) && "$start" != *-----BEGIN* ]]; then
+      fzx::_pv_private "compressed"
+      return 0
+    fi
     if command -v bat > /dev/null; then
       # bat names the language after --file-name; head stops the decompressor on large files
       command "${tool[@]}" -- "$1" 2> /dev/null | head -c 1048576 |
@@ -331,6 +344,12 @@ fzx::_pv_sqlite() {
   fzx::_pv_binary "$@"
 }
 
+# fzx::_pv_private <what>: a private key is named, never shown
+fzx::_pv_private() {
+  _FZX_PV_RENDERER=none
+  printf '\e[%smprivate key (not shown)\e[0m\n%s\n' "${FZX_COLORS[dim]:-38;5;244}" "$1"
+}
+
 fzx::_pv_cert() {
   # a private key is named, never shown: the preview would put it on screen and in scrollback
   if grep -q -m1 -e '-----BEGIN .*PRIVATE KEY' -e '^PuTTY-User-Key-File' -- "$1" 2> /dev/null; then
@@ -344,6 +363,19 @@ fzx::_pv_cert() {
   if command -v openssl > /dev/null; then
     _FZX_PV_RENDERER=openssl
     command openssl x509 -inform "$form" -text -noout -in "$1" 2> /dev/null < /dev/null && return 0
+  fi
+  # a binary key has no line that says so: openssl reads it, or finds it encrypted; without openssl nothing is drawn
+  if [[ "$form" == DER ]]; then
+    if ! command -v openssl > /dev/null; then
+      _FZX_PV_RENDERER=none
+      printf '\e[%smnot shown: it may be a private key (openssl tells)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
+      return 0
+    fi
+    if command openssl pkey -inform DER -passin pass: -noout -in "$1" > /dev/null 2>&1 < /dev/null ||
+      [[ "$(command openssl asn1parse -inform DER -in "$1" 2> /dev/null < /dev/null)" =~ PBES2|pbeWith ]]; then
+      fzx::_pv_private "DER"
+      return 0
+    fi
   fi
   [[ "$form" == DER ]] && fzx::_pv_binary "$@" && return 0
   fzx::_pv_text "$@"
