@@ -40,5 +40,11 @@ FZX_MENU_GROUP=development
 # an entry is its place in the transcript, kept under the cursor across reloads as the session writes
 FZX_ID_NTH=1
 
+# a shell completion inserts session ids (fzx rows); an entry's id is its place in the transcript, no word to type
+declare -gA FZX_WORD_NTHS
+FZX_WORD_NTHS[log]=none
+FZX_WORD_NTHS[prompts]=none
+FZX_WORD_NTHS[all]=none
+
 # 0: the watcher polls even where inotifywait is installed
 FZX_TRANSCRIPT_WATCH_INOTIFY="${FZX_TRANSCRIPT_WATCH_INOTIFY:-1}"

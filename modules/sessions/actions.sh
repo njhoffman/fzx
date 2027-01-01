@@ -40,11 +40,21 @@ sessions::action() {
   return "$rc"
 }
 
+# sessions::_live_query <session dir> <var>: the query as it is now in the fzf on that screen; fails when none answers
+# (jq gone, a screen with another above it)
+sessions::_live_query() {
+  local _lq
+  [[ -S "$1/fzf.sock" ]] || return 1
+  _lq="$(command curl -s -m 1 --unix-socket "$1/fzf.sock" 'http://localhost?limit=0' 2> /dev/null |
+    command jq -er 'select(has("query")) | "q" + .query' 2> /dev/null)" || return 1
+  [[ "$_lq" == q* ]] && printf -v "$2" '%s' "${_lq#q}"
+}
+
 # sessions::transform enter <sid>: a kept tree whose owner is gone resumes in this terminal (this list's
 # fzf becomes it); any other opens as a copy: a screen of this list with the session's module, mode and
 # arguments, its toggles, sort and query copied over
 sessions::transform() {
-  local name="${1:-}" sid="${2:-}" root st module mode="" args=() out child f
+  local name="${1:-}" sid="${2:-}" root st module mode="" args=() out child f query
   [[ "$name" == enter ]] || { printf 'sessions: unknown transform: %s\n' "$name" >&2; return 2; }
   [[ -n "$sid" && "$sid" != */* && -d "$FZX_SESSIONS_DIR/$sid/meta" ]] || { printf 'bell'; return 0; }
   fzx::require session nav
@@ -82,6 +92,10 @@ sessions::transform() {
       fi
     done
     rm -f -- "$FZX_SESSIONS_DIR/$child/state/pos"
+    # a screen still up keeps its query to itself: the state has the one it had when it was last left
+    if [[ "$st" == live ]] && sessions::_live_query "$FZX_SESSIONS_DIR/$sid" query; then
+      fzx::_kv_set "$FZX_SESSIONS_DIR/$child/state/query" "$query"
+    fi
   fi
   fzx::log info "sessions: copy of $sid ($st) as $child"
   printf '%s' "$out"

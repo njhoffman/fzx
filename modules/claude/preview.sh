@@ -102,7 +102,8 @@ claude::preview() {
   if [[ -d "$sdir" ]]; then
     while IFS=$'\t' read -r mt size f; do
       claude::session_kept "$f" "${mt%.*}" "$size" line
-      IFS=$'\t' read -r title prompt <<< "$line"
+      # (not read: a tab is IFS whitespace, and a session without a title would have its prompt for one)
+      title="${line%%$'\t'*}" prompt="${line#*$'\t'}"
       printf -v t '%(%F %H:%M)T' "${mt%.*}"
       printf '  %s%s%s  %s\n' "$D" "$t" "$R" "${title:-${prompt:0:80}}"
       [[ -n "$title" && -n "$prompt" ]] && printf '  %s%s%s\n' "$D" "${prompt:0:100}" "$R"

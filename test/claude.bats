@@ -263,3 +263,13 @@ STUB
   run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
   [[ "$output" == *second-title* ]]
 }
+
+@test "preview: a session without a title shows its prompt cut, as a prompt" {
+  src > /dev/null
+  local sdir="$CLAUDE_CONFIG_DIR/projects/${P//[^A-Za-z0-9-]/-}-alpha" long
+  mkdir -p "$sdir"
+  printf -v long '%0200d' 7
+  printf '{"type":"last-prompt","lastPrompt":"%s","sessionId":"t"}\n' "$long" > "$sdir/s2.jsonl"
+  run bash -c "'$CLAUDE/preview.sh' '$P/alpha' | sed 's/\x1b\[[0-9;:]*m//g'"
+  [[ "$output" == *"  ${long:0:80}"* && "$output" != *"${long:0:81}"* ]]
+}

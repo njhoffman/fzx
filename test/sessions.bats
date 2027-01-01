@@ -131,3 +131,37 @@ setup() {
   # the list's own tree is cleaned up, the adopted one kept
   [ -d "$FZX_RUNTIME_DIR/sessions/$KEPT/meta" ]
 }
+
+@test "source: a line break or a tab in an argument, the directory or the query stays in the row" {
+  printf '%s\0' $'one\ntwo' $'a\tb' > "$FZX_RUNTIME_DIR/sessions/$LIVE/meta/args"
+  printf 'x\ny' > "$FZX_RUNTIME_DIR/sessions/$LIVE/state/query"
+  printf '/tmp/c\nd' > "$FZX_RUNTIME_DIR/sessions/$LIVE/meta/cwd"
+  run "$SES/source.sh"
+  [ "${#lines[@]}" -eq 3 ]
+  [[ "${lines[0]}" == "$LIVE"$'\t'"$LIVE"$'\t'*"/tmp/c d "*"  one two a b  q: x y" ]]
+}
+
+@test "enter on a live session: the copy has the query its fzf shows now, else the one in its state" {
+  local live="$FZX_RUNTIME_DIR/sessions/$LIVE" copy
+  printf 'old' > "$live/state/query"
+  python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" "$live/fzf.sock"
+  cat > "$BATS_TEST_TMPDIR/bin/curl" << 'STUB'
+#!/usr/bin/env bash
+[[ -e "$BATS_TEST_TMPDIR/deaf" ]] && exit 7
+[[ "$*" == *"--unix-socket $LIVE_SOCK "* ]] && cat "$BATS_TEST_TMPDIR/answer"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+  export LIVE_SOCK="$live/fzf.sock"
+  # copied <want>
+  copied() {
+    run "$FZX" _cb transform enter "$LIVE"
+    copy="${output##*--resume }" copy="${copy%% *}"
+    [ "$(< "$FZX_RUNTIME_DIR/sessions/$copy/state/query")" = "$1" ]
+  }
+  echo '{"query":"typed since","position":0}' > "$BATS_TEST_TMPDIR/answer"
+  copied "typed since"
+  echo '{"query":"","position":0}' > "$BATS_TEST_TMPDIR/answer"
+  copied ""
+  touch "$BATS_TEST_TMPDIR/deaf"
+  copied old
+}

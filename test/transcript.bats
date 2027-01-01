@@ -281,3 +281,36 @@ posts_reach() {
   FZX_TRANSCRIPT_CMD=nonexistent-claude-log run transcript::applicable transcript
   [ "$status" -ne 0 ]
 }
+
+@test "completion: session ids in sessions; an entry's number is no word" {
+  unset FZX_SESSION_DIR
+  run --separate-stderr "$FZX" rows transcript:sessions < /dev/null
+  [[ "$output" == *s1*s2* ]]
+  local m
+  for m in log prompts all; do
+    run --separate-stderr "$FZX" rows "transcript:$m" < /dev/null
+    [ "$status" -eq 3 ]
+    [ -z "$output" ]
+  done
+}
+
+@test "under fzx: another project's newest session is named in the header; not with one here or above, nor one asked for" {
+  stub_fzf
+  unset FZX_SESSION_DIR
+  export CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/claude"
+  mkdir -p "$CLAUDE_CONFIG_DIR/projects" "$BATS_TEST_TMPDIR/here_now/sub"
+  cd "$BATS_TEST_TMPDIR/here_now/sub"
+  printf '%s\n' '{"type":"mode"}' "{\"type\":\"user\",\"cwd\":\"$HOME/src/other\"}" > "$TRANS"
+  "$FZX" -m transcript > /dev/null
+  read_fzf_args
+  [[ " ${FZF_ARGS[*]} " == *" --header=no session in this project: the newest one, of ~/src/other"* ]]
+  "$FZX" -m transcript --session s1 > /dev/null
+  read_fzf_args
+  [[ "${FZF_ARGS[*]}" != *"no session in this project"* ]]
+  local key="$BATS_TEST_TMPDIR/here_now"
+  mkdir -p "$CLAUDE_CONFIG_DIR/projects/${key//[^A-Za-z0-9]/-}"
+  : > "$CLAUDE_CONFIG_DIR/projects/${key//[^A-Za-z0-9]/-}/a.jsonl"
+  "$FZX" -m transcript > /dev/null
+  read_fzf_args
+  [[ "${FZF_ARGS[*]}" != *"no session in this project"* ]]
+}

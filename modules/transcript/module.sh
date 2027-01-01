@@ -26,6 +26,10 @@ transcript::opts() {
   )
   # read again as the session goes on: no spinner blinking beside the prompt
   [[ -n "${FZX_SPINNER:-}" ]] || FZX_OPTS+=(--no-spinner)
+  local other
+  if [[ "${FZX_MODE:-log}" != sessions ]] && ((${#FZX_ARGS[@]} == 0)) && transcript::elsewhere other; then
+    FZX_OPTS+=("--header=no session in this project: the newest one, of $other")
+  fi
   FZX_ENTER_DESC="read the entry in the pager; sessions: open the session"
   if fzx::in_session; then
     fzx::bind enter "transform:$(fzx::cb transform enter '{1}' '{2}')" "read the entry in the pager; sessions: open the session"
