@@ -11,6 +11,14 @@ ssh::_here() {
   command ssh "$1" <> "$tty" >&0 2>&0
 }
 
+# a tmux window's command, the target its argument: ssh, and when that fails itself (255: no connection, refused, lost)
+# the window stays until a key, so its error can be read. set -m: ssh in a process group of its own, so tmux still names
+# ssh as what runs there (pane_current_command)
+# shellcheck disable=SC2016  # the window's bash expands it
+SSH_WINDOW='set -m; ssh "$1"; rc=$?
+  ((rc != 255)) || { printf "\nssh failed (exit 255), press a key "; IFS= read -rsn1; }
+  exit "$rc"'
+
 # ssh::connect <target...>: each in a new tmux window named after its host (after the origin pane's window
 # from the M-o popup); outside tmux the first one in this terminal
 ssh::connect() {
@@ -24,12 +32,20 @@ ssh::connect() {
     name="${SSH_DEST#*@}"
     name="${name%%.*}"
     if [[ -n "${FZX_ORIGIN_PANE:-}" ]]; then
-      command tmux new-window -a -t "$FZX_ORIGIN_PANE" -n "$name" ssh "$t" || rc=1
+      command tmux new-window -a -t "$FZX_ORIGIN_PANE" -n "$name" bash -c "$SSH_WINDOW" ssh "$t" || rc=1
     else
-      command tmux new-window -n "$name" ssh "$t" || rc=1
+      command tmux new-window -n "$name" bash -c "$SSH_WINDOW" ssh "$t" || rc=1
     fi
   done
   return "$rc"
+}
+
+# ssh::_local <path> <var>: a local path as scp and rsync take it: one with a colon before its first slash (a:b.txt)
+# would be HOST:PATH to them
+ssh::_local() {
+  local _p="$1"
+  [[ "${_p%%/*}" != *:* ]] || _p="./$_p"
+  printf -v "$2" '%s' "$_p"
 }
 
 # ssh::_copy <from> <to>: (SSH_PORT: the port of the one that is there) rsync -a with its progress (FZX_SSH_RSYNC, when installed), else scp -r
@@ -51,6 +67,7 @@ ssh::send() {
   [[ -e "$path" ]] || { printf 'ssh: no such file or directory: %s\n' "$path" >&2; return 1; }
   fzx::ask "$FZX_STATE_DIR/ssh/send-dests" "into the directory on $1 (empty: ~):" dest || { (($? == 1)) || return 0; dest=""; }
   ssh::_split "$1"
+  ssh::_local "$path" path
   ssh::_copy "$path" "$SSH_DEST:${dest}"
 }
 
@@ -62,6 +79,7 @@ ssh::_fetch_into() {
   ssh::_split "$target"
   for p; do from+=("$SSH_DEST:$p"); done
   mkdir -p -- "$dir" || return
+  ssh::_local "$dir" dir
   if [[ -n "$rsync" ]] && command -v "$rsync" > /dev/null; then
     command "$rsync" -a -s --info=progress2 ${SSH_PORT:+-e "ssh -p $SSH_PORT"} -- "${from[@]}" "$dir/"
   else
@@ -124,6 +142,7 @@ ssh::fetch() {
   dest="${dest/#\~/$HOME}"
   ssh::_fetch_ok "$dest" "$path" || return 0
   ssh::_split "$1"
+  ssh::_local "$dest" dest
   ssh::_copy "$SSH_DEST:$path" "$dest"
 }
 
