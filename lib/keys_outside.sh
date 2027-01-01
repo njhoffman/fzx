@@ -212,6 +212,16 @@ fzx::_outside_i3() {
       else m = ""
       return m
     }
+    # expand(s): its variables, the longest name that fits at each place ($mod before $m), as i3 reads them
+    function expand(s,   out, v, best) {
+      out = ""
+      while (match(s, /\$/)) {
+        out = out substr(s, 1, RSTART - 1); s = substr(s, RSTART); best = ""
+        for (v in vars) if (length(v) > length(best) && index(s, v) == 1) best = v
+        if (best == "") { out = out "$"; s = substr(s, 2) } else { out = out vars[best]; s = substr(s, length(best) + 1) }
+      }
+      return out s
+    }
     # a line continued with a backslash joins the next
     /\\$/ { sub(/\\$/, ""); held = held $0 " "; next }
     {
@@ -221,16 +231,15 @@ fzx::_outside_i3() {
       # blocks: mode "x" { ... }, bar { ... }: only the top level is the default mode
       if (line ~ /\{[ \t]*$/) { depth++; next }
       if (line ~ /^\}/) { if (depth > 0) depth--; next }
-      if (line ~ /^set[ \t]+\$/) { split(line, a, /[ \t]+/); v = line; sub(/^set[ \t]+\$[^ \t]+[ \t]+/, "", v); vars[a[2]] = v; next }
+      if (line ~ /^set[ \t]+\$/) { split(line, a, /[ \t]+/); v = line; sub(/^set[ \t]+\$[^ \t]+[ \t]+/, "", v); vars[a[2]] = expand(v); next }
       if (depth > 0 || line !~ /^bindsym[ \t]/) next
       n = split(line, w, /[ \t]+/)
       i = 2
       while (i <= n && w[i] ~ /^--/) i++
-      combo = w[i]
-      for (v in vars) gsub("\\" v, vars[v], combo)
+      combo = expand(w[i])
       cmd = ""
       for (j = i + 1; j <= n; j++) cmd = cmd (cmd == "" ? "" : " ") w[j]
-      for (v in vars) gsub("\\" v, vars[v], cmd)
+      cmd = expand(cmd)
       sub(/^exec[ \t]+(--no-startup-id[ \t]+)?/, "exec ", cmd)
       if (cmd ~ /^exec /) { c = cmd; sub(/^exec[ \t]+["]?/, "", c); split(c, cw, /[ \t"]/); c = cw[1]; sub(/^.*\//, "", c); cmd = "exec " c }
       m = split(combo, parts, "+")
@@ -270,13 +279,19 @@ fzx::_outside_alacritty() {
     imp="${imp/#\~/$HOME}"
     [[ "$imp" == /* ]] || imp="$(dirname -- "$cfg")/$imp"
     [[ -r "$imp" ]] && files+=("$imp")
-  done < <(awk '/^[ \t]*import[ \t]*=/ { on = 1 } on { s = $0; while (match(s, /"[^"]*"/)) { print substr(s, RSTART + 1, RLENGTH - 2); s = substr(s, RSTART + RLENGTH) } } on && /\]/ { on = 0 }' "$cfg")
+  done < <(awk '/^[ \t]*import[ \t]*=/ { on = 1 } on { s = $0; while (match(s, /"[^"]*"|\047[^\047]*\047/)) { print substr(s, RSTART + 1, RLENGTH - 2); s = substr(s, RSTART + RLENGTH) } } on && /\]/ { on = 0 }' "$cfg")
   awk '
     function hex(h,   i, v, c) { v = 0; h = tolower(h); for (i = 1; i <= length(h); i++) { c = index("0123456789abcdef", substr(h, i, 1)); v = v * 16 + c - 1 }; return v }
-    # a TOML basic string field of an inline table or key line: name = "..." (escapes kept)
+    # a TOML string field of an inline table or key line: name = "..." (escapes kept), or a literal one in single
+    # quotes, which has none: its backslashes are doubled, to be read as such
     function field(s, name,   p, i, c, out) {
-      if (!match(s, "(^|[{, \t])" name "[ \t]*=[ \t]*\"")) return ""
+      if (!match(s, "(^|[{, \t])" name "[ \t]*=[ \t]*[\"\047]")) return ""
       p = RSTART + RLENGTH; out = ""
+      if (substr(s, p - 1, 1) == "\047") {
+        s = substr(s, p); i = index(s, "\047"); if (!i) return ""
+        out = substr(s, 1, i - 1); gsub(/\\/, "&&", out); found = 1
+        return out
+      }
       for (i = p; i <= length(s); i++) {
         c = substr(s, i, 1)
         if (c == "\\") { out = out c substr(s, i + 1, 1); i++; continue }
@@ -399,7 +414,7 @@ fzx::_outside_alacritty() {
     }
     # inline tables in [keyboard] bindings = [ ... ] (or the old top-level key_bindings)
     (section == "keyboard" || section == "") && /\{[^}]*key[ \t]*=/ {
-      s = $0; sub(/#[^"]*$/, "", s)
+      s = $0; sub(/#[^"\047]*$/, "", s)
       emit(field(s, "key"), field(s, "mods"), field(s, "chars"), field(s, "action"), field(s, "mode"))
     }
     END { flush() }' "${files[@]}"

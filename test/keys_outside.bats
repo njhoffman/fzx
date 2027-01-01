@@ -138,3 +138,37 @@ ctrl-alt-[|i3|taken|exec music" ]
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "i3: a variable whose name starts another's does not cut into it; one made of another" {
+  export FZX_KEYS_I3_CONFIG="$BATS_TEST_TMPDIR/i3"
+  # many short ones, so that any order of awk's array has one of them before $mod
+  printf '%s\n' 'set $m kill' 'set $mo Mod4' 'set $mod Mod1' 'set $mods $mod+Control' 'set $modsx F9' \
+    'bindsym $mod+a exec $m' 'bindsym $mods+b $m' 'bindsym $modsx exec costs$5' > "$FZX_KEYS_I3_CONFIG"
+  run bash -c "$(declare -f outside); outside i3"
+  [ "$output" = 'alt-a|i3|taken|exec kill
+ctrl-alt-b|i3|taken|kill
+f9|i3|taken|exec costs$5' ]
+}
+
+@test "alacritty: literal strings, in single quotes, in both forms and in the imports" {
+  mkdir -p "$BATS_TEST_TMPDIR/al"
+  export FZX_KEYS_ALACRITTY_CONFIG="$BATS_TEST_TMPDIR/al/a.toml"
+  cat > "$FZX_KEYS_ALACRITTY_CONFIG" << 'EOF'
+[general]
+import = ['b.toml']
+[keyboard]
+bindings = [
+  { key = 'N', mods = 'Control', action = 'SpawnNewInstance' }, # a window
+  { key = '#', mods = 'Alt', action = "Paste" },
+  { key = 'X', mods = "Control", chars = '\' },
+  { key = "Y", mods = 'Control', chars = "\u001by" },
+]
+EOF
+  printf "[[keyboard.bindings]]\nkey = 'F3'\nmods = 'Shift'\naction = 'Copy'\n" > "$BATS_TEST_TMPDIR/al/b.toml"
+  run bash -c "$(declare -f outside); outside alacritty"
+  [ "$output" = 'ctrl-n|alacritty|taken|SpawnNewInstance
+alt-#|alacritty|taken|Paste
+ctrl-x|alacritty|remap|\
+ctrl-y|alacritty|remap|alt-y
+shift-f3|alacritty|taken|Copy' ]
+}
