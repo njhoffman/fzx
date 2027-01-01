@@ -5,6 +5,7 @@
 #   functions  kind: function; completion functions (_*) only with the completion toggle
 #   params     kind: param; exported ones only with the exported toggle
 #   matches    kind: match; the completions of a command line, from the files FZX_SHELL_MATCHES names (shell::matches)
+#   problems   kind: problem:RULE:LINE:WORD; what zsh-complete's lint found wrong with completions (problems.sh)
 #   zstyles    kind: zstyle; the name is the whole zstyle command; :completion: contexts only with the compsys toggle;
 #              by style or by pattern ($FZX_SORT)
 # Aliases, functions, parameters, builtins and reserved words come from the zsh dump (dump.zsh) that
@@ -14,6 +15,8 @@
 # parameters whose names match FZX_SHELL_SECRETS are masked; the reveal toggle shows exported ones.
 
 SHELL_MOD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./problems.sh
+source "$SHELL_MOD_DIR/problems.sh"
 
 # shell::dump_dir <var>
 shell::dump_dir() { printf -v "$1" '%s/shell' "$FZX_STATE_DIR"; }
@@ -288,34 +291,41 @@ shell::completions_rows() {
 
 # shell::completions: the rows, the commands you have (on PATH, aliases, functions) unless the all toggle
 # is on: name, source (curated ones and the system's in their colors), how many sources have a completion for it
-# (this one among them; empty with a zsh-complete before 0.6), file; by name (FZX_SORT=name, the default) or
-# by source, the names of each in order. The function is in the preview
+# (this one among them; empty with a zsh-complete before 0.6), how many problems lint knows, file; by name (FZX_SORT=name, the default) or
+# by source, or the most problems first, the names of each in order. The function is in the preview
 shell::completions() {
   local dump="" opts=() all=0 sort="${FZX_SORT:-name}" by=("-k2,2") own="${FZX_COLORS[shell_provider_own]:-38;5;114}" sys="${FZX_COLORS[shell_provider_system]:-38;5;244}"
-  local other="${FZX_COLORS[shell_provider]:-38;5;180}"
+  local other="${FZX_COLORS[shell_provider]:-38;5;180}" bad="${FZX_COLORS[shell_problem_error]:-38;5;203}" odd="${FZX_COLORS[shell_problem_format]:-38;5;180}" problems
   [[ " ${FZX_TOGGLES:-} " == *" all "* ]] && all=1
-  [[ -n "${NO_COLOR:+x}" ]] && own="" sys="" other=""
+  [[ -n "${NO_COLOR:+x}" ]] && own="" sys="" other="" bad="" odd=""
   mapfile -t opts < <(shell::colors)
   [[ "$sort" == source ]] && by=("-k1,1" "-k2,2")
+  [[ "$sort" == problems ]] && by=("-k1,1nr" "-k2,2")
+  # (without a run of its lint there is no number)
+  shell::problems_refresh 2> /dev/null || :
+  shell::problems_file problems
   fzx::require header
-  fzx::header_print 2 "${sort^^}" NAME 29 0 SOURCE 21 0 SRCS 4 1 "" 0 0 FILE 0 0
+  fzx::header_print 2 "${sort^^}" NAME 29 0 SOURCE 21 0 SRCS 4 1 PROB 5 1 "" 0 0 FILE 0 0
   ((all)) || shell::dump dump 2> /dev/null || dump=""
   {
     if ((!all)); then
       shell::path_commands | cut -f1 | sed 's/^/H\t/'
       [[ -n "$dump" ]] && awk -F'\t' '$1 == "alias" { print "H\t" $3 } $1 == "function" && substr($2, 1, 1) != "_" { print "H\t" $2 }' "$dump"
     fi
+    [[ -s "$problems" ]] && awk -F'\t' 'FNR > 1 { print "P\t" $3 "\t" $1 }' "$problems"
     shell::completions_rows | sed 's/^/R\t/'
-  } | awk -F'\t' "${opts[@]}" -v all="$all" -v home="$HOME" -v own="$own" -v sys="$sys" -v other="$other" -v sort="$sort" -v hl="${FZX_COLORS[sorted]:-}" "$SHELL_AWK_LIB"'
-    BEGIN { on = hl != "" && r != "" ? "\033[" hl "m" : ""; if (sort != "source") c_name = c_name on }
+  } | awk -F'\t' "${opts[@]}" -v all="$all" -v home="$HOME" -v own="$own" -v sys="$sys" -v other="$other" -v bad="$bad" -v odd="$odd" -v sort="$sort" -v hl="${FZX_COLORS[sorted]:-}" "$SHELL_AWK_LIB"'
+    BEGIN { on = hl != "" && r != "" ? "\033[" hl "m" : ""; if (sort == "name") c_name = c_name on }
     $1 == "H" { have[$2] = 1; next }
+    $1 == "P" { wrong[$2]++; if ($3 == "error") broken[$2] = 1; next }
     all || ($2 in have) {
       p = $5; if (index(p, home "/") == 1) p = "~" substr(p, length(home) + 1)
       pc = $3 ~ /^(static|generated|local|source)$/ ? own : $3 == "system" ? sys : other
       pc = (pc == "" ? "" : "\033[" pc "m") (sort == "source" ? on : "")
       n = $9 == "" ? "" : split($9, from, ",")
-      printf "%s\t%s\tcompletion\t%s %s %s%4s%s  %s%s%s\n", $3, $2, cell(c_name, $2, 28), cell(pc, $3, 20),
-        (n > 1 ? "" : c_dim), n, (n > 1 ? "" : r), c_dim, p, r
+      m = wrong[$2] + 0; mc = $2 in broken ? bad : odd; mc = mc == "" ? "" : "\033[" mc "m"
+      printf "%s\t%s\tcompletion\t%s %s %s%4s%s %s%5s%s  %s%s%s\n", (sort == "problems" ? m : $3), $2, cell(c_name, $2, 28), cell(pc, $3, 20),
+        (n > 1 ? "" : c_dim), n, (n > 1 ? "" : r), (m ? mc (sort == "problems" ? on : "") : ""), (m ? m : ""), (m ? r : ""), c_dim, p, r
     }' | LC_ALL=C sort -t $'\t' "${by[@]}" | cut -f2-
 }
 
@@ -390,6 +400,7 @@ shell::source() {
     completions) shell::completions ;;
     zstyles) shell::zstyles ;;
     matches) shell::matches ;;
+    problems) shell::problems ;;
     *)
       printf 'shell: unknown mode: %s\n' "$FZX_MODE" >&2
       return 2

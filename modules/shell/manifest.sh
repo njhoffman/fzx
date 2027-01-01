@@ -7,6 +7,7 @@ shell::manifest() {
   fzx::entry shell:functions "Shell functions"
   fzx::entry shell:params "Shell parameters and the environment"
   fzx::entry shell:completions "Zsh completions (zsh-complete)"
+  fzx::entry shell:problems "Zsh completions with problems"
   fzx::entry shell:zstyles "Zsh styles (zstyle), by style and context"
 }
 
@@ -14,7 +15,7 @@ shell::manifest() {
 shell::applicable() {
   case "$1" in
     shell) return 0 ;;
-    shell:completions)
+    shell:completions | shell:problems)
       # shellcheck source=./source.sh
       source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
       local z
@@ -43,6 +44,10 @@ shell::summary() {
       # from the cached list only (making it takes zsh-complete a while)
       local file="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/shell/completions.tsv"
       [[ -s "$file" ]] && awk -F'\t' "$FZX_AWK_PLURAL"'$1 == "active" { if (!($2 in c)) n++; c[$2] = 1; p[$3] = 1 } END { k = 0; for (x in p) k++; print plural(n, "command") ", " plural(k, "provider") }' "$file"
+      ;;
+    shell:problems)
+      local known="${FZX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fzx}/shell/problems.tsv"
+      [[ -s "$known" ]] && awk -F'\t' "$FZX_AWK_PLURAL"'FNR > 1 { if ($1 == "error") e++; else f++ } END { printf "%s, %d badly formatted or flagged\n", plural(e + 0, "error"), f }' "$known"
       ;;
     shell:zstyles)
       dump="$FZX_STATE_DIR/shell/zstyles.tsv"

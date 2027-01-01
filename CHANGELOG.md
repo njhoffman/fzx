@@ -6,6 +6,22 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.245.0] - 2026-12-31
+
+### Added
+
+- shell:problems lists the zsh completions that are broken or badly formatted, from `zsh-complete lint` (0.17.0 of it): the rule, where, the
+  source and an example, by rule, command or source. The preview has the file at the line and what the completion offers, the
+  faulty rows marked. Actions: edit, check again, compare with the program and the other sources, choose another source, accept
+  with a reason, and open the source's issue page.
+- shell:completions counts each completion's problems (PROB) and sorts by them, and has the same actions; the preview lists them, and so
+  does shell:matches'.
+
+### Changed
+
+- edit on a downloaded completion opens it through `zsh-complete overrides --edit`, which keeps the change as a patch; an edit of
+  the file itself was lost at the next fetch.
+
 ## [0.244.0] - 2026-12-31
 
 ### Added
@@ -4428,7 +4444,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.244.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.0...HEAD
+[0.245.0]: https://github.com/njhoffman/fzx/compare/v0.244.0...v0.245.0
 [0.244.0]: https://github.com/njhoffman/fzx/compare/v0.243.0...v0.244.0
 [0.243.0]: https://github.com/njhoffman/fzx/compare/v0.242.1...v0.243.0
 [0.242.1]: https://github.com/njhoffman/fzx/compare/v0.242.0...v0.242.1

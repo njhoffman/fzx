@@ -2,6 +2,7 @@
 # shell actions on the selected names: edit (a function's file or a command's script in $EDITOR), help (the
 # tldr or man page in the pager; a builtin's zshbuiltins entry, a zstyle's zshcompsys one), value (copy the
 # parameters' or zstyles' values);
+# completions, problems: recheck, compare, choose, allow and issues (problems.sh);
 # completions: rescan (zsh-complete's list again) and status (zsh-complete status in the pager)
 
 # shellcheck source=./preview.sh
@@ -86,13 +87,20 @@ shell::action() {
       name="$1"
       file="$(shell::completions_rows | awk -F'\t' -v n="$name" '$1 == n { print $4; exit }')"
       [[ -r "$file" ]] || { shell::_say "shell: no completion file for $name"; return 0; }
-      shell::edit_at "$file" "_$name"
+      shell::edit_completion "$file" "_$name"
       ;;
+    edit:problems)
+      local file at
+      shell::problem_row "$1" "${2:-}" _k _n _a _t _a file at p value || { shell::_say "shell: $1 has no such problem any more"; return 0; }
+      [[ -r "$file" ]] || { shell::_say "shell: no completion file known for $1"; return 0; }
+      shell::edit_completion "$file" "${file##*/}" "$at"
+      ;;
+    recheck:* | compare:* | choose:* | allow:* | issues:*) shell::problem_action "$action" "$@" ;;
     edit:matches)
       file="$(awk -F'\t' '$1 == "file" { print $2 }' "${FZX_SHELL_MATCHES:-}/about" 2> /dev/null)"
       name="$(awk -F'\t' '$1 == "function" { print $2 }' "${FZX_SHELL_MATCHES:-}/about" 2> /dev/null)"
       [[ -r "$file" ]] || { shell::_say "shell: no completion file for this line"; return 0; }
-      shell::edit_at "$file" "$name"
+      shell::edit_completion "$file" "$name"
       ;;
     edit:zstyles)
       line="$(shell::zstyle_line "$1")"

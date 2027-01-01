@@ -222,7 +222,7 @@ src() { FZX_MODE="$1" "$SH/source.sh"; }
   load_libs log config menu
   stub_zsh_complete
   fzx::menu_entries shell "$SH"
-  [ "${FZX_ENTRY_TARGETS[*]}" = "shell shell:aliases shell:functions shell:params shell:completions shell:zstyles" ]
+  [ "${FZX_ENTRY_TARGETS[*]}" = "shell shell:aliases shell:functions shell:params shell:completions shell:problems shell:zstyles" ]
   run shell::summary shell:aliases
   [ -z "$output" ]
   dump_shell
@@ -483,6 +483,105 @@ stub_matches() {
   [[ "${lines[0]}" == --two && "$output" != *"group "* && "$output" != *"tag "* ]]
   FZX_MODE=matches "$SH/actions.sh" edit one
   grep -qxF -- "$BIN1/tool" "$BATS_TEST_TMPDIR/editor.args"
+}
+
+# stub_problems: zsh-complete with three problems of two commands, lint's own results, and a fzf that takes the last source
+stub_problems() {
+  stub_zsh_complete
+  dump_shell
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/state" PROG="$BATS_TEST_TMPDIR/comp/_tool"
+  printf '#compdef tool\n_arguments -s\n# three\n  "--bad[a [b] c]"\n' > "$PROG"
+  command cat > "$STUBS/zsh-complete" << 'STUB'
+#!/usr/bin/env bash
+echo "zsh-complete $*" >> "$BATS_TEST_TMPDIR/zc.calls"
+case "$1 $*" in
+  list*) command cat "$BATS_TEST_TMPDIR/zc.tsv" ;;
+  lint*--report*) [[ -f "$BATS_TEST_TMPDIR/zc.none" ]] && exit 3; command cat "$BATS_TEST_TMPDIR/problems.tsv"; exit 1 ;;
+  compare*--use*) ;;
+  compare*--tsv*) command cat "$BATS_TEST_TMPDIR/compare.tsv" ;;
+  *) echo "$1 of $2" ;;
+esac
+STUB
+  {
+    printf 'severity\trule\tcommand\tline\tsource\tfile\tat\tcount\tword\tdetail\tsince\tnew\n'
+    printf 'error\tbad-spec\ttool\targuments\tstatic\t%s\t4\t2\t--bad\ta [b] c\t2026-12-30\t1\n' "$PROG"
+    printf 'error\tstderr\tlinked\ttyped\tsystem\t/usr/share/zsh/_linked\t0\t1\tsub\tno such thing\t2026-12-29\t0\n'
+    printf 'format\tcut\ttool\tswitches\tstatic\t%s\t0\t1\t-x\tends [her\t2026-12-28\t0\n' "$PROG"
+  } > "$BATS_TEST_TMPDIR/problems.tsv"
+}
+
+@test "problems: a row each, the worst first, by name or by source; none, and nothing known" {
+  stub_problems
+  run src problems
+  [ "$status" -eq 0 ]
+  [ "$(cut -f1,2 <<< "$output")" = $'tool\tproblem:bad-spec:arguments:\nlinked\tproblem:stderr:typed:sub\ntool\tproblem:cut:switches:' ]
+  [[ "${lines[0]}" == *"bad-spec"*"arguments"*"static"*":4  2 x  --bad: a [b] c"*"new"* && "${lines[1]}" == *"stderr"*"sub"*"system"*"no such thing"* ]]
+  [ "$(FZX_SORT=name src problems | cut -f1 | paste -sd' ')" = "linked tool tool" ]
+  [ "$(FZX_SORT=source src problems | cut -f1 | paste -sd' ')" = "tool tool linked" ]
+  sed -i 1q "$BATS_TEST_TMPDIR/problems.tsv"
+  run src problems
+  [[ "$output" == *"no problems"* ]]
+  : > "$BATS_TEST_TMPDIR/zc.none"
+  run src problems
+  [[ "$output" == *"zsh-complete lint"* ]]
+}
+
+@test "problems: preview has what is wrong, what else is, the file at the line and the rows with the bad ones marked" {
+  stub_problems
+  src problems > /dev/null
+  if command -v sqlite3 > /dev/null; then
+    mkdir -p "$XDG_STATE_HOME/zsh-complete"
+    sqlite3 "$XDG_STATE_HOME/zsh-complete/lint.db" "create table samples (command, line, rows);
+      insert into samples values ('tool', 'arguments', 'cut' || char(9) || 'options' || char(9) || '--bad -- a [b' || char(10) || '-' || char(9) || 'options' || char(9) || '--good -- fine' || char(10));"
+  fi
+  NO_COLOR=1 run "$SH/preview.sh" tool problem:bad-spec:arguments:
+  [ "$status" -eq 0 ]
+  [[ "$output" == tool$'\n'*"problem   bad-spec, 2 times"*"word      --bad"*"detail    a [b] c"*"since     2026-12-30"* ]]
+  [[ "$output" == *"also"*"cut"*"-x: ends [her"* && "$output" == *">    4   \"--bad"* && "$output" == *"     3 # three"* ]]
+  ! command -v sqlite3 > /dev/null || [[ "$output" == *"what it offers"*"options"*"! --bad -- a [b  cut"*"  --good -- fine"* ]]
+  # one that is gone from the list
+  run "$SH/preview.sh" tool problem:markup:arguments:
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "problems: edit at the line, a downloaded file as an override; check again, allow, choose, take a flag away" {
+  stub_problems
+  src problems > /dev/null
+  export FZX_MODE=problems
+  "$SH/actions.sh" edit tool problem:bad-spec:arguments:
+  grep -qxF -- "$PROG" "$BATS_TEST_TMPDIR/editor.args"
+  export FZX_SHELL_COMPLETION_SOURCES="$BATS_TEST_TMPDIR/sources"
+  mkdir -p "$FZX_SHELL_COMPLETION_SOURCES/far"
+  mv "$PROG" "$FZX_SHELL_COMPLETION_SOURCES/far/_tool" && ln -s "$FZX_SHELL_COMPLETION_SOURCES/far/_tool" "$PROG"
+  "$SH/actions.sh" edit tool problem:bad-spec:arguments:
+  grep -qxF 'zsh-complete overrides --edit far/_tool' "$BATS_TEST_TMPDIR/zc.calls"
+  run "$SH/actions.sh" recheck tool problem:bad-spec:arguments:
+  [[ "$output" == *"lint of tool"* ]]
+  "$SH/actions.sh" allow tool problem:cut:switches: <<< "it is right"
+  grep -qxF 'zsh-complete lint --allow=cut --why=it is right tool' "$BATS_TEST_TMPDIR/zc.calls"
+  # no reason: nothing
+  "$SH/actions.sh" allow tool problem:stderr:arguments: <<< ""
+  ! grep -q -- '--allow=stderr' "$BATS_TEST_TMPDIR/zc.calls"
+  "$SH/actions.sh" allow tool problem:flagged:noted:-
+  grep -qxF 'zsh-complete flag tool --remove' "$BATS_TEST_TMPDIR/zc.calls"
+  printf 'kind\tcommand\tsource\tactive\nsource\ttool\tstatic\t1\t5\t1\t0\t0\t80\t9\t1\t/a\t-\nsource\ttool\tsystem\t0\t6\t0\t0\t0\t90\t9\t0\t/b\ttool system _tool -\n' > "$BATS_TEST_TMPDIR/compare.tsv"
+  printf '#!/usr/bin/env bash\ntail -n 1 | cut -f1\n' > "$STUBS/fzf" && chmod +x "$STUBS/fzf"
+  "$SH/actions.sh" choose tool problem:cut:switches:
+  grep -qxF 'zsh-complete compare tool --use=system' "$BATS_TEST_TMPDIR/zc.calls"
+}
+
+@test "problems: their number in the completions list, which sorts by it, and both previews have them" {
+  stub_problems
+  FZX_SORT_HEADER=1 NO_COLOR=1 run src completions
+  [[ "${lines[0]}" == *"SRCS  PROB  FILE"* && "$(grep '^tool' <<< "$output")" == *"   3     2  "* && "$(grep '^ll' <<< "$output")" != *"   2  "* ]]
+  [ "$(FZX_SORT=problems src completions | cut -f1 | paste -sd' ')" = "tool linked ll" ]
+  NO_COLOR=1 run "$SH/preview.sh" tool completion
+  [[ "$output" == *"problems"*"bad-spec"*"--bad: a [b] c"*"cut"* ]]
+  stub_matches
+  printf 'stderr\targuments\t1\t\tno such file\n' > "$FZX_SHELL_MATCHES/problems"
+  NO_COLOR=1 run "$SH/preview.sh" one match:1
+  [[ "$output" == *"known problems"*"stderr"*"no such file"* ]]
 }
 
 # dump_zstyles: a clean zsh's zstyles, written where the module reads them

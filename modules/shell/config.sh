@@ -13,6 +13,7 @@ FZX_ICON_MODES[aliases]="󰌹"
 FZX_ICON_MODES[functions]="󰊕"
 FZX_ICON_MODES[params]="󰫧"
 FZX_ICON_MODES[completions]="󰌒"
+FZX_ICON_MODES[problems]="󰀪"
 FZX_ICON_MODES[zstyles]="󰒓"
 # the icons' colors in the menu
 FZX_COLORS[shell_icon]="@green"
@@ -20,6 +21,7 @@ FZX_COLORS[shell_icon_aliases]="@gold"
 FZX_COLORS[shell_icon_functions]="@sky"
 FZX_COLORS[shell_icon_params]="@blue"
 FZX_COLORS[shell_icon_completions]="@green"
+FZX_COLORS[shell_icon_problems]="@bad"
 FZX_COLORS[shell_icon_zstyles]="@purple"
 
 # the shell changes: read it on every open
@@ -62,6 +64,11 @@ FZX_SHELL_LOAD_MAX="${FZX_SHELL_LOAD_MAX:-4}"
 FZX_COLORS[shell_provider_own]='@green'
 FZX_COLORS[shell_provider_system]='@dim'
 FZX_COLORS[shell_provider]='@gold'
+
+# the problems mode, and the completions' PROB column: what is broken, what is badly formatted, what you flagged
+FZX_COLORS[shell_problem_error]='@bad'
+FZX_COLORS[shell_problem_format]='@gold'
+FZX_COLORS[shell_problem_flagged]='@sky'
 
 # names are short and tldr pages want about 70 columns: the preview moves right from 110
 FZX_PREVIEW_LAYOUTS=("0:down,50%,border-top" "110:right,60%")

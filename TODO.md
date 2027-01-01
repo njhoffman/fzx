@@ -266,6 +266,9 @@ Reviewed: 2026-12-30
 
 - [x] **git: sort columns and a date style** (p2) [feature] (added 2026-12-31) (done 2026-12-31 14:27): sorts and a header row for the modes with a
       column worth sorting by, and a toggle through off, ago-compact (2d), ago (2 days, the default) and date where dates show.
+- [x] **shell:problems: what zsh-complete lint found, and a count in shell:completions** (p2) [feature] (added 2026-12-31) (done 2026-12-31 18:18): from
+      `zsh-complete lint --report --tsv`, with edit, recheck, compare, choose, allow and issues; PROB column and sort in
+      shell:completions; known problems in the previews of shell:completions and shell:matches.
 
 ## 6. New modules
 

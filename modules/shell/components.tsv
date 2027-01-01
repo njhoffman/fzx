@@ -4,6 +4,7 @@ mode    aliases     -       aliases (regular, global, suffix) and their expansio
 mode    functions   -       functions and their files (completion functions with the toggle)         -
 mode    params      -       parameters and the environment, with their values                        -
 mode    completions  -     zsh completions (zsh-complete): the source and file of each command's  -
+mode    problems    -       completions that are broken or badly formatted (zsh-complete lint), with what is wrong  -
 mode    zstyles     -       zstyles: each style, the context pattern it is set for and its value       -
 mode    matches     -       every completion of the shell's command line, with what completes it and how long it took (~/.shell's completion-view)  hidden
 toggle  completion  alt-1   functions: completion functions (_*) too                                 -
@@ -11,13 +12,20 @@ toggle  exported    alt-2   params: exported ones only                          
 toggle  reveal      alt-3   params: show the values of exported secrets (FZX_SHELL_SECRETS)          -
 toggle  all         alt-4   completions: every binding, not only the commands you have               -
 toggle  compsys     alt-5   zstyles: the completion system's only (contexts starting :completion:)  -
-sort    name        -       completions: by command                                                    default,column=NAME
-sort    source      -       completions: by source, then command                                       column=SOURCE
+sort    rule        -       problems: by rule, the worst first                                         default,column=RULE
+sort    name        -       completions: by command; problems: by command                              default,column=NAME
+sort    source      -       completions: by source, then command; problems: by source, then command    column=SOURCE
+sort    problems    -       completions: the most problems first                                       column=PROB
 sort    style       -       zstyles: by style, then the order zsh tries its patterns in                default,column=STYLE
 sort    pattern     -       zstyles: by context pattern, then style                                   column=PATTERN
-action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions, matches: the completion file, in $EDITOR  foreground
+action  edit        ctrl-e  functions, zstyles: the file at the definition; commands: a script; completions, problems, matches: the completion file (a downloaded one: as an override), in $EDITOR  foreground
 action  rescan      reload  completions: ask zsh-complete for the list again, in the background (reloads when done)  notify
 action  status      alt-i   completions: zsh-complete status (provider, origin, errors) in the pager  foreground
+action  recheck     alt-l   completions, problems: complete the command and check it again (zsh-complete lint)  foreground,reload
+action  compare     alt-c   completions, problems: compare it with its program and the other sources, in the pager  foreground
+action  choose      alt-u   completions, problems: choose another source for it, from that comparison       asks,foreground
+action  allow       alt-a   problems: accept it from now on, with a reason (one you flagged: take the flag away)  asks,foreground,reload
+action  issues      alt-O   completions, problems: open the source's issue page                             silent,notify
 action  help        alt-h   the tldr or man page in the pager (an alias: its command's; a builtin: zshbuiltins; a zstyle: zshcompsys)  foreground
 action  value       alt-Y   params, zstyles: copy the values (masked ones skipped)                       silent,notify
 action  copy        ctrl-y  copy the names (zstyles: the commands)                                                        silent,builtin
