@@ -6,6 +6,70 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.248.0] - 2027-01-01
+
+### Added
+
+- Settings for previews are in config/defaults.sh and docs/settings.md, and apply to `fzx preview` from config.sh: `FZX_PREVIEW_TEXT`,
+  `FZX_PREVIEW_VIEWERS`, `FZX_PREVIEW_IMAGE_FORMAT`, `FZX_PREVIEW_BAT_STYLE`, `FZX_PREVIEW_NVCAT_MAX_LINES`, `FZX_PREVIEW_NVCAT_CACHE`,
+  `FZX_PREVIEW_DEBUG`; and `FZX_RESIZE_SETTLE_MS` for popups.
+
+### Changed
+
+- `fzx bench` times every run with an empty cache of its own, so a module that keeps its rows is no longer timed from them: its
+  figures are higher than before. A name that is no module stops it (exit 2).
+- Wrong names and extra words are refused with exit 2: `fzx stats --module NAME`, `fzx debug tail SESSION`, `fzx help --SWITCH`,
+  `fzx config MODULE WORD`. `fzx config` takes `MODULE:MODE`.
+
+### Fixed
+
+- config: a whole number with a unit (`FZX_LOG_MAX_KB=1M`) is named and gets its default, instead of a bash error.
+  `FZX_CACHE_MAX_AGE_DAYS=0` removes every cached file.
+- `FZX_STATS=0` for one module no longer silences the screens opened from it; `--resume=SID --query Q` keeps Q; quoted and separate
+  values of `--border` in fzf's options are read; popup sizes may have decimals.
+- help: module summaries are no longer cut in the middle of a word; completion after `fzx help debug` offers debug's own commands.
+- zsh and bash: a file named like a switch (`-n`) is inserted as `./-n`, and ghs takes a query that starts with a dash.
+- shell: two dumps at once do not collide, and one that is stopped leaves no file; `fzx gc` removes those left before.
+- fzx:history: an entry without a date no longer breaks the list.
+- previews: MP3s without tags, scanned PDFs, pipes, devices, `/proc` files and gzip files without an extension are no longer blank,
+  "empty" or hex; `foo.tar.gz.sha256` is text. `FZX_PREVIEW_DEBUG=1` no longer takes a minute on a long line.
+- trash, gpg, notifications: a copy that fails or finds nothing leaves the clipboard as it is and says so.
+- ps, network: user names over 8 characters are whole. ps: kthreadd's children are listed without the kernel toggle.
+- network: blackhole, unreachable, local and multi-hop routes show their destination; service names that are not ASCII are readable; a
+  saved wifi network is joined through the access point picked; a rescan that fails says why.
+- pass: linked entries, and those of linked folders, are listed and counted.
+- ssh: IPv6 addresses in known_hosts are no longer hosts; a local name with a colon is not taken for a host; a window whose ssh fails
+  stays open until a key.
+- systemd, cron: an overdue timer is "due"; cronie's random ranges (`0~30`) are valid, their next run "random".
+- tmux, tmux-env: a new name is taken as typed, so no format or `#(command)` in it runs; a binding on `;` can be run.
+- nvim: terminals and untouched new buffers are not previewed as "unsaved changes"; one without a name is `[No Name]`.
+- sessions, claude, transcript: a line break in arguments or a query no longer splits a row; a copy of a live session has the query on
+  its screen; a session without a title shows its prompt cut; completion offers no entry numbers; the header says when the session
+  shown is another project's.
+- capture, clipboard: a URL keeps a closing bracket that opened in it (`.../Foo_(bar)`).
+- tasks: make's `::=` assignments and the text of a `define` are no targets; included makefiles, `a b &:` and `\:` names are read; a
+  file that does not parse is named in the list, instead of its tasks missing.
+- applications: desktop files with CRLF line ends or blanks around `=` launch, preview and copy like the others.
+- clipboard: an action on an entry that is gone fails before it does anything; control characters are cleaned from rows.
+- snippets: files in the history directory that are not fzx's are left out. fonts: a file with many faces is copied once, and a sample
+  set in the environment is drawn as it is. colors: a color cannot be named `+`, `-` or a number. browser: a tab in a folder's name
+  no longer splits the row. man: an invalid regular expression is said. torrents: a torrent's error is shown.
+- todos: a TODO.md with CRLF line ends is read and edited, and keeps them; one without a `## ` heading is accepted.
+- repos, github: remote URLs with a port, a user or a token, and ssh.github.com, open the right page, in both.
+- `~` stands only for the home directory and what is in it, no longer for `/home/me2`.
+- keybindings, `fzx keys`: an i3 variable whose name starts another's no longer cuts into it; alacritty's single-quoted strings are
+  read; "bound to" is there for a macro with a backslash.
+- shell: names with `API_KEY` or `PASSPHRASE` or ending in `PAT`, and values with a password in a URL, are masked and never written to
+  the dumps (one written before keeps them until the next new shell); a function with a lone `}` in a heredoc is shown whole.
+- Lists: a mode with nothing to show says why, under its header row (`stdin` with nothing piped in is still blank). A command that fails
+  is reported, not shown as an empty list. Columns line up with names in wide characters (CJK, emoji) in gpg, i3, logs, ssh, git,
+  displays, audio, kdeconnect and bluetooth.
+- git: `log.showSignature`, `grep.column`, a branch and a tag of one name, and untracked names with a tab or a line break no longer break
+  lists and previews.
+- files: replace changes a file once when several of its names (hard links, a symlink and its target) are matched.
+- pass, clipboard, notifications, trash: a click on AGE or PROGRAM sorts by it. Newest first points up there, as it does elsewhere.
+- completion: a name that ends in a blank keeps it.
+
 ## [0.247.0] - 2026-12-31
 
 ### Added
@@ -4535,7 +4599,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.247.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.248.0...HEAD
+[0.248.0]: https://github.com/njhoffman/fzx/compare/v0.247.0...v0.248.0
 [0.247.0]: https://github.com/njhoffman/fzx/compare/v0.246.1...v0.247.0
 [0.246.1]: https://github.com/njhoffman/fzx/compare/v0.246.0...v0.246.1
 [0.246.0]: https://github.com/njhoffman/fzx/compare/v0.245.3...v0.246.0
