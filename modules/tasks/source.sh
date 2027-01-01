@@ -143,9 +143,14 @@ tasks::scan() {
         { doc = "" }' "$f" | command jq -Rn '[inputs | split("\t") | {(.[0]): .[1]}] | add // {}')" || docs='{}'
       json="$(command just --justfile "$f" --working-directory "$dir" --dump --dump-format json 2> /dev/null)" ||
         tasks::_unparsed "$f" just --justfile "$f" --working-directory "$dir" --dump --dump-format json
-      [[ -z "$json" ]] || command jq -r --argjson docs "${docs:-"{}"}" "$row"'.recipes | to_entries | sort_by(.value.name) | .[].value | select(.private | not) |
-          (if (.attributes | map(objects | has("doc")) | any) then .doc else ($docs[.name] // .doc) end) as $doc |
-          ["just", .name, ($doc // "")] | row' <<< "$json"
+      # a module's recipes after the file's own, as MODULE::RECIPE, modules in modules too
+      [[ -z "$json" ]] || command jq -r --argjson docs "${docs:-"{}"}" "$row"'
+          def recipes($in; $docs):
+            (.recipes | to_entries | sort_by(.value.name) | .[].value | select(.private | not) |
+              (if (.attributes | map(objects | has("doc")) | any) then .doc else ($docs[.name] // .doc) end) as $doc |
+              ["just", $in + .name, ($doc // "")]),
+            (.modules // {} | to_entries | sort_by(.key) | .[] | .key as $name | .value | recipes($in + $name + "::"; {}));
+          recipes(""; $docs) | row' <<< "$json"
     fi
     # package.json scripts: the command is the description
     if [[ -f "$dir/package.json" ]]; then

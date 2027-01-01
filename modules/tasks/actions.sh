@@ -39,7 +39,15 @@ tasks::locate() {
       mapfile -t files < <(tasks::makefiles "$dir")
       file="${files[0]:-}" pattern="^([^:=#]* )?NAME( [^:=#]*)?[ \t]*&?::?([^:=]|$)"
       ;;
-    just) file="$(tasks::justfile "$dir")" pattern="^@?NAME([ \t:]|$)" ;;
+    just)
+      file="$(tasks::justfile "$dir")" pattern="^@?NAME([ \t:]|$)"
+      # MODULE::RECIPE: the recipe in the module's own file
+      if [[ "$name" == *::* ]]; then
+        file="$(command just --justfile "$file" --working-directory "$dir" --dump --dump-format json 2> /dev/null |
+          command jq -r --arg m "${name%::*}" 'reduce ($m | split("::"))[] as $n (.; .modules[$n]) | .source // empty')"
+        name="${name##*::}"
+      fi
+      ;;
     npm) file="$dir/package.json" pattern="^[ \t]*\"NAME\"[ \t]*:" ;;
     task) file="$(tasks::taskfile "$dir")" pattern="^[ \t]+['\"]?NAME['\"]?:" ;;
     cargo) file="$dir/.cargo/config.toml"; [[ -f "$file" ]] || file="$dir/.cargo/config"; pattern="^[ \t]*['\"]?NAME['\"]?[ \t]*=" ;;

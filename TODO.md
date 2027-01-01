@@ -286,7 +286,7 @@ Reviewed: 2026-12-31
       ahead and behind; it would also serve `git push **<TAB>`. In a bare repository the module does not start: allow
       the modes that need no work tree (log, branches, tags, worktrees), and show git's own message for one it
       refuses.
-- [~] **tasks: recipes of just modules** (p3) [feature] (added 2026-12-31): `mod sub` recipes are not listed:
+- [x] **tasks: recipes of just modules** (p3) [feature] (added 2026-12-31) (done 2027-01-01 00:14): `mod sub` recipes are not listed:
       source.sh:112 reads only .recipes. Walk .modules, named sub::recipe.
 - [~] **applications: names in your language, and keywords** (p3) [feature] (added 2026-12-31): Name[xx], GenericName
       and Comment are never localized, and Keywords are only in the preview: search them too, as desktop launchers do.

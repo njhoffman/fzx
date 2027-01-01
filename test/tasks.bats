@@ -443,3 +443,20 @@ EOF
   run src repos
   [[ "$output" == $'\t\tno projects chosen'* ]]
 }
+
+@test "just: recipes of modules, in modules too, as MODULE::RECIPE; where one is defined" {
+  command -v just > /dev/null && command -v jq > /dev/null || skip "just or jq not installed"
+  printf 'build:\n  true\n\nmod sub\n' > "$B/justfile"
+  mkdir -p "$B/sub/deep"
+  printf '# run the tests\ntest:\n  true\n\n_hidden:\n  true\n\nmod deep\n' > "$B/sub/mod.just"
+  printf '\ngo:\n  true\n' > "$B/sub/deep/mod.just"
+  command just --justfile "$B/justfile" --dump --dump-format json > /dev/null 2>&1 || skip "just without modules"
+  run "$TASKS/source.sh" --scan "$B"
+  [[ "$output" == *$'\tjust\tbuild\t'* && "$output" == *$'\tjust\tsub::test\trun the tests'* && "$output" == *$'\tjust\tsub::deep::go\t'* ]]
+  [[ "$output" != *_hidden* ]]
+  load_libs
+  source "$TASKS/source.sh" || :
+  source "$TASKS/actions.sh" || :
+  [ "$(tasks::locate "$B" just sub::test)" = "$B/sub/mod.just"$'\t'2 ]
+  [ "$(tasks::locate "$B" just sub::deep::go)" = "$B/sub/deep/mod.just"$'\t'2 ]
+}
