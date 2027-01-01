@@ -31,3 +31,17 @@ fzx::remote_web() {
   while [[ "$_rw_path" == */ ]]; do _rw_path="${_rw_path%/}"; done
   printf -v "$2" '%s://%s%s%s' "$_rw_scheme" "$_rw_host" "${_rw_port:+:$_rw_port}" "${_rw_path%.git}"
 }
+
+# fzx::remote_shown <remote> <var>: a remote's address as it may be shown: of http(s) without the user (a token can be one),
+# of any other scheme without the password; scp's form and paths have none
+fzx::remote_shown() {
+  local _rs_u="$1" _rs_host _rs_user
+  if [[ "$_rs_u" =~ ^([A-Za-z][A-Za-z0-9+.-]*://)([^/]*)@(.*)$ ]]; then
+    _rs_user="${BASH_REMATCH[2]}" _rs_host="${BASH_REMATCH[3]}"
+    case "${BASH_REMATCH[1],,}" in
+      http*) _rs_u="${BASH_REMATCH[1]}$_rs_host" ;;
+      *) _rs_u="${BASH_REMATCH[1]}${_rs_user%%:*}@$_rs_host" ;;
+    esac
+  fi
+  printf -v "$2" '%s' "$_rs_u"
+}

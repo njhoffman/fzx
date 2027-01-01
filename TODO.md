@@ -776,7 +776,7 @@ completers, the fzf attempt's modules, fzf-scripts) and checked against what is 
       listable, and its module table lacks ps kernel, git reset, todos icons, shell recheck, allow, issues and
       matches; glyphs' components.tsv:11 holds the glyph itself where \uEB99 was meant; doctor --help says bash 5, the
       code needs 5.1. Without a caller: fzx::help_topics, fzx::key_hints.
-- [~] **repos, claude: the previews show a token in a remote's URL** (p2) [bug] (added 2026-12-31): Both print
+- [x] **repos, claude: the previews show a token in a remote's URL** (p2) [bug] (added 2026-12-31) (done 2027-01-01 00:14): Both print
       `git remote get-url origin` as it is (modules/repos/preview.sh:14, modules/claude/preview.sh:67), so
       `https://TOKEN@host/...` is on the screen. Leave the user and password out (fzx::remote_web does).
 - [ ] **shell: secrets in aliases, functions and token-only URLs are not masked** (p3) [bug] (added 2026-12-31): A

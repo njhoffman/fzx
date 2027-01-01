@@ -12,6 +12,8 @@ repos::preview() {
   fzx::icon_label folder "$(fzx::tilde "$dir")" 1 l_dir
   printf '%s\n' "$l_dir"
   if remote="$(git -C "$dir" remote get-url origin 2> /dev/null)"; then
+    fzx::require remote
+    fzx::remote_shown "$remote" remote
     fzx::icon_label remote "$remote" 2 l_remote
     printf '%s\n' "$l_remote"
   fi

@@ -302,3 +302,17 @@ repos_fn() {
   [ "$(repos_fn repos::url "$G/github.com/other/beta")" = https://git.test/other/beta ]
   [ "$(repos_fn repos::url "$G/gitlab.com/team/gamma")" = https://gitlab.com/team/gamma ]
 }
+
+@test "a remote is shown without its user or password; ssh's user stays" {
+  load_libs remote
+  local t u
+  for t in 'https://tok@host.test/o/r https://host.test/o/r' 'https://me:p@ss@host.test/o/r https://host.test/o/r' \
+    'https://host.test/o/@r https://host.test/o/@r' 'ssh://git:pw@host.test:22/o/r ssh://git@host.test:22/o/r' \
+    'git@github.com:o/r.git git@github.com:o/r.git' '/srv/a@b/r.git /srv/a@b/r.git'; do
+    fzx::remote_shown "${t% *}" u
+    [ "$u" = "${t#* }" ]
+  done
+  git -C "$A" remote set-url origin https://me:sekret@git.test/o/r.git
+  run "$REPOS/preview.sh" "$A"
+  [[ "$output" == *"https://git.test/o/r.git"* && "$output" != *sekret* ]]
+}

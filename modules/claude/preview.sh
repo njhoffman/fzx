@@ -65,6 +65,8 @@ claude::preview() {
   printf '\n'
   if [[ "$kind" == git ]] || git -C "$dir" rev-parse --git-dir > /dev/null 2>&1; then
     if remote="$(git -C "$dir" remote get-url origin 2> /dev/null)"; then
+      fzx::require remote
+      fzx::remote_shown "$remote" remote
       fzx::icon_label remote "$remote" 2 l_remote
       printf '%s\n' "$l_remote"
     fi
