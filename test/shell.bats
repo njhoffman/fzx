@@ -787,3 +787,13 @@ EOF2
   FZX_ZSH_BIN=true run zsh -f -i -c "source '$ZSH_INT'; umask 022; fzx-run; umask" 2> /dev/null
   [ "${lines[-1]}" = 022 ]
 }
+
+@test "dump.zsh: two dumps of one shell side by side both succeed; one that is stopped leaves no file behind" {
+  run zsh -f -i -c "source '$SH/dump.zsh'; fzx-shell-dump-file & fzx-shell-dump-file & wait" 
+  [[ "$output" != *"cannot stat"* ]]
+  [ -s "$FZX_STATE_DIR/shell/dump.tsv" ] && [ -s "$FZX_STATE_DIR/shell/functions.zsh" ] || false
+  run zsh -f -c "source '$SH/dump.zsh'; slow() { print x; kill -HUP \${sysparams[pid]}; sleep 1 }; fzx-dump-write '$BATS_TEST_TMPDIR/d/f' slow"
+  [ -d "$BATS_TEST_TMPDIR/d" ]
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/d")" ]
+  [ "$(find "$FZX_STATE_DIR/shell" -name '*.[0-9]*' | wc -l)" -eq 0 ]
+}

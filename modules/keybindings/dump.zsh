@@ -20,9 +20,10 @@ fzx-keys-dump() {
   done
 }
 
+(( $+functions[fzx-dump-write] )) || source "${${(%):-%x}:A:h}/../shell/dump.zsh"
+
 fzx-keys-dump-file() {
   emulate -L zsh
   local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/keybindings"
-  [[ -d "$dir" ]] || mkdir -p -- "$dir" || return
-  fzx-keys-dump > "$dir/zsh.tsv.$$" && mv -f -- "$dir/zsh.tsv.$$" "$dir/zsh.tsv"
+  fzx-dump-write "$dir/zsh.tsv" fzx-keys-dump
 }

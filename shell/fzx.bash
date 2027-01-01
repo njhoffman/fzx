@@ -45,6 +45,8 @@ fzx-bash-format() {
         break
       elif [[ "$line" == "$dir/"* ]]; then
         line="${line#"$dir"/}"
+        # a name that starts with a dash would be read as a switch
+        [[ "$line" == -* ]] && line="./$line"
         break
       fi
     done

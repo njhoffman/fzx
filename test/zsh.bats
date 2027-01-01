@@ -21,6 +21,9 @@ zsh_run() {
   cd "$BATS_TEST_TMPDIR/w"
   run zsh_run "printf '%s\n' '$PWD/a.txt' '$PWD/my notes.md' '/etc/passwd' '$PWD' '' \"it's\" | fzx-format"
   [ "$output" = "a.txt 'my notes.md' /etc/passwd . it\\'s" ]
+  # a name that starts with a dash is no switch
+  run zsh_run "printf '%s\n' '$PWD/-n' '/x/-n' | fzx-format"
+  [ "$output" = "./-n /x/-n" ]
 }
 
 @test "fzx-format: a symlinked working directory still gives relative paths" {

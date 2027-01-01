@@ -179,3 +179,9 @@ STUB
   done
   [ -z "$bad" ] || { echo "not in the table: $bad"; return 1; }
 }
+
+@test "fzx-bash-format: a name under the working directory that starts with a dash gets ./" {
+  cd "$BATS_TEST_TMPDIR"
+  run bash --norc -c "$(sed -n '/^fzx-bash-format() {/,/^}/p' "$BASH_INT"); printf '%s\n' '$PWD/-n' '$PWD/a' | fzx-bash-format"
+  [ "$output" = "./-n a" ]
+}

@@ -128,6 +128,8 @@ fzx-format() {
         break
       elif [[ "$line" == "$dir/"* ]]; then
         line="${line#$dir/}"
+        # a name that starts with a dash would be read as a switch
+        [[ "$line" == -* ]] && line="./$line"
         break
       fi
     done
@@ -296,8 +298,8 @@ fi
 _FZX_GITHUB_ACTIONS="${${(%):-%x}:A:h}/../modules/github/actions.sh"
 _FZX_REPOS_ACTIONS="${${(%):-%x}:A:h}/../modules/repos/actions.sh"
 if [[ "${FZX_ZSH_NO_GITHUB:-0}" != 1 ]]; then
-  function ghs { command "${FZX_ZSH_BIN:-fzx}" -m github ${1:+--query} ${1:+"$*"}; }
-  function ghsc { command "${FZX_ZSH_BIN:-fzx}" -m github:code ${1:+--query} ${1:+"$*"}; }
+  function ghs { command "${FZX_ZSH_BIN:-fzx}" -m github ${1:+"--query=$*"}; }
+  function ghsc { command "${FZX_ZSH_BIN:-fzx}" -m github:code ${1:+"--query=$*"}; }
   function ghfetch { "$_FZX_GITHUB_ACTIONS" fetch "$@"; }
 fi
 

@@ -81,16 +81,25 @@ fzx-shell-dump-functions() {
   done
 }
 
+# fzx-dump-write <file> <function>: what the function prints, as the file, whole or not at all. Its temporary file is this
+# process's own ($$ is the shell's, the same in two dumps of it side by side) and goes with it, a signal's end included
+fzx-dump-write() {
+  emulate -L zsh
+  zmodload zsh/system
+  (
+    local tmp="$1.${sysparams[pid]}"
+    umask 077
+    [[ -d "${1:h}" ]] || mkdir -p -- "${1:h}" || exit
+    trap 'rm -f -- "$tmp"' EXIT
+    trap 'exit 129' HUP INT TERM
+    "$2" > "$tmp" && mv -f -- "$tmp" "$1"
+  )
+}
+
 fzx-shell-dump-file() {
   emulate -L zsh
   local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
-  # in a subshell: the umask is the shell's own, and nothing local puts it back
-  (
-    umask 077
-    [[ -d "$dir" ]] || mkdir -p -- "$dir" || exit
-    fzx-shell-dump > "$dir/dump.tsv.$$" && mv -f -- "$dir/dump.tsv.$$" "$dir/dump.tsv" &&
-      fzx-shell-dump-functions > "$dir/functions.zsh.$$" && mv -f -- "$dir/functions.zsh.$$" "$dir/functions.zsh"
-  )
+  fzx-dump-write "$dir/dump.tsv" fzx-shell-dump && fzx-dump-write "$dir/functions.zsh" fzx-shell-dump-functions
 }
 
 fzx-zstyles-dump() {
@@ -114,10 +123,5 @@ fzx-zstyles-dump() {
 fzx-zstyles-dump-file() {
   emulate -L zsh
   local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
-  # (a subshell, for the umask: fzx-shell-dump-file)
-  (
-    umask 077
-    [[ -d "$dir" ]] || mkdir -p -- "$dir" || exit
-    fzx-zstyles-dump > "$dir/zstyles.tsv.$$" && mv -f -- "$dir/zstyles.tsv.$$" "$dir/zstyles.tsv"
-  )
+  fzx-dump-write "$dir/zstyles.tsv" fzx-zstyles-dump
 }
