@@ -104,3 +104,14 @@ act() { "$TR/actions.sh" "$@"; }
   [ -d "$HOME/proj" ]
   [ -e "$NOTE" ]
 }
+
+@test "copy: the paths of the items still there; with none the clipboard is left alone" {
+  echo before > "$T/clipboard"
+  run act copy "$T/gone.trashinfo"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"nothing to copy"* ]]
+  [ "$(< "$T/clipboard")" = before ]
+  run act copy "$NOTE" "$T/gone.trashinfo"
+  [ "$status" -eq 1 ]
+  [ "$(< "$T/clipboard")" = "$HOME/proj/note.txt" ]
+}

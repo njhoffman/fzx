@@ -26,7 +26,7 @@ trash::_delete() {
 
 # trash::action <name> [infos...]
 trash::action() {
-  local action="${1:-}" info ids=() rc=0
+  local action="${1:-}" info ids=() rc=0 path paths=()
   shift
   for info; do [[ -n "$info" ]] && ids+=("$info"); done
   ((${#ids[@]})) || [[ "$action" == empty ]] || return 0
@@ -35,8 +35,13 @@ trash::action() {
     restore-here) command trash-restore --to "$PWD" --id "${ids[@]}" || rc=$? ;;
     copy)
       fzx::require builtin
-      for info in "${ids[@]}"; do trash::item "$info" | command jq -r .path; done | fzx::clip
-      return
+      # the ones still there; with none, the clipboard keeps what it has
+      for info in "${ids[@]}"; do
+        path="$(trash::item "$info" | command jq -r '.path // empty')"
+        if [[ -n "$path" ]]; then paths+=("$path"); else printf 'trash: nothing to copy: the item is gone\n' >&2; rc=1; fi
+      done
+      ((${#paths[@]} == 0)) || printf '%s\n' "${paths[@]}" | fzx::clip || rc=$?
+      return "$rc"
       ;;
     delete) trash::_delete "${ids[@]}"; return ;;
     empty) command trash-empty || rc=$? ;;
