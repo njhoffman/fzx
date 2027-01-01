@@ -192,14 +192,16 @@ fzx::_rows_awk() {
       }
       return out
     }
-    function word(line) { return trim(plain(pick(line, wordnth))) }
+    # blanks around a field are part of it between tabs (a file named "trail "); without a delimiter they are padding
+    function bare(s) { s = plain(s); return delim == "" ? trim(s) : s }
+    function word(line) { return bare(pick(line, wordnth)) }
     function shown(line,   s) {
       s = with == "" ? line : pick(line, with)
       gsub(/\t/, " ", s)
       sub(/[ ]+$/, "", s)
       return nocolor ? plain(s) : s
     }
-    function field(line, spec) { return trim(plain(spec == "" ? line : pick(line, spec))) }
+    function field(line, spec) { return bare(spec == "" ? line : pick(line, spec)) }
   '"$1"
 }
 
@@ -224,7 +226,7 @@ fzx::rows() {
     NR <= header { if (NR == 1) print "\t" shown($0); next }
     {
       w = word($0); d = shown($0); k = plain(d)
-      if (w == "" || w == "-" || w ~ /\t/ || (k in seen)) next
+      if (w ~ /^ *$/ || w == "-" || w ~ /\t/ || (k in seen)) next
       if (kindnth != "" && field($0, kindnth) == "error") next
       seen[k] = 1; items = 1
       print w "\t" d

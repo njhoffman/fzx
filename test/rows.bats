@@ -62,6 +62,7 @@ rowsfix::source() {
       printf 'i2\ttwo\tw-two\n'
       printf 'i3\t\e[31mtwo\e[0m\tw-dup\n'
       printf 'i4\tfour\t\n'
+      printf 'i5\ttrail \ttrail \n'
       # a message row (no word) and an error row (FZX_ROWS_KIND_NTH=2)
       printf -- '-\tnothing more here\t-\n'
       printf 'i6\terror\tw-error\n'
@@ -108,8 +109,10 @@ EOF
   [ "${lines[0]}" = $'\t\e[2mNAME\e[0m' ]
   [ "${lines[1]}" = $'w-one\t\e[32mone\e[0m' ]
   [ "${lines[2]}" = $'w-two\ttwo' ]
+  # a blank at the end of a tab field is its own, not padding
+  [ "${lines[3]}" = $'trail \ttrail' ]
   # w-dup's row reads "two" without its color, as w-two's does; i4 has no word
-  [ "${#lines[@]}" -eq 3 ]
+  [ "${#lines[@]}" -eq 4 ]
 }
 
 @test "rows: no DISPLAY has a tab, every line has exactly one" {
@@ -301,4 +304,19 @@ EOF
   [[ "$output" != *$'\e['* ]]
   run "$FZX" keys m:ps
   [[ "$output" == *$'\e['* ]]
+}
+
+@test "rows, preview-item: a file whose name ends in a blank keeps it" {
+  mkdir "$BATS_TEST_TMPDIR/d"
+  cd "$BATS_TEST_TMPDIR/d"
+  export NO_COLOR=1
+  command -v fd > /dev/null || command -v fdfind > /dev/null || skip "fd not installed"
+  echo inside > 'trail '
+  run --separate-stderr "$FZX" rows files < /dev/null
+  [ "${lines[0]}" = "$PWD/trail "$'\ttrail' ]
+  run --separate-stderr "$FZX" preview-item files "$PWD/trail " < /dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *inside* ]]
+  run "$FZX" preview-item files "$PWD/trail" < /dev/null
+  [ "$status" -ne 0 ]
 }
