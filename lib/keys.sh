@@ -254,11 +254,33 @@ fzx::keys_conflicts() {
   ((n == 0))
 }
 
+# fzx::keys_own: "key<TAB>what it does" for the keys fzx takes on every screen (FZX_KEYS without a module's own)
+fzx::keys_own() {
+  local name key keys=()
+  for name in "${!FZX_KEYS[@]}"; do
+    [[ "$name" == *.* || -z "${FZX_KEYS[$name]}" ]] && continue
+    fzx::split_keys "${FZX_KEYS[$name]}" keys
+    for key in "${keys[@]}"; do printf '%s\t%s\n' "$key" "${name//_/ }"; done
+  done
+  # the toggles' digits, and those digits shifted (lib/opts.sh)
+  ((${FZX_TOGGLE_DIGIT_KEYS:-1})) || return 0
+  for key in 1 2 3 4 5 6 7 8; do printf 'alt-%s\ttoggle %s\n' "$key" "$key"; done
+  name='!@#$%&*' keys=(1 2 3 4 5 7 8)
+  for key in 0 1 2 3 4 5 6; do printf 'alt-%s\ttoggle %s\n' "${name:key:1}" "${keys[key]}"; done
+}
+
+# fzx::_key_known <key>: fzf has a key of this name
+fzx::_key_known() {
+  local k="$1" named=' enter tab btab esc space bspace bs del delete insert up down left right home end page-up page-down pgup pgdn '
+  while [[ "$k" =~ ^(ctrl|alt|shift)-(.+)$ ]]; do k="${BASH_REMATCH[2]}"; done
+  [[ "$k" == ? || "$named" == *" $k "* || "$k" =~ ^f([1-9]|1[0-2])$ || "$k" =~ ^(double|left|right|shift-left|shift-right)-click$ || "$k" == backspace || "$k" == return ]]
+}
+
 # fzx::keys_page [ENTRY...]: the shortcuts page (the help key, f1). Each ENTRY is one of
 #   m:MODULE                              the screen's module (its section title)
 #   k:SCOPE<TAB>KEY<TAB>DESCRIPTION       a key the screen binds; SCOPE is the module's name or "fzx"
 #   c:KIND<TAB>NAME<TAB>KEY<TAB>DESC      a component row (mode, toggle, sort, action)
-#   KEY                                   a key fzx binds, without a description (`fzx keys ctrl-r` by hand)
+#   KEY                                   by hand (`fzx keys ctrl-r`): only what these keys do
 #   s:STYLE                               how keys are shown (FZX_KEY_STYLE: full, short, glyph)
 #   l:grid                                the grid layout: every key by modifier, colored by who binds it
 # With --toggle first, it prints the fzf actions for the help key instead: the list, the grid when the list is
@@ -302,6 +324,20 @@ fzx::keys_page() {
     modes+=("$name")
   done
   fzx::require components
+  # by hand, no screen gives its keys: fzx's own are read from the settings, and the keys named are what is shown
+  local only=() hand=1
+  for entry in "$@"; do [[ "$entry" == [a-z]:?* ]] && hand=0; done
+  if ((hand)); then
+    for entry in "$@"; do
+      [[ "$entry" != -* || "$entry" == - ]] || { printf 'fzx: keys: unknown switch: %s\n' "$entry" >&2; return 2; }
+      fzx::key_name "$entry" name
+      fzx::_key_known "$name" || { printf 'fzx: keys: no such key: %s\n' "$entry" >&2; return 2; }
+      only+=("$name")
+    done
+    fzx::config_load
+    set --
+    while IFS= read -r entry; do set -- "$@" "k:fzx"$'\t'"$entry"; done < <(fzx::keys_own | LC_ALL=C sort)
+  fi
   for entry in "$@"; do
     case "$entry" in
       m:*) module="${entry#m:}" ;;
@@ -410,6 +446,17 @@ fzx::keys_page() {
   }
 
   local row version
+  if ((${#only[@]})); then
+    for name in "${only[@]}"; do
+      desc="" a=""
+      for row in "${rows_fzx[@]}"; do [[ "${row%%$'\t'*}" == "$name" ]] && desc="${row#*$'\t'}"; done
+      if [[ -n "${mine[$name]:-}" ]]; then _keys_row "$name" "fzx: ${desc:--}" "$(_keys_shadow "$name")"
+      elif [[ -n "${user[$name]+set}" ]]; then _keys_row "$name" "${user[$name]}" "${def[$name]:+over fzf: ${def[$name]}}" yours
+      elif [[ -n "${def[$name]:-}" ]]; then _keys_outside_note "$name" a; _keys_row "$name" "${def[$name]}" "$a" fzf
+      else _keys_outside_note "$name" a; _keys_row "$name" "${a:-free: nothing binds it}"; fi
+    done
+    return 0
+  fi
   # the f1 page (a screen's module given) opens with the version
   if [[ -n "$module" ]]; then
     local age=""

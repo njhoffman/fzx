@@ -186,7 +186,7 @@ section() {
 }
 
 @test "free keys: ctrl punctuation, ctrl-alt, alt punctuation and modified navigation; synonyms count as taken" {
-  FZF_DEFAULT_OPTS_FILE= FZF_DEFAULT_OPTS= COLUMNS=400 run "$FZX" keys ctrl-_ ctrl-6 ctrl-alt-x alt-. ctrl-page-up
+  FZF_DEFAULT_OPTS_FILE= FZF_DEFAULT_OPTS= COLUMNS=400 run "$FZX" keys k:$'x\tctrl-_\ta' k:$'x\tctrl-6\ta' k:$'x\tctrl-alt-x\ta' k:$'x\talt-.\ta' k:$'x\tctrl-page-up\ta'
   output="$(printf '%s' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   run section free
   local row
@@ -218,7 +218,7 @@ section() {
 
 @test "fzx keys: synonyms fold into one name; continuation lines and double quotes parse" {
   printf '%s\n' "--bind 'return:accept' \\" "  --bind \"bs:kill-line\"" > "$BATS_TEST_TMPDIR/fzfrc"
-  FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" FZF_DEFAULT_OPTS= run "$FZX" keys shift-tab
+  FZF_DEFAULT_OPTS_FILE="$BATS_TEST_TMPDIR/fzfrc" FZF_DEFAULT_OPTS= run "$FZX" keys k:$'fzx\tshift-tab\tx'
   output="$(printf '%s' "$output" | sed 's/\x1b\[[0-9;:]*m//g')"
   [[ "$output" =~ enter\ +yours\ +accept ]]
   [[ "$output" =~ bspace\ +yours\ +kill-line ]]
@@ -326,4 +326,24 @@ section() {
     fzx::_age_words "${s%%:*}" w
     [ "$w" = "${s#*:}" ]
   done
+}
+
+@test "fzx keys by hand: fzx's own keys are in use, not free; KEYs show only those; an unknown one or a switch fails" {
+  export FZF_DEFAULT_OPTS_FILE= FZF_DEFAULT_OPTS= NO_COLOR=1 COLUMNS=400
+  run "$FZX" keys
+  [ "$status" -eq 0 ]
+  local all="$output"
+  run section fzx
+  [[ "$output" == *"ctrl-r"*"reload"* && "$output" == *"alt-1"* ]]
+  output="$all"
+  run section free
+  [[ " $output " != *" alt-1 "* ]]
+  run "$FZX" keys ctrl-r ctrl-a
+  [ "${#lines[@]}" -eq 2 ]
+  [[ "${lines[0]}" == *"ctrl-r"*"fzx: reload"* && "${lines[1]}" == *"ctrl-a"*"fzf"* ]]
+  run "$FZX" keys nope
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"no such key: nope"* ]]
+  run "$FZX" keys --bogus
+  [ "$status" -eq 2 ]
 }

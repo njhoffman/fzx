@@ -236,17 +236,8 @@ keybindings::fzf_keys() {
 
 # keybindings::fzx_binds: "key<TAB>what it does" for the keys fzx takes on every screen (FZX_KEYS without a module's own)
 keybindings::fzx_binds() {
-  local name key keys=()
-  for name in "${!FZX_KEYS[@]}"; do
-    [[ "$name" == *.* || -z "${FZX_KEYS[$name]}" ]] && continue
-    fzx::split_keys "${FZX_KEYS[$name]}" keys
-    for key in "${keys[@]}"; do printf '%s\t%s\n' "$key" "${name//_/ }"; done
-  done
-  # the toggles' digits, and those digits shifted (lib/opts.sh)
-  ((${FZX_TOGGLE_DIGIT_KEYS:-1})) || return 0
-  for key in 1 2 3 4 5 6 7 8; do printf 'alt-%s\ttoggle %s\n' "$key" "$key"; done
-  name='!@#$%&*' keys=(1 2 3 4 5 7 8)
-  for key in 0 1 2 3 4 5 6; do printf 'alt-%s\ttoggle %s\n' "${name:key:1}" "${keys[key]}"; done
+  fzx::require keys
+  fzx::keys_own
 }
 
 # keybindings::keys_rows: every key fzf knows with what binds it: fzx (its screens only), yours, fzf's default; the free

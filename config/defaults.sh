@@ -69,7 +69,7 @@ FZX_KEY_STYLE=full
 FZX_KEYS_OUTSIDE="${FZX_KEYS_OUTSIDE-tmux i3 alacritty}"
 # a terminal binding that types another key (ctrl-/ sending alt-/): listed by the key pressed (original) or by
 # the key fzf gets (target)
-FZX_KEYS_REMAP_SHOW=original
+FZX_KEYS_REMAP_SHOW="${FZX_KEYS_REMAP_SHOW:-original}"
 
 # keys modules may not take: scrolling, query editing, marking (alt-n, alt-p), the wrap toggles (ctrl-w, alt-w) and print (ctrl-]). A module binding on one of these is skipped with a warning in the log (fzx's own keys are not
 # checked); drop a key from the list to let modules have it
