@@ -6,6 +6,23 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.249.0] - 2027-01-01
+
+### Added
+
+- tasks: the recipes of just's modules, in modules too, as `MODULE::RECIPE`.
+- applications: names, comments and keywords in your language (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). An entry's keywords and
+  generic name stand dimmed at the end of its row, so that it is found by them.
+
+### Changed
+
+- trash, displays: a preview reads what the list has read, not every volume or `displayd monitors` again on each move.
+- colors:claude: the custom themes are read by one process, not two for each.
+
+### Fixed
+
+- repos, claude: the previews no longer show the user, password or token in a remote's address.
+
 ## [0.248.0] - 2027-01-01
 
 ### Added
@@ -4599,7 +4616,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.248.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.249.0...HEAD
+[0.249.0]: https://github.com/njhoffman/fzx/compare/v0.248.0...v0.249.0
 [0.248.0]: https://github.com/njhoffman/fzx/compare/v0.247.0...v0.248.0
 [0.247.0]: https://github.com/njhoffman/fzx/compare/v0.246.1...v0.247.0
 [0.246.1]: https://github.com/njhoffman/fzx/compare/v0.246.0...v0.246.1

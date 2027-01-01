@@ -68,6 +68,7 @@ state/        one file per key, mutable: mode, query, pos (saved before every be
               layout (the FZX_PREVIEW_LAYOUTS entry applied last), preview_hidden (a preview
               hidden by hand, saved before every become())
 data/<mode>   cached source output, one file per mode
+data/store-<name>  what a source read, for its previews (fzx::store_keep, fzx::stored); never private text
 children/     <hash(module, args)> -> child sid, so navigating to the same target reuses its session (a
               hidden mode's target is module:mode: its session has that mode alone)
 fzf.sock      fzf --listen socket
