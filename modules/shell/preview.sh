@@ -219,7 +219,7 @@ shell::preview_param() {
     [[ -n "$other" ]] && printf '%stied to%s   %s\n' "$d" "$r" "$other"
   fi
   if [[ "$hidden" == 1 ]]; then
-    printf '\n%smasked: the name matches FZX_SHELL_SECRETS, or the value has a password in a URL; the reveal toggle shows exported values%s\n' "$d" "$r"
+    printf '\n%smasked: the name matches FZX_SHELL_SECRETS, or the value has a password or a token in a URL; the reveal toggle shows exported values%s\n' "$d" "$r"
     return 0
   fi
   # the environment's values are raw, with tabs, newlines and backslashes escaped; the dump's quoted for zsh
@@ -424,7 +424,7 @@ shell::preview_zstyle() {
     if (($#w < 2)); then print -r -- "$1${2:+ $2}"; else print -r -- "$1 \\"; print -rl -- "  "${^w[1,-2]}" \\" "  $w[-1]"; fi
   ' _ "${1%" $vals"}" "$vals" | shell::zsh_code
   if ((hidden)); then
-    printf '\n%smasked: the style matches FZX_SHELL_SECRETS, or a value has a password in a URL%s\n' "$d" "$r"
+    printf '\n%smasked: the style matches FZX_SHELL_SECRETS, or a value has a password or a token in a URL%s\n' "$d" "$r"
   elif ((ev)); then
     printf '\n%sevaluated at each lookup:%s\n' "$d" "$r"
     shell::zwords "$vals" | shell::zsh_code

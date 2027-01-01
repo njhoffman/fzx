@@ -12,7 +12,7 @@
 # shell/fzx.zsh writes at the first prompt and its shell widget before it opens the module, used while
 # younger than FZX_SHELL_DUMP_TTL (else read again from an interactive zsh). The environment is the one
 # fzx started with: $FZX_SESSION_DIR/data/env (module.sh saves it), else this process's. Values of
-# parameters whose names match FZX_SHELL_SECRETS, or with a password in a URL, are masked; the reveal toggle shows exported ones.
+# parameters whose names match FZX_SHELL_SECRETS, or with a password or a token in a URL, are masked (in aliases and functions only the secret itself); the reveal toggle shows exported ones.
 
 SHELL_MOD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./problems.sh
@@ -53,11 +53,11 @@ shell::split() {
   done
 }
 
-# shell::secret <name> <value>: the name matches FZX_SHELL_SECRETS, or the value has a URL with a password in it
+# shell::secret <name> <value>: the name matches FZX_SHELL_SECRETS, or the value has a URL with a password or a token in it
 # (both as dump.zsh has them)
 shell::secret() {
   local re="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
-  local url='://[^/@[:space:]]*:[^/@[:space:]]+@'
+  local url='://[^/@[:space:]]*:[^/@[:space:]]+@|[Hh][Tt][Tt][Pp][Ss]?://[^/@[:space:]]+@'
   [[ "${1^^}" =~ $re || "$2" =~ $url ]]
 }
 

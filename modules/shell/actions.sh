@@ -66,7 +66,7 @@ shell::action() {
       if [[ -f "$file" ]]; then
         shell::edit_at "$file" "$name"
       else
-        # defined at the prompt or by eval: its definition, read-only
+        # defined at the prompt or by eval: its definition, read-only (secrets in it are masked)
         shell::dump_dir dir
         fzx::mktemp file --suffix=.zsh || return
         awk -v n="$name" '$0 == n " () {" { on = 1 } on { print } on && $0 == "}" { exit }' "$dir/functions.zsh" > "$file"

@@ -830,7 +830,7 @@ EOF2
 }
 
 @test "secrets: the pattern is the same in the config, the source and the zsh side" {
-  [ "$(grep -ho 'FZX_SHELL_SECRETS:-[^}]*}' "$SH/config.sh" "$SH/source.sh" "$SH/dump.zsh" | sort | uniq -c | awk '{ print $1 }')" = 4 ]
+  [ "$(grep -ho 'FZX_SHELL_SECRETS:-[^}]*}' "$SH/config.sh" "$SH/source.sh" "$SH/dump.zsh" | sort | uniq -c | awk '{ print $1 }')" = 5 ]
 }
 
 @test "previews: a function with a } alone on a line of a heredoc is whole, and ends where the next begins" {
@@ -851,4 +851,34 @@ EOF
   [[ "$output" == *$'\n}\nafter\nE\n'*"print last"*$'\n}' && "$output" != *bbb* ]]
   FZX_MODE=functions run "$SH/preview.sh" bbb function
   [[ "$output" == *"print next"* && "$output" != *ccc* && "$output" != *last* ]]
+}
+
+@test "secrets: in aliases and function definitions only the secret is masked; a token alone in an http URL is one" {
+  cat > "$BATS_TEST_TMPDIR/secrets.zsh" << 'ZSH'
+alias tok='curl https://leak1@h.test/x' pw='git clone http://u:leak2@h.test' var='curl https://$T@h.test' user='ssh://git@h.test/r'
+alias set1='MY_TOKEN=leak3 cmd' set2="API_KEY='leak4 more' cmd" ref='MY_TOKEN=$T cmd' flag='c --password=leak5 -v' plain='ls --sort=size'
+fn() { local my_secret=leak6 k=kept; curl "https://leak7@h.test/$1"; X_TOKEN="leak8 more" cmd; Y_TOKEN=$(pass y) cmd }
+export TOKEN_URL=https://leak9@h.test SITE_URL=https://leak11@h.test REMOTE=ssh://git@h.test/r
+fzx-shell-dump-file
+zstyle ':x:*' mirror https://leak10@b.test/
+fzx-zstyles-dump-file
+ZSH
+  zsh -f -c "source '$SH/dump.zsh'; source '$BATS_TEST_TMPDIR/secrets.zsh'" 2> /dev/null
+  local d="$FZX_STATE_DIR/shell"
+  ! grep -h 'leak\|more' "$d/dump.tsv" "$d/functions.zsh" "$d/zstyles.tsv" || false
+  grep -qxF $'alias\tregular\ttok\t\'curl https://(masked)@h.test/x\'' "$d/dump.tsv"
+  grep -qxF $'alias\tregular\tvar\t\'curl https://$T@h.test\'' "$d/dump.tsv"
+  grep -qF $'\tuser\tssh://git@h.test/r' "$d/dump.tsv"
+  grep -qxF $'alias\tregular\tset1\t\'MY_TOKEN=(masked) cmd\'' "$d/dump.tsv"
+  grep -qxF $'alias\tregular\tset2\t\'API_KEY=(masked) cmd\'' "$d/dump.tsv"
+  grep -qxF $'alias\tregular\tref\t\'MY_TOKEN=$T cmd\'' "$d/dump.tsv"
+  grep -qF -- '--password=(masked) -v' "$d/dump.tsv"
+  grep -qF -- '--sort=size' "$d/dump.tsv"
+  grep -qF 'k=kept' "$d/functions.zsh"
+  grep -qF 'Y_TOKEN=$(pass y)' "$d/functions.zsh"
+  grep -qP '^param\tREMOTE\t[^\t]*\t[^\t]+\t0$' "$d/dump.tsv"
+  grep -qP '^param\tSITE_URL\t[^\t]*\t\t1$' "$d/dump.tsv"
+  export SITE_URL=https://leak11@h.test
+  run src params
+  [[ "$output" != *leak* && "$output" == *$'SITE_URL\tparam\t'*"(masked)"* ]]
 }

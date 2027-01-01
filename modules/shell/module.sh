@@ -19,7 +19,7 @@ shell::opts() {
     --multi
     # a match at the name's start, then the list's order
     "--tiebreak=begin,index"
-    --preview "$(fzx::cb preview '{1}' '{2}')"
+    --preview "$(fzx::cb preview '{s1}' '{2}')"
     "--preview-window=right,55%,nohidden"
   )
   # rescan needs no row: an empty list (zsh-complete failed) still has the query

@@ -8,8 +8,10 @@
 #   named<TAB>NAME<TAB>DIRECTORY (hash -d; the dirs module's)
 # Values are quoted as zsh reads them back ((q+): one line, $'...' for tabs and newlines); arrays as
 # ( a 'b c' ), associations as ( [k]=v ... ). Parameters whose names match FZX_SHELL_SECRETS (an extended
-# regular expression, matched against the upper-cased name), or whose value has a URL with a password in it
-# (scheme://user:password@host), are written without their value.
+# regular expression, matched against the upper-cased name), or whose value has a URL with a password or a token in it
+# (scheme://user:password@host, or http(s)://token@host), are written without their value. In aliases and function
+# definitions only the secret itself is replaced, by (masked): what such a URL has before its @, and what is assigned to such
+# a name (fzx-shell-redact).
 # fzx-shell-dump-functions prints the definitions of the loaded functions that are not completion
 # functions (no leading _), as `functions` does. fzx-shell-dump-file writes both, owner-only, to
 # $FZX_STATE_DIR/shell/{dump.tsv,functions.zsh}.
@@ -19,17 +21,59 @@
 # its - as _, and by a URL's password, but for fzf-tab's *-key styles (keys to press). fzx-zstyles-dump-file writes them, owner-only, to
 # $FZX_STATE_DIR/shell/zstyles.tsv: a file of its own, since plugins loaded after the first prompt set most of them and it is written far more often.
 
+# fzx-shell-redact: stdin, with the secrets in it as (masked): the user and password (or token) of a URL, and the value
+# assigned to a name that matches FZX_SHELL_SECRETS (NAME=value, --name=value). A value that is a variable or a command
+# ($TOKEN, $(pass x)) says nothing and stays
+fzx-shell-redact() {
+  emulate -L zsh
+  FZX_REDACT="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}" LC_ALL=C command awk '
+    BEGIN { re = ENVIRON["FZX_REDACT"]; q = "\047" }
+    # the length of the value s starts with: to its closing quote (an alias has a quote as \047\134\047\047), or to a blank or separator
+    function vlen(s,   e, c) {
+      e = q "\\" q q
+      if (substr(s, 1, 4) == e) { c = index(substr(s, 5), e); return c ? c + 7 : length(s) }
+      c = substr(s, 1, 1)
+      if (c == q || c == "\"") { e = index(substr(s, 2), c); return e ? e + 1 : length(s) }
+      return match(s, /[][:space:];&|)("\047]/) ? RSTART - 1 : length(s)
+    }
+    function assigned(s,   out, name, n, v, bare) {
+      out = ""
+      while (match(s, /[A-Za-z_][A-Za-z0-9_-]*=/)) {
+        name = toupper(substr(s, RSTART, RLENGTH - 1)); gsub(/-/, "_", name)
+        out = out substr(s, 1, RSTART + RLENGTH - 1); s = substr(s, RSTART + RLENGTH)
+        if (name !~ re) continue
+        n = vlen(s); v = substr(s, 1, n); bare = v; gsub(/["\047\\]/, "", bare)
+        if (bare == "" || bare ~ /^[$`(]/) { out = out v } else out = out "(masked)"
+        s = substr(s, n + 1)
+      }
+      return out s
+    }
+    function urls(s,   out, at, u) {
+      out = ""
+      while (match(s, /:\/\/[^\/@[:space:]"\047]+@/)) {
+        u = substr(s, RSTART + 3, RLENGTH - 4); at = substr(s, 1, RSTART - 1)
+        # a user alone is no secret but in an http address, where it is a token
+        if ((u ~ /:[^$]/ || (u !~ /:/ && tolower(at) ~ /https?$/)) && u !~ /^[$`]/) u = "(masked)"
+        out = out at "://" u "@"; s = substr(s, RSTART + RLENGTH)
+      }
+      return out s
+    }
+    { if ($0 ~ /=/) $0 = assigned($0); if (index($0, "://")) $0 = urls($0); print }'
+}
+
 fzx-shell-dump() {
   emulate -L zsh
   zmodload zsh/parameter 2> /dev/null
   local n t v k f secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
   # (a local hides the shell's own of that name, so not plain "url"; =~ sets the others, a password among them)
-  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@' MATCH MBEGIN MEND
+  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@|[Hh][Tt][Tt][Pp][Ss]?://[^/@[:space:]]+@' MATCH MBEGIN MEND
   local -a match mbegin mend
   local -a vals
-  for n in ${(ko)aliases}; do print -r -- "alias"$'\t'"regular"$'\t'"$n"$'\t'"${(q+)aliases[$n]}"; done
-  for n in ${(ko)galiases}; do print -r -- "alias"$'\t'"global"$'\t'"$n"$'\t'"${(q+)galiases[$n]}"; done
-  for n in ${(ko)saliases}; do print -r -- "alias"$'\t'"suffix"$'\t'"$n"$'\t'"${(q+)saliases[$n]}"; done
+  {
+    for n in ${(ko)aliases}; do print -r -- "alias"$'\t'"regular"$'\t'"$n"$'\t'"${(q+)aliases[$n]}"; done
+    for n in ${(ko)galiases}; do print -r -- "alias"$'\t'"global"$'\t'"$n"$'\t'"${(q+)galiases[$n]}"; done
+    for n in ${(ko)saliases}; do print -r -- "alias"$'\t'"suffix"$'\t'"$n"$'\t'"${(q+)saliases[$n]}"; done
+  } | fzx-shell-redact
   for n in ${(ko)functions}; do
     # (no $(...) here: a fork per function takes seconds.) Not loaded yet, its body is only the autoload
     # call; its file is then looked up on fpath (not for the thousands of completion functions). The file
@@ -84,7 +128,7 @@ fzx-shell-dump-functions() {
   for n in ${(ko)functions}; do
     [[ "$n" == _* || "$functions[$n]" == 'builtin autoload -X'* ]] && continue
     functions -- "$n"
-  done
+  done | fzx-shell-redact
 }
 
 # fzx-dump-write <file> <function>: what the function prints, as the file, whole or not at all. Its temporary file is this
@@ -111,7 +155,7 @@ fzx-shell-dump-file() {
 fzx-zstyles-dump() {
   emulate -L zsh
   local line secrets="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
-  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@' MATCH MBEGIN MEND
+  local secret_url='://[^/@[:space:]]*:[^/@[:space:]]+@|[Hh][Tt][Tt][Pp][Ss]?://[^/@[:space:]]+@' MATCH MBEGIN MEND
   local -a match mbegin mend
   local -a w
   local -i ev masked
