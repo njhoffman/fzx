@@ -351,3 +351,20 @@ NVIM
     run -0 "$FZX" -m "tmux:$mode" --dry-run
   done < "$FZX_REPO/modules/tmux/moved.tsv"
 }
+
+@test "keybindings:tmux: a row's preview is the binding's, with its metadata" {
+  local id display meta _
+  tmux bind-key -T prefix -N 'Custom test note' F12 display-message hi
+  IFS=$'\t' read -r id display meta _ < <(FZX_MODE=tmux "$FZX_REPO/modules/keybindings/source.sh" | grep -F 'prefix F12')
+  [ -n "$meta" ]
+  FZX_MODE=tmux run "$FZX_REPO/modules/keybindings/preview.sh" "$id" "$display" "$meta"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Custom test note"* ]]
+  [[ "$output" != *"tmux: "* ]]
+}
+
+@test "tmux-env: a preview without metadata is no error" {
+  FZX_MODE=keys run "$TMUX_MOD/preview.sh" -- "bind-key -T prefix F12 display-message hi"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Expecting"* ]]
+}

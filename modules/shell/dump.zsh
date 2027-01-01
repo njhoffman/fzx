@@ -84,10 +84,13 @@ fzx-shell-dump-functions() {
 fzx-shell-dump-file() {
   emulate -L zsh
   local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
-  umask 077
-  [[ -d "$dir" ]] || mkdir -p -- "$dir" || return
-  fzx-shell-dump > "$dir/dump.tsv.$$" && mv -f -- "$dir/dump.tsv.$$" "$dir/dump.tsv" &&
-    fzx-shell-dump-functions > "$dir/functions.zsh.$$" && mv -f -- "$dir/functions.zsh.$$" "$dir/functions.zsh"
+  # in a subshell: the umask is the shell's own, and nothing local puts it back
+  (
+    umask 077
+    [[ -d "$dir" ]] || mkdir -p -- "$dir" || exit
+    fzx-shell-dump > "$dir/dump.tsv.$$" && mv -f -- "$dir/dump.tsv.$$" "$dir/dump.tsv" &&
+      fzx-shell-dump-functions > "$dir/functions.zsh.$$" && mv -f -- "$dir/functions.zsh.$$" "$dir/functions.zsh"
+  )
 }
 
 fzx-zstyles-dump() {
@@ -111,7 +114,10 @@ fzx-zstyles-dump() {
 fzx-zstyles-dump-file() {
   emulate -L zsh
   local dir="${FZX_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/fzx}/shell"
-  umask 077
-  [[ -d "$dir" ]] || mkdir -p -- "$dir" || return
-  fzx-zstyles-dump > "$dir/zstyles.tsv.$$" && mv -f -- "$dir/zstyles.tsv.$$" "$dir/zstyles.tsv"
+  # (a subshell, for the umask: fzx-shell-dump-file)
+  (
+    umask 077
+    [[ -d "$dir" ]] || mkdir -p -- "$dir" || exit
+    fzx-zstyles-dump > "$dir/zstyles.tsv.$$" && mv -f -- "$dir/zstyles.tsv.$$" "$dir/zstyles.tsv"
+  )
 }

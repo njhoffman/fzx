@@ -775,3 +775,15 @@ EOF2
   NO_COLOR=1 run "$SH/preview.sh" tool completion
   [[ "$output" == *"used      4 Tabs, 2 counted for the prompt"*"average   160 ms over 3, less weight at high load, 1 left out"* ]]
 }
+
+@test "dump.zsh, fzx.zsh: writing the dumps, owner-only, leaves the shell's umask as it was" {
+  run zsh -f -i -c "source '$SH/dump.zsh'; umask 022; fzx-shell-dump-file; umask; fzx-zstyles-dump-file; umask" 2> /dev/null
+  [ "${lines[0]}" = 022 ]
+  [ "${lines[1]}" = 022 ]
+  local f
+  for f in dump.tsv functions.zsh zstyles.tsv; do [ "$(stat -c %a "$FZX_STATE_DIR/shell/$f")" = 600 ]; done
+  [ "$(stat -c %a "$FZX_STATE_DIR/shell")" = 700 ]
+  # the fzx function dumps in the foreground
+  FZX_ZSH_BIN=true run zsh -f -i -c "source '$ZSH_INT'; umask 022; fzx-run; umask" 2> /dev/null
+  [ "${lines[-1]}" = 022 ]
+}

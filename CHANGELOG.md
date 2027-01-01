@@ -6,6 +6,14 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.246.1] - 2026-12-31
+
+### Fixed
+
+- zsh: running `fzx`, or alt-s, no longer leaves the shell with `umask 077`, which made every file created there afterwards
+  readable by you alone. In a shell that has it, `umask 022` puts the usual one back, and a new shell has the fix.
+- keybindings: the tmux mode's previews show the binding again; each one failed with "tmux: Expecting value" since 0.242.0.
+
 ## [0.246.0] - 2026-12-31
 
 ### Changed
@@ -4481,7 +4489,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.246.0...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.246.1...HEAD
+[0.246.1]: https://github.com/njhoffman/fzx/compare/v0.246.0...v0.246.1
 [0.246.0]: https://github.com/njhoffman/fzx/compare/v0.245.3...v0.246.0
 [0.245.3]: https://github.com/njhoffman/fzx/compare/v0.245.2...v0.245.3
 [0.245.2]: https://github.com/njhoffman/fzx/compare/v0.245.1...v0.245.2

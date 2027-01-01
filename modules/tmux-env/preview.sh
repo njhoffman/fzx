@@ -7,7 +7,8 @@ tmux-env::preview() {
   tmux::args "$@" || return
   local id="${TMUX_IDS[0]:-}" metadata="${TMUX_IDS[1]:-}"
   [[ -n "$id" ]] || return 0
-  tmux::reference preview "${FZX_MODE:-keys}" --identifier "$id" --metadata "${metadata:-\{\}}"
+  [[ -n "$metadata" ]] || metadata='{}'
+  tmux::reference preview "${FZX_MODE:-keys}" --identifier "$id" --metadata "$metadata"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] && {

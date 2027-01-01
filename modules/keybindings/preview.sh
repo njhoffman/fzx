@@ -112,7 +112,7 @@ keybindings::preview() {
   [[ -n "${1:-}" ]] || return 0
   case "${FZX_MODE:-zsh}" in
     zsh) keybindings::preview_zsh "$1" "${3:-}" ;;
-    tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux-env/preview.sh" -- "$@" ;;
+    tmux) FZX_MODE=keys "$FZX_ROOT/modules/tmux-env/preview.sh" -- "$1" "${3:-}" ;;
     fzf) keybindings::preview_fzf "$1" "${3:-}" ;;
     keys) keybindings::preview_key "$1" "${3:-}" ;;
   esac
