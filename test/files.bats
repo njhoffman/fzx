@@ -825,3 +825,12 @@ names() {
   run files::preview2 "$r/d/new"
   [[ "$output" == *"no commits: untracked or ignored"* ]]
 }
+
+@test "names with a tab or a line break are left out of every list: no row stands for another file" {
+  printf 'needle odd\n' > "$B/$(printf 'top\tx')"
+  printf 'needle odd\n' > "$B/$(printf 'a\ntop')"
+  run rel files
+  [ "$output" = "$(printf '%s\n' .dot .gitignore .hid/z a/x a-b/y linkfile top)" ]
+  run bash -c "cd '$B' && FZX_MODE=grep FZF_QUERY=needle '$FILES/source.sh' '$B' needle"
+  [[ "$output" != *odd* ]]
+}

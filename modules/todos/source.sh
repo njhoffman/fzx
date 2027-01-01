@@ -243,6 +243,18 @@ todos::parse() {
     END { flush() }' "$@"
 }
 
+# for awk: fences(), on every line: `fence` is the character of the code block the line is in, "" outside one. A block
+# ends at a fence of its own character at least as long, with nothing after it (as in todos::parse)
+# shellcheck disable=SC2016,SC2034  # awk; read by actions.sh
+TODOS_AWK_FENCE='
+  function fences(  m, rest, size, char) {
+    if ($0 !~ /^ ? ? ?(```+|~~~+)/) return
+    m = $0; sub(/^ */, "", m); rest = m; sub(/^`+|^~+/, "", rest); size = length(m) - length(rest); char = substr(m, 1, 1)
+    if (fence == "") { fence = char; fence_size = size }
+    else if (char == fence && size >= fence_size && rest ~ /^[ \t]*$/) fence = ""
+  }
+'
+
 # todos::_git_dirs <file> <gitdir var> <common dir var> <path var>: the repository a file is in, by the nearest
 # .git up (a directory, or a file naming one: a worktree), else the dotbare one when the file is under its work
 # tree; and the file's path in it. No process: todos::pushed runs it for every file on every load

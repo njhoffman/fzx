@@ -45,6 +45,10 @@ files::sort() {
   fi
 }
 
+# A name with a tab or a line break would be read as another row's path, and an action on that row would take another
+# file: fd and rg are told to leave such names out, as globs after the excludes
+FILES_UNLISTABLE=($'*\t*' $'*\n*')
+
 # files::fd_args <var>: fd's options for the toggles and FZX_FILES_EXCLUDES
 files::fd_args() {
   local -n _args="$1"
@@ -52,7 +56,7 @@ files::fd_args() {
   _args=(--color=never --absolute-path)
   files::on hidden && _args+=(--hidden)
   files::on ignored && _args+=(--no-ignore)
-  for _ex in "${FZX_FILES_EXCLUDES[@]}"; do _args+=(--exclude "$_ex"); done
+  for _ex in "${FZX_FILES_EXCLUDES[@]}" "${FILES_UNLISTABLE[@]}"; do _args+=(--exclude "$_ex"); done
   files::flags_add fd _args
 }
 
@@ -100,7 +104,8 @@ files::grep() {
     [[ "$1" == *[[:upper:]]* ]] || args+=(-i)
     # '.?*', not '.*': grep matches --exclude-dir against the "." it is given too
     files::on hidden || args+=(--exclude='.*' --exclude-dir='.?*')
-    for ex in "${FZX_FILES_EXCLUDES[@]}"; do args+=(--exclude-dir="$ex"); done
+    for ex in "${FZX_FILES_EXCLUDES[@]}" "${FILES_UNLISTABLE[@]}"; do args+=(--exclude-dir="$ex"); done
+    for ex in "${FILES_UNLISTABLE[@]}"; do args+=(--exclude="$ex"); done
     # from inside the base: --exclude-dir would skip a base like ~/.config given by its path
     (cd -- "$FILES_BASE" && command grep "${args[@]}" -- "$1" .) | tr '\0' '\037' |
       awk -v base="$FILES_BASE/" '{ sub(/^\.\//, ""); i = index($0, "\037"); t = substr($0, i + 1); sub(/:/, "\037", t); print base substr($0, 1, i) t }'
@@ -176,6 +181,8 @@ files::rg_args() {
   files::on follow && _a+=(--follow)
   for _ex in "${FZX_FILES_EXCLUDES[@]}"; do _a+=(--glob "!$_ex"); done
   files::flags_add rg _a
+  # last: a glob of the user's that matches would put them back
+  for _ex in "${FILES_UNLISTABLE[@]}"; do _a+=(--glob "!$_ex"); done
 }
 
 # The flags alt-a may add to rg (grep, replace) and fd (files, dirs), as "names<TAB>value<TAB>description" with
@@ -576,6 +583,7 @@ files::locate() {
   command "$tool" -i -- "${words[@]}" 2> /dev/null |
     awk -v base="$FILES_BASE/" -v every="$every" -v hidden="$hidden" -v excl="${FZX_FILES_EXCLUDES[*]}" '
       BEGIN { n = split(excl, e, " "); for (i = 1; i <= n; i++) ex[e[i]] = 1 }
+      /\t/ { next }
       {
         if (every == "") { if (substr($0, 1, length(base)) != base) next; rel = substr($0, length(base) + 1) }
         else rel = substr($0, 2)

@@ -1141,3 +1141,9 @@ EOF2
   [[ "$(row dates=date Finished)" == *"Sec  2026-10-26  Finished" ]]
   [[ "$(row "" 'Old one')" == *"Sec  Old one" ]]
 }
+
+@test "add and done: a shorter or another fence inside a code block does not end it" {
+  printf '# P\n\n## One\n\n- [ ] **First.** (p2) [bug] x\n\n````\n```\n## Not a heading\n- [ ] **Sample.** (p1) [bug] y\n````\n\n## Two\n\n- [ ] **Second.** (p2) [bug] z\n' > "$P/TODO.md"
+  run bash -c "source '$FZX_REPO/lib/core.sh'; source '$FZX_REPO/modules/todos/source.sh'; awk \"\$TODOS_AWK_FENCE\"'{ fences() } fence == \"\" && /^## /' '$P/TODO.md'"
+  [ "$output" = $'## One\n## Two' ]
+}

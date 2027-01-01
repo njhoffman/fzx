@@ -62,14 +62,14 @@ todos::complete_sections() {
   local file tmp
   file="$(readlink -f -- "$1")" || return
   # nothing to move: the file left alone
-  awk '
-    /^ ? ? ?(```|~~~)/ { fence = !fence }
+  awk "$TODOS_AWK_FENCE"'
+    { fences() }
     !fence && /^## / { if (h != "" && h !~ /^Completed[ \t]*$/ && done && !open) found = 1; h = substr($0, 4); done = open = 0; next }
     fence || h == "" { next }
     /^- \[[xX]\] / { done++ } /^- \[[ ~]\] / { open++ }
     END { if (h != "" && h !~ /^Completed[ \t]*$/ && done && !open) found = 1; exit !found }' "$file" || return 0
   tmp="$(mktemp "${file%/*}/.todos-done.XXXXXX")" || return
-  if ! awk -v date="$2" '
+  if ! awk -v date="$2" "$TODOS_AWK_FENCE"'
     function emit(s) { out[++n] = s }
     function trim() { while (n > 0 && out[n] ~ /^[ \t]*$/) n-- }
     function blocks(   k, i, s, e) {
@@ -83,7 +83,7 @@ todos::complete_sections() {
       }
     }
     { line[NR] = $0 }
-    /^ ? ? ?(```|~~~)/ { fence = !fence }
+    { fences() }
     !fence && /^## / { hl[++nh] = NR; name[nh] = substr($0, 4); next }
     fence || !nh { next }
     /^- \[[xX]\] / { done[nh]++ } /^- \[[ ~]\] / { open[nh]++ }
@@ -132,9 +132,9 @@ todos::_insert() {
   file="$(readlink -f -- "$1")" || return
   tmp="$(mktemp "${file%/*}/.todos-add.XXXXXX")" || return
   # headings inside a code block are not headings (as in todos::parse)
-  if ! TODOS_ITEM="$3" awk -v at="$2" '
+  if ! TODOS_ITEM="$3" awk -v at="$2" "$TODOS_AWK_FENCE"'
     { line[NR] = $0 }
-    /^ ? ? ?(```|~~~)/ { fence = !fence }
+    { fences() }
     # the section ends at the next heading; with no line given, the first section with an item, never Completed
     !fence && /^## / { head = NR; hd = $0; if (found && end == "") end = NR - 1 }
     !head || end != "" { next }
