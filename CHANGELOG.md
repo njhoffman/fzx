@@ -6,6 +6,52 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.247.0] - 2026-12-31
+
+### Added
+
+- repl: a filter that does not end is stopped after `FZX_REPL_TIMEOUT` (10) seconds, the pipeline alt-e runs after
+  `FZX_REPL_RUN_TIMEOUT` (60), and the output shown ends at `FZX_REPL_MAX_KB` (2048). fzf kept all of it in memory.
+- browser: Firefox from a snap, a flatpak or under `~/.config/mozilla` is found too (`FZX_BROWSER_FIREFOX_DIRS`), and a snap's
+  Chromium. `FZX_BROWSER_FIREFOX_DIR` still names a single directory.
+- `fzx keys KEY...` shows only these keys, and refuses a key or a switch it does not know.
+- `fzx doctor` says when neither bsdtar nor 7z is there for archive previews.
+- firewall: over ssh, deleting a rule that lets your session in, or turning ufw on with no rule that does, asks once more.
+
+### Changed
+
+- "copied" in the footer names the row, not its number, in clipboard, history, notifications, snippets, transcript and trash.
+- Silent actions say in the footer what they did, or why they failed: opening a page (capture, github, network, repos, youtube),
+  done and wip (audit, todos), `use` (aws), `kill` (ps), `clear` (sandbox), `mark` (tmux), `pick` and `rescan` (tasks, network).
+- Private lists (clipboard, notifications, kdeconnect) keep neither rows nor query in `fzx:history`. What older versions kept of one is
+  removed the next time you leave that list.
+- repl:sh: alt-enter prints the command as it ran, the file given to the whole pipeline: `{ sort | uniq -c; } < FILE`.
+
+### Fixed
+
+- git: a list with nothing in it says so instead of showing a blank row; previews and scans take no `index.lock`; squash and reword
+  work with `rebase.abbreviateCommands`; a stash's untracked files are in its preview and its list of files.
+- files, git:status: a name with a tab or a line break no longer gives a row that acts on another file. files leaves such names
+  out; git shows them, without letting an action take them.
+- todos: done and add read a code block that holds a shorter fence to its end.
+- repl:yq: a query that starts with a dash is no longer taken as a switch of yq.
+- previews: private keys in DER and compressed ones are named, never drawn; tar archives are listed without bsdtar and 7z.
+- config: a config.sh whose last line is false (`[[ ... ]] && X=Y`) no longer stops fzx, and one that does not parse is shown with its
+  error.
+- sandbox: option values keep their backslashes.
+- capture: the preview of another pane marks the right line when wrapped lines are above it.
+- snippets: the preview shows text that is not ASCII as it is.
+- browser:tabs: a title cut inside an emoji no longer hides the tabs after it.
+- github: files with `#`, `?`, `%` or blanks in their name are fetched; fetched files keep their mode (they were readable by you
+  alone), and symbolic links that stay inside the directory are links.
+- ssh: hosts from `Host=name`, quoted names, lines with comments and nested Includes; from commands with combined options
+  (`ssh -fNL 8080:localhost:80 host`).
+- network: kill on a port several processes share signals each of them.
+- docker: run with a command works with images that have an ENTRYPOINT.
+- tests: failures reads a run whose last event was cut short.
+- tasks: a pick in a repository the scan does not know is listed, one of this repository is marked, and the note row cannot be picked.
+- `fzx keys` lists fzx's own keys as taken.
+
 ## [0.246.1] - 2026-12-31
 
 ### Fixed
@@ -4489,7 +4535,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.246.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.247.0...HEAD
+[0.247.0]: https://github.com/njhoffman/fzx/compare/v0.246.1...v0.247.0
 [0.246.1]: https://github.com/njhoffman/fzx/compare/v0.246.0...v0.246.1
 [0.246.0]: https://github.com/njhoffman/fzx/compare/v0.245.3...v0.246.0
 [0.245.3]: https://github.com/njhoffman/fzx/compare/v0.245.2...v0.245.3

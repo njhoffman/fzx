@@ -132,7 +132,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## browser
 
-- `FZX_BROWSER_FIREFOX_DIR` = `$HOME/.mozilla/firefox`: Firefox: the directory with profiles.ini, and the command that opens a URL (with --profile DIR). Empty picks one per profile: Developer Edition's (firefox-devedition, /usr/lib/firefox-devedition/firefox) for the profiles it names dev-edition-*, else firefox
+- `FZX_BROWSER_FIREFOX_DIR` = `""`: Firefox: the directories with a profiles.ini (the usual one, the XDG one, the snap's and the flatpak's; those that do not exist are skipped), or the only one in FZX_BROWSER_FIREFOX_DIR; and the command that opens a URL (with --profile DIR). Empty picks one per profile: Developer Edition's (firefox-devedition, /usr/lib/firefox-devedition/firefox) for the profiles it names dev-edition-*, flatpak run for the flatpak's, else firefox
 - `FZX_BROWSER_FIREFOX_CMD` = `""` (as above)
 - `FZX_BROWSER_HISTORY_MAX` = `5000`: history entries read per profile, the most recent first
 
@@ -387,6 +387,9 @@ policy) are in [design.md](design.md#configuration).
 ## repl
 
 - `FZX_REPL_QUERY` = `([jq]=. [yq]=. [awk]='{ print }' [sed]='' [grep]='' [sh]='cat')`: the query each mode starts with
+- `FZX_REPL_TIMEOUT` = `10`: a filter that does not end: the seconds it may run as you type, and the pipeline alt-e runs; and the output shown, in KB
+- `FZX_REPL_RUN_TIMEOUT` = `60` (as above)
+- `FZX_REPL_MAX_KB` = `2048` (as above)
 
 ## repos
 
