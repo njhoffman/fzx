@@ -9,7 +9,9 @@ clipboard::preview() {
   local id="${1:-}" json type="" title note kv=()
   [[ -n "$id" ]] || return 0
   fzx::require pv render
-  if [[ "$id" == *[!0-9]* ]]; then
+  if [[ "$id" == [0-9]*.* ]]; then
+    json="$(clipboard::pastes_json "$id" | command jq -c '.[] | .paste = true')"
+  elif [[ "$id" == *[!0-9]* ]]; then
     json="$(clipboard::now_json | command jq -c --arg id "$id" 'select(.id == $id)')"
   else
     # read again each time: what the list read is private, and is not kept (config.sh)
@@ -18,7 +20,10 @@ clipboard::preview() {
   [[ -n "$json" ]] || return 0
   # shellcheck disable=SC2119  # the whole text
   mapfile -t kv < <(clipboard::jq -r '
-    if .ctx then
+    if .paste then
+      .source, (.ts | strflocaltime("%F %T")), "",
+      "size", "\(.lines) line\(if .lines == 1 then "" else "s" end), \(.size) bytes"
+    elif .ctx then
       .source, (.ts | strflocaltime("%F %T")), (.ctx.filetype // ""),
       "copied", (if .count > 1 then "\(.count) times, first \(.first_ts | strflocaltime("%F %T"))" else "" end),
       "size", "\(.lines) line\(if .lines == 1 then "" else "s" end), \(.size) bytes",

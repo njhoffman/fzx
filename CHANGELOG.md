@@ -6,6 +6,23 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.252.0] - 2027-01-01
+
+### Added
+
+- clipboard: the `pastes` mode (`fzx -m clipboard:pastes`, and in the menu once something was pasted) lists what fzx pasted into a
+  pane, newest first, with the keys of the copy history: copy, paste again, as one line, edit, open links, keep as a snippet,
+  forget. The clipboard module's own paste (alt-v) is recorded too, beside capture's and the tmux module's.
+
+### Changed
+
+- The paste history is recorded without starting a process for each paste kept.
+
+### Removed
+
+- snippets: the `history` mode and its alt-s; the same history is `clipboard:pastes` now, which reads what was recorded before.
+  `FZX_SNIPPETS_HISTORY` and `FZX_SNIPPETS_HISTORY_MAX` keep their names.
+
 ## [0.251.1] - 2027-01-01
 
 ### Changed
@@ -4670,7 +4687,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.251.1...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.252.0...HEAD
+[0.252.0]: https://github.com/njhoffman/fzx/compare/v0.251.1...v0.252.0
 [0.251.1]: https://github.com/njhoffman/fzx/compare/v0.251.0...v0.251.1
 [0.251.0]: https://github.com/njhoffman/fzx/compare/v0.250.1...v0.251.0
 [0.250.1]: https://github.com/njhoffman/fzx/compare/v0.250.0...v0.250.1

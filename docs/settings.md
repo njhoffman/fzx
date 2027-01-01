@@ -159,6 +159,10 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_CLAUDE_TTL` = `120`: the background scan (claude-projects --tsv, a few seconds): at most once per FZX_CLAUDE_TTL seconds
 - `FZX_CLAUDE_ACTIVE_DAYS` = `7`: the active mode: projects with a session in this many days (or uncommitted or unpushed work)
 
+## clipboard
+
+- `FZX_SNIPPETS_HISTORY_MAX` = `200`: the paste history (lib/snippets.sh): how many pastes it keeps; FZX_SNIPPETS_HISTORY=0 records none (set both in ~/.config/fzx/config.sh: the capture and tmux modules record too)
+
 ## colors
 
 - `FZX_COLORS_CUSTOM_FILE` = `${FZX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/fzx}/colors.tsv`: your own colors (first in 256, where you add them; also offered in pick): "#rrggbb<TAB>name" per line
@@ -425,10 +429,6 @@ policy) are in [design.md](design.md#configuration).
 - `FZX_SHELL_COMPLETION_SOURCES` = `${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions/sources`: where zsh-complete keeps the completions it downloads, a directory per source (the other sources in the preview)
 - `FZX_SHELL_COMPLETIONS_OWN` = `$HOME/.shell/zsh/completions`: where your own completions (its source static) are
 - `FZX_SHELL_LOAD_MAX` = `4`: the preview's average time leaves out completions made at a load per CPU above this, unless there are no others
-
-## snippets
-
-- `FZX_SNIPPETS_HISTORY_MAX` = `200`: the paste history (lib/snippets.sh): how many pastes it keeps; FZX_SNIPPETS_HISTORY=0 records none (set it in ~/.config/fzx/config.sh: the capture and tmux modules record)
 
 ## ssh
 

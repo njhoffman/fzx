@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # clipboard source: rows "id<TAB>display<TAB>short text".
 #   history: clipd's entries (id: its number): age, source, how often copied, lines, where from, the text on one line
+#   pastes:  what fzx pasted into a pane (lib/snippets.sh; id: the file's name, TIME.SOURCE): age, source, lines, the text
 #   now:     clipboard, primary and tmux (its newest buffer): what each holds, "=" on those that hold the same
-# Everything is read through `clipd` (~/.shell/scripts/clipd: --json), never from its database. A text its program marked as
+# The copies are read through `clipd` (~/.shell/scripts/clipd: --json), never from its database. A text its program marked as
 # secret is not shown (clipd leaves it out). Toggles: here, multiline, links. Sorts: recent, used, lines, source.
 
 # clipboard::clipd <args...>: clipd, or why there is none
@@ -45,27 +46,66 @@ clipboard::now_json() {
     | .[] | .same = (.id as $i | [$s.in_sync[] | select(index($i))] | length > 0)'
 }
 
+# clipboard::paste_file <id> <var>: a paste's file; fails for an id that is none, or is gone
+clipboard::paste_file() {
+  local _pf_dir
+  [[ "$1" =~ ^[1-9][0-9]{9,}\.[a-z0-9-]*$ ]] || return 1
+  fzx::require snippets
+  fzx::snippets_dir _pf_dir
+  [[ -f "$_pf_dir/history/$1" ]] && printf -v "$2" '%s' "$_pf_dir/history/$1"
+}
+
+# clipboard::pastes_json [id]: the pastes, or the one, newest first, with the fields of clipd's history
+# shellcheck disable=SC2120  # the preview names one
+clipboard::pastes_json() {
+  local dir f body files=()
+  fzx::require snippets
+  fzx::snippets_dir dir
+  if (($#)); then files=("$1"); else mapfile -t files < <(command ls -1 -- "$dir/history" 2> /dev/null | LC_ALL=C sort -r); fi
+  for f in "${files[@]}"; do
+    # a file that is not one of fzx's is no paste
+    clipboard::paste_file "$f" f || continue
+    body=""
+    IFS= read -r -d '' body < "$f" || : # no NUL ends it
+    printf '%s\0%s\0' "${f##*/}" "$body"
+  done | command jq -Rs '
+    split("\u0000") as $p | [range(0; ($p | length) - 1; 2) | $p[.] as $id | $p[. + 1] as $text
+      | {$id, ts: ($id[0:10] | tonumber), count: 1, source: ($id | sub("^[0-9]+\\."; "")), size: ($text | utf8bytelength),
+         lines: ($text | sub("^\\n+"; "") | sub("\\n+$"; "") | split("\n") | length), content: $text, ctx: {}}]'
+}
+
 # clipboard::text <id>: the text itself, as clipd has it (no line break added)
 clipboard::text() {
   case "$1" in
     clipboard | primary | tmux) clipboard::now_json | command jq -ej --arg id "$1" 'select(.id == $id) | .text' ;;
+    [0-9]*.*)
+      local file
+      clipboard::paste_file "$1" file || { printf 'clipboard: no such paste: %s\n' "$1" >&2; return 1; }
+      command cat -- "$file"
+      ;;
     *[!0-9]* | "") printf 'clipboard: no such copy: %s\n' "$1" >&2; return 1 ;;
     *) clipboard::clipd history --show "$1" ;;
   esac
 }
 
-clipboard::_history() {
-  local root="" color="" k sort="${FZX_SORT:-recent}" now toggles=" ${FZX_TOGGLES:-} "
-  if [[ "$toggles" == *" here "* ]]; then
+# clipboard::_list <history|pastes>: the rows; a paste has no count and no place
+clipboard::_list() {
+  local what="$1" root="" color="" k sort="${FZX_SORT:-recent}" now toggles=" ${FZX_TOGGLES:-} "
+  if [[ "$what" == history && "$toggles" == *" here "* ]]; then
     root="$(command git rev-parse --show-toplevel 2> /dev/null)" || root="$PWD"
   fi
   for k in "${!FZX_COLORS[@]}"; do [[ "$k" == clipboard_source_* ]] && color+="${k#clipboard_source_}=${FZX_COLORS[$k]} "; done
   printf -v now '%(%s)T' -1
   fzx::require header
   local -A col=([recent]=AGE [used]=USED [lines]=LINES [source]=SOURCE)
-  fzx::header_print 1 "${col[$sort]:-AGE}" AGE 4 1 SOURCE 9 0 USED 5 1 LINES 6 1 FROM 32 0 TEXT 0 0
+  if [[ "$what" == pastes ]]; then
+    [[ "$sort" == used ]] && sort=recent
+    fzx::header_print 1 "${col[$sort]:-AGE}" AGE 4 1 SOURCE 9 0 LINES 6 1 TEXT 0 0
+  else
+    fzx::header_print 1 "${col[$sort]:-AGE}" AGE 4 1 SOURCE 9 0 USED 5 1 LINES 6 1 FROM 32 0 TEXT 0 0
+  fi
   # shellcheck disable=SC2016,SC2119  # jq's; whole lines: the ids have no glyphs
-  clipboard::clipd history --json | clipboard::jq -r --arg root "$root" --arg sort "$sort" \
+  if [[ "$what" == pastes ]]; then clipboard::pastes_json; else clipboard::clipd history --json; fi | clipboard::jq -r --arg root "$root" --arg sort "$sort" \
     --argjson multi "$([[ "$toggles" == *" multiline "* ]] && echo true || echo false)" \
     --argjson links "$([[ "$toggles" == *" links "* ]] && echo true || echo false)" '
       map(select(($root == "" or ([.ctx.cwd, .ctx.file] | any(. != null and (. == $root or startswith($root + "/")))))
@@ -75,14 +115,14 @@ clipboard::_history() {
          elif $sort == "source" then sort_by(.source) else . end)[]
       | [.id, (.ts | floor), .source, .count, .lines, (place | flat(60)), (.content | flat(300))] | map(tostring) | join("\u001f")' |
     fzx::glyphs_plain |
-    LC_ALL=C.UTF-8 awk -F'\037' -v now="$now" -v plain="${NO_COLOR:+x}" -v colors="$color" -v any="${FZX_COLORS[clipboard_source]:-}" \
+    LC_ALL=C.UTF-8 awk -F'\037' -v now="$now" -v plain="${NO_COLOR:+x}" -v colors="$color" -v any="${FZX_COLORS[clipboard_source]:-}" -v pastes="${what#history}" \
       -v d="${FZX_COLORS[clipboard_dim]:-38;5;244}" "$FZX_AWK_AGE$FZX_AWK_CELLS"'
       function c(code, s) { return code == "" || plain != "" ? s : "\033[" code "m" s "\033[0m" }
       BEGIN { n = split(colors, l, " "); for (i = 1; i <= n; i++) { split(l[i], p, "="); C[p[1]] = p[2] } }
       { src = $3; base = src; sub(/-.*/, "", base)
-        printf "%s\t%s %s %s %s %s %s\t%s\n", $1, c(d, sprintf("%4s", age_short(now - $2))),
-          c(base in C ? C[base] : any, cell_pad(src, 9)), c(d, sprintf("%5s", $4 > 1 ? $4 "x" : "")),
-          c(d, sprintf("%6s", $5 > 1 ? $5 : "")), c(d, cell_pad($6, 32)), $7, substr($7, 1, 50) }'
+        printf "%s\t%s %s %s%s %s%s\t%s\n", $1, c(d, sprintf("%4s", age_short(now - $2))),
+          c(base in C ? C[base] : any, cell_pad(src, 9)), (pastes ? "" : c(d, sprintf("%5s", $4 > 1 ? $4 "x" : "")) " "),
+          c(d, sprintf("%6s", $5 > 1 ? $5 : "")), (pastes ? "" : c(d, cell_pad($6, 32)) " "), $7, substr($7, 1, 50) }'
   return "${PIPESTATUS[0]}"
 }
 
@@ -114,8 +154,13 @@ clipboard::source() {
   command -v jq > /dev/null || { printf 'clipboard: jq is not installed\n' >&2; return 2; }
   case "${FZX_MODE:-history}" in
     history)
-      clipboard::_history | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$(if [[ -n "${FZX_TOGGLES:-}" ]]; then echo "no copies match the toggles"
+      clipboard::_list history | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$(if [[ -n "${FZX_TOGGLES:-}" ]]; then echo "no copies match the toggles"
         else echo "nothing copied yet: clipd records what you copy from now on"; fi)"
+      return "${PIPESTATUS[0]}"
+      ;;
+    pastes)
+      clipboard::_list pastes | fzx::or_note -h "${FZX_SORT_HEADER:-0}" 1 "$(if [[ " ${FZX_TOGGLES:-} " == *" multiline "* || " ${FZX_TOGGLES:-} " == *" links "* ]]; then
+        echo "no pastes match the toggles"; else echo "nothing pasted yet: what fzx pastes into a pane is kept here"; fi)"
       return "${PIPESTATUS[0]}"
       ;;
     now) fzx::noted -h "${FZX_SORT_HEADER:-0}" 1 "clipd names no clipboard" clipboard::_now ;;

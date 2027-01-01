@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# clipboard actions on the selected ids (clipd's entry numbers, or clipboard, primary, tmux in the now mode):
+# clipboard actions on the selected ids (clipd's entry numbers, a paste's file name in the pastes mode, or clipboard, primary,
+# tmux in the now mode):
 #   pick, copy: the text copied again, where clipd's history route says; several joined, a line break between them
-#   paste:      into the pane fzx was opened from, else printed
+#   paste:      into the pane fzx was opened from (kept in the paste history), else printed
 #   oneline:    copied as one line        edit: edited in $EDITOR, then copied
 #   open:       the web addresses in it   save: kept as a snippet
-#   remove, clear: forgotten by clipd (the clipboard itself keeps what it holds)
+#   remove, clear: forgotten by clipd, or from the pastes (the clipboard itself keeps what it holds)
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
@@ -34,8 +35,15 @@ clipboard::_detached() {
   if command -v setsid > /dev/null; then setsid -w clipd "$@"; else command clipd "$@"; fi
 }
 
-# clipboard::set: stdin copied, as an entry from the history
-clipboard::set() { clipboard::_detached yank --source history; }
+# clipboard::set: stdin copied, as an entry from the history; the pastes work without clipd
+clipboard::set() {
+  if [[ "${FZX_MODE:-history}" == pastes ]] && ! command -v clipd > /dev/null; then
+    fzx::require builtin
+    fzx::clip
+  else
+    clipboard::_detached yank --source history
+  fi
+}
 
 # clipboard::copy <ids...>
 clipboard::copy() {
@@ -61,7 +69,9 @@ clipboard::action() {
       if [[ -n "${FZX_ORIGIN_PANE:-}" && -n "${TMUX:-}" ]]; then
         # a bracketed paste the server makes once the popup is gone
         printf '%s' "$text" | command tmux load-buffer -b fzx-clipboard - &&
-          command tmux run-shell -b -d 0.3 "tmux paste-buffer -p -d -b fzx-clipboard -t $FZX_ORIGIN_PANE"
+          command tmux run-shell -b -d 0.3 "tmux paste-buffer -p -d -b fzx-clipboard -t $FZX_ORIGIN_PANE" || return
+        fzx::require snippets
+        fzx::paste_record clipboard "$text"
       else
         printf '%s' "$text"
       fi
@@ -98,12 +108,23 @@ clipboard::action() {
       ;;
     remove)
       for id; do
+        if [[ "$id" == [0-9]*.* ]]; then
+          # one that is gone is forgotten already
+          clipboard::paste_file "$id" text && { rm -f -- "$text" || n=1; }
+          continue
+        fi
         [[ "$id" =~ ^[0-9]+$ ]] || { printf 'clipboard: only the history can be forgotten\n' >&2; return 1; }
         clipboard::clipd history --delete "$id" || n=1
       done
       return "$n"
       ;;
     clear)
+      if [[ "${FZX_MODE:-history}" == pastes ]]; then
+        fzx::require snippets
+        fzx::snippets_dir text
+        rm -rf -- "${text:?}/history"
+        return
+      fi
       [[ "${FZX_MODE:-history}" == history ]] || { printf 'clipboard: only the history can be forgotten\n' >&2; return 1; }
       clipboard::clipd history --clear
       ;;

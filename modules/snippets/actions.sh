@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# snippets actions on the selected ids (a saved snippet's, or a history entry's file name):
-#   insert (print the texts; from the M-o popup, paste them into its pane), copy (to the clipboard), edit ($EDITOR), rename (saved), remove, save (history: as
-#   a named snippet), new (a snippet typed in $EDITOR)
+# snippets actions on the selected ids:
+#   insert (print the texts; from the M-o popup, paste them into its pane), copy (to the clipboard), edit ($EDITOR), rename,
+#   remove, new (a snippet typed in $EDITOR)
 
 # shellcheck source=./source.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source.sh"
 
-# snippets::_file <id> <var>: the text's file for an id of the current mode; fails for none
+# snippets::_file <id> <var>: the text's file for an id; fails for none
 snippets::_file() {
   local _f_dir
   fzx::require snippets
   fzx::snippets_dir _f_dir
-  if [[ "${FZX_MODE:-saved}" == history ]]; then
-    [[ "$1" != */* && -f "$_f_dir/history/$1" ]] && printf -v "$2" '%s' "$_f_dir/history/$1" && return 0
-  else
-    [[ "$1" != */* && -f "$_f_dir/saved/$1/value" ]] && printf -v "$2" '%s' "$_f_dir/saved/$1/value" && return 0
-  fi
+  [[ "$1" != */* && -f "$_f_dir/saved/$1/value" ]] && printf -v "$2" '%s' "$_f_dir/saved/$1/value" && return 0
   printf 'snippets: no snippet %s\n' "$1" >&2
   return 1
 }
@@ -77,15 +73,7 @@ snippets::action() {
       fzx::edit_text text < /dev/null || return 0
       fzx::snippet_save "$name" "$text"
       ;;
-    save)
-      snippets::_file "${1:-}" f || return
-      fzx::require ask
-      fzx::ask "$FZX_STATE_DIR/snippets/.names" "keep it as the snippet named:" name || return 0
-      snippets::_free "$name" || return 0
-      fzx::snippet_save "$name" < "$f"
-      ;;
     rename)
-      [[ "${FZX_MODE:-saved}" == saved ]] || { printf 'snippets: rename is for saved snippets\n' >&2; return 2; }
       snippets::_file "${1:-}" f || return
       fzx::require ask
       fzx::ask "$FZX_STATE_DIR/snippets/.names" "rename $(< "${f%/value}/name") to:" name || return 0
@@ -97,7 +85,7 @@ snippets::action() {
     remove)
       for id; do
         snippets::_file "$id" f || continue
-        if [[ "${FZX_MODE:-saved}" == history ]]; then rm -f -- "$f"; else rm -rf -- "${f%/value}"; fi
+        rm -rf -- "${f%/value}"
       done
       ;;
     *)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# snippets: the paste history and the saved snippets the snippets module lists, under
+# snippets: the paste history (the clipboard module's pastes mode) and the saved snippets (the snippets module), under
 # $FZX_STATE_DIR/snippets:
-#   history/<ns time>.<source>   one file a paste fzx made (capture's paste and edit, the tmux module's buffer
-#                                paste and edit): the text as it was pasted; newest last by name. The same
+#   history/<ns time>.<source>   one file a paste fzx made (the clipboard module's paste, capture's paste and edit, the
+#                                tmux module's buffer paste and edit): the text as it was pasted; newest last by name. The same
 #                                text pasted again moves to the newest; FZX_SNIPPETS_HISTORY_MAX (200) kept;
 #                                FZX_SNIPPETS_HISTORY=0 records nothing
 #   saved/<id>/name, value       a named snippet; the id is the name's sha1, so a name can hold any character
@@ -14,13 +14,16 @@ fzx::snippets_dir() { printf -v "$1" '%s/snippets' "$FZX_STATE_DIR"; }
 # fzx::paste_record <source> <text>: add a paste to the history (see above); never fails the paste
 fzx::paste_record() {
   [[ "${FZX_SNIPPETS_HISTORY:-1}" != 0 && -n "${2:-}" ]] || return 0
-  local _pr_dir _pr_f _pr_tmp _pr_files=() _pr_max="${FZX_SNIPPETS_HISTORY_MAX:-200}" _pr_now
+  local _pr_dir _pr_f _pr_tmp _pr_old _pr_files=() _pr_max="${FZX_SNIPPETS_HISTORY_MAX:-200}" _pr_now
   fzx::snippets_dir _pr_dir
   _pr_dir+=/history
   mkdir -p -- "$_pr_dir" 2> /dev/null || return 0
-  # the same text again: the older copy goes
+  # the same text again: the older copy goes (no fork for each: a paste waits for this)
   for _pr_f in "$_pr_dir"/*; do
-    [[ -f "$_pr_f" ]] && [[ "$(command cat -- "$_pr_f"; printf x)" == "$2"x ]] && rm -f -- "$_pr_f"
+    [[ -f "$_pr_f" ]] || continue
+    _pr_old=""
+    IFS= read -r -d '' _pr_old < "$_pr_f" || : # no NUL ends it
+    [[ "$_pr_old" == "$2" ]] && rm -f -- "$_pr_f"
   done
   _pr_now="$(date +%s%N)"
   fzx::mktemp _pr_tmp || return 0

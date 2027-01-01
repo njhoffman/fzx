@@ -1,20 +1,22 @@
 # clipboard components: kind  name  key  description  flags (see lib/components.sh)
-# Rows are "id<TAB>display<TAB>short text": clipd's entry number, or in the now mode clipboard, primary or tmux.
-mode    history   -       what was copied, newest first (clipd's history)                          default
-mode    now       -       what the clipboard, the primary selection and tmux's newest buffer hold  -
-toggle  here      -       history: copied in this directory's project                              -
-toggle  multiline  -      history: only copies of several lines                                    -
-toggle  links     -       history: only copies with a web address                                  -
-sort    recent    -       newest first                                                             default,column=AGE
-sort    used      -       copied most often first                                                  desc
-sort    lines     -       longest first                                                            desc
-sort    source    -       by the program copied from                                               -
-action  pick      -       copy it again and leave; several are joined, a line break between them    default,become
-action  copy      ctrl-y  copy it again and stay                                                    silent,notify,reload
-action  paste     alt-v   paste into the pane fzx was opened from (elsewhere: print)                print
-action  oneline   alt-Y   copy it as one line, the breaks and indents made single spaces            silent,notify,reload
-action  edit      ctrl-e  edit the text in $EDITOR, then copy it                                    foreground,reload
-action  open      alt-O   open the web addresses in it                                              silent,notify
-action  save      alt-s   keep it as a snippet (asks a name)                                        foreground,asks
-action  remove    alt-x   history: forget the copies                                                confirm,silent,notify,reload
-action  clear     -       history: forget every copy                                                confirm,silent,notify,reload
+# Rows are "id<TAB>display<TAB>short text": clipd's entry number, in the pastes mode TIME.SOURCE,
+# in the now mode clipboard, primary or tmux.
+mode    history    -       what was copied, newest first (clipd's history)                             default
+mode    pastes     -       what fzx pasted into a pane (here, capture, the tmux module), newest first  -
+mode    now        -       what the clipboard, the primary selection and tmux's newest buffer hold     -
+toggle  here       -       history: copied in this directory's project                                 -
+toggle  multiline  -       history, pastes: only those of several lines                                -
+toggle  links      -       history, pastes: only those with a web address                              -
+sort    recent     -       newest first                                                                default,column=AGE
+sort    used       -       history: copied most often first                                            desc
+sort    lines      -       longest first                                                               desc
+sort    source     -       by the program copied from                                                  -
+action  pick       -       copy it again and leave; several are joined, a line break between them      default,become
+action  copy       ctrl-y  copy it again and stay                                                      silent,notify,reload
+action  paste      alt-v   paste into the pane fzx was opened from (elsewhere: print)                  print
+action  oneline    alt-Y   copy it as one line, the breaks and indents made single spaces              silent,notify,reload
+action  edit       ctrl-e  edit the text in $EDITOR, then copy it                                      foreground,reload
+action  open       alt-O   open the web addresses in it                                                silent,notify
+action  save       alt-s   keep it as a snippet (asks a name)                                          foreground,asks
+action  remove     alt-x   history, pastes: forget them                                                confirm,silent,notify,reload
+action  clear      -       history, pastes: forget them all                                            confirm,silent,notify,reload

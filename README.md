@@ -206,7 +206,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | browser | Chrome, Chromium, Brave, Vivaldi and Firefox history and bookmarks, opened in their own profile |
 | claude | Claude Code projects: git state, version, open TODOs and sessions; enter goes to Claude there (or starts it), alt-enter resumes |
 | capture | URLs, paths, words, hashes, IPs, quoted strings, commands, emails, git remotes or lines out of a tmux pane, its window or session |
-| clipboard | the clipboard history clipd keeps: copy again, paste into the pane, edit, join, keep as a snippet; what each selection holds now |
+| clipboard | the clipboard history clipd keeps: copy again, paste into the pane, edit, join, keep as a snippet; what fzx pasted; what each selection holds now |
 | colors | the 256-color palette with your own colors, the terminal's 16 colors, fzx's own and Claude Code's theme; a theme selector for fzf's and fzx's colors, with a live sample and base16 presets |
 | cron | crontab and system cron entries with their next runs, anacron jobs and cron scripts |
 | dirs | directories under ~, bookmarks, the directories above this one, zsh's directory stack and named directories |
@@ -244,7 +244,7 @@ Inside any module, f1 shows every key, mode, toggle and action. The common ones:
 | shell | commands on PATH, zsh builtins, aliases, functions, parameters, completions (zsh-complete), their problems and zstyles |
 | stdin | lines piped into fzx that no module recognises (`cmd \| fzx`): pick some, they are printed |
 | ssh | hosts from your ssh config, known_hosts and shell history: connect, send, fetch, list the files there |
-| snippets | named snippets you keep, and the history of what fzx pasted |
+| snippets | named snippets you keep |
 | systemd | user and system units, failed ones, timers and sockets |
 | tasks | project scripts: make, just, npm, Taskfile, cargo aliases, pdm/poe/hatch |
 | tests | test runs test-progress keeps, across projects: active ones, each project's latest, failing tests, by day |

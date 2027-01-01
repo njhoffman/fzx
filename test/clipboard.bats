@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# the clipboard module: rows of clipd's history and of the clipboards now, toggles and sorts, the preview, and the
+# the clipboard module: rows of clipd's history, of what fzx pasted and of the clipboards now, toggles and sorts, the preview, and the
 # actions, with a stub clipd that serves JSON and records what it is asked to do
 
 load test_helper
@@ -211,4 +211,91 @@ act() { "$CB/actions.sh" "$@"; }
   [[ "${lines[1]}" == *'a 31mb c é'* && "$output" != *$'\u009b'* ]]
   run "$CB/preview.sh" 7
   [[ "$output" == *'31m'* && "$output" != *$'\u009b'* ]]
+}
+
+# the pastes: a small one from capture, an older one of three lines with an address from the tmux module
+pastes() {
+  H="$FZX_STATE_DIR/snippets/history"
+  mkdir -p "$H"
+  P1="$((EPOCHSECONDS - 60))000000000.capture" P2="$((EPOCHSECONDS - 7200))000000000.tmux"
+  printf 'short \e[31mred' > "$H/$P1"
+  printf 'see https://example.com/x\n\tb\nc\n' > "$H/$P2"
+}
+
+@test "pastes: newest first with age, source, lines and the text; sorts and toggles; files that are no pastes left out" {
+  pastes
+  printf x > "$H/18.x"
+  printf x > "$H/17notes"
+  FZX_MODE=pastes run "$CB/source.sh"
+  [ "$status" -eq 0 ]
+  [ "$(ids)" = "$P1 $P2 " ]
+  [[ "${lines[0]}" == *"  1m capture "*"short  [31mred"* ]]
+  [[ "${lines[1]}" == *"  2h tmux           3 see https://example.com/x ↵ b ↵ c"* && "$output" != *$'\e'* ]]
+  FZX_MODE=pastes FZX_SORT=lines FZX_SORT_HEADER=1 run "$CB/source.sh"
+  [ "$(ids | tr -s ' ')" = " $P2 $P1 " ]
+  [[ "${lines[0]}" == *AGE*SOURCE*LINES*TEXT* && "${lines[0]}" != *USED* && "${lines[0]}" != *FROM* ]]
+  FZX_MODE=pastes FZX_TOGGLES="links multiline here" run "$CB/source.sh"
+  [ "$(ids)" = "$P2 " ]
+  rm "$H/$P2"
+  FZX_MODE=pastes FZX_TOGGLES=links run "$CB/source.sh"
+  [[ "$output" == $'\t'*"no pastes match"* ]]
+  rm -r "$H"
+  FZX_MODE=pastes run "$CB/source.sh"
+  [[ "$output" == $'\t'*"nothing pasted yet"* ]]
+}
+
+@test "pastes: preview, copy, one line, save, forget one and all; an id cannot leave the directory" {
+  pastes
+  export FZX_MODE=pastes
+  run "$CB/preview.sh" "$P2"
+  [[ "${lines[0]}" == "tmux  "* && "$output" == *"size"*"3 lines, 31 bytes"*"see https://example.com/x"* ]]
+  act copy "$P2"
+  [ "$(tail -1 "$CALLS")" = "clipd yank --source history" ]
+  [ "$(cat "$T/clip"; printf x)" = $'see https://example.com/x\n\tb\nc\nx' ]
+  act oneline "$P2"
+  [ "$(cat "$T/clip")" = "see https://example.com/x b c" ]
+  echo mine > "$T/tty"
+  FZX_TTY="$T/tty" act save "$P2"
+  [[ "$(cat "$FZX_STATE_DIR"/snippets/saved/*/value)" == "see https"* ]]
+  echo secret > "$FZX_STATE_DIR/1700000000000000000.x"
+  run act copy ../../1700000000000000000.x
+  [ "$status" -ne 0 ]
+  run act copy 1700000000000000000./../../x
+  [ "$status" -ne 0 ]
+  : > "$CALLS"
+  act remove "$P1"
+  [ "$(ls "$H")" = "$P2" ]
+  act clear
+  [ ! -e "$H" ]
+  # clipd's history is not touched, nor the saved snippet
+  [ ! -s "$CALLS" ]
+  [ -e "$FZX_STATE_DIR"/snippets/saved/*/value ]
+}
+
+@test "pastes: alt-v records what it pasted into a pane, not what it printed" {
+  printf '#!/bin/sh\n[ "$1" = load-buffer ] && cat > "$T/buf"\nexit 0\n' > "$T/bin/tmux"
+  chmod +x "$T/bin/tmux"
+  H="$FZX_STATE_DIR/snippets/history"
+  TMUX="" run act paste 9
+  [ ! -e "$H" ]
+  TMUX=/tmp/t,1,0 FZX_ORIGIN_PANE=%4 act paste 9
+  [ "$(cat "$H"/*.clipboard; printf x)" = $'\n  local x = 1\n\treturn x\nx' ]
+  # pasted again from the pastes: one entry still, now the newest
+  local old
+  old="$(ls "$H")"
+  FZX_MODE=pastes TMUX=/tmp/t,1,0 FZX_ORIGIN_PANE=%4 act paste "$old"
+  [ "$(ls "$H" | wc -l)" -eq 1 ]
+  [ "$(ls "$H")" != "$old" ]
+}
+
+@test "pastes: in the menu once something was pasted, with the count, without clipd too" {
+  load_libs log
+  source "$CB/manifest.sh"
+  run clipboard::applicable clipboard:pastes
+  [ "$status" -ne 0 ]
+  pastes
+  rm "$T/bin/clipd"
+  hash -r
+  clipboard::applicable clipboard:pastes
+  [ "$(clipboard::summary clipboard:pastes)" = "2 pastes" ]
 }

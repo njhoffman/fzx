@@ -453,11 +453,14 @@ uncommitted, unpushed, or a session in FZX_CLAUDE_ACTIVE_DAYS days
 .RE
 .TP
 \fBclipboard\fR
-the history of what you copied, and what each clipboard holds
+what you copied, what fzx pasted, and what each clipboard holds
 .RS
 .TP
 \fB:history\fR
 what was copied, newest first (clipd's history)
+.TP
+\fB:pastes\fR
+what fzx pasted into a pane (here, capture, the tmux module), newest first
 .TP
 \fB:now\fR
 what the clipboard, the primary selection and tmux's newest buffer hold
@@ -1102,14 +1105,11 @@ zstyles: each style, the context pattern it is set for and its value
 .RE
 .TP
 \fBsnippets\fR
-named snippets you keep, and the paste history
+named snippets you keep
 .RS
 .TP
 \fB:saved\fR
 snippets you saved by name (alt\-N adds one)
-.TP
-\fB:history\fR
-what fzx pasted (capture, the tmux module's buffers), newest first
 .RE
 .TP
 \fBssh\fR

@@ -54,12 +54,10 @@ STUB
   [ "$(cat "$FZX_STATE_DIR/snippets/saved/$id/value"; printf x)" = $'kept\n\nx' ]
 }
 
-@test "source: saved by name with the first line and a line count; history newest first with its age and source" {
+@test "source: saved by name with the first line and a line count" {
   load_libs log snippets
   fzx::snippet_save zeta 'z'
   fzx::snippet_save alpha $'line one\nline two'
-  fzx::paste_record capture "older"
-  fzx::paste_record tmux "newer"
   run env FZX_MODE=saved "$SNP/source.sh"
   [ "${#lines[@]}" -eq 2 ]
   [[ "${lines[0]}" == *$'\talpha '*"line one  (+1 line)" ]]
@@ -70,8 +68,6 @@ STUB
   run env FZX_MODE=saved "$SNP/source.sh"
   [[ "${lines[1]}" == *$'\tbeta '*" only" ]]
   [[ "${lines[2]}" == *$'\tgamma '*" a  (+2 lines)" ]]
-  run env FZX_MODE=history "$SNP/source.sh"
-  [[ "${lines[0]}" == *.tmux$'\t'*"tmux"*"newer" && "${lines[1]}" == *.capture$'\t'*"older" ]]
 }
 
 @test "insert prints the texts; from the M-o popup it pastes them into its pane instead" {
@@ -89,19 +85,12 @@ STUB
   grep -qx 'tmux run-shell -b -d 0.3 tmux paste-buffer -p -d -b fzx-snippets -t %5' "$CALLS"
 }
 
-@test "save keeps a history entry as a snippet; rename moves it; remove drops snippets and entries" {
+@test "remove drops snippets; an id that is none is refused" {
   load_libs log snippets
-  fzx::paste_record capture $'pasted\n'
-  local f id
-  f="$(ls "$H")"
-  # the questions read the terminal: through fzx::ask's history file answers are not scriptable, so
-  # the library calls the actions make are run as they make them
-  fzx::snippet_save kept < "$H/$f"
+  fzx::snippet_save kept text
+  local id
   fzx::snippet_id kept id
-  [ "$(cat "$FZX_STATE_DIR/snippets/saved/$id/value"; printf x)" = $'pasted\nx' ]
-  FZX_MODE=history "$SNP/actions.sh" remove "$f"
-  [ -z "$(ls "$H")" ]
-  FZX_MODE=saved "$SNP/actions.sh" remove "$id"
+  "$SNP/actions.sh" remove "$id"
   [ ! -e "$FZX_STATE_DIR/snippets/saved/$id" ]
   run "$SNP/actions.sh" remove ../etc
   [[ "$output" == *"no snippet ../etc"* ]]
@@ -141,16 +130,13 @@ STUB
   [ "$(fzf_bind enter)" = "enter:become($FZX _cb action insert {+s1})" ]
 }
 
-@test "menu: saved always, history once something was pasted; the counts" {
-  load_libs log
+@test "menu: one entry, with the count; the pastes are the clipboard module's" {
+  load_libs log snippets
   source "$SNP/manifest.sh"
-  snippets::applicable snippets
-  run snippets::applicable snippets:history
-  [ "$status" -ne 0 ]
   fzx::paste_record capture x
-  snippets::applicable snippets:history
-  [ "$(snippets::summary snippets:history)" = "1 paste" ]
   [ "$(snippets::summary snippets)" = "0 snippets" ]
+  fzx::snippet_save a one
+  [ "$(snippets::summary snippets)" = "1 snippet" ]
 }
 
 @test "components: every row has its five fields" {
@@ -159,7 +145,7 @@ STUB
   [ -z "$bad" ] || { printf 'rows without five fields:\n%s\n' "$bad"; return 1; }
 }
 
-@test "rename and save onto a name in use ask first" {
+@test "rename onto a name in use asks first" {
   load_libs log snippets ask builtin
   source "$SNP/actions.sh" || :
   fzx::snippet_save a one && fzx::snippet_save b two
@@ -180,19 +166,7 @@ STUB
 
 @test "preview: text that is not ASCII as it is, escapes taken out" {
   load_libs log snippets
-  fzx::paste_record capture $'caf\u00e9 \u2713 \e[31mred'
-  run "$SNP/preview.sh" "$(FZX_MODE=history "$SNP/source.sh" | head -1 | cut -f1)"
-  FZX_MODE=history run "$SNP/preview.sh" "$(FZX_MODE=history "$SNP/source.sh" | head -1 | cut -f1)"
+  fzx::snippet_save a $'caf\u00e9 \u2713 \e[31mred'
+  run "$SNP/preview.sh" "$("$SNP/source.sh" | head -1 | cut -f1)"
   [[ "$output" == *$'caf\u00e9 \u2713 [31mred'* ]]
-}
-
-@test "history: a file that is no paste of fzx's is left out, and the ones after it still list" {
-  mkdir -p "$H"
-  printf 'older' > "$H/1700000000000000000.capture"
-  printf 'newer' > "$H/1800000000000000000.tmux"
-  printf 'x' > "$H/18.x"
-  printf 'x' > "$H/17notes"
-  FZX_MODE=history run "$SNP/source.sh"
-  [ "${#lines[@]}" -eq 2 ]
-  [[ "${lines[0]}" == *newer && "${lines[1]}" == *older ]]
 }

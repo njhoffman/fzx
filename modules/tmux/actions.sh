@@ -223,7 +223,7 @@ tmux::action() {
       fzx::require snippets
       for id in "${TMUX_IDS[@]}"; do
         command tmux paste-buffer -p -b "$id" -t "$TMUX_TARGET_PANE" || return
-        # the snippets module's paste history (lib/snippets.sh)
+        # the clipboard module's paste history (lib/snippets.sh)
         fzx::paste_record tmux "$(command tmux show-buffer -b "$id" 2> /dev/null)"
       done
       ;;
