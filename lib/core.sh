@@ -350,21 +350,35 @@ FZX_AWK_AGE='
   }
 '
 # the ways a list writes a date, for awk (needs FZX_AWK_AGE): date_text(style, seconds ago, YYYY-MM-DD), "2 days" for ago,
-# "2d" for ago-compact, the day for date, nothing for off. At most FZX_DATE_WIDTHS[style] columns, DATE and a sort's
+# "2d" for ago-min, the day for date, nothing for off. At most FZX_DATE_WIDTHS[style] columns, DATE and a sort's
 # arrow included
 # shellcheck disable=SC2034  # read by the sources
-declare -gA FZX_DATE_WIDTHS=([off]=0 [ago-compact]=5 [ago]=10 [date]=10)
+declare -gA FZX_DATE_WIDTHS=([off]=0 [ago-min]=5 [ago]=10 [date]=10)
 # shellcheck disable=SC2016,SC2034  # awk, not shell; read by the sources
 FZX_AWK_DATE='
   function _plural(n, unit) { return n " " unit (n == 1 ? "" : "s") }
   function date_text(style, s, day) {
     if (style == "off") return ""
     if (style == "date") return day
-    if (style == "ago-compact") return age_short(s)
+    if (style == "ago-min") return age_short(s)
     return s < 60 ? "now" : s < 3600 ? _plural(int(s / 60), "minute") : s < 86400 ? _plural(int(s / 3600), "hour") :
       s < 86400 * 60 ? _plural(int(s / 86400), "day") : s < 86400 * 365 ? _plural(int(s / 2592000), "month") : _plural(int(s / 31536000), "year")
   }
 '
+# fzx::date_style <var>: how the rows write their dates, from the module's dates toggle (FZX_TOGGLES): a style of
+# FZX_DATE_WIDTHS, off when it is not on, ago when nothing set the toggles
+fzx::date_style() {
+  local _ds_t _ds=off
+  [[ -n "${FZX_TOGGLES+set}" ]] || _ds=ago
+  for _ds_t in ${FZX_TOGGLES:-}; do
+    case "$_ds_t" in
+      dates) _ds=ago ;;
+      dates=*) _ds="${_ds_t#*=}" ;;
+    esac
+  done
+  [[ -n "${FZX_DATE_WIDTHS[$_ds]:-}" ]] || _ds=ago
+  printf -v "$1" '%s' "$_ds"
+}
 # for awk under a UTF-8 locale: cells(s), the columns s takes on screen (East Asian wide characters and emoji count
 # two, combining marks and zero-width characters none); cell_pad(s, w), s padded to w columns, or cut to w with an
 # ellipsis. Prepend it as FZX_AWK_AGE. The ranges as UTF-8 bytes: $'\u...' would depend on the locale bash parses in

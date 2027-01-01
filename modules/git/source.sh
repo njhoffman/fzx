@@ -100,20 +100,11 @@ git::split() {
 }
 
 # git::dates: how the rows write their dates, from the dates toggle (FZX_TOGGLES; ago when nothing set it, off when it is
-# not on): GIT_DATES (off, ago-compact, ago or date), and GIT_DATE_VARS, the awk variables of FZX_AWK_DATE's callers
+# not on): GIT_DATES (off, ago-min, ago or date), and GIT_DATE_VARS, the awk variables of FZX_AWK_DATE's callers
 # (dates, datew: the column's width, now), with the header row's (lib/header.sh), and GIT_DATE_HEAD, the column's cell for
 # fzx::header_print
 git::dates() {
-  local _t
-  GIT_DATES=off
-  [[ -n "${FZX_TOGGLES+set}" ]] || GIT_DATES=ago
-  for _t in ${FZX_TOGGLES:-}; do
-    case "$_t" in
-      dates) GIT_DATES=ago ;;
-      dates=*) GIT_DATES="${_t#*=}" ;;
-    esac
-  done
-  [[ -n "${FZX_DATE_WIDTHS[$GIT_DATES]:-}" ]] || GIT_DATES=ago
+  fzx::date_style GIT_DATES
   GIT_DATE_HEAD=()
   [[ "$GIT_DATES" == off ]] || GIT_DATE_HEAD=(DATE "${FZX_DATE_WIDTHS[$GIT_DATES]}" 0)
   fzx::require header

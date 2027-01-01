@@ -228,8 +228,8 @@ fzx::component_line() {
   local _toggles=() _val
   fzx::comp_toggle_names _toggles
   for _n in "${_toggles[@]}"; do
-    fzx::comp_value "$_n" _val
-    if fzx::comp_on "$_n"; then _items+=($'2\ton\ttoggle\t'"${_on:+$_on }$_n${_val:+:$_val}"); else _items+=($'2\toff\ttoggle\t'"${_off:+$_off }$_n"); fi
+    fzx::comp_toggle_label "$_n" _val
+    if fzx::comp_on "$_n"; then _items+=($'2\ton\ttoggle\t'"${_on:+$_on }$_val"); else _items+=($'2\toff\ttoggle\t'"${_off:+$_off }$_n"); fi
   done
   [[ -n "${FZX_SORT:-}" ]] && _items+=($'3\ton\tsort\t'"${_sort:-↓} $FZX_SORT")
   # the columns the query matches, where there is a choice
@@ -593,8 +593,9 @@ fzx::opts_build() {
     fzx::_taken_keys _taken
     while IFS=$'\t' read -r _k _n _key _desc _flags; do
       _i=$((_i + 1))
-      # alt-1 .. alt-8 by table order too (alt-9 and alt-0 switch modes), unless another row or an fzx
-      # key has it; a toggle whose own key is its number is bound once
+      # alt-1 .. alt-8 too (alt-9 and alt-0 switch modes), unless another row or an fzx key has it: the Nth of
+      # the toggles the mode on screen has, as the footer shows them (the bindings stay across modes, so the
+      # callback counts); a toggle whose own key is a number keeps it
       # (and its shifted symbol, alt-! .. alt-*, the same way: alt-^ is taken by the popup toggle)
       _digit="" _shifted=""
       if [[ "${FZX_TOGGLE_DIGIT_KEYS:-1}" == 1 ]] && ((_i <= 8)); then
@@ -605,9 +606,9 @@ fzx::opts_build() {
       [[ -n "$_key" && "$_key" != - ]] &&
         _FZX_BIND_SCOPE="$module" fzx::bind "$_key" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
       [[ -n "$_digit" ]] &&
-        _FZX_BIND_SCOPE="$module" fzx::bind "$_digit" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_digit" "transform:$(fzx::cb toggle "+$_i")" "toggle $_i of the footer's"
       [[ -n "$_shifted" ]] &&
-        _FZX_BIND_SCOPE="$module" fzx::bind "$_shifted" "transform:$(fzx::cb toggle "$_n")" "toggle: ${_desc:-$_n}"
+        _FZX_BIND_SCOPE="$module" fzx::bind "$_shifted" "transform:$(fzx::cb toggle "+$_i")" "toggle $_i of the footer's"
     done < <(fzx::comp_rows toggle)
     if (($(fzx::comp_rows sort | wc -l) > 1)); then
       fzx::cb_to _FZX_CB sort next

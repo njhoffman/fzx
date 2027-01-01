@@ -19,7 +19,7 @@ mode  grep       -  search tracked files as you type (git grep; --rev REV: at a 
 mode  clean      -  what git clean would remove               -
 toggle  tree     alt-T  log: the branch graph (git log --graph), else a flat list   on
 toggle  ignored  -  clean: ignored files too                  -
-toggle  dates    alt-d  log, branches, tags, stash, reflog: how dates show: off, ago-compact (2d), ago (2 days), date  values=ago-compact+ago+date,on=ago
+toggle  dates    alt-d  log, branches, tags, stash, reflog: how dates show: ago (2 days), ago-min (2d), date, off  values=ago+ago-min+date,on=ago,bare
 mode  commit     -  the files a commit (--rev) changed       hidden
 mode  templates  -  GitHub's .gitignore templates             hidden
 sort  path       -  status, diff, commit, worktrees: by path (status: untracked files last)  default,column=PATH

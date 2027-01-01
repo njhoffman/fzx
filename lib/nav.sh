@@ -227,21 +227,25 @@ fzx::_nav_apply() {
   fzx::_nav_refresh
 }
 
-# fzx::nav_toggle <name>: flip a toggle, or bring its next value
+# fzx::nav_toggle <name|+N>: flip a toggle, or bring its next value; +N: the Nth of the toggles this mode has (the
+# digit keys)
 fzx::nav_toggle() {
-  local name="${1:-}" on=() t to
+  local name="${1:-}" on=() t to here=()
   fzx::require config opts components
   fzx::comp_load_session
   fzx::session_modes
   fzx::session_mode FZX_MODE
+  fzx::comp_toggle_names here
+  if [[ "$name" == +[1-8] ]]; then
+    name="${here[${name#+} - 1]:-}"
+    [[ -n "$name" ]] || { printf 'ignore'; return 0; }
+  fi
   if ! fzx::comp_field toggle "$name" key _; then
     fzx::log error "unknown toggle for $FZX_MODULE: $name"
     printf 'fzx: unknown toggle: %s\n' "$name" >&2
     return 2
   fi
   # a toggle this mode does not have: its key does nothing (as a sort row's does)
-  local here=()
-  fzx::comp_toggle_names here
   if [[ " ${here[*]} " != *" $name "* ]]; then
     printf 'ignore'
     return 0
@@ -356,9 +360,9 @@ fzx::nav_click() {
   on=()
   fzx::comp_toggle_names on
   for m in "${on[@]}"; do
-    # one at a value is NAME:VALUE there
-    fzx::comp_value "$m" w
-    [[ "$m$w" == "$word" ]] && items+=(toggle) && toggle="$m"
+    # as the footer names it (NAME:VALUE, less the colon the word lost)
+    fzx::comp_toggle_label "$m" w
+    [[ "${w/:/}" == "$word" ]] && items+=(toggle) && toggle="$m"
   done
   [[ "${FZX_SORT:-}" == "$word" ]] && items+=(sort)
   fzx::comp_has scope && [[ "${FZX_SCOPE:-}" == "$word" ]] && items+=(scope)

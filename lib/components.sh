@@ -7,7 +7,7 @@
 #   toggle  threads alt-t   include threads          on
 #   action  term    ctrl-x  send SIGTERM             silent,reload
 # kind: mode | toggle | scope | sort | action; key and flags may be "-". A toggle's flag values=A+B+C gives it several
-# states: its key goes off, A, B, C, off; on=B starts it there. If the file is executable it is run
+# states: its key goes off, A, B, C, off; on=B starts it there, and bare has the footer name the value alone. If the file is executable it is run
 # and its output read as the table (rows can then depend on what is installed or configured).
 # ~/.config/fzx/modules/<module>/components.tsv replaces rows by kind+name: a field of "=" keeps the
 # module's value, the flag "off" removes the row, rows with new names are added.
@@ -288,6 +288,15 @@ fzx::comp_value() {
     [[ "$_cv_t" == "$1="* ]] && printf -v "$2" '%s' "${_cv_t#*=}"
   done
   return 0
+}
+
+# fzx::comp_toggle_label <toggle> <var>: the toggle as the footer names it: NAME, NAME:VALUE for one at a value, VALUE
+# alone with the flag bare
+fzx::comp_toggle_label() {
+  local _tl_v
+  fzx::comp_value "$1" _tl_v
+  if [[ -z "$_tl_v" ]]; then _tl_v="$1"; elif ! fzx::comp_flag toggle "$1" bare; then _tl_v="$1:$_tl_v"; fi
+  printf -v "$2" '%s' "$_tl_v"
 }
 
 # fzx::comp_next_value <toggle> <var>: the state its key brings: off, then each of its values in turn, off again. As

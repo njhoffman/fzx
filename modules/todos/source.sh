@@ -442,7 +442,8 @@ todos::source() {
 
 # the rows as they are; the source drops what misaligns a row from their display (titles are other people's text)
 todos::_source() {
-  local claims files=() showdone="" doneicon freshicon since sincestr
+  local claims files=() showdone="" doneicon freshicon since sincestr dates
+  fzx::date_style dates
   todos::args "$@"
   mapfile -t files < <(todos::files)
   # ticked items not pushed yet: listed with the open ones; their upstreams' ref files are watched too, so a push
@@ -525,8 +526,10 @@ todos::_source() {
     -v p1color="${FZX_COLORS[todos_p1]:-1;31}" -v p2color="${FZX_COLORS[todos_p2]:-38;5;255}" \
     -v overcolor="${FZX_COLORS[todos_overdue]:-1;31}" -v duecolor="${FZX_COLORS[todos_due]:-38;5;255}" \
     -v projcolor="${FZX_COLORS[todos_project]:-34}" -v opencolor="${FZX_COLORS[todos_open]:-2;37}" \
-    -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" '
+    -v dates="$dates" -v now="$(todos::now)" -v datecolor="${FZX_COLORS[dim]:-38;5;244}" \
+    -v since="$since" -v sincestr="$sincestr" -v caticons="$caticons" -v catcolors="$catcolors" "$FZX_AWK_AGE$FZX_AWK_DATE"'
     BEGIN {
+      today = strftime("%Y-%m-%d", now)
       n = split(caticons, a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) caticon[m[1]] = m[2]
       n = split(catcolors, a, "\n")
@@ -537,7 +540,8 @@ todos::_source() {
       DUE = "\033[" duecolor "m"; PROJ = "\033[" projcolor "m"; OPEN = "\033[" opencolor "m"
       WIP = "\033[" wipcolor "m"; STALE = "\033[" stalecolor "m"; FRESH = "\033[" freshcolor "m"; DONE = "\033[" donecolor "m"
       UP = "\033[" upcolor "m"; NOW = "\033[" nowcolor "m"
-      if (nocolor != "") R = DIM = P1 = P2 = OVER = DUE = PROJ = OPEN = WIP = STALE = FRESH = DONE = UP = NOW = ""
+      DATE = "\033[" datecolor "m"
+      if (nocolor != "") R = DATE = DIM = P1 = P2 = OVER = DUE = PROJ = OPEN = WIP = STALE = FRESH = DONE = UP = NOW = ""
       # per file with an upstream, the cache of the titles ticked there (todos::pushed)
       n = split(ENVIRON["TODOS_PUSHED"], a, "\n")
       for (i = 1; i <= n; i++) if (split(a[i], m, "\037") == 2) pcache[m[1]] = m[2]
@@ -552,6 +556,14 @@ todos::_source() {
       while ((getline l < c) > 0) { if (first) first = 0; else ticked[f, l] = 1 }
       close(c); haspush[f] = 1
     }
+    # noon of a YYYY-MM-DD day (HH:MM of it, when given)
+    function epoch(d, hm) { gsub(/-/, " ", d); sub(/:/, " ", hm); return mktime(d " " (hm == "" ? "12 00" : hm) " 00") }
+    # a day alone is counted in calendar days ("today"), a time to the minute
+    function day_text(day,  n) {
+      n = int((epoch(day) - epoch(today)) / -86400 + 0.5)
+      return dates == "date" ? day : n < 1 ? "today" : date_text(dates, n * 86400, day)
+    }
+    function time_text(t) { return date_text(dates, now - t, strftime("%Y-%m-%d", t)) }
     # the newest change to lines from..to of a file: its cache holds the stamp, then one epoch per line
     function changed(f, from, to,  l, n, t, best) {
       if (!(f in loaded)) {
@@ -602,13 +614,24 @@ todos::_source() {
       c = (cat == "" ? "-" : (cat in caticon) ? caticon[cat] : ("*" in caticon) ? caticon["*"] : cat)
       if (length(c) > cw) cw = length(c)
       if (length(proj) > pw) pw = length(proj)
+      # the date: the change the updated sort goes by, when it was done (an untagged tick: its line), else added
+      when = ""
+      if (dates != "off") {
+        if (order == "updated" && (at_ = changed(file, start, $4)) > 0) when = time_text(at_)
+        else if (doneat != "") when = length(doneat) > 10 ? time_text(epoch(substr(doneat, 1, 10), substr(doneat, 12))) : day_text(doneat)
+        else if (done && (at_ = changed(file, start, start)) > 0) when = time_text(at_)
+        else if ($13 != "") when = day_text($13)
+      }
+      if (length(when) > dw) dw = length(when)
       rows[++nrows] = key "\t" file "\037" start "\037" title "\t" box "  " mark "  " ((cat in catcolor) ? catcolor[cat] : catcolor["*"])
-      cols[nrows, 1] = c; cols[nrows, 2] = proj
+      cols[nrows, 1] = c; cols[nrows, 2] = proj; cols[nrows, 3] = when
       tails[nrows] = (old ? DIM title R : title) tag "\t" line "\t" title "\t" file "\t" ++same[file, title]
     }
     END {
-      fmt = "%s%-" cw "s%s  %s%-" pw "s%s  %s\n"
-      for (i = 1; i <= nrows; i++) printf fmt, rows[i], cols[i, 1], R, PROJ, cols[i, 2], R, tails[i]
+      fmt = "%s%-" cw "s%s  %s%-" pw "s%s  %s%s\n"
+      # no date column when they are off, or no item has one
+      for (i = 1; i <= nrows; i++)
+        printf fmt, rows[i], cols[i, 1], R, PROJ, cols[i, 2], R, dw ? sprintf("%s%-" dw "s%s  ", DATE, cols[i, 3], R) : "", tails[i]
     }' | sort -t $'\t' -k1,1 | cut -f2-
 }
 

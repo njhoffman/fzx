@@ -7,7 +7,7 @@ policy) are in [design.md](design.md#configuration).
 
 ## All modules
 
-- `FZX_TOGGLE_DIGIT_KEYS` = `1`: toggles also flip with alt-1 .. alt-8, numbered by their order in components.tsv (alt-9 and alt-0 switch modes), and with the digits' shifted symbols alt-! .. alt-* (US layout: what a terminal can send for Ctrl+Shift+N, which fzf cannot bind itself); a key another component or FZX_KEYS entry has is skipped (alt-^, the popup toggle). 0 turns this off
+- `FZX_TOGGLE_DIGIT_KEYS` = `1`: toggles also flip with alt-1 .. alt-8, numbered as the footer shows them: those the current mode has, in the order of components.tsv (alt-9 and alt-0 switch modes), and with the digits' shifted symbols alt-! .. alt-* (US layout: what a terminal can send for Ctrl+Shift+N, which fzf cannot bind itself); a key another component or FZX_KEYS entry has is skipped (alt-^, the popup toggle). 0 turns this off
 - `FZX_KEY_STYLE` = `full`: how keys are shown in the help page, its grid and the menu preview: full (fzf's names: ctrl-x, alt-left), short (^X, M-left) or glyph (⌃X, ⌥←; needs a font with the symbols). Binds and FZX_KEYS keep fzf's names.
 - `FZX_KEYS_OUTSIDE` = `tmux i3 alacritty`: keys taken before fzf sees them, shown in the help page (their own section and color, left out of the free keys; a key fzx binds that one of them takes is marked): tmux's root table (inside tmux), i3's default-mode bindings without super, alacritty's key bindings. "" turns it off. The config files are found as i3 and alacritty find them; FZX_KEYS_I3_CONFIG and FZX_KEYS_ALACRITTY_CONFIG name others
 - `FZX_KEYS_REMAP_SHOW` = `original`: a terminal binding that types another key (ctrl-/ sending alt-/): listed by the key pressed (original) or by the key fzf gets (target)

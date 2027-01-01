@@ -217,7 +217,7 @@ src() {
   [ "${#lines[@]}" -eq 1 ]
   [[ "$output" == "stash@{0}"$'\t'"stash@{0} "* ]]
   [[ "$output" == *"now        WIP on "* ]]
-  FZX_TOGGLES=dates=ago-compact run src stash
+  FZX_TOGGLES=dates=ago-min run src stash
   [[ "$output" == *"} now   WIP on "* ]]
 }
 
@@ -414,7 +414,7 @@ at() {
   GIT_AUTHOR_NAME="${3:-T}" GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git commit -q --allow-empty -m "$2"
 }
 
-@test "dates: ago by default, then as the toggle has it: ago-compact, the day, or no column; the header row over them" {
+@test "dates: ago by default, then as the toggle has it: ago-min, the day, or no column; the header row over them" {
   git stash -q
   at 2 "two days"
   GIT_COMMITTER_DATE="@$((EPOCHSECONDS - 86400 - 60)) +0000" git tag -a v1 -m "a day old"
@@ -424,7 +424,7 @@ at() {
   [[ "${lines[0]}" == *" 2 days     T "* ]]
   FZX_TOGGLES=dates=ago run -0 src log
   [[ "${lines[0]}" == *" 2 days     T "* ]]
-  FZX_TOGGLES=dates=ago-compact run -0 src log
+  FZX_TOGGLES=dates=ago-min run -0 src log
   [[ "${lines[0]}" == *" 2d    T "* ]]
   FZX_TOGGLES=dates=date run -0 src log
   [[ "${lines[0]}" == *" $day T "* ]]
@@ -437,7 +437,7 @@ at() {
   for m in log tags branches stash reflog; do
     FZX_SORT_HEADER=1 FZX_TOGGLES="" run -0 src "$m"
     [[ "${lines[0]}" != *DATE* && "${lines[0]}" != *COMMITTED* ]]
-    FZX_SORT_HEADER=1 FZX_TOGGLES=dates=ago-compact run -0 src "$m"
+    FZX_SORT_HEADER=1 FZX_TOGGLES=dates=ago-min run -0 src "$m"
     [[ "${lines[0]}" == *DATE* || "${lines[0]}" == *COMMITTED* ]]
   done
 }
@@ -446,10 +446,10 @@ at() {
   git stash -q
   at 40 "old work"
   git switch -q feature && git switch -q main
-  FZX_TOGGLES=dates=ago-compact run -0 src reflog
+  FZX_TOGGLES=dates=ago-min run -0 src reflog
   [[ "${lines[0]}" == *" HEAD@{0}     now   checkout: moving from feature to main"* ]]
   [[ "${lines[2]}" == *" HEAD@{2}     40d   commit: old work"* ]]
-  FZX_TOGGLES=dates=ago-compact run -0 src reflog --rev 'HEAD@{2}'
+  FZX_TOGGLES=dates=ago-min run -0 src reflog --rev 'HEAD@{2}'
   [[ "${lines[0]}" == *" HEAD@{2}     40d   commit: old work"* ]]
 }
 
@@ -500,8 +500,14 @@ at() {
   fzx::state_set mode log
   fzx::state_set toggles "tree dates=ago"
   run -0 "$FZX" _cb toggle dates
-  [[ "$output" == *"dates:date"* ]]
+  # the value alone (flag bare), then the day, then off: the name
+  [[ "$output" == *$'mago-min\e[0m'* && "$output" != *dates* ]]
+  [ "$(< "$FZX_SESSION_DIR/state/toggles")" = "tree dates=ago-min" ]
+  run -0 "$FZX" _cb toggle dates
   [ "$(< "$FZX_SESSION_DIR/state/toggles")" = "tree dates=date" ]
+  run -0 "$FZX" _cb toggle dates
+  [[ "$output" == *$'mdates\e[0m'* ]]
+  [ "$(< "$FZX_SESSION_DIR/state/toggles")" = tree ]
   fzx::state_set mode status
   run -0 "$FZX" _cb toggle dates
   [ "$output" = ignore ]

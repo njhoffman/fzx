@@ -22,6 +22,7 @@ command cat << 'ROWS'
 mode    all      -  every TODO.md: ghq's repositories, repositories under ~, dotbare's config directories (ctrl-r rescans)  -
 toggle  done     alt-d  completed items too                               -
 toggle  icons    alt-i  category icons in place of their names (Nerd Font)  on
+toggle  dates    alt-t  when an item was added, or done once it is (updated sort: last changed): ago (2 days), ago-min (2d), date, off  values=ago+ago-min+date,on=ago,bare
 sort    urgency  -  finished but not pushed, in progress and queued first; then open, overdue, priority, due date, file order  default
 sort    updated  -  finished but not pushed, in progress and queued first; then open, finished since boot, done; each most recently changed first (git blame over the item's lines)  -
 sort    file     -  finished but not pushed, in progress and queued first; then file order  -

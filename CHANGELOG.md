@@ -6,6 +6,23 @@ All notable changes to fzx are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.246.0] - 2026-12-31
+
+### Changed
+
+- alt-1 .. alt-8 (and alt-! .. alt-*) count the toggles the footer shows: those the current mode has, in its order. They went by the
+  module's whole table, so a toggle of another mode took a number: in git:log `dates` was alt-3 and is now alt-2.
+- A toggle that is on is drawn in teal (#00d7af, color 43) in every module; it was green (`FZX_COLORS[toggle_on]`).
+- git: alt-d takes the dates through `ago`, `ago-min` (2d; it was `ago-compact`), `date` and off, and the footer shows the value
+  alone, or a dim `dates` when they are off. A `dates` row of your own in `~/.config/fzx/modules/git/components.tsv` has to
+  name `ago-min`.
+
+### Added
+
+- todos: a date between the section and the title, when an item was added, or done once it is (in the updated sort, when it
+  last changed). alt-t takes it through `ago`, `ago-min`, `date` and off.
+- Components: the toggle flag `bare` has the footer name a toggle's value without the toggle's name.
+
 ## [0.245.3] - 2026-12-31
 
 ### Fixed
@@ -4464,7 +4481,8 @@ First versioned release, covering everything built so far.
   `just install`.
 - shellcheck linting (`just lint`) and a CI workflow.
 
-[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.245.3...HEAD
+[Unreleased]: https://github.com/njhoffman/fzx/compare/v0.246.0...HEAD
+[0.246.0]: https://github.com/njhoffman/fzx/compare/v0.245.3...v0.246.0
 [0.245.3]: https://github.com/njhoffman/fzx/compare/v0.245.2...v0.245.3
 [0.245.2]: https://github.com/njhoffman/fzx/compare/v0.245.1...v0.245.2
 [0.245.1]: https://github.com/njhoffman/fzx/compare/v0.245.0...v0.245.1

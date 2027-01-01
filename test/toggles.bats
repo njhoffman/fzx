@@ -77,6 +77,15 @@ kept() {
       run "$FZX" _cb click
     [ "$(< "$DIR/state/toggles")" = "big shade=$want" ]
   done
+  # bare: the value alone, and a click on it
+  sed -i 's/,on=mid/,on=mid,bare/' "$FZX_CONFIG_DIR/modules/counter/components.tsv"
+  rm -rf "$FZX_RUNTIME_DIR/sessions"
+  unset FZX_TOGGLES FZX_SESSION FZX_SESSION_DIR
+  kept
+  FZX_SESSION="$SID" FZF_CLICK_FOOTER_WORD=mid FZF_CLICK_FOOTER_COLUMN=1 run "$FZX" _cb click
+  [[ "$output" == *"dark-er"* && "$output" != *"shade"* ]]
+  [ "$(< "$DIR/state/toggles")" = "big shade=dark-er" ]
+  sed -i 's/,bare//' "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   # without on=, or on alone: off, or the first value
   sed -i 's/,on=mid/,on/' "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   unset FZX_TOGGLES FZX_SESSION FZX_SESSION_DIR
@@ -119,7 +128,7 @@ kept() {
   [[ " ${FZF_ARGS[*]} " == *" --footer="*hidden*big*slow*size* ]]
 }
 
-@test "digit keys: alt-N by table order, one binding when it is the toggle's own key, skipped when taken" {
+@test "digit keys: alt-N by place, one binding when it is the toggle's own key, skipped when taken" {
   cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
 toggle  a  -      first          -
 toggle  b  alt-2  second         -
@@ -127,15 +136,38 @@ toggle  c  -      third          -
 toggle  d  alt-3  fourth (alt-3)  -
 EOF2
   run "$FZX" -m counter
-  [ "$(fzf_bind alt-1)" = "alt-1:transform:$FZX _cb toggle a" ]
+  [ "$(fzf_bind alt-1)" = "alt-1:transform:$FZX _cb toggle +1" ]
   [ "$(fzf_bind alt-2)" = "alt-2:transform:$FZX _cb toggle b" ]
-  # alt-3 is d's own key, so c gets none and alt-4 (d's number) still goes to d
+  # alt-3 is d's own key, so c gets none and alt-4 (d's place) still goes to d
   [ "$(fzf_bind alt-3)" = "alt-3:transform:$FZX _cb toggle d" ]
-  [ "$(fzf_bind alt-4)" = "alt-4:transform:$FZX _cb toggle d" ]
+  [ "$(fzf_bind alt-4)" = "alt-4:transform:$FZX _cb toggle +4" ]
   read_fzf_args
   local n=0 a
   for a in "${FZF_ARGS[@]}"; do [[ "$a" == alt-2:* ]] && n=$((n + 1)); done
   [ "$n" -eq 1 ]
+}
+
+@test "digit keys: the number counts the toggles of the mode on screen, as the footer shows them" {
+  export COUNTER_MODES="one two"
+  cat > "$FZX_CONFIG_DIR/modules/counter/components.tsv" << 'EOF2'
+toggle  every  -  everywhere                       -
+toggle  other  -  two: only in the second mode     -
+toggle  last   -  one, two: the third row          -
+EOF2
+  kept
+  FZX_SESSION="$SID" run "$FZX" _cb toggle +2
+  [ "$status" -eq 0 ]
+  [ "$(< "$DIR/state/toggles")" = last ]
+  # no third one in this mode: the key does nothing
+  FZX_SESSION="$SID" run "$FZX" _cb toggle +3
+  [ "$status" -eq 0 ]
+  [ "$output" = ignore ]
+  [ "$(< "$DIR/state/toggles")" = last ]
+  FZX_SESSION="$SID" "$FZX" _cb mode two > /dev/null
+  FZX_SESSION="$SID" run "$FZX" _cb toggle +2
+  [[ " $(< "$DIR/state/toggles") " == *" other "* ]]
+  FZX_SESSION="$SID" run "$FZX" _cb toggle +3
+  [[ " $(< "$DIR/state/toggles") " != *" last "* ]]
 }
 
 @test "digit keys: past eight none, an FZX_KEYS key wins, FZX_TOGGLE_DIGIT_KEYS=0 turns them off" {
@@ -143,10 +175,10 @@ EOF2
   for i in 1 2 3 4 5 6 7 8 9; do echo "toggle  t$i  -  toggle $i  -"; done > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   echo 'FZX_KEYS[reload_soft]=alt-5' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m counter
-  [ "$(fzf_bind alt-8)" = "alt-8:transform:$FZX _cb toggle t8" ]
+  [ "$(fzf_bind alt-8)" = "alt-8:transform:$FZX _cb toggle +8" ]
   read_fzf_args
   [[ " ${FZF_ARGS[*]} " != *" alt-5:transform:$FZX _cb toggle"* ]]
-  [[ "$(fzf_bind alt-9)" != *"toggle t9"* ]]
+  [[ "$(fzf_bind alt-9)" != *"_cb toggle"* ]]
   echo 'FZX_TOGGLE_DIGIT_KEYS=0' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m counter
   run fzf_bind alt-1
@@ -157,16 +189,16 @@ EOF2
   local i
   for i in 1 2 3 4 5 6 7 8 9; do echo "toggle  t$i  -  toggle $i  -"; done > "$FZX_CONFIG_DIR/modules/counter/components.tsv"
   run "$FZX" -m counter
-  [ "$(fzf_bind 'alt-!')" = "alt-!:transform:$FZX _cb toggle t1" ]
-  [ "$(fzf_bind 'alt-$')" = "alt-\$:transform:$FZX _cb toggle t4" ]
-  [ "$(fzf_bind 'alt-*')" = "alt-*:transform:$FZX _cb toggle t8" ]
+  [ "$(fzf_bind 'alt-!')" = "alt-!:transform:$FZX _cb toggle +1" ]
+  [ "$(fzf_bind 'alt-$')" = "alt-\$:transform:$FZX _cb toggle +4" ]
+  [ "$(fzf_bind 'alt-*')" = "alt-*:transform:$FZX _cb toggle +8" ]
   # alt-^ is FZX_KEYS[popup_toggle]: t6 has alt-6 only
-  [[ "$(fzf_bind 'alt-^')" != *"toggle t6"* ]]
-  [ "$(fzf_bind alt-6)" = "alt-6:transform:$FZX _cb toggle t6" ]
+  [[ "$(fzf_bind 'alt-^')" != *"_cb toggle"* ]]
+  [ "$(fzf_bind alt-6)" = "alt-6:transform:$FZX _cb toggle +6" ]
   # with the popup toggle elsewhere, alt-^ is t6's too
   echo 'FZX_KEYS[popup_toggle]=f9' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m counter
-  [ "$(fzf_bind 'alt-^')" = "alt-^:transform:$FZX _cb toggle t6" ]
+  [ "$(fzf_bind 'alt-^')" = "alt-^:transform:$FZX _cb toggle +6" ]
   echo 'FZX_TOGGLE_DIGIT_KEYS=0' > "$FZX_CONFIG_DIR/config.sh"
   run "$FZX" -m counter
   run fzf_bind 'alt-!'

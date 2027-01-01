@@ -393,7 +393,7 @@ setup() {
   FZX_MODES=(one two) FZX_MODE=two FZX_TOGGLES=b FZX_SORT=mem
   local line
   fzx::component_line line
-  local on=$'\e[38;5;45;1m' off=$'\e[38;5;240m' r=$'\e[0m' ton=$'\e[38;5;114m' srt=$'\e[38;5;45m'
+  local on=$'\e[38;5;45;1m' off=$'\e[38;5;240m' r=$'\e[0m' ton=$'\e[38;5;43m' srt=$'\e[38;5;45m'
   # minimal: the toggles' state is their color, the sort keeps its arrow
   FZX_ICONS=unicode fzx::component_line line
   [ "$line" = "${off}one${r}  ${on}two${r}${off}  |  ${r}${off}a${r}  ${ton}b${r}${off}  |  ${r}${srt}↓ mem${r}" ]

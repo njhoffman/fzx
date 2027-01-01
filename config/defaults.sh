@@ -52,8 +52,8 @@ declare -gA FZX_KEYS=(
   [output_loop]="alt-A"
 )
 
-# toggles also flip with alt-1 .. alt-8, numbered by their order in components.tsv (alt-9 and alt-0 switch
-# modes), and with the digits' shifted symbols alt-! .. alt-* (US layout: what a terminal can send for
+# toggles also flip with alt-1 .. alt-8, numbered as the footer shows them: those the current mode has, in the
+# order of components.tsv (alt-9 and alt-0 switch modes), and with the digits' shifted symbols alt-! .. alt-* (US layout: what a terminal can send for
 # Ctrl+Shift+N, which fzf cannot bind itself); a key another component or FZX_KEYS entry has is skipped
 # (alt-^, the popup toggle). 0 turns this off
 FZX_TOGGLE_DIGIT_KEYS=1
@@ -210,7 +210,7 @@ declare -gA FZX_COLORS=(
   [history_pos]="2;37"
   [mode_active]="@accent;1"
   [mode_inactive]="@faint"
-  [toggle_on]="@ok"
+  [toggle_on]="38;5;43"
   [toggle_off]="@faint"
   [sort]="@accent"
   # round and triangle component styles: 256-color numbers for the background and text of on/off items

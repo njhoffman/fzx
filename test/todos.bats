@@ -1116,3 +1116,28 @@ EOF
   run "$TODOS/preview.sh" "$P/TODO.done.md"$'\x1f3\x1fShipped'
   [[ "$output" != *'not pushed'* ]]
 }
+
+@test "dates: between the section and the title, added or done; the toggle's ways to write them, off leaves no column" {
+  local d="$BATS_TEST_TMPDIR/dated"
+  mkdir -p "$d"
+  cat > "$d/TODO.md" << 'EOF2'
+# T
+
+## Sec
+
+- [ ] **Old one.** (p2) [bug] (added 2026-10-20) x
+- [ ] **New one.** (p2) [bug] (added 2026-10-26) x
+- [ ] **No date.** (p2) [bug] x
+- [x] **Finished.** (p2) [bug] (added 2026-10-01) (done 2026-10-26 06:15) x
+EOF2
+  row() { NO_COLOR=1 FZX_TOGGLES="done${1:+ $1}" "$TODOS/source.sh" --dir "$d" | cut -f2 | grep -F "$2"; }
+  [[ "$(row dates=ago 'Old one')" == *"Sec  6 days   Old one" ]]
+  [[ "$(row dates=ago 'New one')" == *"Sec  today    New one" ]]
+  [[ "$(row dates=ago 'No date')" == *"Sec           No date" ]]
+  [[ "$(row dates=ago Finished)" == *"Sec  3 hours  Finished" ]]
+  [[ "$(row dates=ago-min 'Old one')" == *"Sec  6d     Old one" ]]
+  [[ "$(row dates=ago-min Finished)" == *"Sec  3h     Finished" ]]
+  [[ "$(row dates=date 'Old one')" == *"Sec  2026-10-20  Old one" ]]
+  [[ "$(row dates=date Finished)" == *"Sec  2026-10-26  Finished" ]]
+  [[ "$(row "" 'Old one')" == *"Sec  Old one" ]]
+}
