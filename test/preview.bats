@@ -693,3 +693,38 @@ render() {
   run env PATH="$d/bin" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$d/a:b.tar.gz'"
   [[ "$output" == *member.txt* ]]
 }
+
+@test "no blank or wrong previews: a tagless mp3, a scan, a pipe, /proc, gzip without a name for it, a checksum of a tar" {
+  local d="$BATS_TEST_TMPDIR/odd" t h
+  mkdir -p "$d"
+  pv() { PATH="$STUBS:$PATH" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$1' | sed 's/\x1b\[[0-9;:]*m//g'"; }
+  stub mid3v2 'echo "IDv2 tag info for $2"; echo "No ID3 header found; skipping."'
+  stub mediainfo 'echo "General"; echo "Format : MPEG Audio"'
+  printf 'x' > "$d/a.mp3"
+  run pv "$d/a.mp3"
+  [[ "$output" == *"MPEG Audio"* ]]
+  stub pdftotext 'printf "\f\f"'
+  printf 'x' > "$d/scan.pdf"
+  run pv "$d/scan.pdf"
+  [[ "$output" == *"no text on its first pages"* ]]
+  mkfifo "$d/pipe"
+  run timeout 10 bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$d/pipe'"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"empty file"* ]]
+  run pv /proc/self/status
+  [[ "$output" == *Name:* ]]
+  printf 'plain words\n' | gzip > "$d/noext"
+  run pv "$d/noext"
+  [[ "$output" == *"plain words"* ]]
+  printf '0123  foo.tar.gz\n' > "$d/foo.tar.gz.sha256"
+  run pv "$d/foo.tar.gz.sha256"
+  [[ "$output" == *"0123  foo.tar.gz"* ]]
+}
+
+@test "FZX_PREVIEW_DEBUG=1 on a megabyte in one line does not take a minute" {
+  python3 -I -c "print('[' + '1,' * 700000 + '1]')" > "$BATS_TEST_TMPDIR/big.json"
+  stub bat 'cat -- "${@: -1}"'
+  FZX_PREVIEW_DEBUG=1 run timeout 20 env PATH="$STUBS:$PATH" bash -c "source '$FZX_REPO/lib/preview.sh'; fzx::preview_path '$BATS_TEST_TMPDIR/big.json' | head -c 200"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ext:json"* ]]
+}

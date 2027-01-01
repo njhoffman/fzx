@@ -62,7 +62,10 @@ fzx::preview_detect() {
     _type=dir _how=dir
   elif [[ ! -e "$_p" ]]; then
     _type=missing _how=missing
-  elif [[ ! -s "$_p" ]]; then
+  elif [[ ! -f "$_p" ]]; then
+    _type=special _how=special
+  elif [[ ! -s "$_p" ]] && ! { [[ -r "$_p" ]] && LC_ALL=C IFS= read -r -d '' -n 1 -t 0.2 < "$_p"; } 2> /dev/null; then
+    # (the kernel's files in /proc and /sys say size 0 and have text all the same)
     _type=empty _how=empty
   else
     case "$_name" in
@@ -72,7 +75,7 @@ fzx::preview_detect() {
       *.mp4 | *.mkv | *.webm | *.avi | *.mov | *.wmv | *.flv | *.m4v | *.mpg | *.mpeg) _type=video ;;
       *.png | *.jpg | *.jpeg | *.gif | *.webp | *.bmp | *.tif | *.tiff | *.ico | *.avif | *.heic | *.svg) _type=image ;;
       *.pdf) _type=pdf ;;
-      *.tar | *.tar.* | *.tgz | *.tbz | *.tbz2 | *.txz | *.tzst | *.zip | *.jar | *.war | *.apk | *.7z | *.rar | *.iso | *.deb | *.rpm | *.cpio | *.xpi | *.whl)
+      *.tar | *.tar.gz | *.tar.xz | *.tar.bz2 | *.tar.zst | *.tar.lz | *.tar.lz4 | *.tar.lzma | *.tar.lzo | *.tar.z | *.tgz | *.tbz | *.tbz2 | *.txz | *.tzst | *.zip | *.jar | *.war | *.apk | *.7z | *.rar | *.iso | *.deb | *.rpm | *.cpio | *.xpi | *.whl)
         _type=archive
         ;;
       *.gz | *.xz | *.bz2 | *.zst | *.lz4 | *.lzma) _type=compressed ;;
@@ -110,7 +113,8 @@ fzx::preview_detect() {
       case "$_mime" in
         application/json*) _type=json ;;
         text/markdown*) _type=markdown ;;
-        inode/x-empty*) _type=empty ;;
+        # (it has text, as read above: a file of the kernel's)
+        inode/x-empty*) _type=text ;;
         audio/mpeg*) _type=mp3 ;;
         audio/*) _type=audio ;;
         video/*) _type=video ;;
@@ -185,16 +189,18 @@ fzx::preview_id3() {
 }
 
 fzx::_pv_mp3() {
-  local tags=""
+  local tags="" rows=""
   command -v mid3v2 > /dev/null && tags="$(command mid3v2 -- "$1" 2> /dev/null)"
-  if [[ "$tags" == "IDv2 tag info"* ]]; then
+  # (the heading comes for a file without a tag too)
+  [[ "$tags" == "IDv2 tag info"* ]] && rows="$(fzx::preview_id3 <<< "$tags")"
+  if [[ -n "$rows" ]]; then
     _FZX_PV_RENDERER=mid3v2
     if command -v mediainfo > /dev/null; then
       local stream
       stream="$(command mediainfo --Inform='Audio;%Duration/String3%  %BitRate/String%  %SamplingRate/String%  %Channel(s)% ch' -- "$1" 2> /dev/null)"
       [[ -n "${stream// /}" ]] && printf '\e[%sm%s\e[0m\n\n' "${FZX_COLORS[dim]:-38;5;244}" "$stream"
     fi
-    fzx::preview_id3 <<< "$tags"
+    printf '%s\n' "$rows"
     return 0
   fi
   fzx::_pv_audio "$@"
@@ -244,7 +250,17 @@ fzx::_pv_image() {
 fzx::_pv_pdf() {
   if command -v pdftotext > /dev/null; then
     _FZX_PV_RENDERER=pdftotext
-    command pdftotext -layout -l 3 -- "$1" - 2> /dev/null && return 0
+    local text
+    if text="$(command pdftotext -layout -l 3 -- "$1" - 2> /dev/null)"; then
+      # pages of pictures (a scan): form feeds alone
+      if [[ -n "${text//[[:space:]]/}" ]]; then
+        printf '%s\n' "$text"
+      else
+        printf '\e[%smno text on its first pages (a scan?)\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
+        command -v pdfinfo > /dev/null && command pdfinfo -- "$1" 2> /dev/null
+      fi
+      return 0
+    fi
   fi
   fzx::_pv_binary "$@"
 }
@@ -284,7 +300,18 @@ fzx::_pv_compressed() {
     *.bz2) tool=(bzip2 -dc) ;;
     *.zst) tool=(zstd -dcq) ;;
     *.lz4) tool=(lz4 -dc) ;;
-    *) tool=() ;;
+    *)
+      # no extension that says: as file(1) found it
+      inner="$1"
+      case "$(command file --brief --dereference --mime-type -- "$1" 2> /dev/null)" in
+        application/gzip | application/x-gzip) tool=(gzip -dc) ;;
+        application/x-xz) tool=(xz -dc) ;;
+        application/x-bzip2) tool=(bzip2 -dc) ;;
+        application/zstd) tool=(zstd -dcq) ;;
+        application/x-lz4) tool=(lz4 -dc) ;;
+        *) tool=() ;;
+      esac
+      ;;
   esac
   if ((${#tool[@]})) && command -v "${tool[0]}" > /dev/null; then
     _FZX_PV_RENDERER="${tool[0]}"
@@ -421,6 +448,12 @@ fzx::_pv_dir() {
   command ls -la --color=always -- "$1"
 }
 
+# a pipe, a socket or a device: what it is; reading one could wait for ever
+fzx::_pv_special() {
+  _FZX_PV_RENDERER="file"
+  printf '\e[%sm%s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "$(command file --brief --dereference -- "$1" 2> /dev/null || echo "not a regular file")"
+}
+
 fzx::_pv_empty() {
   _FZX_PV_RENDERER=none
   printf '\e[%smempty file\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}"
@@ -453,18 +486,24 @@ fzx::preview_body() {
 # fzx::preview_path <item> [line]: the body for a path or a grep hit (path:line:...); FZX_PREVIEW_DEBUG=1 puts
 # the detector, renderer and time on a first line (the body is buffered for it)
 fzx::preview_path() {
-  local path line out rc=0
+  local path line rc=0
   fzx::preview_split "${1:-}" path line
   [[ "${2:-}" =~ ^[0-9]+$ && -z "$line" ]] && line="$2"
   if [[ "${FZX_PREVIEW_DEBUG:-0}" == 1 ]]; then
+    local out last
     out="$(
       fzx::preview_body "$path" "$line"
       rc=$?
       printf '\n%s' "$_FZX_PV_SUMMARY"
       exit "$rc"
     )" || rc=$?
-    local body="${out%$'\n'*}"
-    printf '\e[%sm%s\e[0m\n%s\n' "${FZX_COLORS[dim]:-38;5;244}" "${out##*$'\n'}" "${body%$'\n'}"
+    # as lines: bash takes most of a minute to cut the end off a text with a line of a megabyte
+    mapfile -t out <<< "$out"
+    last=$((${#out[@]} - 1))
+    printf '\e[%sm%s\e[0m\n' "${FZX_COLORS[dim]:-38;5;244}" "${out[last]}"
+    # (the body's own last newline)
+    ((last > 1)) && [[ -z "${out[last - 1]}" ]] && last=$((last - 1))
+    printf '%s\n' "${out[@]:0:last}"
     return "$rc"
   fi
   fzx::preview_body "$path" "$line"
