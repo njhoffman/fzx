@@ -30,10 +30,10 @@ FZX_PERSIST=none
 # the zsh dump (shell/fzx.zsh writes it at the first prompt; its shell widget before opening the module) is
 # used while younger than this many seconds; older or missing, an interactive `zsh -ic` dumps the shell
 FZX_SHELL_DUMP_TTL="${FZX_SHELL_DUMP_TTL:-86400}"
-# parameters and zstyles whose upper-cased names (a style's - as _) match this extended regular expression have their values masked (the
+# parameters and zstyles whose upper-cased names (a style's - as _) match this extended regular expression have their values masked, as do those with a password in a URL (the
 # reveal toggle shows exported ones). The zsh side reads FZX_SHELL_SECRETS from its own environment, with
 # the same default: set it there too (zshrc) when you change it
-FZX_SHELL_SECRETS="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$}"
+FZX_SHELL_SECRETS="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
 
 FZX_COLORS[shell_name]='1;@sky'
 FZX_COLORS[shell_kind]='@gold'

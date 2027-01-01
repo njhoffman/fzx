@@ -12,7 +12,7 @@
 # shell/fzx.zsh writes at the first prompt and its shell widget before it opens the module, used while
 # younger than FZX_SHELL_DUMP_TTL (else read again from an interactive zsh). The environment is the one
 # fzx started with: $FZX_SESSION_DIR/data/env (module.sh saves it), else this process's. Values of
-# parameters whose names match FZX_SHELL_SECRETS are masked; the reveal toggle shows exported ones.
+# parameters whose names match FZX_SHELL_SECRETS, or with a password in a URL, are masked; the reveal toggle shows exported ones.
 
 SHELL_MOD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./problems.sh
@@ -53,10 +53,12 @@ shell::split() {
   done
 }
 
-# shell::secret <name>: the name matches FZX_SHELL_SECRETS
+# shell::secret <name> <value>: the name matches FZX_SHELL_SECRETS, or the value has a URL with a password in it
+# (both as dump.zsh has them)
 shell::secret() {
-  local re="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|APIKEY|_KEY\$|PASS\$}"
-  [[ "${1^^}" =~ $re ]]
+  local re="${FZX_SHELL_SECRETS:-TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|_KEY\$|PASS\$|(^|_)PAT\$}"
+  local url='://[^/@[:space:]]*:[^/@[:space:]]+@'
+  [[ "${1^^}" =~ $re || "$2" =~ $url ]]
 }
 
 # shell::env: the environment fzx started with, "name<TAB>value" (tabs, newlines and backslashes in values
@@ -161,8 +163,8 @@ shell::functions() {
 }
 
 # shell::param_rows: "name<TAB>type<TAB>value<TAB>masked" for every parameter: the dump's, with the
-# exported ones' values (and any the dump lacks) from the environment fzx started with; values of secret
-# names masked ("1") unless reveal is on and the value is exported
+# exported ones' values (and any the dump lacks) from the environment fzx started with; secret ones
+# (shell::secret) masked ("1") unless reveal is on and the value is exported
 shell::param_rows() {
   local dump="" reveal=0 n v masked only="${1:-}"
   shell::dump dump 2> /dev/null || dump=""
@@ -172,7 +174,7 @@ shell::param_rows() {
       # one name (any case, so a tied pair's other half comes too): the preview's lookup
       [[ -z "$only" || "${n,,}" == "${only,,}" ]] || continue
       masked=0
-      shell::secret "$n" && masked=1
+      shell::secret "$n" "$v" && masked=1
       ((masked && !reveal)) && v=""
       ((masked && reveal)) && masked=0
       printf 'E\t%s\t%s\t%s\n' "$n" "$v" "$masked"

@@ -130,8 +130,10 @@ shell::preview_function() {
   shell::split "$line" _k _n file auto
   [[ -n "$file" ]] && printf '%s%s%s%s\n\n' "$d" "$(fzx::tilde "$file")" "$([[ "$auto" == 1 ]] && echo '  (autoload, not loaded yet)')" "$r"
   shell::dump_dir dir
-  # its definition as `functions` printed it (non-completion functions), else its file
-  body="$(awk -v n="$name" '$0 == n " () {" { on = 1 } on { print } on && $0 == "}" { exit }' "$dir/functions.zsh" 2> /dev/null)"
+  # its definition as `functions` printed it (non-completion functions), else its file. It ends where the next one
+  # begins: a } alone on its line may be a heredoc's, in the middle of it
+  body="$(awk -v n="$name" '(NR == 1 || prev ~ /^}/) && /^[^ \t].* \(\) \{$/ { if (on) exit; on = $0 == n " () {" }
+    on { print } { prev = $0 }' "$dir/functions.zsh" 2> /dev/null)"
   if [[ -n "$body" ]]; then
     printf '%s\n' "$body" | shell::zsh_code
   elif [[ -f "$file" ]]; then
@@ -217,7 +219,7 @@ shell::preview_param() {
     [[ -n "$other" ]] && printf '%stied to%s   %s\n' "$d" "$r" "$other"
   fi
   if [[ "$hidden" == 1 ]]; then
-    printf '\n%smasked: the name matches FZX_SHELL_SECRETS; the reveal toggle shows exported values%s\n' "$d" "$r"
+    printf '\n%smasked: the name matches FZX_SHELL_SECRETS, or the value has a password in a URL; the reveal toggle shows exported values%s\n' "$d" "$r"
     return 0
   fi
   # the environment's values are raw, with tabs, newlines and backslashes escaped; the dump's quoted for zsh
@@ -422,7 +424,7 @@ shell::preview_zstyle() {
     if (($#w < 2)); then print -r -- "$1${2:+ $2}"; else print -r -- "$1 \\"; print -rl -- "  "${^w[1,-2]}" \\" "  $w[-1]"; fi
   ' _ "${1%" $vals"}" "$vals" | shell::zsh_code
   if ((hidden)); then
-    printf '\n%smasked: the style matches FZX_SHELL_SECRETS%s\n' "$d" "$r"
+    printf '\n%smasked: the style matches FZX_SHELL_SECRETS, or a value has a password in a URL%s\n' "$d" "$r"
   elif ((ev)); then
     printf '\n%sevaluated at each lookup:%s\n' "$d" "$r"
     shell::zwords "$vals" | shell::zsh_code
