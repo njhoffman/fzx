@@ -40,11 +40,11 @@ colors::claude_custom() {
   dir="$(colors::claude_dir)/themes"
   for f in "$dir"/*.json; do [[ -r "$f" ]] && files+=("$f"); done
   ((${#files[@]})) || return 0
-  for f in "${files[@]}"; do
-    jq -r --arg s "$(basename -- "$f" .json)" 'objects | (.base // "dark") as $b | [$s, $b, "", ""],
-      ((.overrides // {}) | objects | to_entries[] | select(.value | type == "string") | [$s, $b, .key, .value])
-      | map(gsub("[\t\n]"; " ")) | join("\t")' "$f" 2> /dev/null
-  done
+  # every file's text first, then each as JSON: one that is no JSON is passed by, and the rest are still read
+  jq -Rrn 'reduce inputs as $l ({}; .[input_filename] += $l + "\n") | to_entries[]
+    | (.key | sub("^.*/"; "") | rtrimstr(".json")) as $s | .value | fromjson? | objects | (.base // "dark") as $b
+    | [$s, $b, "", ""], ((.overrides // {}) | objects | to_entries[] | select(.value | type == "string") | [$s, $b, .key, .value])
+    | map(gsub("[\t\n]"; " ")) | join("\t")' "${files[@]}" 2> /dev/null
 }
 
 # colors::claude_sgr <value> <sgr var> <hex var>: a value in Claude Code's syntax (#rrggbb, #rgb, rgb(r,g,b),
