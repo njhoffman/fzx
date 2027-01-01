@@ -23,5 +23,5 @@ action  inspect  alt-i  ec2, logs, ecs, eks, rds, cache, volumes, vpcs, subnets,
 action  start    alt-s   ec2: start the instances                                    confirm,reload
 action  stop     ctrl-x  ec2: stop the instances                                     confirm,reload
 action  reboot   alt-R   ec2: reboot the instances                                   confirm,reload
-action  use      alt-u   profiles: use this one for every list, from now on          silent,reload
+action  use      alt-u   profiles: use this one for every list, from now on          silent,notify,reload
 action  login    alt-L   profiles: aws-vault login: the console in the browser       notify

@@ -638,3 +638,19 @@ SCRIPT
   run "$FZX_REPO/modules/i3/module.sh"
   [[ "$(fzf_bind ctrl-x)" == *"builtin confirm kill {+2} && "*"actions.sh kill {+s1})"* ]]
 }
+
+@test "notify: FZX_NOTE_ITEMS_FOR names what was copied; the action gets its arguments only" {
+  fake_clipboard
+  kept
+  export NO_COLOR=1 FZX_ICONS=none
+  FZX_SESSION="$SID" run "$FZX" _cb notify copy 3 --fzx-confirm-- '  the   row  '
+  [[ "$output" == "change-footer(copied  the row)+"* ]]
+  [ "$(< "$BATS_TEST_TMPDIR/clip")" = 3 ]
+  FZX_SESSION="$SID" run "$FZX" _cb notify copy 3 4 --fzx-confirm-- one two
+  [[ "$output" == "change-footer(copied  2 items)+"* ]]
+  [ "$(< "$BATS_TEST_TMPDIR/clip")" = $'3\n4' ]
+  stub_fzf
+  unset NO_COLOR
+  run "$FZX" -m snippets
+  [[ "$(fzf_bind ctrl-y)" == *"_cb notify copy "*" --fzx-confirm-- {+2}"* ]]
+}

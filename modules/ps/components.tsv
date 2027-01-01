@@ -12,7 +12,7 @@ sort    mem     -      user, all, top: most memory first             desc,column
 sort    age     -      user, all, top: newest first                  column=ELAPSED
 sort    pid     -      user, all, top: by pid                        -
 action  term          ctrl-x  send SIGTERM to the selected processes (yours; others: sudo-term)  notify,reload
-action  kill          -       send SIGKILL to the selected processes (yours; others: sudo-kill)  silent,reload,confirm
+action  kill          -       send SIGKILL to the selected processes (yours; others: sudo-kill)  silent,notify,reload,confirm
 action  sudo-term     -       send SIGTERM through sudo (asks for the password)              foreground,reload
 action  sudo-kill     -       send SIGKILL through sudo (asks for the password)              foreground,reload,confirm
 action  trace         alt-t   strace the process: every call (sudo; ctrl-c returns)          foreground

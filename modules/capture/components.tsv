@@ -17,7 +17,7 @@ mode  fingers   -  what tmux-fingers hints, shown in the pane as you move  resta
 toggle  visible  alt-v  only the visible screen (copy mode's view when scrolled)  -
 action  paste  alt-V  paste into the pane fzx was opened from (bracketed, no Enter)  silent,notify
 action  edit   ctrl-e  edit in $EDITOR, then paste into the origin pane (emptied: nothing)  foreground
-action  open   alt-O  urls: open in the browser                                     silent
+action  open   alt-O  urls: open in the browser                                     silent,notify
 action  copy   ctrl-y  copy the selection to the clipboard                       silent,builtin
 EOF
 

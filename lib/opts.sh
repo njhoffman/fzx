@@ -664,6 +664,9 @@ fzx::opts_build() {
   FZX_CONFIRM_ITEMS=""
   # shellcheck disable=SC2034
   declare -gA FZX_CONFIRM_ITEMS_FOR=()
+  # what a copy names instead of its arguments (lib/actions.sh)
+  # shellcheck disable=SC2034
+  declare -gA FZX_NOTE_ITEMS_FOR=()
   local own_enter=0
   # shellcheck disable=SC2034  # a module's opts hook sets it; read by fzx::output_binds
   FZX_OUTPUT_ENTER_ASKS=0

@@ -16,6 +16,9 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # shellcheck disable=SC2034  # FZX_ACTION_ARGS_FOR, FZX_ENTER_DESC: read by lib/
 transcript::opts() {
+  # the ids are numbers: the note names the row
+  # shellcheck disable=SC2034  # read by lib/actions.sh
+  FZX_NOTE_ITEMS_FOR['copy']='{+3}'
   FZX_OPTS+=(
     --delimiter=$'\t'
     --with-nth=3

@@ -621,9 +621,15 @@ fzx::_cb_action() {
 # fzx::_cb_notify <action> [args...]: run the action (its output discarded), then show what happened in the
 # footer for FZX_NOTIFY_SECONDS and put the component line back (`fzx _cb footer SEQ`, from the state then)
 fzx::_cb_notify() {
-  local name="${1:-}" err="$FZX_SESSION_DIR/notify.$BASHPID" line="" desc="" msg color items=("${@:2}") i act
+  local name="${1:-}" err="$FZX_SESSION_DIR/notify.$BASHPID" line="" desc="" msg color items=("${@:2}") shown=() i act
   fzx::_cb_action "$@" > /dev/null 2> "$err"
   _FZX_NOTIFY_RC=$?
+  # what the note names in place of the arguments (FZX_NOTE_ITEMS_FOR): the display, its padding taken out
+  for ((i = 0; i < ${#items[@]}; i++)); do
+    [[ "${items[i]}" == "$FZX_CONFIRM_SEP" ]] || continue
+    shown=("${items[@]:i+1}") items=("${items[@]:0:i}")
+    break
+  done
   # the selection only: module args before a "--" are not what was acted on
   for ((i = ${#items[@]} - 1; i >= 0; i--)); do
     [[ "${items[i]}" == -- ]] && { items=("${items[@]:i+1}"); break; }
@@ -639,6 +645,10 @@ fzx::_cb_notify() {
       fzx::icon copied icon
       if ((${#items[@]} == 1)); then
         what="${items[0]//[$'\n\t\r']/ }"
+        if [[ -n "${shown[*]//[[:space:]]/}" ]]; then
+          read -r -d '' -a shown <<< "${shown[0]}" || :
+          what="${shown[*]}"
+        fi
         ((${#what} > 100)) && what="${what:0:99}…"
       else
         what="${#items[@]} items"

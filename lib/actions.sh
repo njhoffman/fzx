@@ -30,6 +30,8 @@
 # sets FZX_CONFIRM_ITEMS to the placeholder of what to name instead ({+3}), for one action FZX_CONFIRM_ITEMS_FOR[name];
 # "-": nothing, for an action that does not go by the selection (docker's prune). They follow FZX_CONFIRM_SEP
 # (lib/core.sh) in the binding, and are taken off before the action runs.
+# A copy's note ("copied ...") names the arguments too: where they are ids, FZX_NOTE_ITEMS_FOR[name] is the placeholder of
+# what to name, passed in the same way.
 # The actions menu says what enter does: the default action's row carries the mark, else an enter row
 # (meta/enter) names the module's own enter binding or FZX_ENTER_DESC (set in the opts hook).
 
@@ -53,6 +55,8 @@ fzx::action_args() {
   if [[ ",$2," == *,confirm,* ]]; then
     local _items="${FZX_CONFIRM_ITEMS_FOR[$1]:-${FZX_CONFIRM_ITEMS:-}}"
     [[ -n "$_items" ]] && _a+=" $FZX_CONFIRM_SEP $_items"
+  elif [[ -n "${FZX_NOTE_ITEMS_FOR[$1]:-}" ]] && fzx::_action_notifies "$1" "$2"; then
+    _a+=" $FZX_CONFIRM_SEP ${FZX_NOTE_ITEMS_FOR[$1]}"
   fi
   printf -v "$3" '%s' "$_a"
 }

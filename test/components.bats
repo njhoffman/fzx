@@ -259,3 +259,13 @@ load_own() {
   done
   [ -z "$bad" ] || { printf 'guards without fzx::config_load:\n%s' "$bad"; return 1; }
 }
+
+@test "a silent action that can fail says so: notify or background on each, but where the reloaded list shows the result" {
+  local f bad=()
+  # audio's volume and tracks and fzftab's order: the row changes, or it does not
+  local shown=' audio:up audio:down audio:mute audio:next audio:previous fzftab:remove fzftab:clear2 fzftab:up fzftab:down '
+  while IFS= read -r f; do [[ "$shown" == *" $f "* ]] || bad+=("$f"); done < <(
+    awk '$1 == "action" && $NF ~ /(^|,)silent(,|$)/ && $NF !~ /notify|background|builtin/ {
+      n = split(FILENAME, p, "/"); print p[n - 1] ":" $2 }' "$FZX_REPO"/modules/*/components.tsv)
+  [ "${#bad[@]}" -eq 0 ] || { printf 'silent without notify: %s\n' "${bad[@]}"; return 1; }
+}

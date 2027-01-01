@@ -14,5 +14,5 @@ action  relaunch   alt-l   start the target again (its split too, when it was cl
 action  defaults   alt-D   the target with your FZF_DEFAULT_OPTS (the default) or with fzf's own defaults             silent,notify
 action  input      alt-i   what the target lists: the sample, files here, processes or a command you type             asks,reload
 action  export     alt-e   copy the options as an fzf command line; changes: copy the example                                                 silent,notify
-action  clear      alt-d   events: empty the log                                                                      silent,reload
+action  clear      alt-d   events: empty the log                                                                      silent,notify,reload
 action  copy       ctrl-y  copy the names                                                                             silent,builtin

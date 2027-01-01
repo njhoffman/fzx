@@ -12,7 +12,7 @@ action  rename  alt-R   rename session, window or pane title                  fo
 action  move    alt-m   move window to session or pane to another pane        foreground,reload
 action  swap    -       swap two windows or panes                             foreground,reload
 action  link    -       link window into another session                      foreground,reload
-action  mark    -       mark selected pane                                    silent,reload
+action  mark    -       mark selected pane                                    silent,notify,reload
 action  paste   alt-v   paste the buffer into the origin pane                 silent,notify
 action  edit    ctrl-e  buffers: edit in $EDITOR, then paste into the origin pane  foreground
 action  next-session  -  switch to the next session matching the prefix        become

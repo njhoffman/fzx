@@ -12,6 +12,9 @@ source "$FZX_MODULE_DIR/source.sh"
 
 # shellcheck disable=SC2034  # FZX_ACTION_ARGS*: read by lib/actions.sh
 snippets::opts() {
+  # the ids are numbers: the note names the row
+  # shellcheck disable=SC2034  # read by lib/actions.sh
+  FZX_NOTE_ITEMS_FOR['copy']='{+2}'
   # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
   FZX_CONFIRM_ITEMS='{+2}'
   FZX_OPTS+=(

@@ -10,10 +10,10 @@ mode    configs   -       configs that belong to no installed program           
 mode    runs      -       audit's saved runs; the preview is what each changed                  -
 mode    fixes     -       what got fixed: tasks closed, packages updated, repositories synced   -
 toggle  closed    alt-d   tasks: done, won't do and resolved ones too                           -
-action  done      ctrl-d  tasks: mark them done                                                 silent,reload
-action  wip       alt-s   tasks: mark them in progress                                          silent,reload
-action  wont-do   -       tasks: close them for good (they stay closed across scans)            silent,reload
-action  reopen    -       tasks: open them again                                                silent,reload
+action  done      ctrl-d  tasks: mark them done                                                 silent,notify,reload
+action  wip       alt-s   tasks: mark them in progress                                          silent,notify,reload
+action  wont-do   -       tasks: close them for good (they stay closed across scans)            silent,notify,reload
+action  reopen    -       tasks: open them again                                                silent,notify,reload
 action  edit      ctrl-e  findings, repos, scripts, configs: open the file in $EDITOR           foreground
 action  update    alt-u   repos: fetch and fast-forward them; bins: install their latest release; runtimes: update them (audit shows its plan and asks)  foreground,reload
 action  clean     alt-x   configs: move them to the trash (audit shows its plan and asks)       foreground,reload

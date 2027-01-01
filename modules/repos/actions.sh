@@ -141,9 +141,10 @@ repos::action() {
       ;;
     browse)
       for dir in "$@"; do
-        url="$(repos::url "$dir")" || { printf 'repos: no origin remote: %s\n' "$dir" >&2; continue; }
+        url="$(repos::url "$dir")" || { printf 'repos: no origin remote: %s\n' "$dir" >&2; failed=1; continue; }
         xdg-open "$url" > /dev/null 2>&1 &
       done
+      return "$failed"
       ;;
     rescan)
       printf 'scanning every repository...\n'

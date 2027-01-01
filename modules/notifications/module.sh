@@ -10,6 +10,9 @@ source "${FZX_ROOT:-$FZX_MODULE_DIR/../..}/lib/core.sh"
 source "$FZX_MODULE_DIR/source.sh"
 
 notifications::opts() {
+  # the ids are numbers: the note names the row
+  # shellcheck disable=SC2034  # read by lib/actions.sh
+  FZX_NOTE_ITEMS_FOR['copy']='{+2}'
   # shellcheck disable=SC2034  # what a confirm names (lib/actions.sh)
   FZX_CONFIRM_ITEMS='{+3}'
   # shellcheck disable=SC2034
